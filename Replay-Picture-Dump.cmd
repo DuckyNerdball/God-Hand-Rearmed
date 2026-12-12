@@ -4,6 +4,9 @@ rem cases\picdump.txt twice at 30 and 60 FPS, in cases\picdump\ (a copy of the c
 rem cases\ stay as they are), and saves the frames listed there as <case>.<rate>.pic.<frame>.png: run 1's in
 rem cases\picdump\run1\, run 2's in cases\picdump\. Double-click it after a build; Claude writes cases\picdump.txt
 rem (lines "<case file>.<rate>: 566,600-610") and reads the results.
+rem cases\gpudump.txt (one line of frames, "0,25-28,100"; the SDL_GPU swap's step 3, the tech deck's claude/swap-plan.md):
+rem the new renderer draws beside the GS in both runs, run 1 on Direct3D 12, run 2 on Vulkan, and saves those frames of its
+rem own as <case>.<rate>.gpupic.<frame>.pam, beside the GS's pictures (run 1's in run1\ too).
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 if not exist cases\picdump.txt (
@@ -14,12 +17,16 @@ if not exist cases\picdump mkdir cases\picdump
 if not exist cases\picdump\run1 mkdir cases\picdump\run1
 del /q cases\picdump\*.* cases\picdump\run1\*.* 2>nul
 set "KAMITE_PIC_DUMP=cases\picdump.txt"
+set "KAMITE_GPU_DUMP="
+if exist cases\gpudump.txt for /f "usebackq delims=" %%g in ("cases\gpudump.txt") do set "KAMITE_GPU_DUMP=%%g"
+if defined KAMITE_GPU_DUMP set "KAMITE_GPU_CHECK=1"
 for /f "usebackq eol=# tokens=1 delims=:" %%l in ("cases\picdump.txt") do (
     rem the line's case file without its rate: "electricity_check.case.30" -> "electricity_check.case"
     set "CASE=%%~nl"
     if not exist "cases\picdump\!CASE!" if exist "cases\!CASE!" (
         copy /y "cases\!CASE!" "cases\picdump\!CASE!" >nul
         for %%n in (1 2) do (
+            if defined KAMITE_GPU_DUMP if %%n==1 (set "KAMITE_GPU_DRIVER=direct3d12") else (set "KAMITE_GPU_DRIVER=vulkan")
             for %%r in (0 1) do (
                 if %%r==0 (set "RATE=30") else (set "RATE=60")
                 echo Replaying !CASE! at !RATE! FPS ^(run %%n of 2^)...
@@ -29,6 +36,8 @@ for /f "usebackq eol=# tokens=1 delims=:" %%l in ("cases\picdump.txt") do (
             if %%n==1 (
                 move /y "cases\picdump\!CASE!.*.png" cases\picdump\run1\ >nul 2>nul
                 move /y "cases\picdump\!CASE!.*.pic.bin" cases\picdump\run1\ >nul 2>nul
+                move /y "cases\picdump\!CASE!.*.pam" cases\picdump\run1\ >nul 2>nul
+                move /y "cases\picdump\!CASE!.*.gpupic.bin" cases\picdump\run1\ >nul 2>nul
             )
         )
     )
