@@ -14,6 +14,9 @@ rem per build (1 normally; 2 to check memory / determinism work: Replay-Cases-Tw
 rem (.snap.prev.bin) are compared with this build's, leaving out the words that differ between this build's own two
 rem runs (tools\fps60\snap_compare.py; its verdicts go to fingerprints.txt too). Run 1's CSV stays as <case>.<rate>.csv.run1,
 rem so a run whose CSV differs can be compared frame by frame.
+rem GPUCHECK (Replay-Cases-Twice.cmd, K's Build-And-Replay.ps1 -Twice; the tech deck's claude/swap-plan.md, step 3 part 3): the new
+rem renderer draws beside the GS in both runs (KAMITE_GPU_CHECK=1), run 1 on Direct3D 12, run 2 on Vulkan; its pictures
+rem <case>.<rate>.gpupic.bin (run 1's kept as .gpupic.run1.bin) are held against the GS's by replay_verdict.py's "gpu" lines.
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 if not defined RUNS set RUNS=1
@@ -36,12 +39,16 @@ for %%f in (cases\*.case) do (
             if exist "%%f.%%r.gs.bin" move /y "%%f.%%r.gs.bin" "%%f.%%r.gs.prev.bin" >nul
             if exist "%%f.%%r.pic.bin" move /y "%%f.%%r.pic.bin" "%%f.%%r.pic.prev.bin" >nul
             del /q "%%f.%%r.snap.run1.bin" "%%f.%%r.snapdiff.txt" "%%f.%%r.csv.run1" "%%f.%%r.chain.run1.bin" "%%f.%%r.gs.run1.bin" "%%f.%%r.pic.run1.bin" "%%f.%%r.render.run1.txt" 2>nul
+            del /q "%%f.%%r.gpupic.bin" "%%f.%%r.gpupic.run1.bin" 2>nul
         )
         for /l %%n in (1,1,%RUNS%) do (
             rem AB (Replay-Cases-AB.cmd): run 1 as GHR.ini says (live in dev replays), run 2 GS-only, back to back per case
             if defined AB if %%n==2 (set "KAMITE_NATIVE_RENDER=0") else (set "KAMITE_NATIVE_RENDER=")
             rem ABTEX (Replay-Cases-AB-Textures.cmd): both runs live, run 1 with the port's own textures, run 2 with the GS cache's
             if defined ABTEX if %%n==2 (set "KAMITE_NATIVE_TEXTURES=0") else (set "KAMITE_NATIVE_TEXTURES=2")
+            rem GPUCHECK (the Twice): the new renderer beside the GS, run 1 on Direct3D 12, run 2 on Vulkan
+            if defined GPUCHECK set "KAMITE_GPU_CHECK=1"
+            if defined GPUCHECK if %%n==1 (set "KAMITE_GPU_DRIVER=direct3d12") else (set "KAMITE_GPU_DRIVER=vulkan")
             del /q "%%f.30.csv" "%%f.60.csv" "%%f.30.shapes.csv" "%%f.60.shapes.csv" "%%f.report.txt" 2>nul
             del /q "%%f.30.ram.bin" "%%f.60.ram.bin" "%%f.30.snap.bin" "%%f.60.snap.bin" "%%f.30.rolls.csv" "%%f.60.rolls.csv" 2>nul
             del /q "%%f.30.chain.bin" "%%f.60.chain.bin" "%%f.30.gs.bin" "%%f.60.gs.bin" "%%f.30.pic.bin" "%%f.60.pic.bin" 2>nul
@@ -71,6 +78,7 @@ for %%f in (cases\*.case) do (
                 if exist "%%f.%%r.chain.bin" move /y "%%f.%%r.chain.bin" "%%f.%%r.chain.run1.bin" >nul
                 if exist "%%f.%%r.gs.bin" move /y "%%f.%%r.gs.bin" "%%f.%%r.gs.run1.bin" >nul
                 if exist "%%f.%%r.pic.bin" move /y "%%f.%%r.pic.bin" "%%f.%%r.pic.run1.bin" >nul
+                if exist "%%f.%%r.gpupic.bin" move /y "%%f.%%r.gpupic.bin" "%%f.%%r.gpupic.run1.bin" >nul
                 rem and run 1 render.txt (AB: run 1 is the live one; rung5-map.md "No texture built")
                 if exist "%%f.%%r.render.txt" move /y "%%f.%%r.render.txt" "%%f.%%r.render.run1.txt" >nul
                 if exist "%%f.%%r.csv" copy /y "%%f.%%r.csv" "%%f.%%r.csv.run1" >nul

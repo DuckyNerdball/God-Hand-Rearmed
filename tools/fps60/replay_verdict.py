@@ -19,6 +19,10 @@ a build is accepted; without it the previous build's .prev files and fingerprint
               draws), by the same rule over the frames both runs have: "=" or how many frames differ from which on;
               "+N" / "-N": frames one side has and the other hasn't; "-" when either side has none
   runs        this build's run 1 = run 2 (ram, csv, chain, gs, pic); only with RUNS=2
+  gpu         the new renderer's pictures against the GS's of the same run (gpupic.bin, the SDL_GPU swap's step 3: the Twice
+              draws it beside the GS, run 1 on Direct3D 12, run 2 on Vulkan): per API "=" or how many pictures differ from
+              which on; "(R replaced)": pictures where it drew a texture the GS replaces (HD prompt art, packs: step 4's, kind
+              bit 0x100), counted apart, not as differences; "none": its device didn't open (render.txt's "gpu" line says why)
   settings    (one block under the header) every GHR.ini setting whose value differs from the reference batch's
               (<case>.<rate>.settings.txt, cases/ref/ref-settings.txt): render settings are no case setting (Nov 28)
   snap        snap_compare.py's verdict against the previous build (fingerprints.txt), when it ran
@@ -31,6 +35,7 @@ chains and was blamed on func_00154240 for two builds).
 """
 import glob
 import os
+import re
 import shutil
 import struct
 import sys
@@ -83,6 +88,46 @@ def pic_verdict(cur, cur1, ref, ref1):
     if not diff:
         return f"pic ={extra}"
     return f"pic != {len(diff)} from frame {diff[0]} to {diff[-1]}{extra}"
+
+
+def gpu_verdict(pic, gpupic, totals):
+    """The new renderer's pictures (gpupic.bin) against the GS's of the same run (pic.bin), index by index as the kit's
+    gpucmp.py: the GS's lost frames (kind 3) skipped; kind bit 0x100 = a texture the GS replaces drawn for it (counted
+    apart). totals: [equal, differ, replaced] summed in place."""
+    a, b = chain_records(pic, "pic"), chain_records(gpupic, "pic")
+    if a is None or b is None:
+        return "-"
+    if not b:
+        return "none"
+    same, diff, repl = 0, [], 0
+    for i in range(min(len(a), len(b))):
+        x, y = a[i], b[i]
+        if x[1] == 3:
+            continue
+        if x[1] == (y[1] & 0xFF) and x[2:] == y[2:]:
+            same += 1
+        elif y[1] & 0x100:
+            repl += 1
+        else:
+            diff.append(x[0])
+    for k, v in enumerate((same, len(diff), repl)):
+        totals[k] += v
+    r = f" ({repl} replaced)" if repl else ""
+    return f"!= {len(diff)} from {diff[0]} to {diff[-1]}{r}" if diff else f"={r}"
+
+
+def gpu_report(path):
+    """render.txt's "gpu (step 3)" line: (its first error or "ok", pipelines built at start in ms, built after it, ms a frame on its thread)."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            line = next((l for l in f if l.startswith("gpu (step 3): ")), None)
+    except OSError:
+        return None
+    if not line:
+        return None
+    m = re.search(r"pipelines built at start in ([0-9.]+) ms, after it (\d+);.*; ([0-9.]+) ms a frame on its thread", line)
+    ok = line.split(";")[0][len("gpu (step 3): "):]
+    return (ok, float(m.group(1)), int(m.group(2)), float(m.group(3))) if m else (ok, 0.0, 0, 0.0)
 
 
 def drawlist_totals(paths):
@@ -295,6 +340,8 @@ def main():
         print(line)
     print()
     moved = 0
+    gpu_totals = {"D3D12": [0, 0, 0], "Vulkan": [0, 0, 0]}
+    gpu_runs = {"D3D12": [], "Vulkan": []}
     for case in cases:
         cur = last_run(builds[now], case)
         ref = last_run(ref_build, case) if ref_build else None
@@ -327,6 +374,15 @@ def main():
                     out.append(pic_verdict(base + ".pic.bin", base + ".pic.run1.bin", rbase + ".pic.bin", rbase + ".pic.run1.bin"))
                 else:
                     out.append(pic_verdict(base + ".pic.bin", base + ".pic.run1.bin", base + ".pic.prev.bin", ""))
+            if os.path.exists(base + ".gpupic.bin") or os.path.exists(base + ".gpupic.run1.bin"):
+                # the Twice: run 1 Direct3D 12 (its files .run1), run 2 Vulkan
+                d3d = gpu_verdict(base + ".pic.run1.bin", base + ".gpupic.run1.bin", gpu_totals["D3D12"])
+                vk = gpu_verdict(base + ".pic.bin", base + ".gpupic.bin", gpu_totals["Vulkan"])
+                out.append(f"gpu D3D12 {d3d} | Vulkan {vk}")
+                for api, rpt in (("D3D12", base + ".render.run1.txt"), ("Vulkan", base + ".render.txt")):
+                    r = gpu_report(rpt)
+                    if r:
+                        gpu_runs[api].append(r)
             if run1 and cur and run1 is not cur:
                 fields = [f for f in ("ram.bin", "csv", "chain.bin", "gs.bin", "pic.bin") if f"{rate}.{f}" in run1]
                 same = [f for f in fields if run1.get(f"{rate}.{f}") == cur.get(f"{rate}.{f}")]
@@ -340,6 +396,17 @@ def main():
                 moved += 1
             print(f"{case[:48]:48} {rate}  {line}")
     print()
+    if gpu_runs["D3D12"] or gpu_runs["Vulkan"]:
+        print("the new renderer beside the GS (SDL_GPU, step 3): pictures equal / differ / with a texture the GS replaces (step 4's)")
+        for api in ("D3D12", "Vulkan"):
+            t, runs = gpu_totals[api], gpu_runs[api]
+            if not runs:
+                continue
+            bad = sorted({r[0] for r in runs if r[0] != "ok"})
+            print(f"  {api:6} {t[0]} / {t[1]} / {t[2]} in {len(runs)} replays; pipelines built at start {max(r[1] for r in runs):.0f} ms at most, "
+                  f"after it {sum(r[2] for r in runs)} (0 expected); its thread {sum(r[3] for r in runs) / len(runs):.2f} ms a frame on average"
+                  + (f"; errors: {'; '.join(bad)}" if bad else ""))
+        print()
     drawlists, stale_drawlists = batch_files(cases, "drawlist.txt")
     if drawlists:
         t, notes = drawlist_totals(drawlists)
