@@ -8,6 +8,7 @@
 #include "kamite/native/dead_frames.h"
 #include "kamite/audio/cri_native.h"
 #include "kamite/audio/snd_native.h"
+#include "kamite/sio/pad_native.h"
 
 #include "kamite/frame_patches.h"
 #include "kamite/function_hooks.h"
@@ -313,9 +314,12 @@ namespace kamite::native
         audio::cri_native::install(shadowOutput().c_str(), shadowHeader().c_str(), replayCase() != nullptr);
         // Native audio step 2 (kamite/audio/snd_native.h): KAMITE_NATIVE_AUDIO_SE, snddrv's worker pass + fno 0 / 3 / 6
         audio::snd_native::install(shadowOutput().c_str(), shadowHeader().c_str(), replayCase() != nullptr);
+        // Native audio step 3a part 2 (kamite/sio/pad_native.h): KAMITE_NATIVE_AUDIO_PAD, padman's field + RPC commands
+        sio::pad_native::install(shadowOutput().c_str(), shadowHeader().c_str(), replayCase() != nullptr);
 #else
         audio::cri_native::install(nullptr, nullptr, false);
         audio::snd_native::install(nullptr, nullptr, false);
+        sio::pad_native::install(nullptr, nullptr, false);
 #endif
         // Native audio step 1b (audio-map.md "Grilled (K, Dec 10): step 1b": the DTX replies reach the EE at a fixed game
         // time): the IOP is brought up to the EE's time as each EE DTX pass starts (func_00332778, at the end of
@@ -449,6 +453,7 @@ namespace kamite::native
     {
         audio::cri_native::end();
         audio::snd_native::end();
+        sio::pad_native::end();
 #if !defined(KAMITE_RELEASE)
         chain_digest::end();
         draw_list::end();

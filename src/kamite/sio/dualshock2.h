@@ -53,6 +53,9 @@ namespace kamite::sio
             }
         }
 
+        // the pad driver's shadow (pad_native.cpp): a copy run on the recorded inputs must end equal to the controller
+        [[nodiscard]] bool operator==(const VirtualDualShock2 &other) const noexcept = default;
+
         // An IOP-era state's bytes for it (ps2x/iop/iop_pad_device.h: this class saved raw by the runtime's SIO2).
         void importIopEra(std::span<const uint8_t, 16> bytes);
 

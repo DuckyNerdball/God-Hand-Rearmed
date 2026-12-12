@@ -1,6 +1,8 @@
 #include <functional>
 #include "iop_emulator.h"
 #include "ps2x/iop/iop_native.h"
+#include "ps2x/iop/iop_pad_device.h"
+#include <span>
 #include <cstdlib>
 #include <cstdio>
 #include <algorithm>
@@ -450,8 +452,8 @@ namespace ps2x::iop::detail
         // what a native may ask of the kernel (iop_native.h NativeServices)
         struct ServicesForNatives final : NativeServices
         {
-            ServicesForNatives(IopRpcBridge &bridge, const IopImportRegistry &registry, IopMemory &mem, const IopKernel &k)
-                : rpc(bridge), imports(registry), memory(mem), kernel(k)
+            ServicesForNatives(IopRpcBridge &bridge, const IopImportRegistry &registry, IopMemory &mem, const IopKernel &k, IopHost &h)
+                : rpc(bridge), imports(registry), memory(mem), kernel(k), host(h)
             {
             }
             uint32_t sifSetDma(uint32_t descriptors, uint32_t count) override { return rpc.nativeSetDma(descriptors, count); }
@@ -480,10 +482,40 @@ namespace ps2x::iop::detail
                 return true;
             }
             [[nodiscard]] int32_t semaphoreCount(int32_t id) const override { return kernel.semaphoreCount(id); }
+            [[nodiscard]] bool threadView(int32_t id, ThreadView &out) const override
+            {
+                const IopThread *thread = kernel.threadById(id);
+                if (!thread)
+                    return false;
+                out.id = thread->id;
+                out.state = static_cast<uint8_t>(thread->state);
+                out.entry = thread->entry;
+                out.option = thread->option;
+                out.priority = thread->priority;
+                out.pc = thread->cpu.pc;
+                out.gpr = thread->cpu.gpr;
+                out.waitId = thread->waitId;
+                out.waitBits = thread->waitBits;
+                out.waitMode = thread->waitMode;
+                return true;
+            }
+            [[nodiscard]] bool eventFlagBits(int32_t id, uint32_t &bits) const override { return kernel.eventFlagBits(id, bits); }
+            // the pad device with the IOP's host, as IopSio2::padCommand hands a pad command over (the SIO2's statistics aside)
+            [[nodiscard]] size_t padCommand(uint32_t port, const uint8_t *command, uint8_t *response, size_t length) override
+            {
+                std::fill(response, response + length, uint8_t{0xFFu});
+                PadDevice *device = padDevice();
+                if (!device)
+                    return 0u;
+                bool connected = false;
+                return device->command(port, std::span<const uint8_t>(command, length), std::span<uint8_t>(response, length), host,
+                                       connected);
+            }
             IopRpcBridge &rpc;
             const IopImportRegistry &imports;
             IopMemory &memory;
             const IopKernel &kernel;
+            IopHost &host;
         };
 
         void applyNatives(const Module &module)
@@ -520,7 +552,7 @@ namespace ps2x::iop::detail
 
         bool runNative(CpuState &cpu, const NativeSite &site)
         {
-            ServicesForNatives services(rpc, imports, memory, kernel);
+            ServicesForNatives services(rpc, imports, memory, kernel, host);
             NativeCall call{cpu.gpr, memory.ramData(), IopMemory::RamSize, site.base, totalCycles, memory.interruptControl(), &services};
             const NativeResult result = site.entry->fn(call);
             ++totalInstructions;
@@ -552,7 +584,7 @@ namespace ps2x::iop::detail
                 returnWatches.erase(returnWatches.begin() + static_cast<std::ptrdiff_t>(i));
                 if (const auto site = nativeSites.find(watch.pc); site != nativeSites.end() && site->second.entry->onReturn)
                 {
-                    ServicesForNatives services(rpc, imports, memory, kernel);
+                    ServicesForNatives services(rpc, imports, memory, kernel, host);
                     NativeCall call{cpu.gpr, memory.ramData(), IopMemory::RamSize, site->second.base, totalCycles,
                                     memory.interruptControl(), &services};
                     site->second.entry->onReturn(call);

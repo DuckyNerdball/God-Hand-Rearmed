@@ -38,13 +38,15 @@ namespace kamite::sio
         VirtualDualShock2 &pad = port.pad;
         ps2x::iop::PadInputState state;
         connected = host.readPadSlot(portIndex, 0u, state) && state.connected;
+        const size_t acknowledged = exchange(pad, command, response, state, connected);
+        if (m_recorder)
+            m_recorder->push_back(Exchange{portIndex, std::vector<uint8_t>(command.begin(), command.end()),
+                                           std::vector<uint8_t>(response.begin(), response.end()), state, connected, acknowledged});
         if (!connected)
         {
-            pad.reset();
             port.reportedMode = 0u;
             return 0u;
         }
-        const size_t acknowledged = pad.transfer(command, response, state);
         // PS2X_PAD_RATE=1: pad commands per second and the last command byte, once a second (input after loads).
         static const bool rate = [] { const char *v = std::getenv("PS2X_PAD_RATE"); return v && *v == '1'; }();
         if (rate)
@@ -78,6 +80,17 @@ namespace kamite::sio
             host.padVibrationSlot(portIndex, 0u, port.smallMotor, port.largeMotor);
         }
         return acknowledged;
+    }
+
+    size_t Controllers::exchange(VirtualDualShock2 &pad, std::span<const uint8_t> command, std::span<uint8_t> response,
+                                 const ps2x::iop::PadInputState &input, bool connected)
+    {
+        if (!connected)
+        {
+            pad.reset();
+            return 0u;
+        }
+        return pad.transfer(command, response, input);
     }
 
     void Controllers::importIopSection(uint32_t portIndex, std::span<const uint8_t, ps2x::iop::kIopEraControllerBytes> controller,

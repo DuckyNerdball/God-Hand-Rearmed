@@ -50,6 +50,39 @@ namespace ps2x::iop
             (void)id;
             return -1;
         }
+        // Native audio step 3a (the pad driver): a kernel thread as the kernel holds it (its registers are those of its last
+        // switch: a waiting thread's are at its wait call), an event flag's bits, and one pad command to a controller port
+        // through the registered pad device (iop_pad_device.h) with the IOP's host, as the SIO2 hands it over.
+        struct ThreadView
+        {
+            int32_t id = 0;
+            uint8_t state = 0; // 0 dormant, 1 ready, 2 running, 3 sleep, 4 delay, 5 semaphore, 6 event flag, 7 suspended, 8 dead
+            uint32_t entry = 0u, option = 0u, priority = 0u, pc = 0u;
+            std::array<uint32_t, 32> gpr{};
+            int32_t waitId = 0;
+            uint32_t waitBits = 0u, waitMode = 0u;
+        };
+        [[nodiscard]] virtual bool threadView(int32_t id, ThreadView &out) const
+        {
+            (void)id;
+            (void)out;
+            return false;
+        }
+        [[nodiscard]] virtual bool eventFlagBits(int32_t id, uint32_t &bits) const
+        {
+            (void)id;
+            bits = 0u;
+            return false;
+        }
+        // bytes the controller acknowledged (0 = nobody answered); `response` as long as `command`, 0xFF-filled first
+        [[nodiscard]] virtual size_t padCommand(uint32_t port, const uint8_t *command, uint8_t *response, size_t length)
+        {
+            (void)port;
+            (void)command;
+            for (size_t i = 0; i < length; ++i)
+                response[i] = 0xFFu;
+            return 0u;
+        }
     };
 
     // The shadow's view of the guest's SPU2 register accesses (native audio step 2): every read / write through the IOP
