@@ -27,6 +27,7 @@
 #include <d3dcompiler.h>
 #endif
 
+#include <cctype>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
@@ -54,6 +55,19 @@ namespace
 			const std::string position = "    float4 gl_FragCoord : SV_Position;\n";
 			if (const size_t at = out.find(position); at != std::string::npos)
 				out.replace(at, position.size(), "    noperspective centroid float4 gl_FragCoord : SV_Position;\n");
+			// Derivatives (draw.glsl's sample_c_af, as the GS's tfx.glsl): SPIR-V's OpDPdx / OpDPdy leave fine or coarse to the
+			// driver and HLSL's ddx / ddy are coarse in shader model 5. K's D3D12 pictures (Dec 12, KICK_ROCKS at 2x, anisotropy
+			// 16) differed from the GS's on Vulkan at a 2 x 2 quad's other three pixels (2,866 of 2,893 at picture 100; its
+			// top-left pixel, where the two agree, 27): NVIDIA's Vulkan takes them fine, so D3D12 takes them fine too
+			for (const char* d : {"ddx(", "ddy("})
+				for (size_t at = 0; (at = out.find(d, at)) != std::string::npos;)
+				{
+					const unsigned char before = at ? static_cast<unsigned char>(out[at - 1]) : ' ';
+					if (std::isalnum(before) || before == '_')
+						at += 4; // an identifier ending so, not the function
+					else
+						out.insert(at + 3, "_fine"), at += 9;
+				}
 			return true;
 		}
 		catch (const std::exception& e)
