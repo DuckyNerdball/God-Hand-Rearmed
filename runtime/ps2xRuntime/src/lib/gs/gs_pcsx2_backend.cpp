@@ -1060,6 +1060,7 @@ bool GSPcsx2Backend::EnsureOpen()
             ps2x::gs::frame::option(options.substr(at, eq - at).c_str(), options.substr(eq + 1, end - eq - 1).c_str());
         at = end + 1;
     }
+    ps2x::gs::frame::option("settled", "1"); // every setting given: the new renderer draws the records that waited for them
     noticeBegin(cacheDir);
     m_open = g_api->open(&params) != 0;
     m_failed = !m_open;

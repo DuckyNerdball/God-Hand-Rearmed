@@ -224,7 +224,7 @@ namespace kamite::gpu
 			std::vector<SDL_GPUGraphicsPipeline*> m_drawPipes;
 			SDL_GPUGraphicsPipeline* m_scrPipes[P_COUNT] = {};
 			SDL_GPUGraphicsPipeline* m_rtaDecorrection = nullptr;
-			SDL_GPUGraphicsPipeline* m_rtaCorrection = nullptr; // Target::Update's RTA_CORRECTION (a target loaded from GS memory)
+			SDL_GPUGraphicsPipeline* m_stretch[2] = {}; // Target::Update's upload of GS memory: COPY, RTA_CORRECTION (LoadTarget)
 			SDL_GPUGraphicsPipeline* m_merge = nullptr;
 			SDL_GPUTexture* m_rtaCopy = nullptr;
 			int m_rtaW = 0, m_rtaH = 0;
@@ -379,7 +379,8 @@ namespace kamite::gpu
 			void UploadTexels(SDL_GPUTexture* tex, int x, int y, int w, int h, const u32* texels);
 			void CopyRect(SDL_GPUTexture* from, SDL_GPUTexture* to, int x0, int y0, int x1, int y1, int dx, int dy);
 			void ClearTarget(SDL_GPUTexture* tex, bool depth, u32 colour, float z);
-			void UnscaleRTAlpha(Target& rt, const int* valid, bool correct = false);
+			void UnscaleRTAlpha(Target& rt, const int* valid);
+			void LoadTarget(Target& t, int w, int h, const u32* texels, bool correct);
 			void MergeOver(SDL_GPUTexture* from, const int* fb, const int* disp, bool mmod, u32 alp);
 			void VSync(const u64* regs);
 			void Collect(bool all);
@@ -674,12 +675,23 @@ namespace kamite::gpu
 				pi.target_info.num_color_targets = 1;
 				m_rtaDecorrection = SDL_CreateGPUGraphicsPipeline(m_dev, &pi);
 				SDL_ReleaseGPUShader(m_dev, cf);
-				SDL_GPUShader* rf = Shader("convert_rta_correction", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0);
-				if (!rf)
+				// Target::Update's stretch (GSDeviceVK::DoMultiStretchRects: a triangle strip of four vertices)
+				SDL_GPUShader* sv = Shader("convert_stretch_vert", SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
+				if (!sv)
 					return false;
-				pi.fragment_shader = rf;
-				m_rtaCorrection = SDL_CreateGPUGraphicsPipeline(m_dev, &pi);
-				SDL_ReleaseGPUShader(m_dev, rf);
+				SDL_GPUGraphicsPipelineCreateInfo si = pi;
+				si.vertex_shader = sv;
+				si.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLESTRIP;
+				for (int i = 0; i < 2; i++)
+				{
+					SDL_GPUShader* rf = Shader(i ? "convert_stretch_rta_correction" : "convert_stretch_copy", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0);
+					if (!rf)
+						return false;
+					si.fragment_shader = rf;
+					m_stretch[i] = SDL_CreateGPUGraphicsPipeline(m_dev, &si);
+					SDL_ReleaseGPUShader(m_dev, rf);
+				}
+				SDL_ReleaseGPUShader(m_dev, sv);
 				SDL_GPUShader* mf = Shader("convert_merge", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
 				if (!mf)
 					return false;
@@ -695,12 +707,12 @@ namespace kamite::gpu
 				m_merge = SDL_CreateGPUGraphicsPipeline(m_dev, &pi);
 				SDL_ReleaseGPUShader(m_dev, mf);
 				SDL_ReleaseGPUShader(m_dev, cv);
-				if (!m_rtaDecorrection || !m_rtaCorrection || !m_merge)
+				if (!m_rtaDecorrection || !m_stretch[0] || !m_stretch[1] || !m_merge)
 				{
 					Error(std::string("convert pipeline: ") + SDL_GetError());
 					return false;
 				}
-				made += 3;
+				made += 4;
 			}
 			m_n.ms_start = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
 			std::fprintf(stderr, "[gpu] %u pipelines built at start in %.0f ms\n", made, m_n.ms_start);
@@ -885,9 +897,8 @@ namespace kamite::gpu
 		}
 
 		// PCSX2's Target::UnscaleRTAlpha: the stored alpha (x 2 while rt_alpha_scale) halved back by RTA_DECORRECTION over the valid
-		// rectangle; a new texture (CreateCompatible): cleared where the valid rectangle doesn't reach, when it doesn't cover it all.
-		// correct: the other way, RTA_CORRECTION (Target::Update's upload of a target's memory with alpha max <= 128)
-		void Renderer::UnscaleRTAlpha(Target& rt, const int* valid, bool correct)
+		// rectangle; a new texture (CreateCompatible): cleared where the valid rectangle doesn't reach, when it doesn't cover it all
+		void Renderer::UnscaleRTAlpha(Target& rt, const int* valid)
 		{
 			Flush();
 			const float scale = m_set.scale;
@@ -921,13 +932,58 @@ namespace kamite::gpu
 				SDL_SetGPUViewport(rp, &vp);
 				const SDL_Rect sc = {r[0], r[1], r[2] - r[0], r[3] - r[1]};
 				SDL_SetGPUScissor(rp, &sc);
-				SDL_BindGPUGraphicsPipeline(rp, correct ? m_rtaCorrection : m_rtaDecorrection);
+				SDL_BindGPUGraphicsPipeline(rp, m_rtaDecorrection);
 				const SDL_GPUTextureSamplerBinding sb = {m_rtaCopy, m_point};
 				SDL_BindGPUFragmentSamplers(rp, 0, &sb, 1);
 				SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0);
 			}
 			SDL_EndGPURenderPass(rp);
-			++(correct ? m_n.corrections : m_n.unscales);
+			++m_n.unscales;
+		}
+
+		// PCSX2's Target::Update for a target made from GS memory (its one dirty rectangle, 0,0-w,h = the valid one): the texels
+		// into a texture of their own (w x h), drawn into the target by DrawMultiStretchRects: GSDeviceVK::DoMultiStretchRects' quad
+		// over the rectangle x the scale (in the target's size), the source's 0..1; bilinear when upscaled (the dirty rectangle's
+		// req_linear: a target of 16 bits or more, UserHacks_BilinearHack Automatic), else nearest; COPY, or RTA_CORRECTION when
+		// correct (rt_alpha_scale). 1x: the texels as they are
+		void Renderer::LoadTarget(Target& t, int w, int h, const u32* texels, bool correct)
+		{
+			SDL_GPUTextureCreateInfo ci = {};
+			ci.type = SDL_GPU_TEXTURETYPE_2D;
+			ci.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+			ci.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER;
+			ci.width = static_cast<u32>(w), ci.height = static_cast<u32>(h), ci.layer_count_or_depth = 1, ci.num_levels = 1;
+			SDL_GPUTexture* src = SDL_CreateGPUTexture(m_dev, &ci);
+			if (!src)
+			{
+				Error(std::string("a target's memory upload: ") + SDL_GetError());
+				return;
+			}
+			UploadTexels(src, 0, 0, w, h, texels);
+			Cmd();
+			SDL_GPUColorTargetInfo ct = {};
+			ct.texture = t.tex;
+			ct.load_op = SDL_GPU_LOADOP_LOAD;
+			ct.store_op = SDL_GPU_STOREOP_STORE;
+			SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(m_cmd, &ct, 1, nullptr);
+			const SDL_GPUViewport vp = {0.0f, 0.0f, static_cast<float>(t.w), static_cast<float>(t.h), 0.0f, 1.0f};
+			SDL_SetGPUViewport(rp, &vp);
+			const SDL_Rect sc = {0, 0, t.w, t.h};
+			SDL_SetGPUScissor(rp, &sc);
+			SDL_BindGPUGraphicsPipeline(rp, m_stretch[correct ? 1 : 0]);
+			const SDL_GPUTextureSamplerBinding sb = {src, m_set.scale != 1.0f ? m_linear : m_point};
+			SDL_BindGPUFragmentSamplers(rp, 0, &sb, 1);
+			// DoMultiStretchRects: dRect = the rectangle x the scale, ds = the target's size
+			const float scale = m_set.scale;
+			const float dz = static_cast<float>(w) * scale, dw = static_cast<float>(h) * scale;
+			const float inv_x = 2.0f / static_cast<float>(t.w), inv_y = 2.0f / static_cast<float>(t.h);
+			const float u[8] = {0.0f * inv_x - 1.0f, 1.0f - 0.0f * inv_y, dz * inv_x - 1.0f, 1.0f - dw * inv_y, 0.0f, 0.0f, 1.0f, 1.0f};
+			SDL_PushGPUVertexUniformData(m_cmd, 0, u, sizeof(u));
+			SDL_DrawGPUPrimitives(rp, 4, 1, 0, 0);
+			SDL_EndGPURenderPass(rp);
+			SDL_ReleaseGPUTexture(m_dev, src);
+			if (correct)
+				++m_n.corrections;
 		}
 
 		// ---- textures ----
@@ -2468,12 +2524,10 @@ namespace kamite::gpu
 							px[y * static_cast<u32>(w) + x] = v;
 							amin = std::min(amin, static_cast<int>(v >> 24)), amax = std::max(amax, static_cast<int>(v >> 24));
 						}
-					UploadTexels(made.tex, 0, 0, w, h, px.data());
 					b.alpha_min = amin, b.alpha_max = amax;
 					b.alpha_range = b.alpha_range || amin != amax;
 					b.rt_alpha_scale = amax <= 128;
-					if (b.rt_alpha_scale)
-						UnscaleRTAlpha(made, b.valid, true);
+					LoadTarget(made, w, h, px.data(), b.rt_alpha_scale);
 					t = &made;
 					++m_n.from_memory;
 				}
@@ -3182,6 +3236,7 @@ namespace kamite::gpu
 			std::mutex settings_m;
 			Settings settings;
 			u32 settings_gen = 0; // changed by the option tap
+			bool settled = false; // (under m) the GS gave the settings it opens with ("settled"): records wait for it
 		};
 		Shared& S()
 		{
@@ -3250,6 +3305,14 @@ namespace kamite::gpu
 		void OptionTap(const char* key, const char* value)
 		{
 			Shared& s = S();
+			if (std::strcmp(key, "settled") == 0)
+			{
+				// the GS's open gave every setting (gs_pcsx2_backend.cpp EnsureOpen): the render thread may draw
+				std::lock_guard<std::mutex> lock(s.m);
+				s.settled = true;
+				s.cv.notify_one();
+				return;
+			}
 			std::lock_guard<std::mutex> lock(s.settings_m);
 			const std::string k = key;
 			static const bool log = [] {
@@ -3305,22 +3368,32 @@ namespace kamite::gpu
 				std::lock_guard<std::mutex> lock(s.settings_m);
 				gen = s.settings_gen;
 			}
+			bool unsettled = false;
 			for (;;)
 			{
+				// The GS opens at its first packet, after the frame list handed that chunk here (gs_frontend.cpp: take() taps it,
+				// then RawGif): its settings ("scale" and the rest, then "settled") come after the first records, so records wait
+				// for them (KICK_ROCKS at 2x: pictures 0 / 1 drawn at 1x when the thread got there first). A GS that never says
+				// (no GS process): drawn with the defaults once 4096 chunks wait, or at the end.
+				std::vector<u8> chunk;
+				{
+					std::unique_lock<std::mutex> lock(s.m);
+					s.cv.wait(lock, [&] { return s.stop || (!s.chunks.empty() && (s.settled || s.chunks.size() >= 4096u)); });
+					if (s.chunks.empty())
+						return;
+					if (!s.settled && !unsettled)
+					{
+						unsettled = true;
+						std::fprintf(stderr, "[gpu] the GS gave no settings: drawn with the defaults\n");
+					}
+					chunk = std::move(s.chunks.front());
+					s.chunks.pop_front();
+				}
 				{
 					std::lock_guard<std::mutex> lock(s.settings_m);
 					if (gen != s.settings_gen && s.open_ok)
 						s.renderer->SetSettings(s.settings);
 					gen = s.settings_gen;
-				}
-				std::vector<u8> chunk;
-				{
-					std::unique_lock<std::mutex> lock(s.m);
-					s.cv.wait(lock, [&] { return s.stop || !s.chunks.empty(); });
-					if (s.chunks.empty() && s.stop)
-						return;
-					chunk = std::move(s.chunks.front());
-					s.chunks.pop_front();
 				}
 				s.pending.insert(s.pending.end(), chunk.begin(), chunk.end());
 				const size_t whole = WholeRecords(s.pending);

@@ -1,6 +1,7 @@
 // PCSX2's convert.glsl passes the new renderer needs, the same arithmetic (thirdparty/pcsx2-gs/resources/shaders/vulkan/convert.glsl):
-// ps_rta_decorrection (Target::UnscaleRTAlpha), ps_rta_correction (Target::Update); merge.glsl's circuit 1 (GSDeviceVK::DoMerge). A triangle over the viewport; the source read at the pixel drawn (StretchRect
-// with a nearest sampler, 1:1).
+// ps_rta_decorrection (Target::UnscaleRTAlpha); merge.glsl's circuit 1 (GSDeviceVK::DoMerge). A triangle over the viewport; the source
+// read at the pixel drawn (StretchRect with a nearest sampler, 1:1). STRETCH: ps_copy / ps_rta_correction as Target::Update draws GS
+// memory into a target (DrawMultiStretchRects): GSDeviceVK::DoMultiStretchRects' quad, the source sampled at its texture coordinate.
 
 #if defined(VERTEX_SHADER)
 
@@ -10,10 +11,31 @@ void main()
 	gl_Position.y = -gl_Position.y; // SDL_GPU: clip space y up on every backend
 }
 
+#elif defined(STRETCH_VERTEX_SHADER)
+
+layout(set = 1, binding = 0, std140) uniform Stretch
+{
+	vec4 Pos; // left, top, right, bottom as DoMultiStretchRects computes them (top = 1 - y x 2 / height: SDL_GPU's clip space y up,
+	          // PCSX2's vertex shader negates it for Vulkan's)
+	vec4 Tex; // the source rectangle (0..1): left, top, right, bottom
+};
+layout(location = 0) out vec2 v_tex;
+
+void main()
+{
+	// the strip's four vertices: (left, top), (right, top), (left, bottom), (right, bottom)
+	const bool right = (gl_VertexIndex & 1) != 0, bottom = (gl_VertexIndex & 2) != 0;
+	gl_Position = vec4(right ? Pos.z : Pos.x, bottom ? Pos.w : Pos.y, 0.5f, 1.0f);
+	v_tex = vec2(right ? Tex.z : Tex.x, bottom ? Tex.w : Tex.y);
+}
+
 #else
 
 layout(set = 2, binding = 0) uniform sampler2D Source;
 layout(location = 0) out vec4 OUTPUT;
+#if defined(STRETCH)
+layout(location = 0) in vec2 v_tex;
+#endif
 
 #if defined(MERGE)
 layout(set = 3, binding = 0, std140) uniform Merge
@@ -34,13 +56,16 @@ void main()
 	else
 		c.a = BGAlpha;
 	OUTPUT = c;
+#elif defined(STRETCH)
+	vec4 value = texture(Source, v_tex);
+#if defined(RTA_CORRECTION)
+	OUTPUT = vec4(value.rgb, value.a / (128.25f / 255.0f));
+#else
+	OUTPUT = value; // ps_copy
+#endif
 #else
 	vec4 value = texelFetch(Source, ivec2(gl_FragCoord.xy), 0);
-#if defined(RTA_DECORRECTION)
-	OUTPUT = vec4(value.rgb, value.a * (128.25f / 255.0f));
-#elif defined(RTA_CORRECTION)
-	OUTPUT = vec4(value.rgb, value.a / (128.25f / 255.0f));
-#endif
+	OUTPUT = vec4(value.rgb, value.a * (128.25f / 255.0f)); // RTA_DECORRECTION
 #endif
 }
 
