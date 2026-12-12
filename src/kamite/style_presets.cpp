@@ -1,6 +1,7 @@
 // Style presets, stage 1. See style_presets.h.
 #include "kamite/menu_buttons.h"
 #include "kamite/style_presets.h"
+#include "kamite/olivia_player.h"
 #include "kamite/gene_costume.h"
 #include "ps2_host_input.h"
 #include "kamite/style_pose.h"
@@ -263,6 +264,9 @@ namespace kamite::style_presets
 
         uint8_t *g_ram = nullptr;
         char g_letters[kStyles + 1] = "SEXY";
+        // The styles' letters: Olivia's BRAT (K, Dec 12) once she is the player (olivia_player installs after us and
+        // can fall back to Gene), else g_letters (Xavier's LIFE from install).
+        const char *letters() { return olivia_player::active() ? "BRAT" : g_letters; }
         std::mutex g_mutex; // the snapshot and the status (EE thread writes, the F2 tab reads)
         Snapshot g_snapshot;
         std::string g_status;
@@ -600,7 +604,7 @@ namespace kamite::style_presets
             store.flags = static_cast<uint8_t>((store.flags & ~kParkedMask) | ((slot + 1) << kParkedShift));
             store.active = kNoStyle;
             writeStore(data, store);
-            KM_INFO(Game, "styles: Moveset Presets off: None, style " << g_letters[slot] << " kept for when it is on again");
+            KM_INFO(Game, "styles: Moveset Presets off: None, style " << letters()[slot] << " kept for when it is on again");
         }
 
         // Switched on again: the parked style comes back (None's moves wait again).
@@ -616,7 +620,7 @@ namespace kamite::style_presets
                 store.active = static_cast<uint8_t>(slot);
                 g_lastStyle = slot;
                 g_lastActionMs = steadyMs();
-                KM_INFO(Game, "styles: Moveset Presets on: style " << g_letters[slot] << " back");
+                KM_INFO(Game, "styles: Moveset Presets on: style " << letters()[slot] << " back");
             }
             writeStore(data, store);
         }
@@ -784,7 +788,7 @@ namespace kamite::style_presets
                     if (to == 0)
                         std::snprintf(text, sizeof(text), "Style None (styles off).");
                     else
-                        std::snprintf(text, sizeof(text), "Style %c%s%s.", g_letters[to - 1],
+                        std::snprintf(text, sizeof(text), "Style %c%s%s.", letters()[to - 1],
                                       copied ? " (new: the equipped moves)" : "",
                                       skipped ? " (moves this save does not own left out)" : "");
                 }
@@ -998,7 +1002,7 @@ namespace kamite::style_presets
             if (!colours && !line)
             {
                 for (int slot = 0; slot < kStyles; ++slot)
-                    out.insert(out.end(), kOutlineCopies, glyph(g_letters[slot]));
+                    out.insert(out.end(), kOutlineCopies, glyph(letters()[slot]));
                 out.push_back(kEnd);
                 return out;
             }
@@ -1014,7 +1018,7 @@ namespace kamite::style_presets
                     colour = kDim;
                 if (colours)
                     out.insert(out.end(), {kColour, static_cast<uint16_t>(colour >> 16), static_cast<uint16_t>(colour & 0xFFFFu)});
-                out.push_back(glyph(g_letters[slot]));
+                out.push_back(glyph(letters()[slot]));
             }
             out.push_back(kEnd);
             return out;
@@ -1048,7 +1052,7 @@ namespace kamite::style_presets
                 if (slot < 0)
                     append(out, "None");
                 else
-                    out.push_back(glyph(g_letters[slot]));
+                    out.push_back(glyph(letters()[slot]));
                 if (colours && colour)
                     out.push_back(kColourRestore);
             }
@@ -1545,7 +1549,7 @@ namespace kamite::style_presets
                 if (slot < 0)
                     std::snprintf(label, sizeof(label), "Style None (styles off)%s", on ? " - on" : "");
                 else
-                    std::snprintf(label, sizeof(label), "Style %c (%s)%s%s", g_letters[slot], kDirections[slot],
+                    std::snprintf(label, sizeof(label), "Style %c (%s)%s%s", letters()[slot], kDirections[slot],
                                   used ? "" : " - empty", on ? " - on" : "");
                 ui->text(label);
                 ui->same_line();
@@ -1688,7 +1692,7 @@ namespace kamite::style_presets
         g_ram = runtime.memory().getRDRAM();
         if (!g_ram)
             return;
-        // Xavier's styles read LIFE down the list (Gene's read SEXY).
+        // Xavier's styles read LIFE down the list (Gene's read SEXY; Olivia's BRAT, letters()).
         if (const char *character = std::getenv("KAMITE_CHARACTER"); character && std::tolower(static_cast<unsigned char>(*character)) == 'x')
             std::memcpy(g_letters, "LIFE", kStyles + 1);
         // [Game] StyleSignal ("Signal Style Switch", under Moveset Presets): a voice line and the arm flash per switch.
