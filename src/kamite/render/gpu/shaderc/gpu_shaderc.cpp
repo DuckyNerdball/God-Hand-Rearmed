@@ -5,7 +5,8 @@
 //
 // D3D12 (the swap's step 3 part 3; the tech deck's claude/swap-plan.md): every SPIR-V module is turned into HLSL shader
 // model 5.1 by SPIRV-Cross (shaderc/spirv_cross.cmake), on every system; on Windows the HLSL is compiled to DXBC by
-// D3DCompile (fxc's compiler, PCSX2's D3D options: D3DCOMPILE_OPTIMIZATION_LEVEL3) for SDL_GPU's D3D12 driver. A module that
+// D3DCompile (fxc's compiler: D3DCOMPILE_OPTIMIZATION_LEVEL3 as PCSX2's D3D.cpp, plus IEEE strictness, /Gis: without it fxc
+// folds away the shaders' isinf / isnan tests, which SPIR-V keeps; CI's log, Dec 12, X3577) for SDL_GPU's D3D12 driver. A module that
 // fails there is reported ("D3D12 left without shaders") and the build goes on with SPIR-V alone (no build of K's breaks over
 // D3D12): the renderer then can't open on D3D12, and CI's D3D12 gate (GHR --gpu-pipelines direct3d12) fails instead. SDL_GPU's D3D12 bindings are SPIR-V's sets as register spaces (vertex textures 0, vertex
 // uniforms 1, fragment textures 2, fragment uniforms 3) and every vertex input TEXCOORD<location>: SPIRV-Cross's own
@@ -47,6 +48,12 @@ namespace
 			options.shader_model = 51;
 			hlsl.set_hlsl_options(options);
 			out = hlsl.compile();
+			// A fragment shader's position as PCSX2's own HLSL declares it (tfx.fx PS_INPUT: noperspective centroid SV_Position;
+			// one sample a pixel, so the same values): D3D requires it of a shader that writes SV_DepthLessEqual (draw.glsl's
+			// depth_less: fxc X8000 otherwise, CI Dec 12)
+			const std::string position = "    float4 gl_FragCoord : SV_Position;\n";
+			if (const size_t at = out.find(position); at != std::string::npos)
+				out.replace(at, position.size(), "    noperspective centroid float4 gl_FragCoord : SV_Position;\n");
 			return true;
 		}
 		catch (const std::exception& e)
@@ -63,7 +70,7 @@ namespace
 		ID3DBlob* code = nullptr;
 		ID3DBlob* errors = nullptr;
 		const HRESULT hr = D3DCompile(hlsl.data(), hlsl.size(), name.c_str(), nullptr, nullptr, "main",
-			stage == "vert" ? "vs_5_1" : "ps_5_1", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &code, &errors);
+			stage == "vert" ? "vs_5_1" : "ps_5_1", D3DCOMPILE_OPTIMIZATION_LEVEL3 | D3DCOMPILE_IEEE_STRICTNESS, 0, &code, &errors);
 		if (errors)
 		{
 			if (FAILED(hr))
