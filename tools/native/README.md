@@ -57,7 +57,7 @@ with kamite/git_commit.h):
        func_00135348_0x135348 SphereTriangle_0x135b18 SphereSquare_0x135d50 capVu0LengthSq_0x1f7e28
        sceVu0SubVector_0x30a4b8 sceVu0DivVector_0x30a468 func_0012FC20_0x12fc20 func_001311A0_0x1311a0
        func_001321D8_0x1321d8 Adjust_theta_0x1f7d48 capVu0Sin_0x1f7ef0 strcmp_0x3a5678 func_0015AF30_0x15af30
-       func_00107C68_0x107c68 func_00107360_0x107360 func_00106218_0x106218 func_001067B8_0x1067b8
+       func_00107C68_0x107c68 func_00107360_0x107360 func_00106218_0x106218 PushStep_keepOutOfSpheres_0x1067b8
        func_00106BF8_0x106bf8 func_00104010_0x104010 fRand0_1_0x31d000 fRand1_1_0x31d020 func_0030F518_0x30f518
        func_0030F348_0x30f348 func_0030F2B0_0x30f2b0
        func_002FEC38_0x2fec38 func_002FE0D8_0x2fe0d8 func_002FE8A0_0x2fe8a0 func_002FDE60_0x2fde60

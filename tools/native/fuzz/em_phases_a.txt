@@ -52,7 +52,7 @@ G s+3740:4 100..10F
 G s+3744:4 110..11F
 
 # ---- func_0022E6A0 (a hop toward Gene's spot) ----
-fn func_0022E6A0 0x22E6A0 em
+fn cEm00_stepFollowTurnPhase38 0x22E6A0 em
 f 2F6:1 0 0 1 1 2 FF
 f 16D4 0 4 FFFFFFFF
 f 3AC:2 0 1 4 5 FFFF
@@ -87,7 +87,7 @@ G s+215C:4 100..10F
 G s+2160:4 110..11F
 
 # ---- func_0022F698 (a hop toward Gene's spot) ----
-fn func_0022F698 0x22F698 em
+fn cEm00_stepFollowTurn 0x22F698 em
 f 2F6:1 0 0 1 1 2 2 3 3 4 FF
 f 16D4 0 4 FFFFFFFF
 f 3AC:2 0 1 4 5 FFFF
@@ -129,7 +129,7 @@ G s+2160:4 110..11F
 
 # ---- func_0022D938 (the hop toward the object at +6B4, then the turns and the wait) ----
 # the other object (+6B4) is the object B (its position pointer b+F0 -> b+400, its yaw b+104, its step b+2F4); null 1 time in 4
-fn func_0022D938 0x22D938 em
+fn cEm00_stepCircleFoe 0x22D938 em
 f 2F6:1 0 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 A FF
 f 3AC:2 0 1 4 5 FFFF
 f 5A8 f0 f0.5 f1 f2
@@ -186,7 +186,7 @@ G s+2188:4 190..19F
 # ---- func_0022DFF0 (the hop toward the object at +6B4, then the turns and the wait) ----
 # the other object (its position pointer is sometimes the enemy's own)
 # the other object (+6B4) is the object B (its position pointer b+F0 -> b+400, its yaw b+104, its step b+2F4); null 1 time in 4
-fn func_0022DFF0 0x22DFF0 em
+fn cEm00_stepFollowFoe 0x22DFF0 em
 f 2F6:1 0 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 A FF
 f 3AC:2 0 1 4 5 FFFF
 f 5A8 f0 f0.5 f1 f2
@@ -242,7 +242,7 @@ G s+2188:4 190..19F
 
 # ---- func_002294E0 (the charge) ----
 # the attack record (+670) is in the buffer: s+8000, its hit (+34) nobody, object A or B
-fn func_002294E0 0x2294E0 em
+fn cEm00_moveGrab 0x2294E0 em
 f 2F6:1 0 0 1 1 2 2 3 3 4 4 5 5 5 5 6 6 7 7 8 FF
 f 3AC:2 0 1 2 3 4 FFFF
 f 5A8 f0 f0.5 f1 f2
@@ -292,7 +292,7 @@ G s+1C6C:4 170..17F
 
 # ---- func_00224090 (the charge into a hit) ----
 # the attack record (+670) is in the buffer: s+8000, its hit (+34) nobody, object A or B; the enemy kinds the code names and others
-fn func_00224090 0x224090 em
+fn cEm00_stepLevelAttack 0x224090 em
 f 2F6:1 0 0 1 1 2 2 3 3 3 3 4 4 5 5 6 FF
 f 3AC:2 0 1 2 3 4 FFFF
 f 5A8 f0 f0.5 f1 f2

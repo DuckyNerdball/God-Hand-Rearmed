@@ -83,7 +83,7 @@ G s+1668:4 180..18F
 G s+166C:4 190..19F
 
 # ---- func_00216078 (a hop) ----
-fn func_00216078 0x216078 em
+fn cEm00_moveFallSlide 0x216078 em
 f 2F6:1 0 1 2 3 4 5 6 7 8 FF
 f 16D0 0 400 10000 80000000 FFFFFFFF
 f 3AC:2 0 1 2 3 10 11 12 13 FFFF

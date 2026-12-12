@@ -1,8 +1,9 @@
-// The hit reactions' handlers left, native (family "em_hits_f"). The decomp has not matched any of them; they are written from the
+// The hit reactions' handlers left, native (family "em_hits_f"). cEm00_moveJumpToPlayer and cEm00_stepBlowDownLand follow the
+// decomp's C (src/cod/0024a0b0.c, 00256898.c, 21cec1d); the others, which the decomp has not matched, are written from the
 // disassembly. Each is a step machine on the step byte (+0x2F6), one update a call: an even step starts a motion and falls into
 // the odd one that plays it (the jump table's entry is the step's label, so the start runs on into its play).
-//   func_0024A0B0  mode 1 phase: a short slide away from Gene, the motion, back to mode 0
-//   func_0024F638, func_002508D8, func_00253048, func_00256898, func_00259548: see each
+//   cEm00_moveJumpToPlayer  mode 1 phase: a short slide away from Gene, the motion, back to mode 0
+//   func_0024F638, func_002508D8, func_00253048, cEm00_stepBlowDownLand, func_00259548: see each
 // Frame-rate lines are marked [fr]: at k = 1 (30 FPS) they do nothing (the decomp's logic); at k > 1 they are what the fps60 hooks
 // of the recompiled functions did (recomp/kamite.toml): the step stores the step hold reads (stepInto), the countdowns that step
 // once a 30 FPS frame, the rates.
@@ -212,9 +213,10 @@ namespace kamite::game::enemies
         };
 
         // ================================================================================================================
-        // func_0024A0B0: step 0 starts the motion (pack records 0x3D70 / 0x3D74) and the sub-objects' phases, and throws the
-        // enemy off Gene along the line between them (a speed in +0x580, 5 at most); step 1 slides on it and plays the motion
-        // until its end (mode 0 phase 0xA5)
+        // cEm00_moveJumpToPlayer (0x24A0B0, src/cod/0024a0b0.c), written from the decomp's C (21cec1d): step 0 starts the motion
+        // (pack records 0x3D70 / 0x3D74) and the sub-objects' phases, and sets unk580 to the flat line from the offset spot to
+        // Gene (EM_JUMP_MAX_SPEED at most); step 1 slides EM_JUMP_DRAG of it x speedRate a step (off unk580, onto the
+        // position), sets the wait EM_JUMP_WAIT by the game level and plays the motion until its end (mode 0 phase 0xA5)
         // ================================================================================================================
         template <class Env>
         struct S24A0B0 : Step<Env, 0xD0u>
@@ -222,11 +224,15 @@ namespace kamite::game::enemies
             using B = Step<Env, 0xD0u>;
             using B::B;
 
-            // sp locals: the matrix 0x00, the offset 0x40, the line 0x50, copies 0x60 / 0x70 / 0x80
-            static constexpr uint32_t kOffset = 0x40u, kLine = 0x50u, kCopyA = 0x60u, kCopyB = 0x70u, kCopyC = 0x80u;
+            // JumpFrame fr: rot (the matrix, 0x00), ofs 0x40, vel 0x50, tmp 0x60, dir 0x70, scaled 0x80
+            static constexpr uint32_t kRot = 0x00u, kOfs = 0x40u, kVel = 0x50u, kTmp = 0x60u, kDir = 0x70u, kScaled = 0x80u;
+            static constexpr float kMaxSpeed = 5.0f;                        // EM_JUMP_MAX_SPEED
+            static constexpr float kDrag = std::bit_cast<float>(0x3DCCCCCDu); // EM_JUMP_DRAG = 0.1
+            static constexpr uint32_t kWait = 0x176Cu;                      // EM_JUMP_WAIT (unk176C)
 
-            // the sub-objects' calls at the start: (sub0, 0, a), (sub1, 0, a), (sub2); `a` = 1 at game level 5
-            void subs(uint32_t raSub0, uint32_t raSub1, uint32_t raSub2, uint32_t a)
+            // the sub-objects at the start: cGameObj_startPhase3(sub0, 0, a), func_002831C8(sub1, 0, a),
+            // ClearBytes2F4To2F7_283170(sub2); `a` = 1 at game level 5
+            void startSubs(uint32_t raSub0, uint32_t raSub1, uint32_t raSub2, uint32_t a)
             {
                 const uint32_t sub0 = this->u32(0x748u);
                 if (sub0 != 0u)
@@ -239,113 +245,115 @@ namespace kamite::game::enemies
                     this->call(C::ClearBytes2F4To2F7, raSub2, {word(sub2)});
             }
 
-            void start()
+            void run()
             {
-                this->u8(0x1864u) = uint8_t{0};
-                const uint32_t b = this->blend(0x24A10Cu);
-                const uint32_t first = this->record(0x3D70u), second = this->record(0x3D74u);
-                this->startMotion(0x24A138u, first, second, 0xAu, 0.0f, b);
-                if (this->call(C::cCoreSave_getGameLevel, 0x24A144u, {word(kCoreSave)}) == 5u)
-                    subs(0x24A160u, 0x24A174u, 0x24A188u, 1u);
-                else
-                    subs(0x24A1A0u, 0x24A1B4u, 0x24A1C8u, 0u);
-                // the offset (-0.0001..., 0, 0.9753...) x the scale, turned by the enemy's yaw, as the vector from there to Gene
-                this->template local<float>(kOffset) = bitsToFloat(0xBDB923A3u);
-                this->template local<float>(kOffset + 8u) = bitsToFloat(0x3F79B3D0u);
-                this->template local<uint32_t>(kOffset + 4u) = 0u;
-                this->mulXyz(this->spAt(kOffset), this->spAt(kOffset), this->self + 0x110u);
-                const float yaw = this->f32(0x104u);
-                this->call(C::MtxInitRotY, 0x24A20Cu, {word(this->spAt(0u))}, {yaw});
-                const uint32_t pos = this->u32(0xF0u);
-                this->call(C::CopyVec3ToField30, 0x24A218u, {word(this->spAt(0u)), word(pos)});
-                this->apply(0x24A228u, this->spAt(kOffset), this->spAt(0u), this->spAt(kOffset));
-                const uint32_t gene = this->player(0x24A230u);
-                const uint32_t genePos = static_cast<uint32_t>(this->template mem<uint32_t>(gene + 0xF0u));
-                this->subXyz(this->spAt(kCopyB), genePos, this->spAt(kOffset));
-                this->copy16(this->spAt(kCopyA), this->spAt(kCopyB));
-                // the flat line (x, 0, z) and its length, at most 5
-                const float x = this->template local<float>(kCopyA);
-                const float z = this->template local<float>(kCopyA + 8u);
-                this->template local<float>(kLine) = x;
-                this->template local<float>(kLine + 8u) = z;
-                this->template local<uint32_t>(kLine + 4u) = 0u;
-                float reach = ps2FpuSqrt(this->ctx->fcr31, fadd(fmul(x, x), fmul(z, z)));
-                if (flt(5.0f, reach))
-                    reach = 5.0f;
-                this->setLocalVec(kCopyB, 0.0f, 0.0f, 0.0f, 1.0f);
-                const float length = this->callF(C::cVec_length, 0x24A2ACu, {word(this->spAt(kLine))}, {});
-                if (flt(0.0f, length))
+                this->setLocalVec(kOfs, 0.0f, 0.0f, 0.0f, 1.0f);
+                this->setLocalVec(kVel, 0.0f, 0.0f, 0.0f, 1.0f);
+                this->orFlags(0x30400u); // emFlags
+                switch (static_cast<uint32_t>(this->step()))
                 {
-                    const float inverse = ps2FpuDivide(this->ctx->fcr31, 1.0f, length);
-                    const float lx = this->template local<float>(kLine);
-                    const float ly = this->template local<float>(kLine + 4u);
-                    const float lz = this->template local<float>(kLine + 8u);
-                    this->template local<float>(kCopyB + 12u) = this->template local<float>(kLine + 12u);
-                    this->template local<float>(kCopyB + 8u) = fmul(lz, inverse);
-                    this->template local<float>(kCopyB) = fmul(lx, inverse);
-                    this->template local<float>(kCopyB + 4u) = fmul(ly, inverse);
+                case 0:
+                {
+                    this->u8(0x1864u) = uint8_t{0}; // unk1864
+                    const uint32_t sel = this->blend(0x24A10Cu);
+                    const uint32_t ra = this->record(0x3D70u), rb = this->record(0x3D74u);
+                    this->startMotion(0x24A138u, ra, rb, 0xAu, 0.0f, sel);
+                    if (this->call(C::cCoreSave_getGameLevel, 0x24A144u, {word(kCoreSave)}) == 5u)
+                        startSubs(0x24A160u, 0x24A174u, 0x24A188u, 1u);
+                    else
+                        startSubs(0x24A1A0u, 0x24A1B4u, 0x24A1C8u, 0u);
+                    // fr.ofs = (-0.0904, 0, 0.9754) x scale, turned by rot.y, from the position
+                    this->template local<float>(kOfs) = bitsToFloat(0xBDB923A3u);
+                    this->template local<float>(kOfs + 8u) = bitsToFloat(0x3F79B3D0u);
+                    this->template local<uint32_t>(kOfs + 4u) = 0u;
+                    this->mulXyz(this->spAt(kOfs), this->spAt(kOfs), this->self + 0x110u); // x scale
+                    this->call(C::MtxInitRotY, 0x24A20Cu, {word(this->spAt(kRot))}, {this->f32(0x104u)});
+                    const uint32_t pos = this->em().pos();
+                    this->call(C::CopyVec3ToField30, 0x24A218u, {word(this->spAt(kRot)), word(pos)});
+                    this->apply(0x24A228u, this->spAt(kOfs), this->spAt(kRot), this->spAt(kOfs));
+                    // fr.dir = Getplayer()->pos - fr.ofs; fr.tmp = fr.dir; fr.vel = (tmp.x, 0, tmp.z)
+                    const uint32_t pl = this->player(0x24A230u);
+                    const uint32_t plPos = static_cast<uint32_t>(this->template mem<uint32_t>(pl + 0xF0u));
+                    this->subXyz(this->spAt(kDir), plPos, this->spAt(kOfs));
+                    this->copy16(this->spAt(kTmp), this->spAt(kDir));
+                    const float x = this->template local<float>(kTmp);
+                    const float z = this->template local<float>(kTmp + 8u);
+                    this->template local<float>(kVel) = x;
+                    this->template local<float>(kVel + 8u) = z;
+                    this->template local<uint32_t>(kVel + 4u) = 0u;
+                    float speed = ps2FpuSqrt(this->ctx->fcr31, fadd(fmul(x, x), fmul(z, z)));
+                    if (flt(kMaxSpeed, speed))
+                        speed = kMaxSpeed;
+                    this->setLocalVec(kDir, 0.0f, 0.0f, 0.0f, 1.0f);
+                    const float len = this->callF(C::cVec_length, 0x24A2ACu, {word(this->spAt(kVel))}, {}); // Tramp_001F7DF8_00101E28
+                    if (flt(0.0f, len))
+                    {
+                        const float inv = ps2FpuDivide(this->ctx->fcr31, 1.0f, len);
+                        const float vx = this->template local<float>(kVel);
+                        const float vy = this->template local<float>(kVel + 4u);
+                        const float vz = this->template local<float>(kVel + 8u);
+                        this->template local<float>(kDir + 12u) = this->template local<float>(kVel + 12u);
+                        this->template local<float>(kDir + 8u) = fmul(vz, inv);
+                        this->template local<float>(kDir) = fmul(vx, inv);
+                        this->template local<float>(kDir + 4u) = fmul(vy, inv);
+                    }
+                    // unk580 = fr.dir x speed
+                    this->copy16(this->spAt(kTmp), this->spAt(kDir));
+                    for (const uint32_t o : {0u, 4u, 8u})
+                        this->template local<float>(kVel + o) = this->template local<float>(kTmp + o);
+                    this->scaleXyz(this->spAt(kVel), speed);
+                    this->copy3(this->self + 0x580u, this->spAt(kVel));
+                    this->nextStepInto(); // step += 1 [fr]
                 }
-                this->copy16(this->spAt(kCopyA), this->spAt(kCopyB));
-                for (const uint32_t o : {0u, 4u, 8u})
-                    this->template local<float>(kLine + o) = this->template local<float>(kCopyA + o);
-                this->scaleXyz(this->spAt(kLine), reach);
-                this->copy3(this->self + 0x580u, this->spAt(kLine));
-                this->nextStepInto(); // [fr]
-            }
-
-            // the slide: a tenth of the speed x the speed rate a step, off the speed and onto the position
-            void slide()
-            {
-                this->copy16(this->spAt(kCopyC), this->self + 0x580u);
-                this->scaleXyz(this->spAt(kCopyC), bitsToFloat(0x3DCCCCCDu));
-                this->copy16(this->spAt(kCopyB), this->spAt(kCopyC));
-                const float rate = this->f32(0x5A8u);
-                this->copy16(this->spAt(kCopyC), this->spAt(kCopyB));
-                this->scaleXyz(this->spAt(kCopyC), rate);
-                this->copy16(this->spAt(kCopyA), this->spAt(kCopyC));
-                for (const uint32_t o : {0u, 4u, 8u})
-                    this->template local<float>(kLine + o) = this->template local<float>(kCopyA + o);
-                this->subXyz(this->self + 0x580u, this->self + 0x580u, this->spAt(kLine));
-                this->addXyz(this->u32(0xF0u), this->spAt(kLine));
-                float away = 150.0f;
-                switch (this->call(C::cCoreSave_getGameLevel, 0x24A418u, {word(kCoreSave)}))
+                    [[fallthrough]];
+                case 1:
                 {
-                case 2u:
-                    away = 120.0f;
+                    // fr.vel = unk580 x EM_JUMP_DRAG x speedRate; unk580 -= fr.vel; pos += fr.vel
+                    this->copy16(this->spAt(kScaled), this->self + 0x580u);
+                    this->scaleXyz(this->spAt(kScaled), kDrag);
+                    this->copy16(this->spAt(kDir), this->spAt(kScaled));
+                    const float k = this->em().speedRate();
+                    this->copy16(this->spAt(kScaled), this->spAt(kDir));
+                    this->scaleXyz(this->spAt(kScaled), k);
+                    this->copy16(this->spAt(kTmp), this->spAt(kScaled));
+                    for (const uint32_t o : {0u, 4u, 8u})
+                        this->template local<float>(kVel + o) = this->template local<float>(kTmp + o);
+                    this->subXyz(this->self + 0x580u, this->self + 0x580u, this->spAt(kVel));
+                    this->addXyz(this->em().pos(), this->spAt(kVel));
+                    float wait;
+                    switch (this->call(C::cCoreSave_getGameLevel, 0x24A418u, {word(kCoreSave)}))
+                    {
+                    case 1u:
+                    default:
+                        wait = 150.0f;
+                        break;
+                    case 2u:
+                        wait = 120.0f;
+                        break;
+                    case 3u:
+                    case 4u:
+                        wait = 90.0f;
+                        break;
+                    case 5u:
+                        wait = 60.0f;
+                        break;
+                    }
+                    this->f32(kWait) = wait;
+                    if (this->moveMotion(0x24A498u))
+                    {
+                        this->orFlags(0x1000000u);
+                        this->em().mode() = uint8_t{0};
+                        this->em().phase() = uint8_t{0xA5};
+                        this->em().step() = uint8_t{0};
+                        this->em().stepArg() = uint8_t{0};
+                    }
+                    this->nullSpeeds(0x24A4D4u, 0x24A4E0u);
                     break;
-                case 3u:
-                case 4u:
-                    away = 90.0f;
-                    break;
-                case 5u:
-                    away = 60.0f;
-                    break;
+                }
                 default:
                     break;
                 }
-                this->f32(0x176Cu) = away;
-                if (this->moveMotion(0x24A498u))
-                {
-                    this->orFlags(0x1000000u);
-                    this->u8(0x2F4u) = uint8_t{0};
-                    this->u8(0x2F5u) = uint8_t{0xA5};
-                    this->u8(0x2F6u) = uint8_t{0};
-                    this->u8(0x2F7u) = uint8_t{0};
-                }
-                this->nullSpeeds(0x24A4D4u, 0x24A4E0u);
-            }
-
-            void run()
-            {
-                this->setLocalVec(kOffset, 0.0f, 0.0f, 0.0f, 1.0f); // VU0_SQC2_VF0
-                this->setLocalVec(kLine, 0.0f, 0.0f, 0.0f, 1.0f);
-                this->orFlags(0x30400u);
-                const uint32_t step = this->step();
-                if (step == 0u)
-                    start();
-                if (step <= 1u)
-                    slide();
-                if ((static_cast<uint32_t>(this->seqFlags()) & 1u) != 0u)
+                if ((static_cast<uint32_t>(this->em().seqFlags()) & 1u) != 0u)
                     this->call(C::func_0026DB00, 0x24A4FCu, {this->s(), word(0u), word(0u)});
             }
         };
@@ -500,11 +508,13 @@ namespace kamite::game::enemies
         };
 
         // ================================================================================================================
-        // func_00256898: a knock-down's start (mode 1, the flung enemy) by kind: step 0 picks the motion pair and plays the
-        // sound, step 1 falls (y += vy x rate, vy -= gravity x rate) until the rate allows, steps 2 / 3 the dust and the
-        // wait, 4 / 5 the landing
+        // cEm00_stepBlowDownLand (0x256898, src/cod/00256898.c), checked against the decomp's C (21cec1d), case for case: a
+        // knock-down's start (mode 1, the flung enemy) by kind: case 0 picks the motion pair and plays the sound, case 1 falls
+        // (y += home.y x speedRate, home.y -= speedRate x 0.0078 / 0.013) until speedRate allows, cases 2 / 3 the dust and
+        // the waits (+0x5F4, the sound's +0x5F8, the turn's +0x5FC), 4 / 5 the landing; the C's zero2F6 tail is each case's
+        // step = 0. Case 0's switch on emNo - 0x205 and its irand() % n picks are the tables below (the C's cases, by group).
         // ================================================================================================================
-        // kPick: jump table 0x441fa0, emNo 0x205..0x27e; out of range: group 0
+        // kPick: jump table 0x441fa0, emNo 0x205..0x27e; out of range (the C's default): group 0
         constexpr uint8_t kPick[0x7a] = {8, 8, 8, 8, 9, 4, 4, 4, 4, 4, 3, 3, 3, 0, 0, 1, 1, 0, 0, 4, 0, 12, 12, 12, 12, 12, 9, 10, 10, 10, 11, 8, 12, 3, 0, 0, 0, 0, 0, 12, 12, 12, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 4, 4, 4, 12, 12, 0, 0, 12, 12, 12, 4, 4, 4, 12, 0, 0, 0, 2, 0, 0, 0, 12, 0, 0, 0, 0, 0, 5, 0, 0, 0, 6, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 3, 3, 3, 3, 13, 13, 0, 4, 4, 0, 0, 0, 0, 0};
         // each kind's pick of the motion pair: the irand call's return address, its modulus and the pack offsets of the pair
         struct Pick
@@ -792,7 +802,7 @@ namespace kamite::game::enemies
 
         // ================================================================================================================
         // func_00253048: a hit that sends the enemy flying back (mode 1): step 0 turns him toward whoever hit him (+0x698's
-        // owner) or away from Gene, picks the motion pair by kind (as func_00256898, other return addresses), starts it with
+        // owner) or away from Gene, picks the motion pair by kind (as cEm00_stepBlowDownLand, other return addresses), starts it with
         // the fall's constants and the sound; step 1 pushes him along Gene's facing, drops him to the floor and waits
         // ================================================================================================================
         constexpr Pick kPicksB[14] = {
@@ -2973,9 +2983,9 @@ namespace kamite::game::enemies
     // Family "em_hits_f" (KAMITE_NATIVE_OFF=em_hits_f: the recompiled functions with their hooks).
     void registerHitsFNatives()
     {
-        add<S24A0B0>("func_0024A0B0", 0x24A0B0u, 0x468u);
+        add<S24A0B0>("cEm00_moveJumpToPlayer", 0x24A0B0u, 0x468u);
         add<S259548>("func_00259548", 0x259548u, 0x540u);
-        add<S256898>("func_00256898", 0x256898u, 0xCC8u);
+        add<S256898>("cEm00_stepBlowDownLand", 0x256898u, 0xCC8u);
         add<S253048>("func_00253048", 0x253048u, 0xDA0u);
         add<S24F638>("func_0024F638", 0x24F638u, 0x12A0u);
         add<S2508D8>("func_002508D8", 0x2508D8u, 0x1798u);

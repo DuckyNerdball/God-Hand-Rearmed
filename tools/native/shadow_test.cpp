@@ -315,7 +315,7 @@ KM_RECOMPILED(func_0015AF30_0x15af30)
 KM_RECOMPILED(func_00107C68_0x107c68)
 KM_RECOMPILED(func_00107360_0x107360)
 KM_RECOMPILED(func_00106218_0x106218)
-KM_RECOMPILED(func_001067B8_0x1067b8)
+KM_RECOMPILED(PushStep_keepOutOfSpheres_0x1067b8)
 KM_RECOMPILED(func_00106BF8_0x106bf8)
 // rung 4 cloth, K2: the step and its twister
 KM_RECOMPILED(func_00104010_0x104010)
@@ -12269,7 +12269,7 @@ int main(int argc, char **argv)
         {0x107C68u, &func_00107C68_0x107c68},
         {0x107360u, &func_00107360_0x107360},
         {0x106218u, &func_00106218_0x106218},
-        {0x1067B8u, &func_001067B8_0x1067b8},
+        {0x1067B8u, &PushStep_keepOutOfSpheres_0x1067b8},
         {0x106BF8u, &func_00106BF8_0x106bf8},
         {0x173E60u, &func_00173E60_0x173e60}, {0x174C28u, &func_00174C28_0x174c28}, {0x17A180u, &func_0017A180_0x17a180},
         {0x17CA90u, &func_0017CA90_0x17ca90}, {0x181C98u, &func_00181C98_0x181c98}, {0x186E08u, &func_00186E08_0x186e08},

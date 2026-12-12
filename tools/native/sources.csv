@@ -136,7 +136,7 @@ func_0015AF30,0x0015AF30,decomp,func_0015AF30,src/cod/0015af30.c,3a183ef,06bfd7f
 func_00107C68,0x00107C68,asm,,,,,rung 4 cloth K1: every node's position from its part's pose; ApplyMatrix inline
 func_00107360,0x00107360,asm,,,,,rung 4 cloth K1: fused on a frame image (the thunk + capVu0Length and ApplyMatrix inline)
 func_00106218,0x00106218,asm,,,,,rung 4 cloth K1: fused on frame / record images (ApplyMatrix, capVu0LengthSq, OuterProduct, the thunk, MtxInverse)
-func_001067B8,0x001067B8,decomp,PushStep_keepOutOfSpheres,src/cod/001067b8.c,3a183ef,cdb804c35b92,rung 4 cloth K1: fused (capVu0Acos / Atan2 exact, OuterProduct, 0x15AF30 with its dead frame, the thunk, ApplyMatrix)
+PushStep_keepOutOfSpheres,0x001067B8,decomp,PushStep_keepOutOfSpheres,src/cod/001067b8.c,3a183ef,cdb804c35b92,rung 4 cloth K1: fused (capVu0Acos / Atan2 exact, OuterProduct, 0x15AF30 with its dead frame, the thunk, ApplyMatrix)
 func_00106BF8,0x00106BF8,asm,,,,,rung 4 cloth K1: as 0x1067B8; the tangent case (libm asinf) declined up front (K, Dec 1: option 1)
 func_00104010,0x00104010,asm,,,,,rung 4 cloth K2: the step and its inline callees generated from the recompiled code (step_gen.py) in place on guest RAM; everything checked before the first write; ChkLine run ahead on an overlay and replayed (the floor path: shadow-only; 0x80 declined)
 func_00173E60,0x00173E60,decomp,func_00173E60,src/cod/00173e60.c,339845a,a976e6f42296,Native 60 FPS pilot: om_modes hit recoil (game/objects/om_modes.cpp); readable from the C
@@ -262,8 +262,8 @@ func_001F1EE0,0x001F1EE0,decomp,func_001F1EE0,src/cod/001f1ee0.c,3a183ef,e1e0e13
 func_001F20F8,0x001F20F8,decomp,func_001F20F8,src/cod/001f20f8.c,3a183ef,83ad04ee00fa,arena.cpp
 ArenaEm_stepBossIntro,0x001F2540,decomp,ArenaEm_stepBossIntro,src/cod/001b0d30.c,3a183ef,051f2d1778c4,arena.cpp
 func_001EB030,0x001EB030,decomp,func_001EB030,src/cod/001eb030.c,3a183ef,8bc7bd89e344,arena.cpp
-func_001EBB78,0x001EBB78,decomp,DogRace_startDogs,src/cod/001ebb78.c,3a183ef,9a0cbbd1ecab,arena.cpp
-func_001ED848,0x001ED848,decomp,func_001ED848,src/cod/001ed848.c,3a183ef,550310be4baf,arena.cpp
+DogRace_startDogs,0x001EBB78,decomp,DogRace_startDogs,src/cod/001ebb78.c,3a183ef,9a0cbbd1ecab,arena.cpp
+func_001ED848,0x001ED848,decomp,func_001ED848,src/cod/001ed848.c,21cec1d,ce414427cbd7,arena.cpp
 cEm00_stepCountedPause,0x001BE068,decomp,cEm00_stepCountedPause,src/cod/001be068.c,3a183ef,750d310c0262,arena.cpp
 cEm00_stepHitStun,0x001C2C40,decomp,cEm00_stepHitStun,src/cod/001c2c40.c,3a183ef,a9f7af1dfa95,arena.cpp
 func_001FDFD8,0x001FDFD8,decomp,func_001FDFD8,src/cod/001fdfd8.c,3a183ef,115be434c8a5,arena.cpp
@@ -616,7 +616,7 @@ func_00113F68,0x00113F68,decomp,func_00113F68,src/cod/00113f68.c,3a183ef,0448a0a
 func_00114460,0x00114460,decomp,func_00114460,src/cod/00113f68.c,3a183ef,0c7a30e1f76b,states_b.cpp
 func_00114AC0,0x00114AC0,decomp,func_00114AC0,src/cod/00114ac0.c,3a183ef,8c67cca9ae8f,states_b.cpp
 func_00114CB8,0x00114CB8,decomp,func_00114CB8,src/cod/00114cb8.c,3a183ef,caea473ec56d,states_b.cpp
-func_00110B20,0x00110B20,decomp,func_00110B20,src/cod/00110b20.c,3a183ef,3b0883dd835a,states_b.cpp
+func_00110B20,0x00110B20,decomp,func_00110B20,src/cod/00110b20.c,21cec1d,6f9a45f2f107,states_b.cpp
 func_00114E28,0x00114E28,decomp,func_00114E28,src/cod/00114e28.c,3a183ef,7def7f9a91dd,states_b.cpp
 func_00115F60,0x00115F60,decomp,func_00115F60,src/cod/00115f60.c,3a183ef,5ad1a043ecfa,states_b.cpp
 func_001156D8,0x001156D8,decomp,func_001156D8,src/cod/001120a8.c,3a183ef,7c3dec44069c,states_b.cpp
@@ -693,24 +693,24 @@ func_00208BE0,0x00208BE0,asm,,,,,enemy natives batch 3 (game/enemies/cEm00_updat
 func_00268788,0x00268788,asm,,,,,enemy natives batch 3 (game/enemies/cEm00_update.cpp)
 func_0026F478,0x0026F478,asm,,,,,enemy natives batch 3 (game/enemies/cEm00_update.cpp)
 func_00270338,0x00270338,asm,,,,,enemy natives batch 3 (game/enemies/cEm00_update.cpp)
-func_0026EF60,0x0026EF60,decomp,cEm00_ckInView,src/cod/0026ef60.c,16e642e,80a4cd7ed07a,enemy natives batch 3 (game/enemies/cEm00_update.cpp)
+cEm00_ckInView,0x0026EF60,decomp,cEm00_ckInView,src/cod/0026ef60.c,16e642e,80a4cd7ed07a,enemy natives batch 3 (game/enemies/cEm00_update.cpp)
 func_00211C08,0x00211C08,asm,,,,,enemy natives batch 4 (game/enemies/cEm00_steps0.cpp: the common idle chooser)
-func_00216078,0x00216078,asm,,,,,enemy natives batch 4 (game/enemies/cEm00_steps0.cpp)
+cEm00_moveFallSlide,0x00216078,decomp,cEm00_moveFallSlide,src/cod/00216078.c,21cec1d,bb8c57fca150,enemy natives batch 4 (game/enemies/cEm00_steps0.cpp); rewritten from the decomp C (Dec 12)
 func_00216760,0x00216760,asm,,,,,enemy natives batch 4 (game/enemies/cEm00_steps0.cpp)
 func_00217560,0x00217560,asm,,,,,enemy natives batch 4 (game/enemies/cEm00_steps0.cpp)
 func_00217980,0x00217980,asm,,,,,enemy natives batch 4 (game/enemies/cEm00_steps0.cpp)
 func_00218C48,0x00218C48,asm,,,,,enemy natives batch 4 (game/enemies/cEm00_steps0.cpp)
 func_0021A538,0x0021A538,decomp,func_0021A538,src/cod/0021a538.c,16e642e,918b20ece612,enemy natives batch 5 (game/enemies/big_b.cpp)
 func_0021FD50,0x0021FD50,decomp,func_0021FD50,src/cod/0021fd50.c,16e642e,e33659253769,enemy natives batch 5 (game/enemies/big_b.cpp)
-func_00224090,0x00224090,asm,,,,,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp)
-func_002294E0,0x002294E0,asm,,,,,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp)
+cEm00_stepLevelAttack,0x00224090,decomp,cEm00_stepLevelAttack,src/cod/00224090.c,21cec1d,bdc7bf44a325,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp); rewritten from the decomp C (Dec 12)
+cEm00_moveGrab,0x002294E0,decomp,cEm00_moveGrab,src/cod/002294e0.c,21cec1d,fe77b3b69c8b,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp); rewritten from the decomp C (Dec 12)
 func_002299C0,0x002299C0,asm,,,,,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp)
 func_0022CBC8,0x0022CBC8,asm,,,,,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp)
-func_0022D938,0x0022D938,asm,,,,,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp)
-func_0022DFF0,0x0022DFF0,asm,,,,,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp)
-func_0022E6A0,0x0022E6A0,asm,,,,,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp)
+cEm00_stepCircleFoe,0x0022D938,decomp,cEm00_stepCircleFoe,src/cod/0022d938.c,21cec1d,b812cef29f57,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp); rewritten from the decomp C (Dec 12)
+cEm00_stepFollowFoe,0x0022DFF0,decomp,cEm00_stepFollowFoe,src/cod/0022dff0.c,21cec1d,7297ac4c8564,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp); rewritten from the decomp C (Dec 12)
+cEm00_stepFollowTurnPhase38,0x0022E6A0,decomp,cEm00_stepFollowTurnPhase38,src/cod/0022e6a0.c,21cec1d,e29b787cc635,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp); rewritten from the decomp C (Dec 12)
 func_0022E9E8,0x0022E9E8,asm,,,,,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp)
-func_0022F698,0x0022F698,asm,,,,,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp)
+cEm00_stepFollowTurn,0x0022F698,decomp,cEm00_stepFollowTurn,src/cod/0022f698.c,21cec1d,5152d504df3a,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp); rewritten from the decomp C (Dec 12)
 func_00231300,0x00231300,asm,,,,,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp)
 func_00234D30,0x00234D30,asm,,,,,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp)
 func_0023E6B0,0x0023E6B0,asm,,,,,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp)
@@ -721,9 +721,9 @@ func_00242B68,0x00242B68,asm,,,,,enemy natives batch 6b (game/enemies/cEm00_phas
 func_00245A18,0x00245A18,asm,,,,,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp)
 func_00248058,0x00248058,asm,,,,,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp)
 func_00248738,0x00248738,asm,,,,,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp)
-func_0024A0B0,0x0024A0B0,asm,,,,,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp)
+cEm00_moveJumpToPlayer,0x0024A0B0,decomp,cEm00_moveJumpToPlayer,src/cod/0024a0b0.c,21cec1d,a8350c72272a,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp); rewritten from the decomp C (Dec 12)
 func_00259548,0x00259548,asm,,,,,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp)
-func_00256898,0x00256898,asm,,,,,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp)
+cEm00_stepBlowDownLand,0x00256898,decomp,cEm00_stepBlowDownLand,src/cod/00256898.c,21cec1d,7b4d9e5a607b,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp); checked against the decomp C case for case (Dec 12)
 func_00253048,0x00253048,asm,,,,,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp)
 func_0024F638,0x0024F638,asm,,,,,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp)
 func_002508D8,0x002508D8,asm,,,,,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp)

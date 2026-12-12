@@ -1,8 +1,8 @@
-// Mode 0's common sub-steps, native (family "em_steps0"). The decomp has not matched any of them; they are written from the
-// disassembly. Each is a step machine on the step byte (+0x2F6), one update a call: an even step starts a motion and falls into
+// Mode 0's common sub-steps, native (family "em_steps0"). cEm00_moveFallSlide is written from the decomp's C (src/cod/00216078.c,
+// 21cec1d); the others, which the decomp has not matched, from the disassembly. Each is a step machine on the step byte (+0x2F6), one update a call: an even step starts a motion and falls into
 // the odd one that plays it (the jump table's entry is the step's label, so the start runs on into its play).
 //   func_00211C08  sub-step 0, the idle chooser every enemy kind shares
-//   func_00216078  a hop: the leap up, the arc (y += vy x rate; the ground and the ceiling are traced), the landing
+//   cEm00_moveFallSlide  a hop: the leap up, the arc (y += vy x rate; the ground and the ceiling are traced), the landing
 //   func_00216760  sub-step 13: a turn toward Gene, a motion, then closing in
 //   func_00217560  sub-step 17: the turn toward Gene, a step toward the queue spot
 //   func_00217980  sub-step 18
@@ -155,7 +155,7 @@ namespace kamite::game::enemies
                 this->turnTo(raTurn, pos, stepRad);
             }
 
-            // ---- the arc of a hop (steps 3 and 7 of func_00216078) ----
+            // ---- the arc of a hop (steps 3 and 7 of cEm00_moveFallSlide) ----
             // vy = after [fr] km_fps60_air_step_f0_s1: at k > 1 the y step is corrected to the 30 FPS arc
             void storeVy(float after) const
             {
@@ -416,80 +416,76 @@ namespace kamite::game::enemies
         };
 
         // ================================================================================================================
-        // func_00216078: a hop. Step 0 / 1 turn toward Gene, 2 / 3 leap (vy = 0.1118, the y step vy x rate, vy -= rate x 0.0071;
-        // the ground below is traced when vy is <= 0, the ceiling above when it is rising), 4 / 5 the landing, 6 / 7 the
-        // fall (the same arc); the seq bits 1 and 2 (+0x3AC) each make a sound once (+0x5F8, +0x5FC are their latches)
+        // cEm00_moveFallSlide (0x216078, src/cod/00216078.c), written from the decomp's C (21cec1d): a hop. Steps 0 / 1 turn
+        // toward Gene, 2 / 3 leap (home.y = 0.112 is the y speed: y += home.y x speedRate, home.y -= speedRate x 0.007; the
+        // ground below is traced once it is <= 0, the ceiling above while it rises), 4 / 5 the landing, 6 / 7 the fall (the
+        // same arc while the seq bit 4 is set); the seq bits 0 and 1 each make a sound once (unk5F8, timerC are their latches)
         // ================================================================================================================
         template <class Env>
         struct S216078 : Step<Env, 0xB0u>
         {
             using B = Step<Env, 0xB0u>;
             using B::B;
-            // the frame: the enemy's position twice (the trace's start and end), the trace's hit points
-            static constexpr uint32_t kFrom = 0x30u, kTo = 0x40u, kHit = 0x50u, kHitUp = 0x60u;
-            static constexpr float kLand = std::bit_cast<float>(0x3C23D70Au); // 0.01 above the ground counts as landed
+            // va, vb (the trace's start and end: the position twice), vc (the hit below), vd (the hit above)
+            static constexpr uint32_t kVa = 0x30u, kVb = 0x40u, kVc = 0x50u, kVd = 0x60u;
+            static constexpr uint32_t kHomeY = 0x5C4u, kUnk5F8 = 0x5F8u, kTimerC = 0x5FCu;
+            static constexpr float kLand = std::bit_cast<float>(0x3C23D70Au); // 0.00999999978: within it of the ground counts as landed
 
-            float posY() const { return this->template mem<float>(this->u32(0xF0u) + 4u); }
-            void setPosY(float y) const { this->template mem<float>(this->u32(0xF0u) + 4u) = y; }
+            float posY() const { return this->template mem<float>(this->em().pos() + 4u); }
+            void setPosY(float y) const { this->template mem<float>(this->em().pos() + 4u) = y; }
 
-            // y += vy x rate; vy -= rate x gravity (stored as the arc's hook does) [fr]; returns the new vy
+            // pos->y += home.y x speedRate; home.y -= speedRate x 0.007 (the store as the arc's hook does it [fr]); the new home.y
             float arc()
             {
-                const float vy = this->f32(0x5C4u);
-                const float rate = this->f32(0x5A8u);
+                const float vy = this->f32(kHomeY);
+                const float rate = this->em().speedRate();
                 const float lift = fmul(vy, rate);
                 this->setPosY(fadd(this->posY(), lift));
-                const float rate2 = this->f32(0x5A8u);
-                const float vy2 = this->f32(0x5C4u);
+                const float rate2 = this->em().speedRate();
+                const float vy2 = this->f32(kHomeY);
                 const float next = fsub(vy2, fmul(rate2, kGravity));
                 this->storeVy(next);
                 return next;
             }
 
-            // falling: a line from the position 0.5 above to 10 below; the ground within 0.01 of the enemy lands it (step 4)
-            void groundCheck(uint32_t raChk, bool setFall)
+            // home.y <= 0: va 0.5 higher, vb 10 below the position; ChkLine(va, vb, vc, 0, 2, ...) == 1 and the position
+            // within 0.01 of vc lands it (pos->y = vc.y, step 4). Case 3 sets step 6 first.
+            void traceDown(uint32_t ra, bool fall)
             {
-                const float ay = this->template local<float>(kFrom + 4u);
-                if (setFall)
+                const float vaY = this->template local<float>(kVa + 4u);
+                if (fall)
                     this->step() = uint8_t{6};
-                this->template local<float>(kFrom + 4u) = fadd(ay, 0.5f);
-                this->template local<float>(kTo + 4u) = fsub(this->posY(), 10.0f);
-                const uint32_t hit = this->chkLine(raChk, this->spAt(kFrom), this->spAt(kTo), this->spAt(kHit), 2u, 1u);
-                if (hit != 1u)
+                this->template local<float>(kVa + 4u) = fadd(vaY, 0.5f);
+                this->template local<float>(kVb + 4u) = fsub(this->posY(), 10.0f);
+                if (this->chkLine(ra, this->spAt(kVa), this->spAt(kVb), this->spAt(kVc), 2u, 1u) != 1u)
                     return;
-                const float ground = this->template local<float>(kHit + 4u);
-                const float top = fadd(ground, kLand);
-                if (fle(this->posY(), top))
+                const float vcY = this->template local<float>(kVc + 4u);
+                if (fle(this->posY(), fadd(vcY, kLand)))
                 {
-                    this->setPosY(ground);
+                    this->setPosY(vcY);
                     this->step() = uint8_t{4};
                 }
             }
-            // rising: a line from the position to 10 above; a ceiling within 1.5 stops the climb
-            void ceilingCheck(uint32_t raChk)
+            // home.y > 0: vb 10 above the position; ChkLine(va, vb, vd, 0, 7, ...) == 1 and vd.y - 1.5 below the position
+            // stops the climb (pos->y = vd.y - 1.5, home.y = 0)
+            void traceUp(uint32_t ra)
             {
-                this->setLocalVec(kHitUp, 0.0f, 0.0f, 0.0f, 1.0f);
-                this->template local<float>(kTo + 4u) = fadd(this->posY(), 10.0f);
-                const uint32_t hit = this->chkLine(raChk, this->spAt(kFrom), this->spAt(kTo), this->spAt(kHitUp), 7u, 1u);
-                if (hit != 1u)
+                this->setLocalVec(kVd, 0.0f, 0.0f, 0.0f, 1.0f);
+                this->template local<float>(kVb + 4u) = fadd(this->posY(), 10.0f);
+                if (this->chkLine(ra, this->spAt(kVa), this->spAt(kVb), this->spAt(kVd), 7u, 1u) != 1u)
                     return;
-                const float ceiling = fsub(this->template local<float>(kHitUp + 4u), 1.5f);
-                if (flt(ceiling, this->posY()))
+                const float h = fsub(this->template local<float>(kVd + 4u), 1.5f);
+                if (flt(h, this->posY()))
                 {
-                    this->setPosY(ceiling);
-                    this->f32(0x5C4u) = 0.0f;
+                    this->setPosY(h);
+                    this->f32(kHomeY) = 0.0f;
                 }
             }
 
-            // the end of the moving steps: the null speeds, then the sounds the seq bits ask for
-            void nullThenSounds(uint32_t raRotation, uint32_t raSpeed)
+            // the tail: seq bit 0 (unk5F8) / bit 1 (timerC) make sound 0x365 once while set (func_0026AA30, func_0026B240)
+            void seqSound(uint32_t bit, uint32_t latch, uint32_t raFind, uint32_t raSound, uint32_t arg)
             {
-                this->nullSpeeds(raRotation, raSpeed);
-                sounds();
-            }
-            void sound(uint32_t bit, uint32_t latch, uint32_t raFind, uint32_t raSound, uint32_t arg)
-            {
-                if ((static_cast<uint32_t>(this->seqFlags()) & bit) == 0u)
+                if ((static_cast<uint32_t>(this->em().seqFlags()) & bit) == 0u)
                 {
                     this->u32(latch) = 1u;
                     return;
@@ -497,106 +493,111 @@ namespace kamite::game::enemies
                 if (this->u32(latch) == 0u)
                     return;
                 this->u32(latch) = 0u;
-                const uint32_t found = this->call(C::func_00026AA30, raFind, {this->s(), word(0x365u)});
-                if (found != 0u)
-                    this->call(C::func_0026B240, raSound, {this->s(), word(found), word(0x365u), word(arg)});
+                const uint32_t rv = this->call(C::func_00026AA30, raFind, {this->s(), word(0x365u)});
+                if (rv != 0u)
+                    this->call(C::func_0026B240, raSound, {this->s(), word(rv), word(0x365u), word(arg)});
             }
-            void sounds()
+            void tail()
             {
-                sound(1u, 0x5F8u, 0x2166D4u, 0x2166ECu, 0xAu);
-                sound(2u, 0x5FCu, 0x216720u, 0x216738u, 0x10u);
+                seqSound(1u, kUnk5F8, 0x2166D4u, 0x2166ECu, 0xAu);
+                seqSound(2u, kTimerC, 0x216720u, 0x216738u, 0x10u);
+            }
+            // the null speeds (1.0), then the tail
+            void nullSpeedsThenTail(uint32_t raRotation, uint32_t raSpeed)
+            {
+                this->nullSpeeds(raRotation, raSpeed);
+                tail();
+            }
+            // the end of cases 3 and 7: emFlags |= 0x10000, the turn (pi / 16 a frame) toward Gene (raPlayer: Getplayer's
+            // site) or toward unk16A0 (raPlayer 0), motionFlags |= 8, the motion
+            void slideTurn(uint32_t raPlayer, uint32_t raTurn, uint32_t raMove)
+            {
+                this->orFlags(0x10000u);
+                const uint32_t toward = raPlayer != 0u ? this->playerPos(raPlayer) : this->self + 0x16A0u;
+                this->turnTo(raTurn, toward, kPi16); // 0.19634955
+                this->em().motionFlags() = static_cast<uint16_t>(static_cast<uint32_t>(this->em().motionFlags()) | 8u);
+                this->moveMotion(raMove);
             }
 
             void run()
             {
-                const uint32_t pos = this->u32(0xF0u);
-                this->storeVec(this->spAt(kFrom), this->loadVec(pos));
-                this->storeVec(this->spAt(kTo), this->loadVec(pos));
-                this->setLocalVec(kHit, 0.0f, 0.0f, 0.0f, 1.0f);
-                this->orFlags(0x400u);
+                const uint32_t p = this->em().pos();
+                this->storeVec(this->spAt(kVa), this->loadVec(p));
+                this->storeVec(this->spAt(kVb), this->loadVec(p));
+                this->setLocalVec(kVc, 0.0f, 0.0f, 0.0f, 1.0f);
+                this->orFlags(0x400u); // emFlags
                 switch (static_cast<uint32_t>(this->step()))
                 {
                 case 0:
                 {
-                    const uint32_t roll = this->irand(0x2160E4u);
-                    this->u32(0x17D0u) = roll % 5u;
-                    const uint32_t b = this->blend(0x216104u);
-                    this->play(0x216130u, 0x161Cu, b);
-                    this->u32(0x5F8u) = 0u;
-                    this->u32(0x5FCu) = 0u;
-                    this->nextStepInto(); // [fr]
+                    this->u32(0x17D0u) = this->irand(0x2160E4u) % 5u; // unk17D0
+                    const uint32_t gb = this->blend(0x216104u);
+                    this->play(0x216130u, 0x161Cu, gb);
+                    this->u32(kUnk5F8) = 0u;
+                    this->u32(kTimerC) = 0u;
+                    this->nextStepInto(); // step + 1 [fr]
                 }
                     [[fallthrough]];
                 case 1:
-                    this->turnToGene(0x21614Cu, 0x21616Cu, kPi32);
+                    this->turnToGene(0x21614Cu, 0x21616Cu, kPi32); // 0.0981747732
                     if (this->moveMotion(0x216174u))
                         this->stepAdd1();
-                    this->nullThenSounds(0x21643Cu, 0x216448u);
+                    nullSpeedsThenTail(0x21643Cu, 0x216448u);
                     return;
                 case 2:
                 {
-                    const uint32_t b = this->blend(0x216198u);
-                    this->play(0x2161C4u, 0x1624u, b);
-                    this->f32(0x5C8u) = 0.0f;
-                    this->f32(0x5C4u) = kHopSpeed;
-                    this->nextStepInto(); // [fr]
-                    this->f32(0x5C0u) = 0.0f;
+                    const uint32_t gb = this->blend(0x216198u);
+                    this->play(0x2161C4u, 0x1624u, gb);
+                    this->f32(0x5C8u) = 0.0f;     // home.z
+                    this->f32(kHomeY) = kHopSpeed; // 0.112
+                    this->nextStepInto();          // step + 1 [fr]
+                    this->f32(0x5C0u) = 0.0f;     // home.x
                 }
                     [[fallthrough]];
                 case 3:
-                {
-                    const float next = this->arc();
-                    if (fle(next, 0.0f))
-                        this->groundCheck(0x2162A4u, true);
+                    if (fle(arc(), 0.0f))
+                        traceDown(0x2162A4u, true);
                     else
-                        this->ceilingCheck(0x216340u);
-                    this->orFlags(0x10000u);
-                    this->turnToGene(0x216394u, 0x2163B4u, kPi16);
-                    this->u16(0x434u) = static_cast<uint16_t>(static_cast<uint32_t>(this->u16(0x434u)) | 8u);
-                    this->moveMotion(0x2163C8u);
-                    this->nullThenSounds(0x21643Cu, 0x216448u);
+                        traceUp(0x216340u);
+                    slideTurn(0x216394u, 0x2163B4u, 0x2163C8u);
+                    nullSpeedsThenTail(0x21643Cu, 0x216448u);
                     return;
-                }
                 case 4:
                 {
-                    const uint32_t b = this->blend(0x2163D8u);
-                    this->play(0x216404u, 0x162Cu, b);
-                    this->nextStepInto(); // [fr]
+                    const uint32_t gb = this->blend(0x2163D8u);
+                    this->play(0x216404u, 0x162Cu, gb);
+                    this->nextStepInto(); // step + 1 [fr]
                 }
                     [[fallthrough]];
                 case 5:
                     if (this->moveMotion(0x216418u))
-                        this->recover(0x216428u);
-                    this->nullThenSounds(0x21643Cu, 0x216448u);
+                        this->recover(0x216428u); // func_002705D8
+                    nullSpeedsThenTail(0x21643Cu, 0x216448u);
                     return;
                 case 6:
                 {
-                    const uint32_t b = this->blend(0x216458u);
-                    const uint32_t first = this->record(0x1634u), second = this->record(0x1638u);
-                    this->u32(0x5FCu) = 1u;
-                    this->u32(0x5F8u) = 1u;
-                    this->startMotion(0x216490u, first, second, 3u, 0.0f, b);
-                    this->nextStepInto(); // [fr]
+                    const uint32_t gb = this->blend(0x216458u);
+                    const uint32_t m1 = this->record(0x1634u), m2 = this->record(0x1638u);
+                    this->u32(kTimerC) = 1u;
+                    this->u32(kUnk5F8) = 1u;
+                    this->startMotion(0x216490u, m1, m2, 3u, 0.0f, gb);
+                    this->nextStepInto(); // step + 1 [fr]
                 }
                     [[fallthrough]];
                 case 7:
-                    if (static_cast<uint32_t>(this->seqFlags()) & 0x10u)
+                    if (static_cast<uint32_t>(this->em().seqFlags()) & 0x10u)
                     {
-                        this->arc();
-                        const float vy = this->f32(0x5C4u); // the arc's own store is read back
-                        if (fle(vy, 0.0f))
-                            this->groundCheck(0x216574u, false);
+                        arc();
+                        if (fle(this->f32(kHomeY), 0.0f)) // the arc's own store read back
+                            traceDown(0x216574u, false);
                         else
-                            this->ceilingCheck(0x216610u);
+                            traceUp(0x216610u);
                     }
-                    this->orFlags(0x10000u);
-                    this->turnTo(0x216680u, this->self + 0x16A0u, kPi16);
-                    this->u16(0x434u) = static_cast<uint16_t>(static_cast<uint32_t>(this->u16(0x434u)) | 8u);
-                    this->moveMotion(0x216694u);
-                    this->nullThenSounds(0x2166A0u, 0x2166ACu);
+                    slideTurn(0u, 0x216680u, 0x216694u); // toward unk16A0
+                    nullSpeedsThenTail(0x2166A0u, 0x2166ACu);
                     return;
                 default:
-                    sounds();
+                    tail();
                     return;
                 }
             }
@@ -2487,7 +2488,7 @@ namespace kamite::game::enemies
     // Family "em_steps0" (KAMITE_NATIVE_OFF=em_steps0: the recompiled functions with their hooks).
     void registerSteps0Natives()
     {
-        add<S216078>("func_00216078", 0x216078u, 0x6E8u);
+        add<S216078>("cEm00_moveFallSlide", 0x216078u, 0x6E8u);
         add<S216760>("func_00216760", 0x216760u, 0x3F8u);
         add<S217560>("func_00217560", 0x217560u, 0x420u);
         add<S217980>("func_00217980", 0x217980u, 0x12C8u);

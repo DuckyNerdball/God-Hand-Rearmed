@@ -1357,7 +1357,7 @@ namespace kamite::native::cloth
             registerFunction(fn);
         }
         {
-            NativeFunction fn{"func_001067B8", kBend, "cloth", true, &bendNative<RealEnv>, &bendNative<ShadowEnv>, nullptr};
+            NativeFunction fn{"PushStep_keepOutOfSpheres", kBend, "cloth", true, &bendNative<RealEnv>, &bendNative<ShadowEnv>, nullptr};
             fn.flags = NativeFunction::kRenderPath | NativeFunction::kChargeAtEnd;
             fn.returns = NativeFunction::kReturnsV0;
             registerFunction(fn);

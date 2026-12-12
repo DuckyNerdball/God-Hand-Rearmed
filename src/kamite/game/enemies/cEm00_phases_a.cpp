@@ -1,8 +1,10 @@
-// Mode 0's phase handlers, part A, native (family "em_phases_a"). The decomp has not matched any of them; they are written from the
-// disassembly. Each is a step machine on the step byte (+0x2F6), one update a call: an even step starts a motion and falls into
-// the odd one that plays it (the jump table's entry is the step's label, so the start runs on into its play).
+// Mode 0's phase handlers, part A, native (family "em_phases_a"). cEm00_stepLevelAttack, cEm00_moveGrab, cEm00_stepCircleFoe,
+// cEm00_stepFollowFoe, cEm00_stepFollowTurnPhase38 and cEm00_stepFollowTurn are written from the decomp's C (src/cod/<address>.c,
+// 21cec1d); the others, which the decomp has not matched, from the disassembly. Each is a step machine on the step byte (+0x2F6),
+// one update a call: an even step starts a motion and falls into the odd one that plays it (the jump table's entry is the step's
+// label, so the start runs on into its play).
 //   func_002299C0  a leap away from Gene's side (a throw to a random spot), then the wait
-//   func_0022E6A0  a hop toward Gene's spot, kinds 0x270 - 0x273 offset it
+//   cEm00_stepFollowTurnPhase38  a hop toward Gene's spot, kinds 0x270 - 0x273 offset it
 // Frame-rate lines are marked [fr]: at k = 1 (30 FPS) they do nothing (the decomp's logic); at k > 1 they are what the fps60 hooks
 // of the recompiled functions did (recomp/kamite.toml): the step stores the step hold reads (stepInto), the countdowns that step
 // once a 30 FPS frame, the attack's contact and the rates.
@@ -304,10 +306,12 @@ namespace kamite::game::enemies
         };
 
         // ================================================================================================================
-        // func_0022E6A0 / func_0022F698: a hop toward Gene's spot (step 0 aims it, 1 plays it: the aim eases the hop's speed +0x590
-        // to 0.04 of the way, the hop moves by it x rate while the motion's seq bit 2 is set, then it turns toward Gene's spot;
-        // kinds 0x270 - 0x273 land beside him, 4, -4, 2, -2 in his frame). The first ends the move back at step 0 of phase 0x38;
-        // the second goes on: step 2 starts a second motion with a wait of 120 - 179 frames, 3 turns toward Gene until he is near.
+        // cEm00_stepFollowTurnPhase38 (0x22E6A0, src/cod/0022e6a0.c) / cEm00_stepFollowTurn (0x22F698, src/cod/0022f698.c), written
+        // from the decomp's C (21cec1d): a hop toward the spot at +0x580. Step 0 aims it (unk590 = 0.04 of the way, timerA = 0),
+        // step 1 plays it: while the motion's seq bit 2 is set the hop moves by unk590 x speedRate (timerA = 1); after it, the
+        // enemy turns toward Gene's spot, kinds 0x270 - 0x273 toward a spot beside him (4, -4, 2, -2 in his frame); before it,
+        // toward +0x580. The first ends the move back at step 0 of phase 0x38; the second goes on: step 2 starts a second motion
+        // with a wait of 120 - 179 frames, 3 turns toward Gene until he is near.
         // ================================================================================================================
         // the return addresses of the shared parts
         struct HopSitesE
@@ -328,77 +332,73 @@ namespace kamite::game::enemies
         {
             using B = Step<Env, 0xA0u>;
             using B::B;
-            static constexpr uint32_t kOut = 0x00u, kTmp = 0x10u, kRot = 0x20u, kDiff = 0x60u;
+            // buf[0x70]: buf (0), buf + 0x10, the rotation buf + 0x20 and buf + 0x60
+            static constexpr uint32_t kBuf = 0x00u, kBuf10 = 0x10u, kBuf20 = 0x20u, kBuf60 = 0x60u;
             static constexpr float kEase = std::bit_cast<float>(0x3D23D70Au); // 0.04
-            // the side of Gene's spot by the kind - 0x270 (the jump tables 0x438DC0 / 0x438E70: the same four entries, the fifth the default)
-            static constexpr float kSide[5] = {4.0f, -4.0f, 2.0f, -2.0f, 0.0f};
+            static constexpr float kTurn30 = kSixthPi;                        // TURN_30DEG
+            // the x of the spot beside Gene by emNo - 0x270 (the jump tables 0x438DC0 / 0x438E70: 0x274 and the rest keep 0)
+            static constexpr float kSide[4] = {4.0f, -4.0f, 2.0f, -2.0f};
 
-            void start()
-            {
-                this->u8(0x1864u) = uint8_t{0};
-                this->play(S::play, 0x215Cu, 0u);
-                this->setLocalVec(kTmp, 0.0f, 0.0f, 0.0f, 1.0f);
-                const uint32_t pos = this->u32(0xF0u);
-                this->subXyz(this->spAt(kTmp), this->self + 0x580u, pos);
-                this->copy16(this->spAt(kOut), this->spAt(kTmp));
-                this->copy3(this->self + 0x590u, this->spAt(kOut));
-                this->scaleXyz(this->self + 0x590u, kEase);
-                this->u32(0x5F0u) = 0u;
-                this->nextStepInto(); // [fr]
-            }
-
-            // the turn toward the spot beside Gene
-            void sideSpot()
-            {
-                this->setLocalVec(kOut, 0.0f, 0.0f, 0.0f, 1.0f);
-                const uint32_t genePos = this->playerPos(S::player);
-                const uint32_t pos = this->u32(0xF0u);
-                this->setLocalVec(kDiff, 0.0f, 0.0f, 0.0f, 1.0f);
-                this->subXyz(this->spAt(kDiff), genePos, pos);
-                this->copy16(this->spAt(kTmp), this->spAt(kDiff));
-                this->copy3(this->spAt(kOut), this->spAt(kTmp));
-                const float dx = this->template local<float>(kOut);
-                const float dz = this->template local<float>(kOut + 8u);
-                const float angle = this->callF(C::capVu0Atan2, S::atan2, {}, {dx, dz});
-                this->call(C::MtxInitRotY, S::rotY, {word(this->spAt(kRot))}, {angle});
-                const uint32_t kind = static_cast<uint32_t>(this->em().emNo()) - 0x270u;
-                this->template local<float>(kOut) = 0.0f;
-                this->template local<float>(kOut + 4u) = 0.0f;
-                this->template local<float>(kOut + 8u) = 0.0f;
-                if (kind < 4u)
-                    this->template local<float>(kOut) = kSide[kind];
-                this->apply(S::apply, this->spAt(kOut), this->spAt(kRot), this->spAt(kOut));
-                const uint32_t spot = this->playerPos(S::player2);
-                this->addXyz(this->spAt(kOut), spot);
-                this->turnTo(S::turnSide, this->spAt(kOut), kSixthPi);
-            }
-
-            // the hop; true when its motion has ended
-            bool hop()
-            {
-                this->f32(0x54Cu) = 2.0f;
-                if (static_cast<uint32_t>(this->seqFlags()) & 0x4u)
-                {
-                    this->turnTo(S::turnHop, this->self + 0x580u, kSixthPi);
-                    const float rate = this->f32(0x5A8u);
-                    this->copy16(this->spAt(kTmp), this->self + 0x590u);
-                    this->scaleXyz(this->spAt(kTmp), rate);
-                    this->copy16(this->spAt(kOut), this->spAt(kTmp));
-                    this->addXyz(this->u32(0xF0u), this->spAt(kOut));
-                    this->u32(0x5F0u) = 1u;
-                }
-                else if (this->u32(0x5F0u) == 0u)
-                    this->turnTo(S::turnIdle, this->self + 0x580u, kSixthPi);
-                else
-                    sideSpot();
-                return this->moveMotion(S::move);
-            }
-
+            // the top of both functions
             void prologue()
             {
-                this->solidsOff(S::solids);
-                this->i32(0x16D4u) = static_cast<int32_t>(static_cast<uint32_t>(this->i32(0x16D4u)) | 4u);
-                this->f32(0x1724u) = 300.0f;
+                this->solidsOff(S::solids); // cCollisionSolidManage_SetActive(D_00462FC0, self, 0)
+                this->f32(0x1724u) = 300.0f; // EM_F1724
+                this->em().emFlags2() = static_cast<uint32_t>(this->em().emFlags2()) | 4u;
+            }
+
+            // case 0
+            void aim()
+            {
+                this->u8(0x1864u) = uint8_t{0}; // unk1864
+                this->play(S::play, 0x215Cu, 0u); // func_002A8578(self, rec 0x215C, rec 0x2160, 3, 0.0f, 0, 0)
+                this->setLocalVec(kBuf10, 0.0f, 0.0f, 0.0f, 1.0f);
+                this->subXyz(this->spAt(kBuf10), this->self + 0x580u, this->em().pos()); // unk580 - pos
+                this->copy16(this->spAt(kBuf), this->spAt(kBuf10));
+                this->copy3(this->self + 0x590u, this->spAt(kBuf)); // unk590
+                this->scaleXyz(this->self + 0x590u, kEase);
+                this->em().timerA() = 0;
+                this->nextStepInto(); // step += 1 [fr]
+            }
+
+            // case 1 up to moveMotion; true when the motion has ended
+            bool hop()
+            {
+                this->em().hitFlash() = 2.0f;
+                if (static_cast<uint32_t>(this->em().seqFlags()) & 4u)
+                {
+                    this->turnTo(S::turnHop, this->self + 0x580u, kTurn30);
+                    const float k = this->em().speedRate();
+                    this->copy16(this->spAt(kBuf10), this->self + 0x590u);
+                    this->scaleXyz(this->spAt(kBuf10), k);
+                    this->copy16(this->spAt(kBuf), this->spAt(kBuf10));
+                    this->addXyz(this->em().pos(), this->spAt(kBuf));
+                    this->em().timerA() = 1;
+                }
+                else if (this->em().timerA() != 0)
+                {
+                    this->setLocalVec(kBuf, 0.0f, 0.0f, 0.0f, 1.0f);
+                    const uint32_t plPos = this->playerPos(S::player);
+                    const uint32_t myPos = this->em().pos();
+                    this->setLocalVec(kBuf60, 0.0f, 0.0f, 0.0f, 1.0f);
+                    this->subXyz(this->spAt(kBuf60), plPos, myPos);
+                    this->copy16(this->spAt(kBuf10), this->spAt(kBuf60));
+                    this->copy3(this->spAt(kBuf), this->spAt(kBuf10));
+                    const float ang = this->callF(C::capVu0Atan2, S::atan2, {}, {this->template local<float>(kBuf), this->template local<float>(kBuf + 8u)});
+                    this->call(C::MtxInitRotY, S::rotY, {word(this->spAt(kBuf20))}, {ang});
+                    this->template local<float>(kBuf) = 0.0f;
+                    this->template local<float>(kBuf + 4u) = 0.0f;
+                    this->template local<float>(kBuf + 8u) = 0.0f;
+                    const uint32_t side = static_cast<uint32_t>(this->em().emNo()) - 0x270u;
+                    if (side < 4u)
+                        this->template local<float>(kBuf) = kSide[side];
+                    this->apply(S::apply, this->spAt(kBuf), this->spAt(kBuf20), this->spAt(kBuf));
+                    this->addXyz(this->spAt(kBuf), this->playerPos(S::player2)); // + Getplayer()->pos
+                    this->turnTo(S::turnSide, this->spAt(kBuf), kTurn30);
+                }
+                else
+                    this->turnTo(S::turnIdle, this->self + 0x580u, kTurn30);
+                return this->moveMotion(S::move);
             }
         };
 
@@ -414,15 +414,15 @@ namespace kamite::game::enemies
                 switch (static_cast<uint32_t>(this->step()))
                 {
                 case 0:
-                    this->start();
+                    this->aim();
                     [[fallthrough]];
                 case 1:
                     if (this->hop())
                     {
-                        this->u8(0x2F5u) = uint8_t{0x38};
-                        this->u8(0x2F7u) = uint8_t{1};
-                        this->u8(0x2F4u) = uint8_t{0};
-                        this->u8(0x2F6u) = uint8_t{0};
+                        this->em().phase() = uint8_t{0x38};
+                        this->em().stepArg() = uint8_t{1};
+                        this->em().mode() = uint8_t{0};
+                        this->em().step() = uint8_t{0};
                     }
                     this->nullSpeeds(HopSitesE::rotation, HopSitesE::speed);
                     return;
@@ -444,7 +444,7 @@ namespace kamite::game::enemies
                 switch (static_cast<uint32_t>(this->step()))
                 {
                 case 0:
-                    this->start();
+                    this->aim();
                     [[fallthrough]];
                 case 1:
                     if (this->hop())
@@ -454,22 +454,22 @@ namespace kamite::game::enemies
                 case 2:
                 {
                     this->startMotion(0x22FA14u, this->record(0x2154u), this->record(0x2158u), 10u, 0.0f, 0u);
-                    this->f32(0x600u) = 150.0f;
-                    const uint32_t roll = this->irand(0x22FA24u);
-                    this->nextStepInto(); // [fr]
-                    this->u32(0x5F4u) = roll % 60u + 0x78u;
+                    this->em().timer() = 150.0f;
+                    const uint32_t r = this->irand(0x22FA24u) % 0x3Cu;
+                    this->nextStepInto(); // step += 1 [fr]
+                    this->em().timerB() = static_cast<int32_t>(r + 0x78u);
                 }
                     [[fallthrough]];
                 case 3:
-                    this->turnToGene(0x22FA54u, 0x22FA7Cu, kPi32);
+                    this->turnToGene(0x22FA54u, 0x22FA7Cu, kPi32); // 0.09817477 = pi / 32
                     this->moveMotion(0x22FA84u);
                     this->nullSpeeds(0x22FA90u, 0x22FA9Cu);
-                    if (flt(this->f32(0x618u), 12.25f))
+                    if (flt(this->em().playerDist(), 12.25f))
                     {
-                        this->u8(0x2F7u) = uint8_t{0};
-                        this->u8(0x2F5u) = uint8_t{0x37};
-                        this->u8(0x2F4u) = uint8_t{0};
-                        this->u8(0x2F6u) = uint8_t{0};
+                        this->em().stepArg() = uint8_t{0};
+                        this->em().phase() = uint8_t{0x37};
+                        this->em().mode() = uint8_t{0};
+                        this->em().step() = uint8_t{0};
                     }
                     return;
                 default:
@@ -479,192 +479,161 @@ namespace kamite::game::enemies
         };
 
         // ================================================================================================================
-        // func_0022D938: the hop of 0x22E6A0 toward the object at +0x6B4 (steps 0, 1: the same aim and hop, toward that object's
-        // spot when it has one), then 2 / 3 start toward its spot and turn it away (its yaw +0x104 = ours + pi), 4 / 5 turn toward
-        // Gene, 6 / 7 wait (+0x600, shown by +0x5F0) and keep turning toward him while he is far, 8 / 9 a last motion
+        // cEm00_stepCircleFoe (0x22D938, src/cod/0022d938.c), written from the decomp's C (21cec1d): the hop of
+        // cEm00_stepFollowTurnPhase38 toward the foe (+0x6B4; steps 0, 1: the same aim and hop, toward the foe's spot once the hop
+        // has moved), then 2 / 3 start toward the spot beside the foe and turn the foe away (its rot.y = ours + pi), 4 / 5 turn 40
+        // degrees and toward Gene, 6 / 7 wait (timer 60, or 45 on level 5) and keep turning toward him while he is far (timerA),
+        // 8 / 9 a last motion; 5 and 7 go to 8 once the foe has left mode 0.
         // ================================================================================================================
         template <class Env>
         struct S22D938 : Chase<Env, 0xC0u>
         {
             using B = Chase<Env, 0xC0u>;
             using B::B;
-            static constexpr uint32_t kOut = 0x00u, kTmp = 0x10u, kRot = 0x20u, kSum = 0x60u;
+            // b[0x1C]: b (0), b + 4 (0x10), b + 8 (0x20: the rotation), b + 0x18 (0x60)
+            static constexpr uint32_t kB = 0x00u, kB4 = 0x10u, kB8 = 0x20u, kB18 = 0x60u;
             static constexpr float kEase = std::bit_cast<float>(0x3D23D70Au); // 0.04
-            static constexpr float kForty = std::bit_cast<float>(0x3F32B8C2u); // 40 degrees
+            static constexpr float kTurn30 = kSixthPi;                        // 0.5235988
+            static constexpr float kForty = std::bit_cast<float>(0x3F32B8C2u); // 0.6981317 (40 degrees)
 
-            // the end of every step: the sequence's bit 0 sets the motion's parameters and closes the update
-            void finish()
-            {
-                if (static_cast<uint32_t>(this->seqFlags()) & 0x1u)
-                {
-                    this->call(C::StoreMotionParamsBoth, 0x22DFC8u, {this->s(), word(0x28u), word(0u), word(0x3Eu), word(0xFFFFFFFFu), word(0u)});
-                    this->call(C::func_00260B30, 0x22DFD0u, {this->s()});
-                }
-            }
-            void moveOn()
+            // moveMotion, then step + 1 at its end, then the null speeds (cases 1 and 3)
+            void playOn()
             {
                 if (this->moveMotion(0x22DCA0u))
                     this->stepAdd1();
                 this->nullSpeeds(0x22DCC8u, 0x22DCD4u);
             }
 
-            void start0()
-            {
-                this->u8(0x1864u) = uint8_t{0};
-                this->play(0x22D9E4u, 0x215Cu, 0u, 1.0f);
-                this->setLocalVec(kTmp, 0.0f, 0.0f, 0.0f, 1.0f);
-                const uint32_t pos = this->u32(0xF0u);
-                this->subXyz(this->spAt(kTmp), this->self + 0x580u, pos);
-                this->copy16(this->spAt(kOut), this->spAt(kTmp));
-                this->copy3(this->self + 0x590u, this->spAt(kOut));
-                this->scaleXyz(this->self + 0x590u, kEase);
-                this->u32(0x5F0u) = 0u;
-                this->nextStepInto(); // [fr]
-            }
-            void hop()
-            {
-                this->f32(0x54Cu) = 2.0f;
-                if (static_cast<uint32_t>(this->seqFlags()) & 0x4u)
-                {
-                    this->turnTo(0x22DA94u, this->self + 0x580u, kSixthPi);
-                    const float rate = this->f32(0x5A8u);
-                    this->copy16(this->spAt(kTmp), this->self + 0x590u);
-                    this->scaleXyz(this->spAt(kTmp), rate);
-                    this->copy16(this->spAt(kOut), this->spAt(kTmp));
-                    this->addXyz(this->u32(0xF0u), this->spAt(kOut));
-                    this->u32(0x5F0u) = 1u;
-                }
-                else if (this->u32(0x5F0u) != 0u && this->other != 0u)
-                    this->turnTo(0x22DB14u, this->otherPos(), kSixthPi);
-                else
-                    this->turnTo(0x22DB38u, this->self + 0x580u, kSixthPi);
-            }
-            void start2()
-            {
-                this->startMotion(0x22DB74u, this->record(0x2164u), this->record(0x2168u), 3u, 0.0f, 0u);
-                const uint32_t pos = this->u32(0xF0u);
-                this->copy3(this->self + 0x580u, pos);
-                if (this->other != 0u)
-                {
-                    this->setLocalVec(kOut, 0.0f, 0.0f, 0.0f, 1.0f);
-                    const uint32_t theirs = this->otherPos();
-                    const uint32_t ours = this->u32(0xF0u);
-                    const float yaw = this->f32(0x104u);
-                    const float turn = this->callF(C::Turn_dest, 0x22DBC4u, {word(ours), word(theirs)}, {yaw, kPi});
-                    const float turned = fadd(this->f32(0x104u), turn);
-                    this->f32(0x104u) = turned;
-                    const float ours1 = this->callF(C::Adjust_theta, 0x22DBD8u, {}, {turned});
-                    const float away = fadd(ours1, kPi);
-                    this->f32(0x104u) = ours1;
-                    this->template mem<float>(this->other + 0x104u) = away;
-                    const float theirs1 = this->callF(C::Adjust_theta, 0x22DBECu, {}, {away});
-                    this->template mem<float>(this->other + 0x104u) = theirs1;
-                    const float yaw2 = this->f32(0x104u);
-                    this->call(C::MtxInitRotY, 0x22DC00u, {word(this->spAt(kRot))}, {yaw2});
-                    this->template local<float>(kOut) = std::bit_cast<float>(0xBE8816F0u);
-                    this->template local<float>(kOut + 4u) = 0.0f;
-                    this->template local<float>(kOut + 8u) = std::bit_cast<float>(0x406E17C2u);
-                    this->apply(0x22DC34u, this->spAt(kOut), this->spAt(kRot), this->spAt(kOut));
-                    const uint32_t pos2 = this->u32(0xF0u);
-                    this->copy16(this->spAt(kSum), pos2);
-                    this->addXyz(this->spAt(kSum), this->spAt(kOut));
-                    this->copy16(this->spAt(kTmp), this->spAt(kSum));
-                    this->copy3(this->self + 0x580u, this->spAt(kTmp));
-                }
-                this->nextStepInto(); // [fr]
-            }
-            void start4()
-            {
-                const float yaw = fadd(this->f32(0x104u), kForty);
-                this->f32(0x104u) = yaw;
-                const float adjusted = this->callF(C::Adjust_theta, 0x22DD00u, {}, {yaw});
-                this->f32(0x104u) = adjusted;
-                this->startMotion(0x22DD30u, this->record(0x218Cu), this->record(0x2190u), 0u, 0.0f, 0u);
-                this->nextStepInto(); // [fr]
-            }
-            void start6()
-            {
-                this->startMotion(0x22DDD4u, this->record(0x2174u), this->record(0x2178u), 0u, 0.0f, 0u);
-                this->f32(0x600u) = 60.0f;
-                this->f32(0x604u) = std::bit_cast<float>(0x3E99999Au); // 0.3
-                this->u32(0x5F0u) = 1u;
-                const uint32_t level = this->call(C::cCoreSave_getGameLevel, 0x22DE04u, {word(kCoreSave)});
-                if (level == 5u)
-                {
-                    this->f32(0x604u) = 0.5f;
-                    this->f32(0x600u) = 45.0f;
-                }
-                this->nextStepInto(); // [fr]
-            }
-            void start8()
-            {
-                const float yaw = fadd(this->f32(0x104u), kSixthPi);
-                const uint32_t first = this->record(0x2184u);
-                const uint32_t second = this->record(0x2188u);
-                this->f32(0x104u) = yaw;
-                const float adjusted = this->callF(C::Adjust_theta, 0x22DF38u, {}, {yaw});
-                this->f32(0x104u) = adjusted;
-                this->startMotion(0x22DF5Cu, first, second, 0u, 0.0f, 0u);
-                this->nextStepInto(); // [fr]
-            }
-
             void run()
             {
-                const uint32_t flags = this->u32(0x16D4u);
-                this->other = this->u32(0x6B4u);
-                this->u32(0x16D4u) = flags | 4u;
+                const uint32_t flags = this->em().emFlags2();
+                this->other = this->em().foe(); // foe
+                this->em().emFlags2() = flags | 4u;
                 this->solidsOff(0x22D97Cu);
-                this->f32(0x1720u) = 300.0f;
+                this->f32(0x1720u) = 300.0f; // unk1720
                 switch (static_cast<uint32_t>(this->step()))
                 {
                 case 0:
-                    start0();
+                    this->u8(0x1864u) = uint8_t{0}; // unk1864
+                    this->play(0x22D9E4u, 0x215Cu, 0u, 1.0f);
+                    this->setLocalVec(kB4, 0.0f, 0.0f, 0.0f, 1.0f);
+                    this->subXyz(this->spAt(kB4), this->self + 0x580u, this->em().pos()); // unk580 - pos
+                    this->copy16(this->spAt(kB), this->spAt(kB4));
+                    this->copy3(this->self + 0x590u, this->spAt(kB)); // unk590
+                    this->scaleXyz(this->self + 0x590u, kEase);
+                    this->em().timerA() = 0;
+                    this->nextStepInto(); // step + 1 [fr]
                     [[fallthrough]];
                 case 1:
-                    hop();
-                    moveOn();
+                    this->em().hitFlash() = 2.0f;
+                    if (static_cast<uint32_t>(this->em().seqFlags()) & 4u)
+                    {
+                        this->turnTo(0x22DA94u, this->self + 0x580u, kTurn30);
+                        const float k = this->em().speedRate();
+                        this->copy16(this->spAt(kB4), this->self + 0x590u);
+                        this->scaleXyz(this->spAt(kB4), k);
+                        this->copy16(this->spAt(kB), this->spAt(kB4));
+                        this->addXyz(this->em().pos(), this->spAt(kB));
+                        this->em().timerA() = 1;
+                    }
+                    else if (this->em().timerA() != 0 && this->other != 0u)
+                        this->turnTo(0x22DB14u, this->otherPos(), kTurn30);
+                    else
+                        this->turnTo(0x22DB38u, this->self + 0x580u, kTurn30);
+                    playOn();
                     break;
                 case 2:
-                    start2();
+                    this->startMotion(0x22DB74u, this->record(0x2164u), this->record(0x2168u), 3u, 0.0f, 0u);
+                    this->copy3(this->self + 0x580u, this->em().pos()); // unk580 = pos
+                    if (this->other != 0u)
+                    {
+                        this->setLocalVec(kB, 0.0f, 0.0f, 0.0f, 1.0f);
+                        const uint32_t foePos = this->otherPos();
+                        const uint32_t pos = this->em().pos();
+                        const float ang = this->callF(C::Turn_dest, 0x22DBC4u, {word(pos), word(foePos)}, {this->f32(0x104u), kPi});
+                        const float turned = fadd(this->f32(0x104u), ang); // rot.y + ang
+                        this->f32(0x104u) = turned;
+                        const float rotY = this->callF(C::Adjust_theta, 0x22DBD8u, {}, {turned});
+                        const float away = fadd(rotY, kPi);
+                        this->f32(0x104u) = rotY;
+                        this->template mem<float>(this->other + 0x104u) = away; // foe->rot.y = self->rot.y + pi
+                        const float foeRotY = this->callF(C::Adjust_theta, 0x22DBECu, {}, {away});
+                        this->template mem<float>(this->other + 0x104u) = foeRotY;
+                        this->call(C::MtxInitRotY, 0x22DC00u, {word(this->spAt(kB8))}, {this->f32(0x104u)});
+                        this->template local<float>(kB) = std::bit_cast<float>(0xBE8816F0u); // -0.2658
+                        this->template local<float>(kB + 4u) = 0.0f;
+                        this->template local<float>(kB + 8u) = std::bit_cast<float>(0x406E17C2u); // 3.7202
+                        this->apply(0x22DC34u, this->spAt(kB), this->spAt(kB8), this->spAt(kB));
+                        this->copy16(this->spAt(kB18), this->em().pos());
+                        this->addXyz(this->spAt(kB18), this->spAt(kB));
+                        this->copy16(this->spAt(kB4), this->spAt(kB18));
+                        this->copy3(this->self + 0x580u, this->spAt(kB4));
+                    }
+                    this->nextStepInto(); // step + 1 [fr]
                     [[fallthrough]];
                 case 3:
-                    this->f32(0x54Cu) = 2.0f;
-                    moveOn();
+                    this->em().hitFlash() = 2.0f;
+                    playOn();
                     break;
                 case 4:
-                    start4();
+                {
+                    const float ang = fadd(this->f32(0x104u), kForty);
+                    this->f32(0x104u) = ang;
+                    const float rotY = this->callF(C::Adjust_theta, 0x22DD00u, {}, {ang});
+                    this->f32(0x104u) = rotY;
+                    this->startMotion(0x22DD30u, this->record(0x218Cu), this->record(0x2190u), 0u, 0.0f, 0u);
+                    this->nextStepInto(); // step + 1 [fr]
+                }
                     [[fallthrough]];
                 case 5:
-                    this->turnToGene(0x22DD44u, 0x22DD64u, kPi16);
+                    this->turnToGene(0x22DD44u, 0x22DD64u, kPi16); // 0.19634955
                     if (this->moveMotion(0x22DD6Cu))
                         this->stepAdd1();
                     this->nullSpeeds(0x22DD94u, 0x22DDA0u);
-                    this->watch();
+                    this->watch(); // tail: the foe out of mode 0 -> step 8
                     break;
                 case 6:
-                    start6();
+                    this->startMotion(0x22DDD4u, this->record(0x2174u), this->record(0x2178u), 0u, 0.0f, 0u);
+                    this->em().timer() = 60.0f;
+                    this->em().timer2() = std::bit_cast<float>(0x3E99999Au); // 0.3
+                    this->em().timerA() = 1;
+                    if (this->call(C::cCoreSave_getGameLevel, 0x22DE04u, {word(kCoreSave)}) == 5u)
+                    {
+                        this->em().timer2() = 0.5f;
+                        this->em().timer() = 45.0f;
+                    }
+                    this->nextStepInto(); // step + 1 [fr]
                     [[fallthrough]];
                 case 7:
                 {
-                    const float dist = this->f32(0x618u);
-                    if (flt(36.0f, dist) && this->u32(0x5F0u) != 0u)
+                    const float playerDist = this->em().playerDist();
+                    if (flt(36.0f, playerDist) && this->em().timerA() != 0)
                         this->turnToGene(0x22DE68u, 0x22DE88u, kPi16);
                     else
-                        this->u32(0x5F0u) = 0u;
+                        this->em().timerA() = 0;
                     this->moveMotion(0x22DE98u);
-                    const float rate = this->f32(0x5A8u);
-                    const float scale = this->f32(0x604u);
-                    this->f32(0x338u) = fmul(scale, rate);
+                    const float rate = this->em().speedRate();
+                    const float timer2 = this->em().timer2();
+                    this->f32(0x338u) = fmul(timer2, rate); // nullSpeed.z
                     this->nullSpeeds(0x22DEB4u, 0x22DEC0u);
-                    const float left = fsub(this->f32(0x600u), this->f32(0x5A8u));
-                    this->f32(0x600u) = left;
-                    if (fle(left, 0.0f))
+                    const float timer = fsub(this->em().timer(), this->em().speedRate());
+                    this->em().timer() = timer;
+                    if (fle(timer, 0.0f))
                         this->step() = uint8_t{8};
-                    this->watch();
+                    this->watch(); // tail
                     break;
                 }
                 case 8:
-                    start8();
+                {
+                    const float ang = fadd(this->f32(0x104u), kTurn30);
+                    const uint32_t ra = this->record(0x2184u);
+                    const uint32_t rb = this->record(0x2188u);
+                    this->f32(0x104u) = ang;
+                    const float rotY = this->callF(C::Adjust_theta, 0x22DF38u, {}, {ang});
+                    this->f32(0x104u) = rotY;
+                    this->startMotion(0x22DF5Cu, ra, rb, 0u, 0.0f, 0u);
+                    this->nextStepInto(); // step + 1 [fr]
+                }
                     [[fallthrough]];
                 case 9:
                     if (this->moveMotion(0x22DF70u))
@@ -674,202 +643,176 @@ namespace kamite::game::enemies
                 default:
                     break;
                 }
-                finish();
+                if (static_cast<uint32_t>(this->em().seqFlags()) & 1u)
+                {
+                    this->call(C::StoreMotionParamsBoth, 0x22DFC8u, {this->s(), word(0x28u), word(0u), word(0x3Eu), word(0xFFFFFFFFu), word(0u)});
+                    this->call(C::func_00260B30, 0x22DFD0u, {this->s()});
+                }
             }
         };
 
         // ================================================================================================================
-        // func_0022DFF0: like 0x22D938 but the object at +0x6B4 is something to walk up to: 0 / 1 the hop toward it; 2 / 3 start
-        // the second motion, the hop's speed +0x590 set to the way to a spot beside the enemy (its frame), eased by 0.1 a step and
-        // taken off as it is used, the enemy put on the other's spot when the motion ends; 4 / 5 and 6 / 7 follow its spot and yaw
-        // (7 waits, +0x600); 8 / 9 a last motion. The other's step byte +0x2F4 sends step 5 and 7 to step 8.
+        // cEm00_stepFollowFoe (0x22DFF0, src/cod/0022dff0.c), written from the decomp's C (21cec1d): like cEm00_stepCircleFoe but
+        // the foe (+0x6B4) is something to walk up to: 0 / 1 the hop toward it; 2 / 3 start the second motion, unk590 set to the
+        // way to the spot beside the enemy (its frame), 0.1 of it x speedRate walked while the seq bit 2 is set and taken off
+        // unk590, the enemy put on the foe's spot when the motion ends; 4 / 5 and 6 / 7 follow its spot and rot.y (7 waits:
+        // timer 60, or 45 on level 5); 8 / 9 a last motion. The foe out of mode 0 sends step 5 and 7 to step 8.
         // ================================================================================================================
         template <class Env>
         struct S22DFF0 : Chase<Env, 0xC0u>
         {
             using B = Chase<Env, 0xC0u>;
             using B::B;
-            static constexpr uint32_t kOut = 0x00u, kOne = 0x10u, kTwo = 0x20u, kThree = 0x30u;
+            // b[0x1C]: b (0), b + 4 (0x10), b + 8 (0x20), b + 0xC (0x30: also the rotation)
+            static constexpr uint32_t kB = 0x00u, kB4 = 0x10u, kB8 = 0x20u, kBC = 0x30u;
             static constexpr float kEase = std::bit_cast<float>(0x3D23D70Au);  // 0.04
+            static constexpr float kTurn30 = kSixthPi;                         // 0.5235988
             static constexpr float kTenth = std::bit_cast<float>(0x3DCCCCCDu); // 0.1
 
-            void moveOn()
-            {
-                if (this->moveMotion(0x22E1FCu))
-                    this->stepAdd1();
-                this->nullSpeeds(0x22E4C0u, 0x22E4CCu);
-            }
-            // the enemy on the other's spot with its yaw
-            void snap()
+            // tail: the null speeds (cases 1, 3, 5)
+            void tail() { this->nullSpeeds(0x22E4C0u, 0x22E4CCu); }
+            // cVec_copy3(self->pos, foe->pos); self->rot.y = foe->rot.y (cases 5 and 7)
+            void onFoe()
             {
                 if (this->other == 0u)
                     return;
-                const uint32_t ours = this->u32(0xF0u);
-                const uint32_t theirs = this->otherPos();
-                this->copy3(ours, theirs);
+                const uint32_t pos = this->em().pos();
+                this->copy3(pos, this->otherPos());
                 this->f32(0x104u) = this->template mem<float>(this->other + 0x104u);
-            }
-
-            void start0()
-            {
-                this->u8(0x1864u) = uint8_t{0};
-                this->play(0x22E098u, 0x215Cu, 0u);
-                const uint32_t pos = this->u32(0xF0u);
-                this->setLocalVec(kTwo, 0.0f, 0.0f, 0.0f, 1.0f);
-                this->subXyz(this->spAt(kTwo), this->self + 0x580u, pos);
-                this->copy16(this->spAt(kOne), this->spAt(kTwo));
-                this->copy3(this->self + 0x590u, this->spAt(kOne));
-                this->scaleXyz(this->self + 0x590u, kEase);
-                this->u32(0x5F0u) = 0u;
-                this->nextStepInto(); // [fr]
-            }
-            void hop()
-            {
-                this->f32(0x54Cu) = 2.0f;
-                if (static_cast<uint32_t>(this->seqFlags()) & 0x4u)
-                {
-                    this->turnTo(0x22E14Cu, this->self + 0x580u, kSixthPi);
-                    const float rate = this->f32(0x5A8u);
-                    this->copy16(this->spAt(kTwo), this->self + 0x590u);
-                    this->scaleXyz(this->spAt(kTwo), rate);
-                    this->copy16(this->spAt(kOne), this->spAt(kTwo));
-                    this->addXyz(this->u32(0xF0u), this->spAt(kOne));
-                    this->u32(0x5F0u) = 1u;
-                }
-                else if (this->u32(0x5F0u) != 0u && this->other != 0u)
-                    this->turnTo(0x22E1D0u, this->otherPos(), kSixthPi);
-                else
-                    this->turnTo(0x22E1F4u, this->self + 0x580u, kSixthPi);
-            }
-            void start2()
-            {
-                this->startMotion(0x22E240u, this->record(0x216Cu), this->record(0x2170u), 3u, 0.0f, 0u);
-                this->f32(0x590u) = 0.0f;
-                this->f32(0x594u) = 0.0f;
-                this->f32(0x598u) = 0.0f;
-                if (this->other != 0u)
-                {
-                    const float yaw = this->f32(0x104u);
-                    this->call(C::MtxInitRotY, 0x22E260u, {word(this->spAt(kThree))}, {yaw});
-                    this->template local<float>(kOut) = std::bit_cast<float>(0xBE8816F0u);
-                    this->template local<float>(kOut + 4u) = 0.0f;
-                    this->template local<float>(kOut + 8u) = std::bit_cast<float>(0x406E17C2u);
-                    this->apply(0x22E294u, this->spAt(kOut), this->spAt(kThree), this->spAt(kOut));
-                    const uint32_t pos = this->u32(0xF0u);
-                    this->addXyz(this->spAt(kOut), pos);
-                    const uint32_t theirs = this->otherPos();
-                    this->setLocalVec(kTwo, 0.0f, 0.0f, 0.0f, 1.0f);
-                    this->subXyz(this->spAt(kTwo), theirs, this->spAt(kOut));
-                    this->copy16(this->spAt(kOne), this->spAt(kTwo));
-                    this->copy3(this->self + 0x590u, this->spAt(kOne));
-                }
-                this->nextStepInto(); // [fr]
-            }
-            // step 3: the walk by the eased speed
-            void walk()
-            {
-                this->f32(0x54Cu) = 2.0f;
-                if (static_cast<uint32_t>(this->seqFlags()) & 0x4u)
-                {
-                    this->copy16(this->spAt(kThree), this->self + 0x590u);
-                    this->scaleXyz(this->spAt(kThree), kTenth);
-                    this->copy16(this->spAt(kTwo), this->spAt(kThree));
-                    const float rate = this->f32(0x5A8u);
-                    this->copy16(this->spAt(kThree), this->spAt(kTwo));
-                    this->scaleXyz(this->spAt(kThree), rate);
-                    this->copy16(this->spAt(kOne), this->spAt(kThree));
-                    this->copy3(this->spAt(kOut), this->spAt(kOne));
-                    this->addXyz(this->u32(0xF0u), this->spAt(kOut));
-                    this->subXyz(this->self + 0x590u, this->self + 0x590u, this->spAt(kOut));
-                }
-                if (this->moveMotion(0x22E3C4u))
-                {
-                    if (this->other != 0u)
-                    {
-                        const uint32_t theirs = this->otherPos();
-                        const uint32_t ours = this->u32(0xF0u);
-                        this->copy3(ours, theirs);
-                    }
-                    this->stepAdd1();
-                }
-                this->nullSpeeds(0x22E4C0u, 0x22E4CCu);
-            }
-            void start4()
-            {
-                this->startMotion(0x22E434u, this->record(0x2194u), this->record(0x2198u), 0u, 0.0f, 0u);
-                this->nextStepInto(); // [fr]
-            }
-            void start6()
-            {
-                this->startMotion(0x22E500u, this->record(0x217Cu), this->record(0x2180u), 0u, 0.0f, 0u);
-                this->f32(0x600u) = 60.0f;
-                const uint32_t level = this->call(C::cCoreSave_getGameLevel, 0x22E518u, {word(kCoreSave)});
-                if (level == 5u)
-                    this->f32(0x600u) = 45.0f;
-                this->nextStepInto(); // [fr]
-            }
-            void start8()
-            {
-                const float yaw = fadd(this->f32(0x104u), std::bit_cast<float>(0xBF060A92u)); // - pi / 6
-                const uint32_t first = this->record(0x2184u);
-                const uint32_t second = this->record(0x2188u);
-                this->f32(0x104u) = yaw;
-                const float adjusted = this->callF(C::Adjust_theta, 0x22E618u, {}, {yaw});
-                this->f32(0x104u) = adjusted;
-                this->startMotion(0x22E63Cu, first, second, 0u, 0.0f, 0u);
-                this->nextStepInto(); // [fr]
             }
 
             void run()
             {
-                this->other = this->u32(0x6B4u);
-                this->setLocalVec(kOut, 0.0f, 0.0f, 0.0f, 1.0f);
-                const uint32_t flags = this->u32(0x16D4u);
-                this->u32(0x16D4u) = flags | 4u;
+                this->other = this->em().foe(); // foe
+                this->setLocalVec(kB, 0.0f, 0.0f, 0.0f, 1.0f);
+                const uint32_t flags = this->em().emFlags2();
+                this->em().emFlags2() = flags | 4u;
                 this->solidsOff(0x22E034u);
-                this->f32(0x1720u) = 300.0f;
+                this->f32(0x1720u) = 300.0f; // unk1720
                 switch (static_cast<uint32_t>(this->step()))
                 {
                 case 0:
-                    start0();
+                {
+                    this->u8(0x1864u) = uint8_t{0}; // unk1864
+                    this->play(0x22E098u, 0x215Cu, 0u);
+                    const uint32_t p = this->em().pos();
+                    this->setLocalVec(kB8, 0.0f, 0.0f, 0.0f, 1.0f);
+                    this->subXyz(this->spAt(kB8), this->self + 0x580u, p); // unk580 - pos
+                    this->copy16(this->spAt(kB4), this->spAt(kB8));
+                    this->copy3(this->self + 0x590u, this->spAt(kB4)); // unk590
+                    this->scaleXyz(this->self + 0x590u, kEase);
+                    this->em().timerA() = 0;
+                    this->nextStepInto(); // step + 1 [fr]
+                }
                     [[fallthrough]];
                 case 1:
-                    hop();
-                    moveOn();
+                    this->em().hitFlash() = 2.0f;
+                    if (static_cast<uint32_t>(this->em().seqFlags()) & 4u)
+                    {
+                        this->turnTo(0x22E14Cu, this->self + 0x580u, kTurn30);
+                        const float k = this->em().speedRate();
+                        this->copy16(this->spAt(kB8), this->self + 0x590u);
+                        this->scaleXyz(this->spAt(kB8), k);
+                        this->copy16(this->spAt(kB4), this->spAt(kB8));
+                        this->addXyz(this->em().pos(), this->spAt(kB4));
+                        this->em().timerA() = 1;
+                    }
+                    else if (this->em().timerA() != 0 && this->other != 0u)
+                        this->turnTo(0x22E1D0u, this->otherPos(), kTurn30);
+                    else
+                        this->turnTo(0x22E1F4u, this->self + 0x580u, kTurn30);
+                    if (this->moveMotion(0x22E1FCu))
+                        this->stepAdd1();
+                    tail();
                     break;
                 case 2:
-                    start2();
+                    this->startMotion(0x22E240u, this->record(0x216Cu), this->record(0x2170u), 3u, 0.0f, 0u);
+                    this->f32(0x590u) = 0.0f; // unk590 = 0
+                    this->f32(0x594u) = 0.0f;
+                    this->f32(0x598u) = 0.0f;
+                    if (this->other != 0u)
+                    {
+                        this->call(C::MtxInitRotY, 0x22E260u, {word(this->spAt(kBC))}, {this->f32(0x104u)});
+                        this->template local<float>(kB) = std::bit_cast<float>(0xBE8816F0u); // -0.2658
+                        this->template local<float>(kB + 4u) = 0.0f;
+                        this->template local<float>(kB + 8u) = std::bit_cast<float>(0x406E17C2u); // 3.7202
+                        this->apply(0x22E294u, this->spAt(kB), this->spAt(kBC), this->spAt(kB));
+                        this->addXyz(this->spAt(kB), this->em().pos()); // b += pos
+                        const uint32_t q = this->otherPos();
+                        this->setLocalVec(kB8, 0.0f, 0.0f, 0.0f, 1.0f);
+                        this->subXyz(this->spAt(kB8), q, this->spAt(kB)); // foe->pos - b
+                        this->copy16(this->spAt(kB4), this->spAt(kB8));
+                        this->copy3(this->self + 0x590u, this->spAt(kB4));
+                    }
+                    this->nextStepInto(); // step + 1 [fr]
                     [[fallthrough]];
                 case 3:
-                    walk();
+                    this->em().hitFlash() = 2.0f;
+                    if (static_cast<uint32_t>(this->em().seqFlags()) & 4u)
+                    {
+                        this->copy16(this->spAt(kBC), this->self + 0x590u);
+                        this->scaleXyz(this->spAt(kBC), kTenth);
+                        this->copy16(this->spAt(kB8), this->spAt(kBC));
+                        const float k = this->em().speedRate();
+                        this->copy16(this->spAt(kBC), this->spAt(kB8));
+                        this->scaleXyz(this->spAt(kBC), k);
+                        this->copy16(this->spAt(kB4), this->spAt(kBC));
+                        this->copy3(this->spAt(kB), this->spAt(kB4));
+                        this->addXyz(this->em().pos(), this->spAt(kB)); // pos += b
+                        this->subXyz(this->self + 0x590u, this->self + 0x590u, this->spAt(kB)); // unk590 -= b
+                    }
+                    if (this->moveMotion(0x22E3C4u))
+                    {
+                        if (this->other != 0u)
+                        {
+                            const uint32_t q = this->otherPos();
+                            this->copy3(this->em().pos(), q); // cVec_copy3(self->pos, foe->pos)
+                        }
+                        this->stepAdd1();
+                    }
+                    tail();
                     break;
                 case 4:
-                    start4();
+                    this->startMotion(0x22E434u, this->record(0x2194u), this->record(0x2198u), 0u, 0.0f, 0u);
+                    this->nextStepInto(); // step + 1 [fr]
                     [[fallthrough]];
                 case 5:
-                    snap();
+                    onFoe();
                     if (this->moveMotion(0x22E480u))
                         this->stepAdd1();
-                    this->watch();
-                    this->nullSpeeds(0x22E4C0u, 0x22E4CCu);
+                    this->watch(); // the foe out of mode 0 -> step 8
+                    tail();
                     break;
                 case 6:
-                    start6();
+                    this->startMotion(0x22E500u, this->record(0x217Cu), this->record(0x2180u), 0u, 0.0f, 0u);
+                    this->em().timer() = 60.0f;
+                    if (this->call(C::cCoreSave_getGameLevel, 0x22E518u, {word(kCoreSave)}) == 5u)
+                        this->em().timer() = 45.0f;
+                    this->nextStepInto(); // step + 1 [fr]
                     [[fallthrough]];
                 case 7:
                 {
-                    snap();
+                    onFoe();
                     this->moveMotion(0x22E588u);
                     this->nullSpeeds(0x22E594u, 0x22E5A0u);
-                    const float left = fsub(this->f32(0x600u), this->f32(0x5A8u));
-                    this->f32(0x600u) = left;
-                    if (fle(left, 0.0f))
+                    const float timer = fsub(this->em().timer(), this->em().speedRate());
+                    this->em().timer() = timer;
+                    if (fle(timer, 0.0f))
                         this->step() = uint8_t{8};
                     this->watch();
                     break;
                 }
                 case 8:
-                    start8();
+                {
+                    const float ang = fadd(this->f32(0x104u), -kTurn30);
+                    const uint32_t ra = this->record(0x2184u);
+                    const uint32_t rb = this->record(0x2188u);
+                    this->f32(0x104u) = ang;
+                    const float rotY = this->callF(C::Adjust_theta, 0x22E618u, {}, {ang});
+                    this->f32(0x104u) = rotY;
+                    this->startMotion(0x22E63Cu, ra, rb, 0u, 0.0f, 0u);
+                    this->nextStepInto(); // step + 1 [fr]
+                }
                     [[fallthrough]];
                 case 9:
                     if (this->moveMotion(0x22E650u))
@@ -883,200 +826,199 @@ namespace kamite::game::enemies
         };
 
         // ================================================================================================================
-        // func_002294E0: a charge that ends against Gene (kinds 0x221, 0x222 start a different sound / render set): step 0 starts
-        // the run, 1 turns toward Gene while it plays; 2 / 3 the run, 4 / 5 go on to a far-away spot (99999) and are fetched back
-        // by the speed +0x5C0 (+0x330 = x rate); a hit, Gene's catch or sorry, or the spot reached for 2 updates ends it at
-        // step 6; 6 / 7 the stop. The tail runs the sequence's bit 0 / 1 (+0x3AC): the hit window, the flag +0x5FC.
+        // cEm00_moveGrab (0x2294E0, src/cod/002294e0.c), written from the decomp's C (21cec1d): a grab rush that ends against
+        // Gene (kinds 0x221, 0x222 start a different sound / render set): step 0 starts the run, 1 turns toward Gene while it
+        // plays; 2 / 3 the run; 4 / 5 go on toward a far-away spot (posB = 99999) moved by home x speedRate (nullSpeed); a hit,
+        // unk1864, Gene's catch or sorry, or the spot reached for EM_GRAB_STILL_HITS updates ends it at step 6; 6 / 7 the stop
+        // (timerA = EM_GRAB_HOLD_TIME). The tail opens the hit window on the seq bits 0 / 1 and drops ATTACKING after timerC.
         // ================================================================================================================
         template <class Env>
         struct S2294E0 : Step<Env, 0x70u>
         {
             using B = Step<Env, 0x70u>;
             using B::B;
-            static constexpr uint32_t kOut = 0x00u, kTmp = 0x10u;
-            static constexpr float kFar = std::bit_cast<float>(0x47C34FF3u); // 99999
+            // buf[0x20]: buf (0), buf + 0x10
+            static constexpr uint32_t kBuf = 0x00u, kBuf10 = 0x10u;
+            static constexpr float kFar = std::bit_cast<float>(0x47C34FF3u); // EM_GRAB_FAR = 99999
+            static constexpr float kTurn = kPi16;                             // EM_GRAB_TURN_RATE
+            static constexpr int32_t kStillHits = 2;                          // EM_GRAB_STILL_HITS
+            static constexpr uint32_t kHoldTime = 5u;                         // EM_GRAB_HOLD_TIME
+            static constexpr uint32_t kHome = 0x5C0u, kPosB = 0x5D0u, kPosA = 0x490u, kNullSpeed = 0x330u;
 
-            void chase()
+            // case 1 (the tail of 0 and 3): the turn toward Gene, the motion, the null speeds
+            void turnAndPlay()
             {
-                this->turnToGene(0x229658u, 0x229678u, kPi16);
+                this->turnToGene(0x229658u, 0x229678u, kTurn);
                 if (this->moveMotion(0x229680u))
                     this->stepAdd1();
                 this->nullSpeeds(0x2296A8u, 0x2296B4u);
             }
 
-            void start0()
+            // case 5 up to its break
+            void rush()
             {
-                this->u8(0x1864u) = uint8_t{0};
-                const uint32_t b = this->blend(0x229548u);
-                const int32_t no = this->em().emNo();
-                this->f32(0x5C8u) = 0.5f;
-                this->f32(0x5CCu) = 1.0f;
-                this->u32(0x5C0u) = 0u;
-                this->u32(0x5C4u) = 0u;
-                if (no == 0x222)
-                    this->call(C::StoreMotionParamsBoth, 0x2295B8u, {this->s(), word(0x3Cu), word(0xAu), word(0x41u), word(0xFFFFFFFFu), word(0u)});
-                else
-                    this->call(C::StoreMotionParamsBoth, 0x229594u, {this->s(), word(0x32u), word(0xAu), word(0x41u), word(0xFFFFFFFFu), word(0u)});
-                this->startMotion(0x2295E4u, this->record(0x1C50u), this->record(0x1C54u), 0xAu, 0.0f, b);
-                this->u32(0x5FCu) = 0u;
-                this->nextStepInto(); // [fr]
-            }
-            void start2()
-            {
-                this->u8(0x1864u) = uint8_t{0};
-                const uint32_t b = this->blend(0x229604u);
-                this->startMotion(0x229630u, this->record(0x1C58u), this->record(0x1C5Cu), 2u, 0.0f, b);
-                this->nextStepInto(); // [fr]
-            }
-            void start4()
-            {
-                const uint32_t b = this->blend(0x2296C4u);
-                this->startMotion(0x2296F0u, this->record(0x1C60u), this->record(0x1C64u), 2u, 0.0f, b);
-                if (this->em().emNo() == 0x221)
-                    this->call(C::InitRenderStruct, 0x22971Cu, {this->s(), word(0x58u), word(0x38u), word(0u), word(2u), word(0u)});
-                this->u32(0x5F4u) = 0u;
-                this->f32(0x5D8u) = kFar;
-                this->nextStepInto(); // [fr]
-                this->f32(0x5D0u) = kFar;
-                this->f32(0x5D4u) = kFar;
-            }
-            void start6()
-            {
-                const uint32_t b = this->blend(0x2298D4u);
-                this->call(C::StoreMotionParamsBoth, 0x2298F4u, {this->s(), word(0x28u), word(0xAu), word(0x3Eu), word(0xFFFFFFFFu), word(0u)});
-                this->startMotion(0x229920u, this->record(0x1C68u), this->record(0x1C6Cu), 2u, 0.0f, b);
-                this->u32(0x5F0u) = 5u;
-                this->nextStepInto(); // [fr]
-            }
-
-            // step 5: the move by the speed, and the reasons to stop (step 6)
-            void fetch()
-            {
-                this->u8(0x1865u) = uint8_t{2};
-                this->f32(0x17D4u) = 4.0f;
+                this->u8(0x1865u) = uint8_t{2}; // unk1865
+                this->f32(0x17D4u) = 4.0f;      // unk17D4
                 if (this->moveMotion(0x229760u))
                 {
-                    const int32_t left = static_cast<int32_t>(static_cast<uint32_t>(this->i32(0x5F0u)) - 1u);
-                    this->i32(0x5F0u) = left;
-                    if (left <= 0)
+                    const int32_t timerA = static_cast<int32_t>(static_cast<uint32_t>(this->em().timerA()) - 1u);
+                    this->em().timerA() = timerA;
+                    if (timerA <= 0)
                     {
                         this->step() = uint8_t{6};
                         return;
                     }
                 }
-                const float rate = this->f32(0x5A8u);
-                this->copy16(this->spAt(kTmp), this->self + 0x5C0u);
-                this->scaleXyz(this->spAt(kTmp), rate);
-                this->copy16(this->spAt(kOut), this->spAt(kTmp));
-                this->copy3(this->self + 0x330u, this->spAt(kOut));
+                const float rate = this->em().speedRate();
+                this->copy16(this->spAt(kBuf10), this->self + kHome);
+                this->scaleXyz(this->spAt(kBuf10), rate);
+                this->copy16(this->spAt(kBuf), this->spAt(kBuf10));
+                this->copy3(this->self + kNullSpeed, this->spAt(kBuf)); // nullSpeed = home x rate
                 this->nullSpeeds(0x2297E8u, 0x2297F4u);
-                const uint32_t record = this->u32(0x670u);
-                if (this->contact(record) != 0u) // [fr] km_rate_em_attack_hit_v1
+                if (this->contact(this->u32(0x670u)) != 0u) // damageTake->attacker [fr] km_rate_em_attack_hit_v1
                     this->step() = uint8_t{6};
                 if (this->u8(0x1864u) != 0u)
                     this->step() = uint8_t{6};
-                if (this->geneHeld(0x229828u, 0x229838u))
+                if (this->geneHeld(0x229828u, 0x229838u)) // cEmManage_CkPlSorry || cEmManage_CkPlCatched
                     this->step() = uint8_t{6};
-                const float reach = this->callF(C::capVu0MagnitudeSqXZ, 0x229858u, {word(this->self + 0x5D0u), word(this->self + 0x490u)}, {});
-                const float half = Enemy<Env>::mulShare(this->f32(0x5C8u), 0.5f); // [fr] km_rate_em_mul_f1f1f2
-                const float limit = fmul(half, half);
-                if (flt(reach, limit))
+                const float dist = this->callF(C::capVu0MagnitudeSqXZ, 0x229858u, {word(this->self + kPosB), word(this->self + kPosA)}, {});
+                const float reach = Enemy<Env>::mulShare(this->f32(kHome + 8u), 0.5f); // home.z x 0.5 [fr] km_rate_em_mul_f1f1f2
+                if (flt(dist, fmul(reach, reach)))
                 {
-                    const int32_t before = this->i32(0x5F4u);
-                    const int32_t n = this->held() ? before : static_cast<int32_t>(static_cast<uint32_t>(before) + 1u); // [fr] km_fps60_countup_self
-                    this->i32(0x5F4u) = n;
-                    if (n >= 2)
+                    const int32_t before = this->em().timerB();
+                    const int32_t timerB = this->held() ? before : static_cast<int32_t>(static_cast<uint32_t>(before) + 1u); // [fr] km_fps60_countup_self
+                    this->em().timerB() = timerB;
+                    if (timerB >= kStillHits)
                         this->step() = uint8_t{6};
                 }
                 else
-                    this->u32(0x5F4u) = 0u;
-                this->copy3(this->self + 0x5D0u, this->self + 0x490u);
+                    this->em().timerB() = 0;
+                this->copy3(this->self + kPosB, this->self + kPosA); // posB = posA
                 this->call(C::func_00262750, 0x2298C4u, {this->s(), word(1u)});
             }
 
             void run()
             {
-                this->u8(0x186Au) = uint8_t{2};
-                const uint32_t flags = this->u32(0x16D4u);
-                this->u32(0x16D4u) = flags | 0x400u;
+                this->u8(0x186Au) = uint8_t{2}; // unk186A
+                const uint32_t flags = this->em().emFlags2();
+                this->em().emFlags2() = flags | 0x400u; // CEM00_FLAG2_ATTACKING
                 this->call(C::CheckSlots, 0x229514u, {this->s()});
                 switch (static_cast<uint32_t>(this->step()))
                 {
                 case 0:
-                    start0();
-                    [[fallthrough]];
-                case 1:
-                    chase();
+                {
+                    this->u8(0x1864u) = uint8_t{0}; // unk1864
+                    const uint32_t sel = this->blend(0x229548u);
+                    this->f32(kHome + 8u) = 0.5f;
+                    this->f32(kHome + 12u) = 1.0f;
+                    this->f32(kHome) = 0.0f;
+                    this->f32(kHome + 4u) = 0.0f;
+                    if (this->em().emNo() != 0x222)
+                        this->call(C::StoreMotionParamsBoth, 0x229594u, {this->s(), word(0x32u), word(0xAu), word(0x41u), word(0xFFFFFFFFu), word(0u)});
+                    else
+                        this->call(C::StoreMotionParamsBoth, 0x2295B8u, {this->s(), word(0x3Cu), word(0xAu), word(0x41u), word(0xFFFFFFFFu), word(0u)});
+                    this->startMotion(0x2295E4u, this->record(0x1C50u), this->record(0x1C54u), 0xAu, 0.0f, sel);
+                    this->em().timerC() = 0;
+                    this->nextStepInto(); // step + 1 [fr]
+                    turnAndPlay();
                     break;
+                }
                 case 2:
-                    start2();
+                {
+                    this->u8(0x1864u) = uint8_t{0};
+                    const uint32_t sel = this->blend(0x229604u);
+                    this->startMotion(0x229630u, this->record(0x1C58u), this->record(0x1C5Cu), 2u, 0.0f, sel);
+                    this->nextStepInto(); // step + 1 [fr]
+                }
                     [[fallthrough]];
                 case 3:
                     this->u8(0x1865u) = uint8_t{2};
                     this->f32(0x17D4u) = 4.0f;
-                    chase();
+                    [[fallthrough]];
+                case 1:
+                    turnAndPlay();
                     break;
                 case 4:
-                    start4();
+                {
+                    const uint32_t sel = this->blend(0x2296C4u);
+                    this->startMotion(0x2296F0u, this->record(0x1C60u), this->record(0x1C64u), 2u, 0.0f, sel);
+                    if (this->em().emNo() == 0x221)
+                        this->call(C::InitRenderStruct, 0x22971Cu, {this->s(), word(0x58u), word(0x38u), word(0u), word(2u), word(0u)});
+                    this->f32(kPosB) = kFar;
+                    this->f32(kPosB + 4u) = kFar;
+                    this->f32(kPosB + 8u) = kFar;
+                    this->nextStepInto(); // step + 1 [fr]
+                    this->em().timerB() = 0;
+                }
                     [[fallthrough]];
                 case 5:
-                    fetch();
+                    rush();
                     break;
                 case 6:
-                    start6();
+                {
+                    const uint32_t sel = this->blend(0x2298D4u);
+                    this->call(C::StoreMotionParamsBoth, 0x2298F4u, {this->s(), word(0x28u), word(0xAu), word(0x3Eu), word(0xFFFFFFFFu), word(0u)});
+                    this->startMotion(0x229920u, this->record(0x1C68u), this->record(0x1C6Cu), 2u, 0.0f, sel);
+                    this->em().timerA() = static_cast<int32_t>(kHoldTime);
+                    this->nextStepInto(); // step + 1 [fr]
+                }
                     [[fallthrough]];
                 case 7:
                     if (this->moveMotion(0x22993Cu))
                     {
-                        this->recover(0x22994Cu);
+                        this->recover(0x22994Cu); // func_002705D8
                         return;
                     }
                     break;
                 default:
                     break;
                 }
-                this->closeUpdate(0x22995Cu);
+                this->closeUpdate(0x22995Cu); // func_00260B30 and the seq bits 0 / 1, timerC
             }
         };
 
         // ================================================================================================================
-        // func_00224090: a charge that runs into a hit (kinds 0x250 / 0x251, 0x260, 0x264 start their own motions: the pack's
-        // records differ with the kind and, for some, the game level): step 0 starts it (and an effect), 1 turns, 2 starts the run
-        // from a far-away spot (99999) and 3 turns toward Gene by an angle the level sets while he is more than 16 away,
-        // ending at step 4 when the attack hits, Gene is hurt or caught, or the wait +0x5F0 runs out; 4 / 5 the stop
+        // cEm00_stepLevelAttack (0x224090, src/cod/00224090.c), written from the decomp's C (21cec1d): a rush whose turn the
+        // game level sets (emNo 0x250 / 0x251, 0x260, 0x264 start their own motions: the pack's records differ with emNo and,
+        // for some, the level): step 0 starts it (and an effect), 1 turns toward Gene, 2 starts the run (timerA = 8, posB far
+        // away) and 3 turns toward Gene by the level's angle while he is more than 16 away, ending at step 4 when the attack
+        // hits, Gene is hurt or caught, func_00275888 says so or timerA runs out (kinds 0x20A / 0x245 may leave for phase 0x66);
+        // 4 / 5 the stop. The tail opens the hit window on the seq bits 0 / 1 and drops ATTACKING after timerC.
         // ================================================================================================================
         template <class Env>
         struct S224090 : Step<Env, 0xE0u>
         {
             using B = Step<Env, 0xE0u>;
             using B::B;
-            static constexpr float kFar = std::bit_cast<float>(0x47C34FF3u); // 99999
-            // The turn a step by the level (the jump tables 0x4383A0 / 0x4383C0 / 0x4383E0: level 1..5, any other: the first)
-            // jump table 0x438420 (level 1..5; any other: the first): the second record of the run's motion
+            static constexpr float kFar = std::bit_cast<float>(0x47C34FF3u); // 99999.8984
+            static constexpr uint32_t kPosB = 0x5D0u, kNullSpeedZ = 0x338u;
+            // cCoreSave_getGameLevel's switches (the jump tables 0x438420, 0x4383A0 / 0x4383C0 / 0x4383E0: level 1..5; any other
+            // level is the first entry): case 2's second record (default emNo), case 3's turn (default emNo, then 0x260)
             static constexpr uint32_t kRunSecond[5] = {0x960u, 0x960u, 0x964u, 0x964u, 0x968u};
-            static constexpr float kTurnNear[5] = {std::bit_cast<float>(0x3C490FDBu), std::bit_cast<float>(0x3CC90FDBu),
-                                                   std::bit_cast<float>(0x3D490FDBu), std::bit_cast<float>(0x3DC90FDBu),
-                                                   std::bit_cast<float>(0x3DC90FDBu)};
-            static constexpr float kTurnWall[5] = {std::bit_cast<float>(0x3CC90FDBu), std::bit_cast<float>(0x3D490FDBu),
-                                                   std::bit_cast<float>(0x3DC90FDBu), std::bit_cast<float>(0x3E490FDBu),
-                                                   std::bit_cast<float>(0x3E490FDBu)};
+            static constexpr float kTurn[5] = {std::bit_cast<float>(0x3C490FDBu), std::bit_cast<float>(0x3CC90FDBu),
+                                               std::bit_cast<float>(0x3D490FDBu), std::bit_cast<float>(0x3DC90FDBu),
+                                               std::bit_cast<float>(0x3DC90FDBu)}; // 0.0122718466 .. 0.0981747732
+            static constexpr float kTurn260[5] = {std::bit_cast<float>(0x3CC90FDBu), std::bit_cast<float>(0x3D490FDBu),
+                                                  std::bit_cast<float>(0x3DC90FDBu), std::bit_cast<float>(0x3E490FDBu),
+                                                  std::bit_cast<float>(0x3E490FDBu)}; // 0.0245436933 .. 0.196349546
 
-            uint32_t level(uint32_t ra) { return this->call(C::cCoreSave_getGameLevel, ra, {word(kCoreSave)}); }
-            static uint32_t at(uint32_t level, uint32_t first) { return level - 1u < 5u ? level - 1u : first; } // the jump table's index
+            uint32_t gameLevel(uint32_t ra) { return this->call(C::cCoreSave_getGameLevel, ra, {word(kCoreSave)}); }
+            static uint32_t levelAt(uint32_t level) { return level - 1u < 5u ? level - 1u : 0u; }
+            // SetEffect(0x58, id, self, &s, -1, 0xFFFFFFFF): s is the frame's start
             void effect(uint32_t ra, uint32_t id)
             {
                 this->call(C::SetEffect, ra, {word(0x58u), word(id), this->s(), word(this->spAt(0u)), word(0xFFFFFFFFu), word(0xFFFFFFFFu)});
             }
 
-            // the effect's parameters (SetEffect's a3 = the frame's start)
-            void prepare()
+            void run()
             {
+                // S s: SetEffect's parameters
                 for (const uint32_t o : {0x00u, 0x04u, 0x08u, 0x0Cu, 0x30u, 0x34u, 0x38u, 0x3Cu})
                     this->template local<float>(o) = 1.0f;
                 this->setLocalVec(0x10u, 0.0f, 0.0f, 0.0f, 1.0f);
                 this->setLocalVec(0x20u, 0.0f, 0.0f, 0.0f, 1.0f);
-                this->template local<float>(0x40u) = 1.0f;
-                this->template local<uint8_t>(0x4Cu) = uint8_t{0xFF};
+                this->template local<float>(0x40u) = 1.0f;          // s.f40
+                this->template local<uint8_t>(0x4Cu) = uint8_t{0xFF}; // s.b4C = -1
                 this->template local<uint8_t>(0x4Fu) = uint8_t{0xFF};
                 this->template local<uint32_t>(0x44u) = 0u;
                 this->template local<uint32_t>(0x48u) = 0u;
@@ -1084,215 +1026,203 @@ namespace kamite::game::enemies
                 this->template local<uint8_t>(0x4Eu) = uint8_t{0};
                 this->template local<uint32_t>(0x50u) = 0u;
                 this->setLocalVec(0x60u, 0.0f, 0.0f, 0.0f, 1.0f);
-                const uint32_t flags = this->u32(0x16D4u);
-                const float scale = this->f32(0x114u);
-                this->u8(0x186Au) = uint8_t{2};
-                this->template local<float>(0x40u) = scale;
-                this->u32(0x16D4u) = flags | 0x400u;
+                const uint32_t flags = this->em().emFlags2();
+                const float scaleY = this->f32(0x114u); // scale.y
+                this->u8(0x186Au) = uint8_t{2};          // unk186A
+                this->template local<float>(0x40u) = scaleY;
+                this->em().emFlags2() = flags | 0x400u;
                 this->template local<uint16_t>(0x70u) = uint16_t{0};
                 this->template local<uint16_t>(0x72u) = uint16_t{0};
                 this->template local<uint8_t>(0x74u) = uint8_t{0};
                 this->template local<uint32_t>(0x78u) = 0u;
-            }
-
-            void start0()
-            {
-                this->u8(0x1864u) = uint8_t{0};
-                const uint32_t b = this->blend(0x224178u);
-                const int32_t no = this->em().emNo();
-                if (no == 0x260)
-                {
-                    this->call(C::StoreMotionParamsBoth, 0x22423Cu, {this->s(), word(0x3Cu), word(0x32u), word(0x43u), word(0u), word(0xF5u)});
-                    this->startMotion(0x224268u, this->record(0x3104u), this->record(0x3108u), 0xAu, 0.0f, b);
-                }
-                else if (no == 0x264)
-                {
-                    this->call(C::StoreMotionParamsBoth, 0x224288u, {this->s(), word(0x6Eu), word(0x33u), word(0x43u), word(0u), word(0xF5u)});
-                    const uint32_t first = this->record(0x3298u);
-                    uint32_t second = this->record(0x329Cu);
-                    if (level(0x2242A8u) == 5u)
-                        second = this->record(0x32A0u);
-                    this->startMotion(0x2242E0u, first, second, 0xAu, 0.0f, b);
-                    const uint32_t part = this->u32(0x740u);
-                    if (part != 0u)
-                        this->call(C::func_0027DD10, 0x2242FCu, {word(part)}, {90.0f});
-                }
-                else
-                {
-                    this->call(C::StoreMotionParamsBoth, 0x2241ACu, {this->s(), word(0x28u), word(0xAu), word(0x42u), word(0u), word(0xF5u)});
-                    const uint32_t first = this->record(0x950u);
-                    uint32_t second = this->record(0x954u);
-                    if (static_cast<uint32_t>(this->em().emNo()) - 0x250u < 2u)
-                        second = this->record(0x958u);
-                    this->startMotion(0x2241F8u, first, second, 0xAu, 0.0f, b);
-                    effect(0x224218u, 0x1Au);
-                }
-                this->u32(0x5FCu) = 0u;
-                this->nextStepInto(); // [fr]
-            }
-            // step 1: the turn toward Gene, a motion; true when it ends
-            void turn1()
-            {
-                this->turnToGene(0x224314u, 0x224334u, kPi32);
-                if (this->moveMotion(0x22433Cu))
-                    this->stepAdd1();
-                this->nullSpeeds(0x224364u, 0x224370u);
-            }
-            void start2()
-            {
-                const uint32_t b = this->blend(0x224380u);
-                const int32_t no = this->em().emNo();
-                uint32_t first, second;
-                if (no == 0x260)
-                {
-                    first = this->record(0x310Cu);
-                    second = this->record(0x3110u);
-                }
-                else if (no == 0x264)
-                {
-                    first = this->record(0x32A4u);
-                    second = this->record(0x32A8u);
-                    if (level(0x224468u) == 5u)
-                        second = this->record(0x32ACu);
-                }
-                else
-                {
-                    const uint32_t lv = level(0x2243A4u);
-                    first = this->record(0x95Cu);
-                    second = this->record(kRunSecond[at(lv, 0u)]);
-                    if (static_cast<uint32_t>(this->em().emNo()) - 0x250u < 2u)
-                    {
-                        first = this->record(0x95Cu);
-                        second = this->record(0x968u);
-                    }
-                }
-                this->startMotion(0x2244A0u, first, second, 3u, 0.0f, b);
-                this->u32(0x5F0u) = 8u;
-                this->f32(0x5D8u) = kFar;
-                this->nextStepInto(); // [fr]
-                this->u32(0x5F4u) = 0u;
-                this->f32(0x5D0u) = kFar;
-                this->f32(0x5D4u) = kFar;
-            }
-            // step 3: the run toward Gene; true when the update ends here (no tail: the enemy goes to another phase)
-            bool run3()
-            {
-                const uint32_t ours = this->u32(0xF0u);
-                const uint32_t theirs = this->playerPos(0x2244D8u);
-                const float yaw = this->f32(0x104u);
-                const float turn = this->callF(C::Turn_dest, 0x2244F4u, {word(ours), word(theirs)}, {yaw, kPi});
-                const float off = this->magnitude(turn);
-                const bool wall = this->em().emNo() == 0x260;
-                if (flt(off, kSixthPi) && flt(16.0f, this->f32(0x618u)))
-                {
-                    const uint32_t lv = level(wall ? 0x224638u : 0x224560u);
-                    const float angle = wall ? kTurnWall[at(lv, 0u)] : kTurnNear[at(lv, 0u)];
-                    this->turnToGene(wall ? 0x2246B0u : 0x2245D8u, wall ? 0x2246C4u : 0x2245ECu, angle);
-                }
-                if (flt(this->f32(0x618u), 16.0f) && this->i32(0x5F0u) >= 3)
-                    this->i32(0x5F0u) = 2;
-                const uint32_t record = this->u32(0x670u);
-                if (this->contact(record) != 0u) // [fr] km_rate_em_attack_hit_v1
-                    this->step() = uint8_t{4};
-                if (this->geneHeld(0x224720u, 0x224730u))
-                    this->step() = uint8_t{4};
-                if (this->moveMotion(0x224744u))
-                {
-                    const int32_t left = static_cast<int32_t>(static_cast<uint32_t>(this->i32(0x5F0u)) - 1u);
-                    this->i32(0x5F0u) = left;
-                    if (left <= 0)
-                        this->step() = uint8_t{4};
-                    if (this->i32(0x5F0u) < 4)
-                    {
-                        const int32_t no = this->em().emNo();
-                        if (no == 0x20A || no == 0x245)
-                        {
-                            const uint32_t roll = this->irand(0x224790u);
-                            if (roll % 3u == 0u)
-                            {
-                                this->u8(0x2F7u) = uint8_t{1};
-                                this->u8(0x2F5u) = uint8_t{0x66};
-                                this->u8(0x2F4u) = uint8_t{0};
-                                this->u8(0x2F6u) = uint8_t{0};
-                                return true;
-                            }
-                        }
-                    }
-                }
-                if (this->em().emNo() == 0x260)
-                {
-                    this->f32(0x338u) = fmul(this->f32(0x5A8u), std::bit_cast<float>(0x3E99999Au)); // 0.3
-                    if (level(0x2247FCu) == 5u)
-                        this->f32(0x338u) = fmul(this->f32(0x5A8u), 0.5f);
-                }
-                this->nullSpeeds(0x224834u, 0x224840u);
-                const int32_t no = this->em().emNo();
-                const float reach = no == 0x260 ? 3.0f : no == 0x264 ? 5.0f : 2.0f;
-                if (this->call(C::func_00275888, 0x224888u, {this->s()}, {reach}) != 0u)
-                    this->step() = uint8_t{4};
-                this->call(C::func_00262750, 0x2248A0u, {this->s(), word(1u)});
-                return false;
-            }
-            void start4()
-            {
-                const uint32_t b = this->blend(0x2248B0u);
-                const int32_t no = this->em().emNo();
-                uint32_t first, second;
-                if (no == 0x260)
-                {
-                    first = this->record(0x3114u);
-                    second = this->record(0x3118u);
-                }
-                else if (no == 0x264)
-                {
-                    const uint32_t part = this->u32(0x740u);
-                    first = this->record(0x32B0u);
-                    second = this->record(0x32B4u);
-                    if (part != 0u)
-                        this->call(C::func_0027DD10, 0x224948u, {word(part)}, {2.0f});
-                }
-                else
-                {
-                    first = this->record(0x96Cu);
-                    second = this->record(0x970u);
-                    effect(0x2248FCu, 0x1Cu);
-                }
-                this->startMotion(0x224968u, first, second, 3u, 0.0f, b);
-                this->u32(0x5F0u) = 5u;
-                this->nextStepInto(); // [fr]
-            }
-
-            void run()
-            {
-                prepare();
                 this->call(C::CheckSlots, 0x224144u, {this->s()});
                 switch (static_cast<uint32_t>(this->step()))
                 {
                 case 0:
-                    start0();
+                {
+                    this->u8(0x1864u) = uint8_t{0}; // unk1864
+                    const uint32_t gb = this->blend(0x224178u);
+                    switch (static_cast<int32_t>(this->em().emNo()))
+                    {
+                    default:
+                    {
+                        this->call(C::StoreMotionParamsBoth, 0x2241ACu, {this->s(), word(0x28u), word(0xAu), word(0x42u), word(0u), word(0xF5u)});
+                        const uint32_t s2 = this->record(0x950u);
+                        uint32_t s0 = this->record(0x954u);
+                        if (static_cast<uint32_t>(this->em().emNo()) - 0x250u < 2u)
+                            s0 = this->record(0x958u);
+                        this->startMotion(0x2241F8u, s2, s0, 0xAu, 0.0f, gb);
+                        effect(0x224218u, 0x1Au);
+                        break;
+                    }
+                    case 0x260:
+                        this->call(C::StoreMotionParamsBoth, 0x22423Cu, {this->s(), word(0x3Cu), word(0x32u), word(0x43u), word(0u), word(0xF5u)});
+                        this->startMotion(0x224268u, this->record(0x3104u), this->record(0x3108u), 0xAu, 0.0f, gb);
+                        break;
+                    case 0x264:
+                    {
+                        this->call(C::StoreMotionParamsBoth, 0x224288u, {this->s(), word(0x6Eu), word(0x33u), word(0x43u), word(0u), word(0xF5u)});
+                        const uint32_t s2 = this->record(0x3298u);
+                        uint32_t s0 = this->record(0x329Cu);
+                        if (gameLevel(0x2242A8u) == 5u)
+                            s0 = this->record(0x32A0u);
+                        this->startMotion(0x2242E0u, s2, s0, 0xAu, 0.0f, gb);
+                        const uint32_t subA = this->u32(0x740u);
+                        if (subA != 0u)
+                            this->call(C::func_0027DD10, 0x2242FCu, {word(subA)}, {90.0f});
+                        break;
+                    }
+                    }
+                    this->em().timerC() = 0;
+                    this->nextStepInto(); // step += 1 [fr]
+                }
                     [[fallthrough]];
                 case 1:
-                    turn1();
+                    this->turnToGene(0x224314u, 0x224334u, kPi32); // 0.0981747732
+                    if (this->moveMotion(0x22433Cu))
+                        this->stepAdd1();
+                    this->nullSpeeds(0x224364u, 0x224370u);
                     break;
                 case 2:
-                    start2();
+                {
+                    const uint32_t gb = this->blend(0x224380u);
+                    uint32_t s2, s0;
+                    switch (static_cast<int32_t>(this->em().emNo()))
+                    {
+                    default:
+                    {
+                        const uint32_t level = gameLevel(0x2243A4u); // the switch's call comes before the pack's reads
+                        s2 = this->record(0x95Cu);
+                        s0 = this->record(kRunSecond[levelAt(level)]);
+                        if (static_cast<uint32_t>(this->em().emNo()) - 0x250u < 2u)
+                        {
+                            s2 = this->record(0x95Cu);
+                            s0 = this->record(0x968u);
+                        }
+                        break;
+                    }
+                    case 0x260:
+                        s2 = this->record(0x310Cu);
+                        s0 = this->record(0x3110u);
+                        break;
+                    case 0x264:
+                        s2 = this->record(0x32A4u);
+                        s0 = this->record(0x32A8u);
+                        if (gameLevel(0x224468u) == 5u)
+                            s0 = this->record(0x32ACu);
+                        break;
+                    }
+                    this->startMotion(0x2244A0u, s2, s0, 3u, 0.0f, gb);
+                    this->em().timerA() = 8;
+                    this->em().timerB() = 0;
+                    this->f32(kPosB) = kFar;
+                    this->f32(kPosB + 4u) = kFar;
+                    this->f32(kPosB + 8u) = kFar;
+                    this->nextStepInto(); // step += 1 [fr]
+                }
                     [[fallthrough]];
                 case 3:
-                    if (run3())
-                        return;
+                {
+                    const uint32_t p = this->em().pos();
+                    const uint32_t plPos = this->playerPos(0x2244D8u);
+                    const float t = this->callF(C::Turn_dest, 0x2244F4u, {word(p), word(plPos)}, {this->f32(0x104u), kPi}); // rot.y
+                    const float off = this->magnitude(t);
+                    if (this->em().emNo() != 0x260)
+                    {
+                        if (flt(off, kSixthPi) && flt(16.0f, this->em().playerDist()))
+                            this->turnToGene(0x2245D8u, 0x2245ECu, kTurn[levelAt(gameLevel(0x224560u))]);
+                    }
+                    else if (flt(off, kSixthPi) && flt(16.0f, this->em().playerDist()))
+                        this->turnToGene(0x2246B0u, 0x2246C4u, kTurn260[levelAt(gameLevel(0x224638u))]);
+                    if (flt(this->em().playerDist(), 16.0f) && this->em().timerA() >= 3)
+                        this->em().timerA() = 2;
+                    if (this->contact(this->u32(0x670u)) != 0u) // damageTake->attacker [fr] km_rate_em_attack_hit_v1
+                        this->step() = uint8_t{4};
+                    if (this->geneHeld(0x224720u, 0x224730u)) // cEmManage_CkPlSorry || cEmManage_CkPlCatched
+                        this->step() = uint8_t{4};
+                    if (this->moveMotion(0x224744u))
+                    {
+                        const int32_t timerA = static_cast<int32_t>(static_cast<uint32_t>(this->em().timerA()) - 1u);
+                        this->em().timerA() = timerA;
+                        if (timerA <= 0)
+                            this->step() = uint8_t{4};
+                        if (this->em().timerA() < 4)
+                        {
+                            const int32_t no = this->em().emNo();
+                            if ((no == 0x20A || no == 0x245) && this->irand(0x224790u) % 3u == 0u)
+                            {
+                                this->em().stepArg() = uint8_t{1};
+                                this->em().phase() = uint8_t{0x66};
+                                this->em().mode() = uint8_t{0};
+                                this->em().step() = uint8_t{0};
+                                return;
+                            }
+                        }
+                    }
+                    if (this->em().emNo() == 0x260)
+                    {
+                        this->f32(kNullSpeedZ) = fmul(this->em().speedRate(), std::bit_cast<float>(0x3E99999Au)); // nullSpeed.z, 0.3
+                        if (gameLevel(0x2247FCu) == 5u)
+                            this->f32(kNullSpeedZ) = fmul(this->em().speedRate(), 0.5f);
+                    }
+                    this->nullSpeeds(0x224834u, 0x224840u);
+                    float fa;
+                    switch (static_cast<int32_t>(this->em().emNo()))
+                    {
+                    default:
+                        fa = 2.0f;
+                        break;
+                    case 0x260:
+                        fa = 3.0f;
+                        break;
+                    case 0x264:
+                        fa = 5.0f;
+                        break;
+                    }
+                    if (this->call(C::func_00275888, 0x224888u, {this->s()}, {fa}) != 0u)
+                        this->step() = uint8_t{4};
+                    this->call(C::func_00262750, 0x2248A0u, {this->s(), word(1u)});
                     break;
+                }
                 case 4:
-                    start4();
+                {
+                    const uint32_t gb = this->blend(0x2248B0u);
+                    uint32_t s2, s0;
+                    switch (static_cast<int32_t>(this->em().emNo()))
+                    {
+                    default:
+                        s2 = this->record(0x96Cu);
+                        s0 = this->record(0x970u);
+                        effect(0x2248FCu, 0x1Cu);
+                        break;
+                    case 0x260:
+                        s2 = this->record(0x3114u);
+                        s0 = this->record(0x3118u);
+                        break;
+                    case 0x264:
+                    {
+                        const uint32_t subA = this->u32(0x740u);
+                        s2 = this->record(0x32B0u);
+                        s0 = this->record(0x32B4u);
+                        if (subA != 0u)
+                            this->call(C::func_0027DD10, 0x224948u, {word(subA)}, {2.0f});
+                        break;
+                    }
+                    }
+                    this->startMotion(0x224968u, s2, s0, 3u, 0.0f, gb);
+                    this->em().timerA() = 5;
+                    this->nextStepInto(); // step += 1 [fr]
+                }
                     [[fallthrough]];
                 case 5:
                     if (this->moveMotion(0x224984u))
-                        this->recover(0x224994u);
+                        this->recover(0x224994u); // func_002705D8
                     this->nullSpeeds(0x2249A8u, 0x2249B4u);
                     break;
                 default:
                     break;
                 }
-                this->closeUpdate(0x2249BCu);
+                this->closeUpdate(0x2249BCu); // func_00260B30 and the seq bits 0 / 1, timerC
             }
         };
 
@@ -2086,12 +2016,12 @@ namespace kamite::game::enemies
     void registerPhasesANatives()
     {
         add<S2299C0>("func_002299C0", 0x2299C0u, 0x348u);
-        add<S22E6A0>("func_0022E6A0", 0x22E6A0u, 0x348u);
-        add<S22F698>("func_0022F698", 0x22F698u, 0x448u);
-        add<S22D938>("func_0022D938", 0x22D938u, 0x6B8u);
-        add<S22DFF0>("func_0022DFF0", 0x22DFF0u, 0x6B0u);
-        add<S2294E0>("func_002294E0", 0x2294E0u, 0x4E0u);
-        add<S224090>("func_00224090", 0x224090u, 0x998u);
+        add<S22E6A0>("cEm00_stepFollowTurnPhase38", 0x22E6A0u, 0x348u);
+        add<S22F698>("cEm00_stepFollowTurn", 0x22F698u, 0x448u);
+        add<S22D938>("cEm00_stepCircleFoe", 0x22D938u, 0x6B8u);
+        add<S22DFF0>("cEm00_stepFollowFoe", 0x22DFF0u, 0x6B0u);
+        add<S2294E0>("cEm00_moveGrab", 0x2294E0u, 0x4E0u);
+        add<S224090>("cEm00_stepLevelAttack", 0x224090u, 0x998u);
         add<S22CBC8>("func_0022CBC8", 0x22CBC8u, 0xD70u);
         add<S22E9E8>("func_0022E9E8", 0x22E9E8u, 0xCB0u);
     }
