@@ -289,9 +289,9 @@ namespace kamite::gpu
 			// ReplacedId of every replacement file in the GS's folders (PS2X_PCSX2_TEXTURE_FIRST / _EXTRA), read again at the vsync
 			// after a folder's time changes (the port writes its prompt art while a replay runs: cloud, 60NATIVE_CHAIR at 30, its
 			// prompts drawn from frame 38); the last frame a draw named one; per picture: one was named within its frame or the
-			// three before (cloud, Azel pummel at 30: a prompt's last picture comes 3 vsyncs after its draw), or the shown picture
-			// carries one: the screen ops that read the last shown picture (the motion blur, a fan or zoom of it) carry it on frame
-			// after frame (cloud, pickup at 30: a prompt's ghost in the motion blur for 183 pictures, 1 level apart at the end, then
+			// four before (cloud: a prompt's last picture comes 3 vsyncs after its draw at 30 (Azel pummel), 4 at 60 (Conchita
+			// 1076)), or the shown picture carries one: the screen ops that read the last shown picture (the motion blur, a fan or
+			// zoom of it) carry it on frame after frame (cloud, pickup at 30: a prompt's ghost in the motion blur for 183 pictures, 1 level apart at the end, then
 			// equal: the blur's rounding lets it die out while the blur goes on, so the carry ends 300 vsyncs after the last draw
 			// that named one). m_picTaint: the picture being drawn has one (a draw named it, or an op read a shown picture that
 			// has); m_shownTaint: the shown picture has one (Show hands it over); a Clear starts a picture without
@@ -2412,7 +2412,7 @@ namespace kamite::gpu
 				m_picReplaced.resize(f + 1, 0u);
 			if (static_cast<int64_t>(f) - m_replacedFrame > 300)
 				m_picTaint = m_shownTaint = false;
-			m_picReplaced[f] = (static_cast<int64_t>(f) - m_replacedFrame <= 3 || m_shownTaint) ? 1u : 0u;
+			m_picReplaced[f] = (static_cast<int64_t>(f) - m_replacedFrame <= 4 || m_shownTaint) ? 1u : 0u;
 			if (ReplacementsChanged())
 				ScanReplacements();
 			const u64 bgcolor = regs[14];
