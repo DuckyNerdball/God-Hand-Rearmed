@@ -286,14 +286,17 @@ namespace kamite::gpu
 			std::vector<CachedTexture*> m_uploads;
 			CachedTexture* m_lastTex = nullptr;
 			// the textures the GS replaces (K, Dec 12: pictures showing one are counted apart, replacements being step 4's): the
-			// ReplacedId of every replacement file in the GS's folders (PS2X_PCSX2_TEXTURE_FIRST / _EXTRA), read again every 120
-			// vsyncs (the port writes its prompt art while running); the last frame a draw named one; per picture: one was named
-			// within its frame or the three before (cloud, Azel pummel at 30: a prompt's last picture comes 3 vsyncs after its draw)
+			// ReplacedId of every replacement file in the GS's folders (PS2X_PCSX2_TEXTURE_FIRST / _EXTRA), read again at the vsync
+			// after a folder's time changes (the port writes its prompt art while a replay runs: cloud, 60NATIVE_CHAIR at 30, its
+			// prompts drawn from frame 38); the last frame a draw named one; per picture: one was named within its frame or the
+			// three before (cloud, Azel pummel at 30: a prompt's last picture comes 3 vsyncs after its draw)
 			std::unordered_set<u64> m_replaced;
-			u32 m_replacedScan = 0;
+			std::string m_replacedEnv;
+			std::vector<std::pair<std::filesystem::path, std::filesystem::file_time_type>> m_replacedFolders;
 			int64_t m_replacedFrame = -100;
 			std::vector<u8> m_picReplaced;
 			void ScanReplacements();
+			bool ReplacementsChanged();
 			SDL_GPUShaderFormat m_shaderFormat = SDL_GPU_SHADERFORMAT_SPIRV;
 
 			// the open segment
@@ -2390,11 +2393,8 @@ namespace kamite::gpu
 			if (m_picReplaced.size() <= f)
 				m_picReplaced.resize(f + 1, 0u);
 			m_picReplaced[f] = static_cast<int64_t>(f) - m_replacedFrame <= 3 ? 1u : 0u;
-			if (++m_replacedScan >= 120)
-			{
-				m_replacedScan = 0;
+			if (ReplacementsChanged())
 				ScanReplacements();
-			}
 			const u64 bgcolor = regs[14];
 			static constexpr int kOffsets[6][2] = {{640, 224}, {640, 256}, {640, 480}, {720, 480}, {1280, 720}, {1920, 540}};
 			const Pcrtc pc = PcrtcOf(regs);
@@ -2858,6 +2858,7 @@ namespace kamite::gpu
 				Error(std::string("no shaders built for ") + SDL_GetGPUDeviceDriver(m_dev));
 				return false;
 			}
+			ReplacementsChanged();
 			ScanReplacements();
 			if (!SDL_GPUTextureSupportsFormat(m_dev, m_depthFormat, SDL_GPU_TEXTURETYPE_2D,
 					SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER))
@@ -2965,41 +2966,71 @@ namespace kamite::gpu
 
 		// The GS's replacement folders (pcsx2gs FirstTextureFolders / ExtraTextureFolders: PS2X_PCSX2_TEXTURE_FIRST, _EXTRA, '|'
 		// between), every file in them named as GSTextureReplacements::ParseReplacementName reads a name (its order of tries)
-		void Renderer::ScanReplacements()
+		// the folders (from the environment, as the GS reads them) and each one's time when last read; true: read them again
+		bool Renderer::ReplacementsChanged()
 		{
-			m_replaced.clear();
+			std::string env;
 			for (const char* var : {"PS2X_PCSX2_TEXTURE_FIRST", "PS2X_PCSX2_TEXTURE_EXTRA"})
 			{
 				const char* v = std::getenv(var);
-				const std::string text = v ? v : "";
-				for (size_t start = 0; start < text.size();)
+				env += std::string(v ? v : "") + "|";
+			}
+			bool changed = false;
+			if (env != m_replacedEnv)
+			{
+				m_replacedEnv = env;
+				m_replacedFolders.clear();
+				for (size_t start = 0; start < env.size();)
 				{
-					const size_t bar = std::min(text.find('|', start), text.size());
-					const std::string utf8 = text.substr(start, bar - start);
-					const std::filesystem::path folder(std::u8string(utf8.begin(), utf8.end()));
+					const size_t bar = std::min(env.find('|', start), env.size());
+					const std::string utf8 = env.substr(start, bar - start);
 					start = bar + 1;
-					std::error_code ec;
-					if (folder.empty() || !std::filesystem::is_directory(folder, ec))
+					if (!utf8.empty())
+						m_replacedFolders.emplace_back(std::filesystem::path(std::u8string(utf8.begin(), utf8.end())),
+							std::filesystem::file_time_type::min());
+				}
+				changed = true;
+			}
+			for (auto& [folder, time] : m_replacedFolders)
+			{
+				std::error_code ec;
+				const std::filesystem::file_time_type now = std::filesystem::last_write_time(folder, ec);
+				if (!ec && now != time)
+				{
+					time = now;
+					changed = true;
+				}
+			}
+			return changed;
+		}
+
+		void Renderer::ScanReplacements()
+		{
+			m_replaced.clear();
+			for (const auto& entry : m_replacedFolders)
+			{
+				const std::filesystem::path& folder = entry.first;
+				std::error_code ec;
+				if (folder.empty() || !std::filesystem::is_directory(folder, ec))
+					continue;
+				for (auto it = std::filesystem::recursive_directory_iterator(folder, std::filesystem::directory_options::skip_permission_denied, ec);
+					 !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec))
+				{
+					if (!it->is_regular_file(ec))
 						continue;
-					for (auto it = std::filesystem::recursive_directory_iterator(folder, std::filesystem::directory_options::skip_permission_denied, ec);
-						 !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec))
-					{
-						if (!it->is_regular_file(ec))
-							continue;
-						const std::u8string u8 = it->path().filename().u8string();
-						const std::string name(u8.begin(), u8.end());
-						unsigned long long t = 0, c = 0, r = 0;
-						unsigned w = 0, h = 0, bits = 0;
-						char dot = 0;
-						const char* n = name.c_str();
-						if ((std::sscanf(n, "%llx-%llx-r%ux%u-%08x%c", &t, &c, &w, &h, &bits, &dot) == 6 && dot == '.') ||
-							(std::sscanf(n, "%llx-r%ux%u-%08x%c", &t, &w, &h, &bits, &dot) == 5 && dot == '.' && (c = 0, true)) ||
-							(std::sscanf(n, "%llx-%llx-r%llx-%08x%c", &t, &c, &r, &bits, &dot) == 5 && dot == '.') ||
-							(std::sscanf(n, "%llx-r%llx-%08x%c", &t, &r, &bits, &dot) == 4 && dot == '.' && (c = 0, true)) ||
-							(std::sscanf(n, "%llx-%llx-%08x%c", &t, &c, &bits, &dot) == 4 && dot == '.') ||
-							(std::sscanf(n, "%llx-%08x%c", &t, &bits, &dot) == 3 && dot == '.' && (c = 0, true)))
-							m_replaced.insert(ReplacedId(t, c));
-					}
+					const std::u8string u8 = it->path().filename().u8string();
+					const std::string name(u8.begin(), u8.end());
+					unsigned long long t = 0, c = 0, r = 0;
+					unsigned w = 0, h = 0, bits = 0;
+					char dot = 0;
+					const char* n = name.c_str();
+					if ((std::sscanf(n, "%llx-%llx-r%ux%u-%08x%c", &t, &c, &w, &h, &bits, &dot) == 6 && dot == '.') ||
+						(std::sscanf(n, "%llx-r%ux%u-%08x%c", &t, &w, &h, &bits, &dot) == 5 && dot == '.' && (c = 0, true)) ||
+						(std::sscanf(n, "%llx-%llx-r%llx-%08x%c", &t, &c, &r, &bits, &dot) == 5 && dot == '.') ||
+						(std::sscanf(n, "%llx-r%llx-%08x%c", &t, &r, &bits, &dot) == 4 && dot == '.' && (c = 0, true)) ||
+						(std::sscanf(n, "%llx-%llx-%08x%c", &t, &c, &bits, &dot) == 4 && dot == '.') ||
+						(std::sscanf(n, "%llx-%08x%c", &t, &bits, &dot) == 3 && dot == '.' && (c = 0, true)))
+						m_replaced.insert(ReplacedId(t, c));
 				}
 			}
 		}
