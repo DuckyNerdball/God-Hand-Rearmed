@@ -29,6 +29,19 @@ void main()
 	v_tex = vec2(right ? Tex.z : Tex.x, bottom ? Tex.w : Tex.y);
 }
 
+#elif defined(DEPTH_UINT)
+
+// step 4, A: the depth read back (GSTextureCache::Read's DEPTH32_TO_16_BITS = ps_convert_depth32_32bits): the depth target sampled
+// at the stretch's texture coordinate (nearest), as a 32-bit integer (depth_to_uint); the reader keeps its low 16 bits for Z16S
+layout(set = 2, binding = 0) uniform sampler2D Source;
+layout(location = 0) in vec2 v_tex;
+layout(location = 0) out uint OUTPUT;
+
+void main()
+{
+	OUTPUT = uint(texture(Source, v_tex).r * exp2(32.0f));
+}
+
 #else
 
 layout(set = 2, binding = 0) uniform sampler2D Source;

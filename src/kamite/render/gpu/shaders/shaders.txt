@@ -35,3 +35,4 @@ convert_stretch_vert vert convert.glsl STRETCH_VERTEX_SHADER
 convert_stretch_copy frag convert.glsl FRAGMENT_SHADER STRETCH
 convert_stretch_rta_correction frag convert.glsl FRAGMENT_SHADER STRETCH RTA_CORRECTION
 convert_merge frag convert.glsl FRAGMENT_SHADER MERGE
+convert_depth_uint frag convert.glsl DEPTH_UINT

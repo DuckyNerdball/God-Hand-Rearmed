@@ -414,6 +414,16 @@ namespace kamite::tex
 	{
 	}
 
+	void Memory::WriteZ16S(u32 bp, u32 bw, u32 x, u32 y, u16 v)
+	{
+		Store16(m_vm.get() + (static_cast<std::size_t>(Addr16S(bp, bw, x, y) ^ (0x18u << 7)) << 1), v);
+	}
+
+	u16 Memory::ReadZ16S(u32 bp, u32 bw, u32 x, u32 y) const
+	{
+		return Load16(m_vm.get() + (static_cast<std::size_t>(Addr16S(bp, bw, x, y) ^ (0x18u << 7)) << 1));
+	}
+
 	void Memory::WriteTexel(u32 psm, u32 bp, u32 bw, u32 x, u32 y, u32 v)
 	{
 		u8* vm = m_vm.get();

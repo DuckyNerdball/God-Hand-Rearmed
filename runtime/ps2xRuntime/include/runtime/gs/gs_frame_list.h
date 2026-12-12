@@ -147,4 +147,14 @@ namespace ps2x::gs::frame
     using OptionTap = void (*)(const char *key, const char *value);
     void setOptionTap(OptionTap tap);
     void option(const char *key, const char *value);
+
+    // The swap's step 4, A (the tech deck's claude/swap-plan.md "Step 4 grilled"): the depth read back answered by the new renderer.
+    // The list numbers its read records (K_TRANSFER, TRXDIR 1) 1, 2, ... in order; the renderer counts the ones it reads the same
+    // way. The front end hands the back end's answer to readServed (dst, its bytes) once the EE read it; the hook (the renderer's)
+    // gets the read's number and those bytes: it compares them with its own answer and, live (KAMITE_GPU_READ=1), writes its own
+    // over them (true). With a hook set the front end hands the list on at each read (readHooked), so the record reaches it.
+    using ReadHook = bool (*)(uint64_t seq, uint8_t *bytes, uint32_t size);
+    void setReadHook(ReadHook hook);
+    bool readHooked();
+    void readServed(uint8_t *dst, uint32_t bytes);
 }

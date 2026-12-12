@@ -116,6 +116,8 @@ namespace ps2x::gs::frame
             // a read back whose TRXDIR came: the GS flushes its pending draw for it when the read reaches it (readStarts)
             bool readPending = false;
             uint64_t readRegs[3] = {};
+            uint64_t readSeq = 0;    // read records put so far (step 4: their numbers)
+            uint64_t serveSeq = 0;   // the read readStarts put, until the EE's bytes reach readServed (0: none)
             std::vector<uint8_t> out;
             Stats stats;
             // the buffers drawn to so far (FRAME / ZBUF and their spans): a texture on one is a target's picture
@@ -551,6 +553,7 @@ namespace ps2x::gs::frame
                 if (flush && open)
                     close(E_READ);
                 ++stats.transfers;
+                ++readSeq;
                 put<uint8_t>(K_TRANSFER);
                 put(readRegs[0]);
                 put(readRegs[1]);
@@ -818,12 +821,14 @@ namespace ps2x::gs::frame
         const bool empty = (g.readRegs[2] & 0xFFFu) == 0u || ((g.readRegs[2] >> 32) & 0xFFFu) == 0u;
         ++g.stats.readsAt[empty ? 2 : cached ? 1 : 0];
         g.read(!empty);
+        g.serveSeq = empty || cached ? 0 : g.readSeq; // step 4: the bytes the EE reads next are this read's
     }
 
     void reset()
     {
         if (!on())
             return;
+        g.serveSeq = 0;
         if (g.readPending) // a state load before the read reached the GS
         {
             g.readPending = false;
@@ -905,6 +910,23 @@ namespace ps2x::gs::frame
         std::atomic<OptionTap> g_optionTap{nullptr};
     }
     void setOptionTap(OptionTap tap) { g_optionTap.store(tap, std::memory_order_release); }
+
+    namespace
+    {
+        std::atomic<ReadHook> g_readHook{nullptr};
+    }
+    void setReadHook(ReadHook hook) { g_readHook.store(hook, std::memory_order_release); }
+    bool readHooked() { return on() && g_readHook.load(std::memory_order_acquire) != nullptr; }
+    void readServed(uint8_t *dst, uint32_t bytes)
+    {
+        // the front end's state lock is held (GS::consumeLocalToHostBytes): g is its
+        if (!on() || g.serveSeq == 0u || !dst || bytes == 0u)
+            return;
+        const uint64_t seq = g.serveSeq;
+        g.serveSeq = 0u; // the VIF1 FIFO takes a read whole in one call (ps2_memory.cpp refillVif1DownloadFifo)
+        if (const ReadHook hook = g_readHook.load(std::memory_order_acquire))
+            hook(seq, dst, bytes);
+    }
     void option(const char *key, const char *value)
     {
         if (const OptionTap tap = g_optionTap.load(std::memory_order_acquire); tap && key && value)

@@ -89,6 +89,11 @@ namespace kamite::tex
 		// for every texel, the blocks found once.
 		void Picture32(u32 bp, u32 w, u32 h, u32* out) const;
 		const u8* Data() const { return m_vm.get(); }
+		// Step 4, A (the depth read back): a depth target's texel written back as PCSX2's GSTextureCache::Read does
+		// (GSLocalMemory::WritePixel16 through the target's own offset: no stamp, no texture told, as in PCSX2), and read out
+		// again for the transfer. Z16S only: the 16S layout with the block address ^ 0x18 (PCSX2's swizzle16SZ).
+		void WriteZ16S(u32 bp, u32 bw, u32 x, u32 y, u16 v);
+		u16 ReadZ16S(u32 bp, u32 bw, u32 x, u32 y) const;
 		const u8* Block(u32 b) const { return m_vm.get() + static_cast<std::size_t>(b & (kBlocks - 1)) * 256; }
 
 		// A stamp per block, raised by every write that changes its bytes (a cached texture is stale once any block it

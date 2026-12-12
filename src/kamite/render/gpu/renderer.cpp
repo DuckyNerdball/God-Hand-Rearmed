@@ -180,6 +180,7 @@ namespace kamite::gpu
 			u64 vsyncs = 0, pictures = 0, no_picture = 0, transfers = 0, images = 0, palettes = 0, resets = 0, memories = 0;
 			u64 textures_made = 0, texture_bytes = 0, unsupported_textures = 0, merge_other = 0, pipelines_late = 0, unscales = 0, corrections = 0, from_memory = 0, fallbacks = 0;
 			u64 own_memory_clears = 0, own_memory_draws = 0, own_culled = 0, own_outside = 0; // OwnPacket's memory clears, ShowFromMemory
+			u64 reads = 0, reads_answered = 0, reads_unanswered = 0, reads_over16 = 0; // step 4, A: the depth read back (ReadBack)
 			u64 vsync_ended = 0, vsync_kept = 0, vsync_outside = 0, vsync_merged = 0; // draws a vsync ended: kept past it as the GS (VsyncKeeps)
 			double ms_start = 0.0;
 			u64 ns_work = 0;
@@ -231,6 +232,11 @@ namespace kamite::gpu
 			std::map<u8, SDL_GPUSampler*> m_samplers;
 			SDL_GPUSampler* m_linear = nullptr;
 			SDL_GPUSampler* m_point = nullptr;
+			SDL_GPUGraphicsPipeline* m_depthRead = nullptr; // step 4, A: ps_convert_depth32_32bits into a 1x R32_UINT texture
+			u64 m_readSeq = 0;                              // read records seen (the list's numbers: gs_frame_list.h ReadHook)
+		public:
+			std::vector<std::pair<u64, std::vector<u8>>> m_readOut; // this Records call's answers (empty: not answered); Run hands them on
+		private:
 			SDL_GPUTexture* m_null = nullptr;
 			SDL_GPUBuffer* m_vbuf = nullptr;
 			SDL_GPUBuffer* m_ibuf = nullptr;
@@ -390,6 +396,7 @@ namespace kamite::gpu
 				return static_cast<Renderer*>(user)->TextureFor(tex0, texa, clamp);
 			}
 			void Transfer(u64 blit, u64 pos, u64 reg, u8 dir);
+			void ReadBack(u64 blit, u64 pos, u64 reg);
 			void Image(const u8* data, u32 bytes);
 			void Error(const std::string& e)
 			{
@@ -690,6 +697,25 @@ namespace kamite::gpu
 					si.fragment_shader = rf;
 					m_stretch[i] = SDL_CreateGPUGraphicsPipeline(m_dev, &si);
 					SDL_ReleaseGPUShader(m_dev, rf);
+				}
+				{
+					// step 4, A: the depth read back's pass (GSTextureCache::Read: StretchRect, nearest, into a 1x integer target)
+					SDL_GPUShader* df = Shader("convert_depth_uint", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0);
+					if (!df)
+						return false;
+					SDL_GPUColorTargetDescription dt = {};
+					dt.format = SDL_GPU_TEXTUREFORMAT_R32_UINT;
+					SDL_GPUGraphicsPipelineCreateInfo di = si;
+					di.fragment_shader = df;
+					di.target_info.color_target_descriptions = &dt;
+					m_depthRead = SDL_CreateGPUGraphicsPipeline(m_dev, &di);
+					SDL_ReleaseGPUShader(m_dev, df);
+					if (!m_depthRead)
+					{
+						Error(std::string("depth read pipeline: ") + SDL_GetError());
+						return false;
+					}
+					++made;
 				}
 				SDL_ReleaseGPUShader(m_dev, sv);
 				SDL_GPUShader* mf = Shader("convert_merge", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
@@ -1078,11 +1104,103 @@ namespace kamite::gpu
 				m_ty = static_cast<int>((pos >> 48) & 0x7FFu);
 				m_writing = m_total > 0;
 			}
+			else if (dir == 1u)
+				ReadBack(blit, pos, reg);
 			else if (dir == 2u)
 				m_mem.Move(static_cast<u32>(blit & 0x3FFFu), static_cast<u32>((blit >> 16) & 0x3Fu), static_cast<u32>((blit >> 24) & 0x3Fu),
 					static_cast<int>(pos & 0x7FFu), static_cast<int>((pos >> 16) & 0x7FFu), static_cast<u32>((blit >> 32) & 0x3FFFu),
 					static_cast<u32>((blit >> 48) & 0x3Fu), dpsm, static_cast<int>((pos >> 32) & 0x7FFu), static_cast<int>((pos >> 48) & 0x7FFu),
 					w, h, ((pos >> 60) & 1u) != 0u, ((pos >> 59) & 1u) != 0u);
+		}
+
+		// Step 4, A: a read back (sceGsExecStoreImage's: Z16S at 0x1F00, 16x1 .. 13x8) answered as PCSX2 answers it. The GS's pending
+		// draw is flushed (GSState::InitReadFIFO); GSTextureCache::Read: the depth target through StretchRect (DEPTH32_TO_16_BITS,
+		// nearest; src = the rectangle x the scale / the texture's size, dst = 0,0-w,h) into a w x h integer texture, downloaded,
+		// written into GS memory (WritePixel16 through the target's offset); then the transfer read out of memory, row by row
+		// (ReadImageX). Only what fires here: a depth target at SBP in Z16S; anything else counted, left to the GS.
+		void Renderer::ReadBack(u64 blit, u64 pos, u64 reg)
+		{
+			const u64 seq = ++m_readSeq;
+			++m_n.reads;
+			const u32 sbp = static_cast<u32>(blit & 0x3FFFu), sbw = static_cast<u32>((blit >> 16) & 0x3Fu), spsm = static_cast<u32>((blit >> 24) & 0x3Fu);
+			const int sx = static_cast<int>(pos & 0x7FFu), sy = static_cast<int>((pos >> 16) & 0x7FFu);
+			const int w = static_cast<int>(reg & 0xFFFu), h = static_cast<int>((reg >> 32) & 0xFFFu);
+			Target* t = spsm == 0x3Au && w > 0 && h > 0 && m_depthRead ? FindTarget(sbp, true) : nullptr;
+			if (!t || !t->tex)
+			{
+				++m_n.reads_unanswered;
+				m_readOut.emplace_back(seq, std::vector<u8>());
+				return;
+			}
+			if (m_held)
+				DrawHeld();
+			Flush();
+			SDL_GPUTextureCreateInfo ci = {};
+			ci.type = SDL_GPU_TEXTURETYPE_2D;
+			ci.format = SDL_GPU_TEXTUREFORMAT_R32_UINT;
+			ci.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
+			ci.width = static_cast<u32>(w), ci.height = static_cast<u32>(h), ci.layer_count_or_depth = 1, ci.num_levels = 1;
+			SDL_GPUTexture* tmp = SDL_CreateGPUTexture(m_dev, &ci);
+			const u32 bytes = static_cast<u32>(w) * static_cast<u32>(h) * 4u;
+			SDL_GPUTransferBufferCreateInfo ti = {SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD, bytes, 0};
+			SDL_GPUTransferBuffer* tb = tmp ? SDL_CreateGPUTransferBuffer(m_dev, &ti) : nullptr;
+			if (!tmp || !tb)
+			{
+				Error(std::string("read back: ") + SDL_GetError());
+				if (tmp)
+					SDL_ReleaseGPUTexture(m_dev, tmp);
+				++m_n.reads_unanswered;
+				m_readOut.emplace_back(seq, std::vector<u8>());
+				return;
+			}
+			Cmd();
+			SDL_GPUColorTargetInfo ct = {};
+			ct.texture = tmp;
+			ct.load_op = SDL_GPU_LOADOP_DONT_CARE;
+			ct.store_op = SDL_GPU_STOREOP_STORE;
+			SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(m_cmd, &ct, 1, nullptr);
+			const SDL_GPUViewport vp = {0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f};
+			SDL_SetGPUViewport(rp, &vp);
+			const SDL_Rect sc = {0, 0, w, h};
+			SDL_SetGPUScissor(rp, &sc);
+			SDL_BindGPUGraphicsPipeline(rp, m_depthRead);
+			const SDL_GPUTextureSamplerBinding sb = {t->tex, m_point};
+			SDL_BindGPUFragmentSamplers(rp, 0, &sb, 1);
+			// DoStretchRect's quad: dRect 0,0-w,h in a w x h target; the source GSVector4(r) * scale / the texture's size
+			const float scale = m_set.scale, tw = static_cast<float>(t->w), th = static_cast<float>(t->h);
+			const float u[8] = {-1.0f, 1.0f, 1.0f, -1.0f, static_cast<float>(sx) * scale / tw, static_cast<float>(sy) * scale / th,
+				static_cast<float>(sx + w) * scale / tw, static_cast<float>(sy + h) * scale / th};
+			SDL_PushGPUVertexUniformData(m_cmd, 0, u, sizeof(u));
+			SDL_DrawGPUPrimitives(rp, 4, 1, 0, 0);
+			SDL_EndGPURenderPass(rp);
+			SDL_GPUCopyPass* cp = SDL_BeginGPUCopyPass(m_cmd);
+			SDL_GPUTextureRegion src = {tmp, 0, 0, 0, 0, 0, static_cast<u32>(w), static_cast<u32>(h), 1};
+			SDL_GPUTextureTransferInfo dst = {tb, 0, static_cast<u32>(w), static_cast<u32>(h)};
+			SDL_DownloadFromGPUTexture(cp, &src, &dst);
+			SDL_EndGPUCopyPass(cp);
+			Submit(true);
+			const u32* px = static_cast<const u32*>(SDL_MapGPUTransferBuffer(m_dev, tb, false));
+			for (int y = 0; y < h; y++)
+				for (int x = 0; x < w; x++)
+				{
+					const u32 v = px[y * w + x];
+					if (v > 0xFFFFu)
+						++m_n.reads_over16;
+					m_mem.WriteZ16S(sbp, sbw, static_cast<u32>(sx + x) & 2047u, static_cast<u32>(sy + y) & 2047u, static_cast<u16>(v));
+				}
+			SDL_UnmapGPUTransferBuffer(m_dev, tb);
+			SDL_ReleaseGPUTransferBuffer(m_dev, tb);
+			SDL_ReleaseGPUTexture(m_dev, tmp);
+			std::vector<u8> out(static_cast<size_t>(w) * static_cast<size_t>(h) * 2u);
+			size_t at = 0;
+			for (int y = 0; y < h; y++)
+				for (int x = 0; x < w; x++, at += 2)
+				{
+					const u16 v = m_mem.ReadZ16S(sbp, sbw, static_cast<u32>(sx + x) & 2047u, static_cast<u32>(sy + y) & 2047u);
+					std::memcpy(&out[at], &v, 2);
+				}
+			++m_n.reads_answered;
+			m_readOut.emplace_back(seq, std::move(out));
 		}
 
 		void Renderer::Image(const u8* data, u32 bytes)
@@ -2995,6 +3113,9 @@ namespace kamite::gpu
 					static_cast<unsigned long long>(m_n.resets),
 					m_n.vsyncs ? static_cast<double>(m_n.ns_work) / 1e6 / static_cast<double>(m_n.vsyncs) : 0.0);
 				std::fputs(m_planner.Report().c_str(), report);
+				std::fprintf(report, "gpu read backs (step 4, A): %llu records, answered %llu, left to the GS %llu (not a Z16S depth target), depth over 16 bits %llu\n",
+					static_cast<unsigned long long>(m_n.reads), static_cast<unsigned long long>(m_n.reads_answered),
+					static_cast<unsigned long long>(m_n.reads_unanswered), static_cast<unsigned long long>(m_n.reads_over16));
 				std::fprintf(report, "gpu draws a vsync ended %llu: kept past it as the GS's pending draw %llu (outside the model %llu, joined by the GS %llu)\n",
 					static_cast<unsigned long long>(m_n.vsync_ended), static_cast<unsigned long long>(m_n.vsync_kept),
 					static_cast<unsigned long long>(m_n.vsync_outside), static_cast<unsigned long long>(m_n.vsync_merged));
@@ -3237,6 +3358,13 @@ namespace kamite::gpu
 			Settings settings;
 			u32 settings_gen = 0; // changed by the option tap
 			bool settled = false; // (under m) the GS gave the settings it opens with ("settled"): records wait for it
+			// step 4, A: the read backs' answers by the list's numbers (empty: not answered), from the render thread to ReadHook
+			std::mutex read_m;
+			std::condition_variable read_cv;
+			std::map<u64, std::vector<u8>> answers;
+			bool read_live = false; // KAMITE_GPU_READ=1: the EE takes ours
+			u64 read_equal = 0, read_differ = 0, read_unanswered = 0, read_timeouts = 0, read_live_served = 0;
+			std::string read_first; // the first differing reads (number, size, first byte apart)
 		};
 		Shared& S()
 		{
@@ -3398,9 +3526,62 @@ namespace kamite::gpu
 				s.pending.insert(s.pending.end(), chunk.begin(), chunk.end());
 				const size_t whole = WholeRecords(s.pending);
 				if (whole && s.open_ok)
+				{
 					s.renderer->Records(s.pending.data(), whole);
+					if (!s.renderer->m_readOut.empty())
+					{
+						std::lock_guard<std::mutex> lock(s.read_m);
+						for (auto& a : s.renderer->m_readOut)
+							s.answers[a.first] = std::move(a.second);
+						s.renderer->m_readOut.clear();
+						s.read_cv.notify_all();
+					}
+				}
 				s.pending.erase(s.pending.begin(), s.pending.begin() + static_cast<std::ptrdiff_t>(whole));
 			}
+		}
+		// Step 4, A (gs_frame_list.h ReadHook; the EE thread, the front end's lock held): the GS's answer to read `seq` against
+		// ours, waited for (the list reached the render thread at the read: gs_frontend.cpp); live, ours in its place
+		bool ReadHook(uint64_t seq, uint8_t* bytes, uint32_t size)
+		{
+			Shared& s = S();
+			std::unique_lock<std::mutex> lock(s.read_m);
+			if (!s.open_ok)
+				return false;
+			if (!s.read_cv.wait_for(lock, std::chrono::seconds(20), [&] { return s.answers.count(seq) != 0; }))
+			{
+				++s.read_timeouts;
+				return false;
+			}
+			const std::vector<u8> ours = std::move(s.answers[seq]);
+			s.answers.erase(seq);
+			if (ours.empty())
+			{
+				++s.read_unanswered;
+				return false;
+			}
+			const bool same = ours.size() == size && std::memcmp(ours.data(), bytes, size) == 0;
+			if (same)
+				++s.read_equal;
+			else
+			{
+				++s.read_differ;
+				if (s.read_first.size() < 600)
+				{
+					size_t at = 0;
+					while (at < ours.size() && at < size && ours[at] == bytes[at])
+						++at;
+					char line[160];
+					std::snprintf(line, sizeof(line), " #%llu (%u bytes, ours %zu: byte %zu GS %02x ours %02x)", static_cast<unsigned long long>(seq), size,
+						ours.size(), at, at < size ? bytes[at] : 0u, at < ours.size() ? ours[at] : 0u);
+					s.read_first += line;
+				}
+			}
+			if (!s.read_live)
+				return false;
+			std::memcpy(bytes, ours.data(), std::min<size_t>(size, ours.size()));
+			++s.read_live_served;
+			return true;
 		}
 	} // namespace
 
@@ -3426,6 +3607,13 @@ namespace kamite::gpu
 			s.stop = false;
 		}
 		ps2x::gs::frame::setTap(&Tap);
+		{
+			std::lock_guard<std::mutex> lock(s.read_m);
+			const char* live = std::getenv("KAMITE_GPU_READ");
+			s.read_live = live && *live == '1';
+			s.answers.clear();
+		}
+		ps2x::gs::frame::setReadHook(&ReadHook);
 		s.thread = std::thread(Run);
 		std::fprintf(stderr, "[gpu] check on (KAMITE_GPU_CHECK=1): %s\n", s.open_ok ? "drawing beside the GS" : "the device didn't open");
 		return s.open_ok;
@@ -3436,6 +3624,7 @@ namespace kamite::gpu
 		Shared& s = S();
 		if (!s.renderer)
 			return;
+		ps2x::gs::frame::setReadHook(nullptr);
 		ps2x::gs::frame::setTap(nullptr);
 		{
 			std::lock_guard<std::mutex> lock(s.m);
@@ -3446,6 +3635,15 @@ namespace kamite::gpu
 		if (s.thread.joinable())
 			s.thread.join();
 		s.renderer->Close(report);
+		if (report)
+		{
+			std::lock_guard<std::mutex> lock(s.read_m);
+			std::fprintf(report, "gpu read back answers (step 4, A; %s): equal to the GS's %llu, differ %llu, not answered %llu, timed out %llu, ours served %llu%s%s\n",
+				s.read_live ? "live: the EE takes ours" : "check", static_cast<unsigned long long>(s.read_equal),
+				static_cast<unsigned long long>(s.read_differ), static_cast<unsigned long long>(s.read_unanswered),
+				static_cast<unsigned long long>(s.read_timeouts), static_cast<unsigned long long>(s.read_live_served),
+				s.read_first.empty() ? "" : "; first differing:", s.read_first.c_str());
+		}
 		s.renderer.reset();
 	}
 

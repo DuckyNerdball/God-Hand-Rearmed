@@ -130,6 +130,18 @@ def gpu_report(path):
     return (ok, float(m.group(1)), int(m.group(2)), float(m.group(3))) if m else (ok, 0.0, 0, 0.0)
 
 
+def read_report(path):
+    """render.txt's "gpu read back answers" line (the SDL_GPU swap's step 4, A): (live, equal, differ, not answered, timed out, served)."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            line = next((l for l in f if l.startswith("gpu read back answers ")), None)
+    except OSError:
+        return None
+    m = line and re.search(r"\(step 4, A; (live|check)[^)]*\): equal to the GS's (\d+), differ (\d+), not answered (\d+), "
+                           r"timed out (\d+), ours served (\d+)", line)
+    return (m.group(1) == "live",) + tuple(int(m.group(i)) for i in range(2, 7)) if m else None
+
+
 def drawlist_totals(paths):
     """Sums the draw list shadow's reports (draw_list.cpp end()) into {key: number}; keys: registered, found, ...,
     parse-ok, live-start-same, ops-mscal, "microcode 0x..."; plus the first diff / parsefail lines."""
@@ -342,6 +354,7 @@ def main():
     moved = 0
     gpu_totals = {"D3D12": [0, 0, 0], "Vulkan": [0, 0, 0]}
     gpu_runs = {"D3D12": [], "Vulkan": []}
+    gpu_reads = {"D3D12": [], "Vulkan": []}
     for case in cases:
         cur = last_run(builds[now], case)
         ref = last_run(ref_build, case) if ref_build else None
@@ -383,6 +396,9 @@ def main():
                     r = gpu_report(rpt)
                     if r:
                         gpu_runs[api].append(r)
+                    rd = read_report(rpt)
+                    if rd:
+                        gpu_reads[api].append(rd)
             if run1 and cur and run1 is not cur:
                 fields = [f for f in ("ram.bin", "csv", "chain.bin", "gs.bin", "pic.bin") if f"{rate}.{f}" in run1]
                 same = [f for f in fields if run1.get(f"{rate}.{f}") == cur.get(f"{rate}.{f}")]
@@ -406,6 +422,12 @@ def main():
             print(f"  {api:6} {t[0]} / {t[1]} / {t[2]} in {len(runs)} replays; pipelines built at start {max(r[1] for r in runs):.0f} ms at most, "
                   f"after it {sum(r[2] for r in runs)} (0 expected); its thread {sum(r[3] for r in runs) / len(runs):.2f} ms a frame on average"
                   + (f"; errors: {'; '.join(bad)}" if bad else ""))
+        for api in ("D3D12", "Vulkan"):
+            rd = gpu_reads[api]
+            if rd:
+                s5 = [sum(r[i] for r in rd) for i in range(1, 6)]
+                print(f"  {api:6} read backs ({'live: the game took ours' if any(r[0] for r in rd) else 'check'}): equal to the GS's {s5[0]}, "
+                      f"differ {s5[1]} (0 expected), not answered {s5[2]}, timed out {s5[3]}, ours served {s5[4]}")
         print()
     drawlists, stale_drawlists = batch_files(cases, "drawlist.txt")
     if drawlists:

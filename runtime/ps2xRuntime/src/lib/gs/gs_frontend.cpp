@@ -2223,7 +2223,19 @@ uint32_t GS::consumeLocalToHostBytes(uint8_t *dst, uint32_t maxBytes)
 {
     std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
     ps2x::gs::frame::readStarts(false); // the swap's frame list: the read reaches the GS here (InitReadFIFO), as the GS has it
-    return m_backend ? m_backend->ConsumeLocalToHostBytes(dst, maxBytes) : 0u;
+    if (!m_backend)
+        return 0u;
+    // step 4, A: the new renderer answers the read too (gs_frame_list.h ReadHook): the list so far reaches it now, then the
+    // GS's bytes go to its hook (compared; live: its own in their place)
+    if (m_rawGif && ps2x::gs::frame::readHooked())
+    {
+        thread_local std::vector<uint8_t> chunk;
+        while (ps2x::gs::frame::take(chunk, true))
+            m_backend->RawGif(chunk.data(), static_cast<uint32_t>(chunk.size()));
+    }
+    const uint32_t got = m_backend->ConsumeLocalToHostBytes(dst, maxBytes);
+    ps2x::gs::frame::readServed(dst, got);
+    return got;
 }
 
 void GS::setRasterBackend(std::unique_ptr<GSRasterBackend> backend)

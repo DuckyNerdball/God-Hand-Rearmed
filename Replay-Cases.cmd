@@ -17,6 +17,8 @@ rem so a run whose CSV differs can be compared frame by frame.
 rem GPUCHECK (Replay-Cases-Twice.cmd, K's Build-And-Replay.ps1 -Twice; the tech deck's claude/swap-plan.md, step 3 part 3): the new
 rem renderer draws beside the GS in both runs (KAMITE_GPU_CHECK=1), run 1 on Direct3D 12, run 2 on Vulkan; its pictures
 rem <case>.<rate>.gpupic.bin (run 1's kept as .gpupic.run1.bin) are held against the GS's by replay_verdict.py's "gpu" lines.
+rem Step 4, A: both runs compare the depth read backs' answers with the GS's; run 2's game takes the new renderer's (KAMITE_GPU_READ=1),
+rem so run 1 = run 2 in ram proves them (replay_verdict.py's "read backs" lines).
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 if not defined RUNS set RUNS=1
@@ -49,6 +51,7 @@ for %%f in (cases\*.case) do (
             rem GPUCHECK (the Twice): the new renderer beside the GS, run 1 on Direct3D 12, run 2 on Vulkan
             if defined GPUCHECK set "KAMITE_GPU_CHECK=1"
             if defined GPUCHECK if %%n==1 (set "KAMITE_GPU_DRIVER=direct3d12") else (set "KAMITE_GPU_DRIVER=vulkan")
+            if defined GPUCHECK if %%n==2 (set "KAMITE_GPU_READ=1") else (set "KAMITE_GPU_READ=")
             del /q "%%f.30.csv" "%%f.60.csv" "%%f.30.shapes.csv" "%%f.60.shapes.csv" "%%f.report.txt" 2>nul
             del /q "%%f.30.ram.bin" "%%f.60.ram.bin" "%%f.30.snap.bin" "%%f.60.snap.bin" "%%f.30.rolls.csv" "%%f.60.rolls.csv" 2>nul
             del /q "%%f.30.chain.bin" "%%f.60.chain.bin" "%%f.30.gs.bin" "%%f.60.gs.bin" "%%f.30.pic.bin" "%%f.60.pic.bin" 2>nul
