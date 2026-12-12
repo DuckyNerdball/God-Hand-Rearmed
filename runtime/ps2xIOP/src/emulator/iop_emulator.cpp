@@ -1541,21 +1541,31 @@ namespace ps2x::iop::detail
             intrman.serialize(ar);
             timrman.serialize(ar);
             ioman.serialize(ar);
-            ar.section(fourcc("ISIO"));
-            sio2.serialize(ar);
-            // Multitap slots and pads B-D (optional: states saved before the multitap have no IMTP section).
+            // The SIO2 ("ISI2"); the controllers save themselves (the port's "kamite.sio", iop_pad_device.h). A state saved before
+            // they moved has "ISIO" with them inside (imported) and, if saved with the multitap code, "IMTP" (dropped: no
+            // multitap, K Dec 11).
             if constexpr (Ar::kLoading)
             {
-                if (ar.nextSectionIs(fourcc("IMTP")))
+                if (ar.nextSectionIs(fourcc("ISIO")))
                 {
-                    ar.section(fourcc("IMTP"));
-                    sio2.serializeMultitap(ar);
+                    ar.section(fourcc("ISIO"));
+                    sio2.importIopEraSection(ar);
+                    if (ar.nextSectionIs(fourcc("IMTP")))
+                    {
+                        ar.section(fourcc("IMTP"));
+                        IopSio2::skipIopEraMultitap(ar);
+                    }
+                }
+                else
+                {
+                    ar.section(fourcc("ISI2"));
+                    sio2.serialize(ar);
                 }
             }
             else
             {
-                ar.section(fourcc("IMTP"));
-                sio2.serializeMultitap(ar);
+                ar.section(fourcc("ISI2"));
+                sio2.serialize(ar);
             }
             // The SPU2 saves its whole state in its own section (the native audio layer's "kamite.spu2"); a state saved
             // before the move has it here (ISPU): the model imports it.

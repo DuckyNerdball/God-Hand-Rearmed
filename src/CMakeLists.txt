@@ -153,6 +153,8 @@ set(KAMITE_HOST_SOURCES
     kamite/audio/iop_report.cpp
     kamite/audio/snd_native.cpp
     kamite/audio/spu2.cpp
+    kamite/sio/controllers.cpp
+    kamite/sio/dualshock2.cpp
     kamite/native/shadow.cpp
     kamite/native/libvu0.cpp
     kamite/native/packet.cpp

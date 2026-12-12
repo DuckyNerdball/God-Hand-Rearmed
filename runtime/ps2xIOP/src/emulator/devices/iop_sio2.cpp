@@ -4,7 +4,6 @@
 #include "ps2x/iop/iop_host.h"
 
 #include <algorithm>
-#include <chrono>
 #include <cstdlib>
 #include <filesystem>
 #include <sstream>
@@ -64,132 +63,38 @@ namespace ps2x::iop::detail
         m_fifoOut.clear();
         m_dmaIn = {};
         m_dmaOut = {};
-        for (VirtualDualShock2 &pad : m_pads)
-            pad.reset();
-        m_smallMotor.fill(0u);
-        m_largeMotor.fill(0u);
-        m_reportedMode.fill(0u);
+        // The controllers are the port's (iop_pad_device.h): reset with the SIO2, as they were when they lived here.
+        m_padDevice = padDevice();
+        if (m_padDevice)
+            m_padDevice->reset();
         for (VirtualMemoryCard &card : m_cards)
             card.reset();
         m_completion.reset();
         m_stats = {};
-        // PS2X_MULTITAP: 0 = none (default), 1 = controller port 1, 2 = port 2, 12 = both.
-        const char *multitap = std::getenv("PS2X_MULTITAP");
-        const std::string ports = multitap ? multitap : "0";
-        m_multitapPorts = (ports.find('1') != std::string::npos ? 1u : 0u) | (ports.find('2') != std::string::npos ? 2u : 0u);
-        m_padSlot.fill(0u);
-        m_cardSlot.fill(0u);
-        for (auto &port : m_tapPads)
-            for (VirtualDualShock2 &pad : port)
-                pad.reset();
-        for (auto &port : m_tapSmallMotor)
-            port.fill(0u);
-        for (auto &port : m_tapLargeMotor)
-            port.fill(0u);
-        for (auto &port : m_tapReportedMode)
-            port.fill(0u);
-        if (m_multitapPorts != 0u)
-        {
-            std::ostringstream message;
-            message << "[SIO2] multitap on port" << ((m_multitapPorts & 1u) ? " 1" : "") << ((m_multitapPorts & 2u) ? " 2" : "");
-            m_host.log(LogLevel::Info, message.str());
-        }
     }
 
-    // Multitap commands (first byte 0x21), as PCSX2's MultitapProtocol: 0x12/0x13 ask whether pads/memory cards are
-    // supported, 0x21/0x22 select the pad/memory card slot the following commands on this port go to.
-    size_t IopSio2::multitapCommand(uint32_t port, const std::vector<uint8_t> &command, std::vector<uint8_t> &response)
+    void IopSio2::skipIopEraMultitap(ps2x::state::Reader &in)
     {
-        if ((m_multitapPorts & (1u << port)) == 0u || command.size() < 2u)
-            return 0u;
-        std::fill(response.begin(), response.end(), uint8_t{0u});
-        response[0] = 0x00u;
-        response[1] = 0x80u;
-        auto put = [&](size_t index, uint8_t value)
-        {
-            if (index < response.size())
-                response[index] = value;
-        };
-        switch (command[1])
-        {
-        case 0x12u: // pad support check
-        case 0x13u: // memory card support check
-            put(2u, 0x5Au);
-            put(3u, 0x04u);
-            put(4u, 0x00u);
-            put(5u, 0x5Au);
-            break;
-        case 0x21u: // select pad slot
-        case 0x22u: // select memory card slot
-        {
-            const uint8_t slot = command.size() > 2u ? command[2] : 0xFFu;
-            const bool valid = slot < kSlots;
-            if (valid)
-                (command[1] == 0x21u ? m_padSlot : m_cardSlot)[port] = slot;
-            put(2u, 0x5Au);
-            put(3u, 0x00u);
-            put(4u, 0x00u);
-            put(5u, valid ? slot : 0xFFu);
-            put(6u, valid ? 0x5Au : 0x66u);
-            break;
-        }
-        default:
-            break;
-        }
-        return response.size();
+        // The multitap's slot selections and its pads B-D (each a raw VirtualDualShock2 + its motor / mode bytes).
+        std::array<uint8_t, kPadPorts> padSlot{};
+        std::array<uint8_t, kPadPorts> cardSlot{};
+        std::array<std::array<std::array<uint8_t, kIopEraControllerBytes>, 3u>, kPadPorts> tapPads{};
+        std::array<std::array<uint8_t, 3u>, kPadPorts> tapSmallMotor{};
+        std::array<std::array<uint8_t, 3u>, kPadPorts> tapLargeMotor{};
+        std::array<std::array<uint8_t, 3u>, kPadPorts> tapReportedMode{};
+        ps2x::state::fields(in, padSlot, cardSlot, tapPads, tapSmallMotor, tapLargeMotor, tapReportedMode);
     }
 
-    size_t IopSio2::padCommand(uint32_t port, uint32_t slot, const std::vector<uint8_t> &command, std::vector<uint8_t> &response)
+    // A pad command on a controller port: the controllers answer (iop_pad_device.h; they read the host and keep the mode log
+    // and the vibration reports, as this function did before they moved).
+    size_t IopSio2::padCommand(uint32_t port, const std::vector<uint8_t> &command, std::vector<uint8_t> &response)
     {
-        VirtualDualShock2 &pad = slot == 0u ? m_pads[port] : m_tapPads[port][slot - 1u];
-        uint8_t &reportedMode = slot == 0u ? m_reportedMode[port] : m_tapReportedMode[port][slot - 1u];
-        uint8_t &smallMotor = slot == 0u ? m_smallMotor[port] : m_tapSmallMotor[port][slot - 1u];
-        uint8_t &largeMotor = slot == 0u ? m_largeMotor[port] : m_tapLargeMotor[port][slot - 1u];
-        PadInputState state;
-        const bool connected = m_host.readPadSlot(port, slot, state) && state.connected;
-        if (!connected)
-        {
-            pad.reset();
-            reportedMode = 0u;
+        if (!m_padDevice)
             return 0u;
-        }
-        const size_t acknowledged = pad.transfer(command, response, state);
-        ++m_stats.padCommands;
-        // PS2X_PAD_RATE=1: pad commands per second and the last command byte, once a second (input after loads).
-        static const bool rate = [] { const char *v = std::getenv("PS2X_PAD_RATE"); return v && *v == '1'; }();
-        if (rate)
-        {
-            static uint64_t count = 0u;
-            static auto windowStart = std::chrono::steady_clock::now();
-            ++count;
-            const auto now = std::chrono::steady_clock::now();
-            if (now - windowStart >= std::chrono::seconds(1))
-            {
-                std::ostringstream message;
-                message << "[SIO2] pad commands/s=" << count << " last=0x" << std::hex
-                        << static_cast<uint32_t>(command.size() > 1u ? command[1] : 0u) << " buttons=0x" << state.buttons;
-                m_host.log(LogLevel::Info, message.str());
-                count = 0u;
-                windowStart = now;
-            }
-        }
-        const uint8_t mode = pad.modeId();
-        if (mode != reportedMode)
-        {
-            std::ostringstream message;
-            message << "[SIO2] pad " << port;
-            if (slot != 0u)
-                message << static_cast<char>('A' + slot);
-            message << " mode 0x" << std::hex << static_cast<uint32_t>(mode);
-            m_host.log(LogLevel::Info, message.str());
-            reportedMode = mode;
-        }
-        if (pad.smallMotor() != smallMotor || pad.largeMotor() != largeMotor)
-        {
-            smallMotor = pad.smallMotor();
-            largeMotor = pad.largeMotor();
-            m_host.padVibrationSlot(port, slot, smallMotor, largeMotor);
-        }
+        bool connected = false;
+        const size_t acknowledged = m_padDevice->command(port, command, response, m_host, connected);
+        if (connected)
+            ++m_stats.padCommands;
         return acknowledged;
     }
 
@@ -423,10 +328,9 @@ namespace ps2x::iop::detail
         const bool multitapCommandByte = !command.empty() && command[0] == 0x21u;
         if (port < kPadPorts)
         {
-            if (multitapCommandByte)
-                acknowledged = multitapCommand(port, command, response);
-            else
-                acknowledged = padCommand(port, (m_multitapPorts & (1u << port)) != 0u ? m_padSlot[port] : 0u, command, response);
+            // No multitap (K, Dec 11): its commands (first byte 0x21) reach nobody, as they did with PS2X_MULTITAP unset.
+            if (!multitapCommandByte)
+                acknowledged = padCommand(port, command, response);
             // PS2X_PAD_TRACE=<n>: log the first n pad transfers (command and response bytes).
             static uint32_t traceLeft = []
             {
@@ -452,10 +356,8 @@ namespace ps2x::iop::detail
             if (!m_cardsAttached)
                 attachCards();
             const uint32_t cardPort = port - kPadPorts;
-            if (multitapCommandByte)
-                acknowledged = multitapCommand(cardPort, command, response);
-            else if ((m_multitapPorts & (1u << cardPort)) == 0u || m_cardSlot[cardPort] == 0u)
-                acknowledged = m_cards[cardPort].transfer(command, response); // multitap slots B-D have no card
+            if (!multitapCommandByte)
+                acknowledged = m_cards[cardPort].transfer(command, response);
             if (acknowledged != 0u)
                 ++m_stats.cardCommands;
             static const bool trace = []

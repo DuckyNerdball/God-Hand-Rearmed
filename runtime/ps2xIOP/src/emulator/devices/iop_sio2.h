@@ -1,7 +1,7 @@
 #pragma once
 
-#include "iop_dualshock2.h"
 #include "iop_memcard.h"
+#include "ps2x/iop/iop_pad_device.h"
 #include "ps2x/state_io.h"
 
 #include <array>
@@ -29,8 +29,6 @@ namespace ps2x::iop::detail
         static constexpr uint32_t kDmaOut = 12u;
         static constexpr uint32_t kPadPorts = 2u;
         static constexpr uint32_t kCardPorts = 2u;
-        // Multitap (SCPH-10090): four slots per port. Slot A is m_pads/m_cards; B-D live in the multitap state below.
-        static constexpr uint32_t kSlots = 4u;
 
         struct Completion
         {
@@ -62,25 +60,37 @@ namespace ps2x::iop::detail
 
         [[nodiscard]] std::optional<Completion> takeCompletion() noexcept;
         [[nodiscard]] const Stats &stats() const noexcept { return m_stats; }
-        [[nodiscard]] const VirtualDualShock2 &pad(uint32_t port) const noexcept { return m_pads[port]; }
-
+        // The SIO2's own state (section "ISI2": the controllers save themselves, iop_pad_device.h).
         template <typename Ar>
         void serialize(Ar &ar)
         {
             ps2x::state::fields(ar, m_send3, m_portControl, m_control, m_recv1, m_recv2, m_recv3, m_reg278, m_reg27C, m_interruptStatus,
-                                m_fifoIn, m_fifoOut, m_dmaIn, m_dmaOut, m_pads, m_smallMotor, m_largeMotor, m_reportedMode, m_completion,
-                                m_stats, m_cards);
+                                m_fifoIn, m_fifoOut, m_dmaIn, m_dmaOut, m_completion, m_stats, m_cards);
         }
 
-        // Multitap state, in its own (optional) save-state section so states from before it still load.
+        // An IOP-era state's "ISIO" section (its tag already read): the same fields with the two controllers between the DMA
+        // requests and the completion; they go to the pad device. A state saved with the multitap code also has "IMTP" after
+        // it: read and dropped (no multitap, K Dec 11).
+        // (A template like serialize: clang refuses std::optional<Completion>'s emplace instantiated in iop_sio2.cpp.)
         template <typename Ar>
-        void serializeMultitap(Ar &ar)
+        void importIopEraSection(Ar &in)
         {
-            ps2x::state::fields(ar, m_padSlot, m_cardSlot, m_tapPads, m_tapSmallMotor, m_tapLargeMotor, m_tapReportedMode);
+            // The two controllers sat between the DMA requests and the completion: the runtime's VirtualDualShock2 raw (16
+            // bytes each), then per port the small / large motor last reported and the mode id last logged.
+            std::array<std::array<uint8_t, kIopEraControllerBytes>, kPadPorts> pads{};
+            std::array<uint8_t, kPadPorts> smallMotor{};
+            std::array<uint8_t, kPadPorts> largeMotor{};
+            std::array<uint8_t, kPadPorts> reportedMode{};
+            ps2x::state::fields(in, m_send3, m_portControl, m_control, m_recv1, m_recv2, m_recv3, m_reg278, m_reg27C, m_interruptStatus,
+                                m_fifoIn, m_fifoOut, m_dmaIn, m_dmaOut, pads, smallMotor, largeMotor, reportedMode, m_completion, m_stats,
+                                m_cards);
+            PadDevice *device = padDevice();
+            if (!device)
+                throw ps2x::state::Error("the state has controllers and this build has no pad device");
+            for (uint32_t port = 0u; port < kPadPorts; ++port)
+                device->importIopSection(port, pads[port], smallMotor[port], largeMotor[port], reportedMode[port]);
         }
-
-        // Ports with a multitap (bit 0 = controller port 1, bit 1 = port 2), from PS2X_MULTITAP at reset.
-        [[nodiscard]] uint32_t multitapPorts() const noexcept { return m_multitapPorts; }
+        static void skipIopEraMultitap(ps2x::state::Reader &in);
 
     private:
         struct DmaRequest
@@ -94,8 +104,7 @@ namespace ps2x::iop::detail
         void startTransfer();
         void runCommand(uint32_t send3, std::deque<uint8_t> &input, std::vector<uint8_t> &output, uint32_t &recv1, uint64_t &cycles);
         void attachCards();
-        size_t multitapCommand(uint32_t port, const std::vector<uint8_t> &command, std::vector<uint8_t> &response);
-        size_t padCommand(uint32_t port, uint32_t slot, const std::vector<uint8_t> &command, std::vector<uint8_t> &response);
+        size_t padCommand(uint32_t port, const std::vector<uint8_t> &command, std::vector<uint8_t> &response);
 
         IopHost &m_host;
         IopMemory &m_memory;
@@ -112,19 +121,9 @@ namespace ps2x::iop::detail
         std::deque<uint8_t> m_fifoOut;
         DmaRequest m_dmaIn;
         DmaRequest m_dmaOut;
-        std::array<VirtualDualShock2, kPadPorts> m_pads{};
-        std::array<uint8_t, kPadPorts> m_smallMotor{};
-        std::array<uint8_t, kPadPorts> m_largeMotor{};
-        std::array<uint8_t, kPadPorts> m_reportedMode{};
+        PadDevice *m_padDevice = nullptr; // the controllers (iop_pad_device.h), taken at each reset
         std::array<VirtualMemoryCard, kCardPorts> m_cards{};
         bool m_cardsAttached = false;
-        uint32_t m_multitapPorts = 0u;
-        std::array<uint8_t, kPadPorts> m_padSlot{};
-        std::array<uint8_t, kPadPorts> m_cardSlot{};
-        std::array<std::array<VirtualDualShock2, kSlots - 1u>, kPadPorts> m_tapPads{};
-        std::array<std::array<uint8_t, kSlots - 1u>, kPadPorts> m_tapSmallMotor{};
-        std::array<std::array<uint8_t, kSlots - 1u>, kPadPorts> m_tapLargeMotor{};
-        std::array<std::array<uint8_t, kSlots - 1u>, kPadPorts> m_tapReportedMode{};
         std::optional<Completion> m_completion;
         Stats m_stats;
     };

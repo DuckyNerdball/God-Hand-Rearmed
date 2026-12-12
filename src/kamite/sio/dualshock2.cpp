@@ -1,8 +1,8 @@
-#include "iop_dualshock2.h"
+#include "kamite/sio/dualshock2.h"
 
 #include <algorithm>
 
-namespace ps2x::iop::detail
+namespace kamite::sio
 {
     namespace
     {
@@ -27,6 +27,22 @@ namespace ps2x::iop::detail
         constexpr uint8_t kMotorSmall = 0x00u;
         constexpr uint8_t kMotorLarge = 0x01u;
         constexpr size_t kHeaderBytes = 3u;
+    }
+
+    void VirtualDualShock2::importIopEra(std::span<const uint8_t, 16> bytes)
+    {
+        // The runtime's layout (checked Dec 12 with offsetof on its header: 16 bytes): mode 0, config 1, selector 2, padding 3,
+        // pressure mask 4-7 (little-endian), vibration map 8-13, small motor 14, large motor 15.
+        if (bytes[0] > static_cast<uint8_t>(Mode::DualShock2) || bytes[1] > 1u)
+            throw ps2x::state::Error("ISIO: bad controller mode");
+        m_mode = static_cast<Mode>(bytes[0]);
+        m_config = bytes[1] != 0u;
+        m_selector = bytes[2];
+        m_pressureMask = static_cast<uint32_t>(bytes[4]) | (static_cast<uint32_t>(bytes[5]) << 8u) | (static_cast<uint32_t>(bytes[6]) << 16u) |
+                         (static_cast<uint32_t>(bytes[7]) << 24u);
+        std::copy_n(bytes.begin() + 8, m_vibrationMap.size(), m_vibrationMap.begin());
+        m_smallMotor = bytes[14];
+        m_largeMotor = bytes[15];
     }
 
     void VirtualDualShock2::reset() noexcept
