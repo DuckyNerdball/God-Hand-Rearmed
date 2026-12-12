@@ -115,6 +115,16 @@ jobs:
           Get-ChildItem $bin -File | Format-Table Name, Length
           $p = Start-Process -FilePath "$bin/GHR.exe" -ArgumentList "--help" -Wait -PassThru -NoNewWindow
           if ($p.ExitCode -ne 0) { Write-Error "GHR.exe --help exited $($p.ExitCode)"; exit 1 }
+      - name: The new renderer on D3D12 (every pipeline from the DXBC shaders, on the runner's software adapter)
+        # The SDL_GPU swap's step 3 part 3 (the tech deck's claude/swap-plan.md): GHR.exe --gpu-pipelines opens SDL_GPU's
+        # D3D12 driver (the runner has no GPU: Windows' WARP, the Microsoft Basic Render Driver) and builds every pipeline of
+        # the new renderer's closed key set, as a replay's start does: the DXBC, root signatures, input layouts and the
+        # stages' linkage checked here rather than in K's replays. Its line goes to stderr.
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "build/port/bin/GHR.exe" -ArgumentList "--gpu-pipelines", "direct3d12" -Wait -PassThru -NoNewWindow -RedirectStandardError gpu_pipelines.txt
+          Get-Content gpu_pipelines.txt
+          if ($p.ExitCode -ne 0) { Write-Error "GHR.exe --gpu-pipelines direct3d12 exited $($p.ExitCode)"; exit 1 }
       - name: Package (the release zip, through the same packer as Linux)
         shell: pwsh
         run: |

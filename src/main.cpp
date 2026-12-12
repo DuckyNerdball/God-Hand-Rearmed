@@ -65,6 +65,9 @@
 #include "kamite/mods.h"
 #include "kamite/character_mods.h"
 #include "kamite/file_layer.h"
+#if defined(KAMITE_HAS_GPU)
+#include "kamite/render/gpu/gpu.h"
+#endif
 #include "kamite/widescreen.h"
 #include "kamite/near_geometry.h"
 #include "kamite/crash_history.h"
@@ -933,6 +936,11 @@ int main(int argc, char *argv[])
             printUsage();
             return kExitOk;
         }
+#if defined(KAMITE_HAS_GPU)
+        // CI / dev (the swap's step 3 part 3): the new renderer's pipelines built on one SDL_GPU driver, nothing else started
+        else if (arg == "--gpu-pipelines" && i + 1 < argc)
+            return kamite::gpu::PipelineCheck(argv[++i]) == 0 ? kExitOk : kExitInitFailed;
+#endif
         else if (iso.empty() && arg.rfind("-", 0) != 0)
             iso = arg;
     }

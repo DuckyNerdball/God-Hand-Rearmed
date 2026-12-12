@@ -13,7 +13,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CMAKE_FILES = ["runtime/ps2xRuntime/CMakeLists.txt", "runtime/ps2xRecomp/CMakeLists.txt", "src/CMakeLists.txt",
-               "thirdparty/pcsx2-gs/shaderc.cmake"]
+               "thirdparty/pcsx2-gs/shaderc.cmake", "src/kamite/render/gpu/shaderc/spirv_cross.cmake"]
 # Declared only when tests/unit is configured on its own (the full build reuses raylib's tree): not a pin.
 NOT_PINNED = {"RAYLIB_UNIT_TESTS"}
 

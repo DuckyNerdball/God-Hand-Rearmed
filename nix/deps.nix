@@ -6,6 +6,7 @@
 #   SDL3                        runtime/ps2xRuntime/CMakeLists.txt (controllers; a release tarball, fetchzip)
 #   libchdr                     runtime/ps2xRuntime/CMakeLists.txt (CHD disc images)
 #   shaderc, glslang, SPIRV-*   thirdparty/pcsx2-gs/shaderc.cmake (the Vulkan renderer's shader compiler; zips)
+#   SPIRV-Cross                 src/kamite/render/gpu/shaderc/spirv_cross.cmake (the new renderer's HLSL / DXBC for D3D12; a zip)
 #   ELFIO, toml11, fmt, libdwarf, rabbitizer   runtime/ps2xRecomp/CMakeLists.txt (the recompiler, built by
 #                               `build.py generate`: the tags it names, pinned here to the commits they point at)
 # stb_image.h is no FetchContent: thirdparty/pcsx2-gs/CMakeLists.txt downloads it into KAMITE_STB_DIR (stbDir below).
@@ -93,5 +94,8 @@ rec {
       "0glhyk1qspqjwhz7wsvbiddnzspl2wx3bfzqyl8yh5qij5vc8l87";
     KAMITE_SHADERC = zip "https://github.com/google/shaderc/archive/refs/tags/v2026.2.zip"
       "0p6l43lk0ykrg7wbdi846nby487h36dmgrrxi5rvl1b3q4q3b0id";
+    # tag vulkan-sdk-1.4.363.0
+    KAMITE_SPIRV_CROSS = zip "https://github.com/KhronosGroup/SPIRV-Cross/archive/f11ba9f0b21ba8fc15153d50a2a1ae31ab1cf8f7.zip"
+      "16fcg9yfq9yckm75jxlykbrj498c478h4rdgsc12ay22symgfi7l";
   };
 }

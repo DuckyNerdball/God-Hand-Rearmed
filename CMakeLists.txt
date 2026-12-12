@@ -111,7 +111,8 @@ if(KAMITE_PCSX2_GS AND (WIN32 OR (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT AND
 endif()
 
 # The new renderer's shaders (src/kamite/render/gpu/shaders/shaders.txt) into gpu_shaders.h, with the shaderc the GS compiles
-# its own with (thirdparty/pcsx2-gs/shaderc.cmake: the same version and options)
+# its own with (thirdparty/pcsx2-gs/shaderc.cmake: the same version and options); SPIR-V for Vulkan, and on Windows DXBC for
+# D3D12 (SPIRV-Cross's HLSL through D3DCompile: src/kamite/render/gpu/shaderc/spirv_cross.cmake)
 if(KAMITE_GPU AND TARGET kamite)
     if(KAMITE_GPU_SHADERC)
         set(KAMITE_GPU_SHADERC_EXE "${KAMITE_GPU_SHADERC}")
@@ -120,8 +121,9 @@ if(KAMITE_GPU AND TARGET kamite)
         if(NOT TARGET shaderc)
             include("${CMAKE_SOURCE_DIR}/thirdparty/pcsx2-gs/shaderc.cmake")
         endif()
+        include("${CMAKE_SOURCE_DIR}/src/kamite/render/gpu/shaderc/spirv_cross.cmake")
         add_executable(gpu_shaderc EXCLUDE_FROM_ALL src/kamite/render/gpu/shaderc/gpu_shaderc.cpp)
-        target_link_libraries(gpu_shaderc PRIVATE shaderc)
+        kamite_gpu_shaderc_link(gpu_shaderc)
         set_target_properties(gpu_shaderc PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/tools")
         set(KAMITE_GPU_SHADERC_EXE "$<TARGET_FILE:gpu_shaderc>")
         set(KAMITE_GPU_SHADERC_DEP gpu_shaderc)

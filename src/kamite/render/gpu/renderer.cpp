@@ -21,8 +21,11 @@
 #include <chrono>
 #include <cmath>
 #include <condition_variable>
+#include <cstdint>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
+#include <filesystem>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -30,6 +33,7 @@
 #include <thread>
 #include <tuple>
 #include <unordered_map>
+#include <unordered_set>
 #include <vector>
 
 namespace kamite::gpu
@@ -44,6 +48,22 @@ namespace kamite::gpu
 				if (std::strcmp(b.name, name) == 0)
 					return &b;
 			return nullptr;
+		}
+
+		// the formats gpu_shaders.h holds: SPIR-V always, DXBC (D3D12) where the build compiled it (Windows)
+		SDL_GPUShaderFormat BuiltShaderFormats()
+		{
+			SDL_GPUShaderFormat f = SDL_GPU_SHADERFORMAT_SPIRV;
+			for (const ShaderBlob& b : kShaderBlobs)
+				if (!b.dxbc)
+					return f;
+			return f | SDL_GPU_SHADERFORMAT_DXBC;
+		}
+
+		// a replacement texture's identity: PCSX2's TEX0 hash and CLUT hash (0 without a palette), as its file name holds them
+		u64 ReplacedId(u64 tex0_hash, u64 clut_hash)
+		{
+			return tex0_hash ^ (clut_hash * 0x9E3779B97F4A7C15ull);
 		}
 
 		// ---- the GS's pcg digest (native_diff.glsl PIC_HASH) ----
@@ -180,6 +200,7 @@ namespace kamite::gpu
 			u32 m_traceDraw = 0;
 			void Trace(const Plan& plan);
 			void SetSettings(const Settings& set); // the GS's (it opens after the replay's report starts us; F2 changes)
+			const std::string& FirstError() const { return m_firstError; }
 
 		private:
 			// device
@@ -264,6 +285,16 @@ namespace kamite::gpu
 			u64 m_namesReused = 0, m_namesHashed = 0, m_textureHits = 0, m_texturesAged = 0;
 			std::vector<CachedTexture*> m_uploads;
 			CachedTexture* m_lastTex = nullptr;
+			// the textures the GS replaces (K, Dec 12: pictures showing one are counted apart, replacements being step 4's): the
+			// ReplacedId of every replacement file in the GS's folders (PS2X_PCSX2_TEXTURE_FIRST / _EXTRA), read again every 120
+			// vsyncs (the port writes its prompt art while running); the last frame a draw named one; per picture: one was named
+			// within its frame or the three before (cloud, Azel pummel at 30: a prompt's last picture comes 3 vsyncs after its draw)
+			std::unordered_set<u64> m_replaced;
+			u32 m_replacedScan = 0;
+			int64_t m_replacedFrame = -100;
+			std::vector<u8> m_picReplaced;
+			void ScanReplacements();
+			SDL_GPUShaderFormat m_shaderFormat = SDL_GPU_SHADERFORMAT_SPIRV;
 
 			// the open segment
 			Target* m_segRt = nullptr;
@@ -367,10 +398,11 @@ namespace kamite::gpu
 				return nullptr;
 			}
 			SDL_GPUShaderCreateInfo ci = {};
-			ci.code_size = b->size;
-			ci.code = b->data;
+			const bool dxbc = m_shaderFormat == SDL_GPU_SHADERFORMAT_DXBC;
+			ci.code_size = dxbc ? b->dxbc_size : b->size;
+			ci.code = dxbc ? b->dxbc : b->data;
 			ci.entrypoint = "main";
-			ci.format = SDL_GPU_SHADERFORMAT_SPIRV;
+			ci.format = m_shaderFormat;
 			ci.stage = stage;
 			ci.num_samplers = samplers;
 			ci.num_uniform_buffers = uniforms;
@@ -930,6 +962,8 @@ namespace kamite::gpu
 			}
 			else
 				++m_namesReused;
+			if (!m_replaced.empty() && m_replaced.count(ReplacedId(slot.key.tex0_hash, slot.key.clut_hash)))
+				m_replacedFrame = m_frame;
 			std::unique_ptr<CachedTexture>& entry = m_textures[slot.key];
 			if (!entry)
 			{
@@ -2353,6 +2387,14 @@ namespace kamite::gpu
 			const u32 f = m_frame++;
 			if (m_pic.size() <= f)
 				m_pic.resize(f + 1, {0u, 0u, 0u, 0u});
+			if (m_picReplaced.size() <= f)
+				m_picReplaced.resize(f + 1, 0u);
+			m_picReplaced[f] = static_cast<int64_t>(f) - m_replacedFrame <= 3 ? 1u : 0u;
+			if (++m_replacedScan >= 120)
+			{
+				m_replacedScan = 0;
+				ScanReplacements();
+			}
 			const u64 bgcolor = regs[14];
 			static constexpr int kOffsets[6][2] = {{640, 224}, {640, 256}, {640, 480}, {720, 480}, {1280, 720}, {1920, 540}};
 			const Pcrtc pc = PcrtcOf(regs);
@@ -2795,13 +2837,28 @@ namespace kamite::gpu
 				Error(std::string("SDL video: ") + SDL_GetError());
 				return false;
 			}
-			const char* driver = std::getenv("KAMITE_GPU_DRIVER"); // vulkan (default), direct3d12 (step 3 part 3)
-			m_dev = SDL_CreateGPUDevice(SDL_GPU_SHADERFORMAT_SPIRV, false, driver && *driver ? driver : "vulkan");
+			// KAMITE_GPU_DRIVER: vulkan (default) or direct3d12 (the swap's step 3 part 3: its shaders are gpu_shaders.h's DXBC, built on
+			// Windows only), the names SDL_GPU gives its drivers
+			const char* driver = std::getenv("KAMITE_GPU_DRIVER");
+			if (driver && std::strcmp(driver, "direct3d12") == 0 && !(BuiltShaderFormats() & SDL_GPU_SHADERFORMAT_DXBC))
+			{
+				Error("this build has no DXBC shaders for direct3d12 (gpu_shaderc's D3D12 step failed or isn't on this system: the build log)");
+				return false;
+			}
+			m_dev = SDL_CreateGPUDevice(BuiltShaderFormats(), false, driver && *driver ? driver : "vulkan");
 			if (!m_dev)
 			{
 				Error(std::string("SDL_GPU device: ") + SDL_GetError());
 				return false;
 			}
+			const SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(m_dev) & BuiltShaderFormats();
+			m_shaderFormat = (formats & SDL_GPU_SHADERFORMAT_SPIRV) ? SDL_GPU_SHADERFORMAT_SPIRV : SDL_GPU_SHADERFORMAT_DXBC;
+			if (!(formats & m_shaderFormat))
+			{
+				Error(std::string("no shaders built for ") + SDL_GetGPUDeviceDriver(m_dev));
+				return false;
+			}
+			ScanReplacements();
 			if (!SDL_GPUTextureSupportsFormat(m_dev, m_depthFormat, SDL_GPU_TEXTURETYPE_2D,
 					SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER))
 			{
@@ -2881,17 +2938,69 @@ namespace kamite::gpu
 							static_cast<unsigned long long>(m_n.screens_skipped[k]));
 				std::fputc('\n', report);
 			}
-			// the digest, as pcsx2gs writes <base>.pic.bin
-			if (std::FILE* file = std::fopen((m_base + ".gpupic.bin").c_str(), "wb"))
-			{
+			// the digest, as pcsx2gs writes <base>.pic.bin; kind bit 0x100: a texture the GS replaces was drawn for that picture
+			// (gpucmp.py and replay_verdict.py count those apart: replacements are step 4's)
+			u64 replaced = 0;
+			std::FILE* file = m_base.empty() ? nullptr : std::fopen((m_base + ".gpupic.bin").c_str(), "wb");
+			if (file)
 				std::fwrite("GHRPIC1\0", 1, 8, file);
-				for (const auto& r : m_pic)
+			for (size_t i = 0; i < m_pic.size() && m_pic[i][1] != 0u; i++)
+			{
+				std::array<u32, 4> r = m_pic[i];
+				if (r[1] == 2u && i < m_picReplaced.size() && m_picReplaced[i])
 				{
-					if (r[1] == 0u)
-						break;
-					std::fwrite(r.data(), 4, 4, file);
+					r[1] |= 0x100u;
+					++replaced;
 				}
+				if (file)
+					std::fwrite(r.data(), 4, 4, file);
+			}
+			if (file)
 				std::fclose(file);
+			if (report)
+				std::fprintf(report, "gpu pictures with a texture the GS replaces (step 4's): %llu; %zu replacement names known; shaders %s\n",
+					static_cast<unsigned long long>(replaced), m_replaced.size(),
+					m_shaderFormat == SDL_GPU_SHADERFORMAT_DXBC ? "DXBC (D3D12)" : "SPIR-V");
+		}
+
+		// The GS's replacement folders (pcsx2gs FirstTextureFolders / ExtraTextureFolders: PS2X_PCSX2_TEXTURE_FIRST, _EXTRA, '|'
+		// between), every file in them named as GSTextureReplacements::ParseReplacementName reads a name (its order of tries)
+		void Renderer::ScanReplacements()
+		{
+			m_replaced.clear();
+			for (const char* var : {"PS2X_PCSX2_TEXTURE_FIRST", "PS2X_PCSX2_TEXTURE_EXTRA"})
+			{
+				const char* v = std::getenv(var);
+				const std::string text = v ? v : "";
+				for (size_t start = 0; start < text.size();)
+				{
+					const size_t bar = std::min(text.find('|', start), text.size());
+					const std::string utf8 = text.substr(start, bar - start);
+					const std::filesystem::path folder(std::u8string(utf8.begin(), utf8.end()));
+					start = bar + 1;
+					std::error_code ec;
+					if (folder.empty() || !std::filesystem::is_directory(folder, ec))
+						continue;
+					for (auto it = std::filesystem::recursive_directory_iterator(folder, std::filesystem::directory_options::skip_permission_denied, ec);
+						 !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec))
+					{
+						if (!it->is_regular_file(ec))
+							continue;
+						const std::u8string u8 = it->path().filename().u8string();
+						const std::string name(u8.begin(), u8.end());
+						unsigned long long t = 0, c = 0, r = 0;
+						unsigned w = 0, h = 0, bits = 0;
+						char dot = 0;
+						const char* n = name.c_str();
+						if ((std::sscanf(n, "%llx-%llx-r%ux%u-%08x%c", &t, &c, &w, &h, &bits, &dot) == 6 && dot == '.') ||
+							(std::sscanf(n, "%llx-r%ux%u-%08x%c", &t, &w, &h, &bits, &dot) == 5 && dot == '.' && (c = 0, true)) ||
+							(std::sscanf(n, "%llx-%llx-r%llx-%08x%c", &t, &c, &r, &bits, &dot) == 5 && dot == '.') ||
+							(std::sscanf(n, "%llx-r%llx-%08x%c", &t, &r, &bits, &dot) == 4 && dot == '.' && (c = 0, true)) ||
+							(std::sscanf(n, "%llx-%llx-%08x%c", &t, &c, &bits, &dot) == 4 && dot == '.') ||
+							(std::sscanf(n, "%llx-%08x%c", &t, &bits, &dot) == 3 && dot == '.' && (c = 0, true)))
+							m_replaced.insert(ReplacedId(t, c));
+					}
+				}
 			}
 		}
 
@@ -3214,5 +3323,19 @@ namespace kamite::gpu
 			s.thread.join();
 		s.renderer->Close(report);
 		s.renderer.reset();
+	}
+
+	int PipelineCheck(const char* driver)
+	{
+#if defined(_WIN32)
+		_putenv_s("KAMITE_GPU_DRIVER", driver);
+#else
+		setenv("KAMITE_GPU_DRIVER", driver, 1);
+#endif
+		Renderer r;
+		const bool ok = r.Open(Settings{}, "");
+		r.Close(nullptr);
+		std::fprintf(stderr, "[gpu] pipeline check on %s: %s\n", driver, ok ? "every pipeline built" : r.FirstError().c_str());
+		return ok ? 0 : 1;
 	}
 } // namespace kamite::gpu

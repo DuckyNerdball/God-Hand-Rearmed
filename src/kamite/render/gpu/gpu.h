@@ -14,4 +14,7 @@ namespace kamite::gpu
 	bool Begin(const std::string& reportBase);
 	// The replay ends (native_render.cpp report): everything drawn, the digest written, render.txt's "gpu" lines.
 	void End(std::FILE* report);
+	// CI / dev (GHR --gpu-pipelines <driver>; the swap's step 3 part 3): opens SDL_GPU on that driver (vulkan, direct3d12), builds
+	// every pipeline of the closed key set from gpu_shaders.h as a replay's start does, and says so on stderr. 0: all built.
+	int PipelineCheck(const char* driver);
 } // namespace kamite::gpu
