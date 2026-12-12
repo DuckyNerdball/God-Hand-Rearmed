@@ -922,7 +922,9 @@ namespace kamite::strafing_tiger
         // What we changed in his parts, and from what. The pose writes only the channels his motion keys (an unkeyed
         // rotation stays as it was: Gene's hips' (part 0) in every one of his loops, native/motion.cpp "unkeyed with
         // 0x8000: 0"), so a part we wrote and the game didn't still holds ours at the next pose: put the game's back
-        // first, every call (the 60 FPS hold poses three times a frame: the turned run's hips span with it).
+        // first, every call (the 60 FPS hold poses three times a frame: the turned run's hips span with it). Channel by
+        // channel: a part can key some (his hands 9 / 15, knees 21 / 25 and jaw 26 only x in his loops; K, Dec 12: the
+        // wrists stayed at a side's or the back-pedal's angle when he went straight ahead, the game's x over our y / z).
         struct Ours
         {
             bool valid = false;
@@ -940,8 +942,10 @@ namespace kamite::strafing_tiger
             if (!g_beforeValid)
                 return;
             auto put = [&](Ours &o, uint32_t at, float before[3]) {
-                if (o.valid && std::memcmp(rdram + at, o.wrote, 12) == 0)
-                    std::memcpy(rdram + at, o.base, 12);
+                if (o.valid)
+                    for (uint32_t c = 0; c < 3u; ++c) // a channel the pose left alone: the game's back
+                        if (std::memcmp(rdram + at + 4u * c, &o.wrote[c], 4) == 0)
+                            std::memcpy(rdram + at + 4u * c, &o.base[c], 4);
                 o.valid = false;
                 std::memcpy(before, rdram + at, 12);
             };

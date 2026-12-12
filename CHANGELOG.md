@@ -4,6 +4,7 @@ Newest first, one line per change; the code comments say how.
 
 ## December 12, 2026
 
+- Strafing Tiger: Gene's and Olivia's wrists no longer stay twisted after a strafe or the back-pedal.
 - Internal: the two controllers moved out of the IOP's SIO2 into the port (src/kamite/sio); they save in their own section (older saves still load); the multitap is gone.
 - Internal: the new renderer (SDL_GPU) draws on Direct3D 12 too; the test replays run it beside the old one on Direct3D 12 and Vulkan (dev replays only).
 - 60 FPS: broken props' flying pieces fall along the same arc as at 30 FPS (they fell faster and further).
