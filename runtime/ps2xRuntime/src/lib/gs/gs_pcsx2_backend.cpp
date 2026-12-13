@@ -844,6 +844,10 @@ void GSPcsx2Backend::SetOsd(const char *top, uint32_t topRgba, float topAlpha, c
 
 bool GSPcsx2Backend::SetOption(const char *key, const char *value)
 {
+    // the swap's step 4 B: while the frame list is built, a setting the GS applies at its next vsync goes into the stream
+    // (gs_frame_list.h liveOption), so pcsx2gs and the new renderer apply it at the same vsync
+    if (g_setOption && ps2x::gs::frame::liveOption(key, value))
+        return true;
     ps2x::gs::frame::option(key, value); // the swap's step 3: the new renderer beside the GS takes the GS's settings too
     if (!g_setOption)
         return false;
@@ -1236,6 +1240,32 @@ void GSPcsx2Backend::VSync(const GSVSyncRegs &regs)
         m_height = height;
         g_api->resize(width, height);
     }
+#if !defined(KAMITE_RELEASE)
+    // dev probe (the swap's step 4 B; strip-list.md): KAMITE_OPTION_AT="<vsync>:<key>=<value>;..." changes a setting while a
+    // replay runs, as the OPTIONS screen would (SetOption), at that vsync of the GS's: the live options' cloud proof
+    if (static const char *at = std::getenv("KAMITE_OPTION_AT"); at && *at)
+    {
+        static uint64_t s_vsyncs = 0;
+        const uint64_t now = ++s_vsyncs;
+        for (const char *p = at; *p;)
+        {
+            char *end = nullptr;
+            const unsigned long long when = std::strtoull(p, &end, 10);
+            const char *colon = end && *end == ':' ? end + 1 : nullptr;
+            const char *semi = colon ? std::strchr(colon, ';') : nullptr;
+            const std::string kv = colon ? std::string(colon, semi ? semi : colon + std::strlen(colon)) : std::string();
+            const size_t eq = kv.find('=');
+            if (when == now && eq != std::string::npos)
+            {
+                std::fprintf(stderr, "[gs] KAMITE_OPTION_AT vsync %llu: %s\n", static_cast<unsigned long long>(now), kv.c_str());
+                SetOption(kv.substr(0, eq).c_str(), kv.substr(eq + 1).c_str());
+            }
+            if (!semi)
+                break;
+            p = semi + 1;
+        }
+    }
+#endif
     // The OPTIONS screen's Internal Resolution (the DLL's GSUpdateConfig runs here, on the GS thread).
     if (const float scale = g_pendingScale.exchange(0.0f, std::memory_order_relaxed); scale >= 1.0f)
         g_api->set_scale(scale);

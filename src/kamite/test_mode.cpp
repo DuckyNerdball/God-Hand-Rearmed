@@ -1765,10 +1765,14 @@ namespace kamite::test_mode
         // matched the 07:20 reference on all 44 lines; above 100, so the women's detailed bust and seat (body_detail)
         // stay in the digests. The button prompts too (prompt_hd.cpp: the port writes its own prompt sheets into game
         // memory and hands the GS their art, so the choice moves the chains and pictures of every case that shows a
-        // prompt; K, Dec 11): xbox, what the 07:06 Dec 11 reference ran with.
+        // prompt; K, Dec 11): xbox, what the 07:06 Dec 11 reference ran with. And the replacement textures loaded at their first
+        // use (the swap's step 4 B): PCSX2's loader thread hands a replacement in some vsyncs later, a number that varies run to
+        // run, so the pictures where a prompt or a pack's texture first shows would differ between runs and between the GS and
+        // the new renderer (play keeps loading them in the background).
         for (const auto &[name, pinned] : {std::pair<const char *, const char *>{"KAMITE_MONEY", "115"},
                                            std::pair<const char *, const char *>{"KAMITE_CASH", "115"},
-                                           std::pair<const char *, const char *>{"KAMITE_BUTTON_PROMPTS", "xbox"}})
+                                           std::pair<const char *, const char *>{"KAMITE_BUTTON_PROMPTS", "xbox"},
+                                           std::pair<const char *, const char *>{"PS2X_PCSX2_TEXTURE_SYNC", "1"}})
         {
 #if defined(_WIN32)
             _putenv_s(name, pinned);

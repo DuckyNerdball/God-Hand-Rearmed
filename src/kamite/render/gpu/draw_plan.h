@@ -172,7 +172,20 @@ namespace kamite::gpu
 			int w = 0, h = 0; // its size (the source's unscaled size)
 			const u32* pal = nullptr;
 			u32 pal_count = 0;
+			// step 4 B: a replacement (the hash cache's is_replacement) and its GPU texture's mip levels (> 1: sampled with the GPU's
+			// LOD over its own chain: hd_mips)
+			bool hd = false;
+			u32 levels = 1;
 		};
+		// EmulateTextureSampler's hd_mips (an HD replacement with its own mip chain, can_trilinear): the min filter it is sampled with
+		// (GS_MIN_FILTER: TriFilter Off -> *_Mipmap_Nearest, else *_Mipmap_Linear) and automatic LOD. False: not one
+		static bool HdMips(const TexInfo& t, int trilinear_setting, bool bilinear, int* filter)
+		{
+			if (!t.hd || t.levels <= 1)
+				return false;
+			*filter = trilinear_setting == 0 ? (bilinear ? 4 : 2) : (bilinear ? 5 : 3);
+			return true;
+		}
 		using TexQuery = TexInfo (*)(void* user, u64 tex0, u64 texa, u64 clamp);
 		Gap Make(const ps2x::gs::frame::State& st, const ps2x::gs::frame::Vertex* kicks, u32 nkicks, u8 programs,
 			TexQuery tex, void* user, Plan& plan);

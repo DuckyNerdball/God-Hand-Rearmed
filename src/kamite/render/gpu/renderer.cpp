@@ -7,6 +7,7 @@
 #include "kamite/render/gpu/draw_plan.h"
 #include "kamite/render/textures/gs_clut.h"
 #include "kamite/render/textures/gs_memory.h"
+#include "kamite/render/textures/replacements.h"
 #include "kamite/render/textures/texture.h"
 #include "runtime/gs/gs_frame_list.h"
 #include "runtime/ps2_native_screen.h"
@@ -58,12 +59,6 @@ namespace kamite::gpu
 				if (!b.dxbc)
 					return f;
 			return f | SDL_GPU_SHADERFORMAT_DXBC;
-		}
-
-		// a replacement texture's identity: PCSX2's TEX0 hash and CLUT hash (0 without a palette), as its file name holds them
-		u64 ReplacedId(u64 tex0_hash, u64 clut_hash)
-		{
-			return tex0_hash ^ (clut_hash * 0x9E3779B97F4A7C15ull);
 		}
 
 		// ---- the GS's pcg digest (native_diff.glsl PIC_HASH) ----
@@ -151,10 +146,19 @@ namespace kamite::gpu
 		struct CachedTexture
 		{
 			SDL_GPUTexture* tex = nullptr;
-			int w = 0, h = 0;
+			int w = 0, h = 0; // the texture's size as the GS sizes its source (the unscaled size)
 			u8 alpha_min = 0, alpha_max = 255;
 			u32 used = 0;
 			std::vector<u32> pending; // texels not uploaded yet
+			// step 4 B: a replacement (the hash cache's is_replacement): the image's own size, format and levels; its data waits in
+			// hd_data / hd_mips until uploaded. hd_wait: the replacement is loading (async): the game's texels for now
+			bool hd = false, hd_wait = false, failed = false;
+			kamite::tex::replace::Name name;
+			kamite::tex::replace::Format fmt = kamite::tex::replace::Format::RGBA8;
+			u32 tw = 0, th = 0, levels = 1, pitch = 0;
+			bool gen_mips = false;
+			std::vector<u8> hd_data;
+			std::vector<kamite::tex::replace::Image::Mip> hd_mips;
 		};
 
 		// One queued draw of a segment (a run of draws on the same targets in one render pass)
@@ -201,6 +205,8 @@ namespace kamite::gpu
 			u32 m_traceDraw = 0;
 			void Trace(const Plan& plan);
 			void SetSettings(const Settings& set); // the GS's (it opens after the replay's report starts us; F2 changes)
+			// step 4 B: the replacement folders and texture_add's files the GS opened with (the option tap), listed as it lists them
+			void OpenTextures(const std::vector<std::pair<std::string, std::string>>& options, const std::vector<std::string>& adds);
 			const std::string& FirstError() const { return m_firstError; }
 
 		private:
@@ -291,10 +297,9 @@ namespace kamite::gpu
 			u64 m_namesReused = 0, m_namesHashed = 0, m_textureHits = 0, m_texturesAged = 0;
 			std::vector<CachedTexture*> m_uploads;
 			CachedTexture* m_lastTex = nullptr;
-			// the textures the GS replaces (K, Dec 12: pictures showing one are counted apart, replacements being step 4's): the
-			// ReplacedId of every replacement file in the GS's folders (PS2X_PCSX2_TEXTURE_FIRST / _EXTRA), read again at the vsync
-			// after a folder's time changes (the port writes its prompt art while a replay runs: cloud, 60NATIVE_CHAIR at 30, its
-			// prompts drawn from frame 38); the last frame a draw named one; per picture: one was named within its frame or the
+			// the textures the GS replaces and this renderer drew without a replacement (K, Dec 12: such pictures are counted apart;
+			// since step 4 B this renderer draws the replacements itself, so only a missing one counts: 0 expected): the last frame a
+			// draw named one; per picture: one was named within its frame or the
 			// four before (cloud: a prompt's last picture comes 3 vsyncs after its draw at 30 (Azel pummel), 4 at 60 (Conchita
 			// 1076)), or the shown picture carries one: the screen ops that read the last shown picture (the motion blur, a fan or
 			// zoom of it) carry it on frame after frame (cloud, pickup at 30: a prompt's ghost in the motion blur for 183 pictures, 1 level apart at the end, then
@@ -302,13 +307,22 @@ namespace kamite::gpu
 			// that named one). m_picTaint: the picture being drawn has one (a draw named it, or an op read a shown picture that
 			// has); m_shownTaint: the shown picture has one (Show hands it over); a Clear starts a picture without
 			bool m_picTaint = false, m_shownTaint = false;
-			std::unordered_set<u64> m_replaced;
-			std::string m_replacedEnv;
-			std::vector<std::pair<std::filesystem::path, std::filesystem::file_time_type>> m_replacedFolders;
 			int64_t m_replacedFrame = -100;
 			std::vector<u8> m_picReplaced;
-			void ScanReplacements();
-			bool ReplacementsChanged();
+			// step 4 B: the replacement textures (packs, the port's own images) as PCSX2 loads them; the GPU's BC support; the
+			// textures whose mip chain is made after their upload; the list's settings waiting for their vsync (K_OPTION)
+			kamite::tex::replace::Loader m_repl;
+			bool m_bc13 = true, m_bc7 = true;
+			u64 m_replGen = 0;
+			std::vector<CachedTexture*> m_genMips;
+			std::vector<std::pair<std::string, std::string>> m_live;
+			bool m_liveOwned = false; // the list set crunchy / trilinear / anisotropy (SetSettings keeps them)
+			u64 m_hdMade = 0, m_hdBytes = 0, m_hdDecoded = 0, m_hdNotDrawn = 0, m_liveApplied = 0, m_livePurges = 0;
+			void ApplyLive();
+			void DropTextures();
+			void DropMadeWithout(const kamite::tex::replace::Name& n); // the textures of that name made without its replacement
+			void GenerateMips();
+			bool MakeHd(CachedTexture& ct, const kamite::tex::replace::Image& img);
 			SDL_GPUShaderFormat m_shaderFormat = SDL_GPU_SHADERFORMAT_SPIRV;
 
 			// the open segment
@@ -365,6 +379,7 @@ namespace kamite::gpu
 			void Submit(bool wait, bool flush = true);
 			void Flush();
 			void Upload(SDL_GPUCopyPass* cp);
+			void UploadHd(SDL_GPUCopyPass* cp, CachedTexture& t);
 			void Draw(const Plan& plan);
 			void DrawParts(const Plan& plan, Target& rt, Target* ds, CachedTexture* tex);
 			void Screen(const u8* data, u32 bytes);
@@ -1053,31 +1068,70 @@ namespace kamite::gpu
 			}
 			else
 				++m_namesReused;
-			if (!m_replaced.empty() && m_replaced.count(ReplacedId(slot.key.tex0_hash, slot.key.clut_hash)))
-			{
-				m_replacedFrame = m_frame;
-				m_picTaint = true;
-			}
+			// step 4 B: the pack name's replacement (a pack's file, the port's own image), as GSTextureCache::LookupHashCache finds it
+			const kamite::tex::replace::Name rn = kamite::tex::replace::NameOf(slot.key);
+			const bool replaced = m_repl.Has(rn);
 			std::unique_ptr<CachedTexture>& entry = m_textures[slot.key];
 			if (!entry)
 			{
-				kamite::tex::Texels t;
-				kamite::tex::Decode(m_mem, d, paletted ? pal : nullptr, t);
 				entry = std::make_unique<CachedTexture>();
-				entry->w = t.w, entry->h = t.h;
-				entry->alpha_min = t.alpha_min, entry->alpha_max = t.alpha_max;
-				entry->pending = std::move(t.rgba);
+				entry->name = rn;
+				kamite::tex::Texels t;
+				bool decoded = false;
+				if (replaced)
+				{
+					// a palette texture whose alpha is used (TCC): MatchOriginalAlpha with the game texture's own alpha per texel (its
+					// cover, up to 1024 square); then the replacement (loaded now, or queued: the game's texels until it is in)
+					if (paletted && ((tex0 >> 34) & 1u))
+					{
+						const int cw = d.Width(), ch = d.Height();
+						std::vector<u8> cover;
+						if (cw > 0 && ch > 0 && cw <= 1024 && ch <= 1024)
+						{
+							kamite::tex::Decode(m_mem, d, pal, t);
+							decoded = true;
+							cover.resize(static_cast<size_t>(cw) * static_cast<size_t>(ch));
+							for (size_t i = 0; i < cover.size() && i < t.rgba.size(); i++)
+								cover[i] = static_cast<u8>(t.rgba[i] >> 24);
+						}
+						m_repl.MatchOriginalAlpha(rn, pal, count, cover.empty() ? nullptr : cover.data(), static_cast<u32>(cw), static_cast<u32>(ch));
+					}
+					bool wait = false;
+					const kamite::tex::replace::Image* img = m_repl.Lookup(rn, true, &wait);
+					if (img && MakeHd(*entry, *img))
+						entry->w = d.Width(), entry->h = d.Height();
+					else
+						entry->hd_wait = wait;
+				}
+				if (!entry->hd)
+				{
+					if (!decoded)
+						kamite::tex::Decode(m_mem, d, paletted ? pal : nullptr, t);
+					entry->w = t.w, entry->h = t.h;
+					entry->alpha_min = t.alpha_min, entry->alpha_max = t.alpha_max;
+					entry->pending = std::move(t.rgba);
+				}
 				++m_n.textures_made;
 			}
 			else
 				++m_textureHits;
 			CachedTexture* ct = entry.get();
 			ct->used = m_frame;
+			if (replaced && (ct->hd_wait || ct->failed))
+			{
+				// the GS may draw a replacement here and this renderer has none yet (loading) or couldn't make its texture: the picture
+				// is counted apart (a file neither can read leaves both with the game's texels: not counted)
+				m_replacedFrame = m_frame;
+				m_picTaint = true;
+				++m_hdNotDrawn;
+			}
 			info.known = true;
 			info.alpha_min = ct->alpha_min;
 			info.alpha_max = ct->alpha_max;
 			info.w = ct->w;
 			info.h = ct->h;
+			info.hd = ct->hd;
+			info.levels = ct->levels;
 			if (paletted)
 			{
 				info.pal = pal;
@@ -1085,6 +1139,216 @@ namespace kamite::gpu
 			}
 			m_lastTex = ct;
 			return info;
+		}
+
+		// ---- step 4 B: replacement textures ----
+		// a replacement into the cached texture (CreateReplacementTexture's texture: the image's size, format, its own mips or the
+		// generated chain); a BC format this GPU can't sample is decoded on the CPU (PCSX2 leaves such a file out)
+		bool Renderer::MakeHd(CachedTexture& ct, const kamite::tex::replace::Image& img)
+		{
+			namespace rp = kamite::tex::replace;
+			if (img.width == 0 || img.height == 0 || img.data.empty())
+				return false;
+			// more levels than the size has (a malformed DDS's mip count): no texture can hold them, the game's texels stay
+			if (img.levels > static_cast<u32>(std::log2(std::max(img.width, img.height))) + 1u)
+			{
+				Error("replacement texture with more mip levels than its size allows (left out)");
+				return false;
+			}
+			ct.hd = true;
+			ct.hd_wait = false;
+			ct.fmt = img.format;
+			ct.tw = img.width, ct.th = img.height, ct.pitch = img.pitch;
+			ct.levels = img.levels;
+			ct.gen_mips = img.generate_mips;
+			ct.alpha_min = img.alpha_min, ct.alpha_max = img.alpha_max;
+			ct.hd_data = img.data;
+			ct.hd_mips = img.mips;
+			const bool supported = img.format == rp::Format::BC7 ? m_bc7 : (rp::Compressed(img.format) ? m_bc13 : true);
+			if (!supported)
+			{
+				// every level to RGBA8 rows (the levels stay the file's: no chain is generated for a compressed image)
+				std::vector<u8> rgba;
+				rp::DecodeBC(img.format, img.data.data(), img.pitch, img.width, img.height, rgba);
+				ct.hd_data = std::move(rgba);
+				ct.pitch = img.width * 4u;
+				for (rp::Image::Mip& m : ct.hd_mips)
+				{
+					rp::DecodeBC(img.format, m.data.data(), m.pitch, m.width, m.height, rgba);
+					m.data = std::move(rgba);
+					m.pitch = m.width * 4u;
+				}
+				ct.fmt = rp::Format::RGBA8;
+				++m_hdDecoded;
+			}
+			++m_hdMade;
+			return true;
+		}
+
+		void Renderer::UploadHd(SDL_GPUCopyPass* cp, CachedTexture& t)
+		{
+			namespace rp = kamite::tex::replace;
+			SDL_GPUTextureCreateInfo ci = {};
+			ci.type = SDL_GPU_TEXTURETYPE_2D;
+			ci.format = t.fmt == rp::Format::BC1 ? SDL_GPU_TEXTUREFORMAT_BC1_RGBA_UNORM
+					  : t.fmt == rp::Format::BC2 ? SDL_GPU_TEXTUREFORMAT_BC2_RGBA_UNORM
+					  : t.fmt == rp::Format::BC3 ? SDL_GPU_TEXTUREFORMAT_BC3_RGBA_UNORM
+					  : t.fmt == rp::Format::BC7 ? SDL_GPU_TEXTUREFORMAT_BC7_RGBA_UNORM
+												 : SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+			// the generated chain is blitted level by level (GSTextureVK::GenerateMipmap): a blit's destination is a colour target
+			ci.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | (t.gen_mips ? SDL_GPU_TEXTUREUSAGE_COLOR_TARGET : 0u);
+			ci.width = t.tw, ci.height = t.th, ci.layer_count_or_depth = 1, ci.num_levels = t.levels;
+			t.tex = SDL_CreateGPUTexture(m_dev, &ci);
+			if (!t.tex)
+			{
+				Error(std::string("replacement texture: ") + SDL_GetError());
+				t.failed = true; // bound as the empty texture (no crash); render.txt's first error names it
+				return;
+			}
+			const bool bc = rp::Compressed(t.fmt);
+			const u32 bpb = t.fmt == rp::Format::BC1 ? 8u : 16u;
+			const auto level = [&](u32 l, u32 w, u32 h, u32 pitch, const std::vector<u8>& data) {
+				if (data.empty())
+					return;
+				const u32 bytes = static_cast<u32>(data.size());
+				SDL_GPUTransferBufferCreateInfo ti = {SDL_GPU_TRANSFERBUFFERUSAGE_UPLOAD, bytes, 0};
+				SDL_GPUTransferBuffer* tb = SDL_CreateGPUTransferBuffer(m_dev, &ti);
+				std::memcpy(SDL_MapGPUTransferBuffer(m_dev, tb, false), data.data(), bytes);
+				SDL_UnmapGPUTransferBuffer(m_dev, tb);
+				// rows of texels (RGBA8: pitch / 4) or of 4x4 blocks (BC: pitch / block bytes x 4)
+				const u32 ppr = bc ? (pitch / bpb) * 4u : pitch / 4u;
+				const u32 rows = bc ? static_cast<u32>(bytes / pitch) * 4u : bytes / pitch;
+				SDL_GPUTextureTransferInfo src = {tb, 0, ppr, rows};
+				SDL_GPUTextureRegion dst = {t.tex, l, 0, 0, 0, 0, w, h, 1};
+				SDL_UploadToGPUTexture(cp, &src, &dst, false);
+				SDL_ReleaseGPUTransferBuffer(m_dev, tb);
+				m_n.texture_bytes += bytes;
+				m_hdBytes += bytes;
+			};
+			level(0, t.tw, t.th, t.pitch, t.hd_data);
+			for (u32 i = 0; !t.gen_mips && i < t.hd_mips.size() && i + 1 < t.levels; i++) // (made again from level 0 when generated)
+				level(i + 1, t.hd_mips[i].width, t.hd_mips[i].height, t.hd_mips[i].pitch, t.hd_mips[i].data);
+			if (t.gen_mips && t.levels > 1)
+				m_genMips.push_back(&t);
+			t.hd_data.clear();
+			t.hd_data.shrink_to_fit();
+			t.hd_mips.clear();
+		}
+
+		// GSTextureVK::GenerateMipmap: each level a linear blit of the one before (max(1, size >> level)), after the upload
+		void Renderer::GenerateMips()
+		{
+			for (CachedTexture* t : m_genMips)
+				for (u32 l = 1; l < t->levels && t->tex; l++)
+				{
+					SDL_GPUBlitInfo bi = {};
+					bi.source = {t->tex, l - 1, 0, 0, 0, std::max<u32>(t->tw >> (l - 1), 1u), std::max<u32>(t->th >> (l - 1), 1u)};
+					bi.destination = {t->tex, l, 0, 0, 0, std::max<u32>(t->tw >> l, 1u), std::max<u32>(t->th >> l, 1u)};
+					bi.load_op = SDL_GPU_LOADOP_DONT_CARE;
+					bi.filter = SDL_GPU_FILTER_LINEAR;
+					SDL_BlitGPUTexture(m_cmd, &bi);
+				}
+			m_genMips.clear();
+		}
+
+		// PurgeTextureCache(sources, hash cache): every texture goes (each comes back from its replacement, or the game's texels)
+		void Renderer::DropMadeWithout(const kamite::tex::replace::Name& n)
+		{
+			bool flushed = false;
+			for (auto it = m_textures.begin(); it != m_textures.end();)
+			{
+				CachedTexture* t = it->second.get();
+				if (t->hd || !(t->name == n))
+				{
+					++it;
+					continue;
+				}
+				if (!flushed)
+					Flush(), flushed = true;
+				if (t->tex)
+					SDL_ReleaseGPUTexture(m_dev, t->tex);
+				if (m_lastTex == t)
+					m_lastTex = nullptr;
+				it = m_textures.erase(it);
+			}
+		}
+
+		void Renderer::DropTextures()
+		{
+			Flush();
+			for (auto& t : m_textures)
+				if (t.second->tex)
+					SDL_ReleaseGPUTexture(m_dev, t.second->tex);
+			m_textures.clear();
+			m_lastTex = nullptr;
+			m_genMips.clear();
+		}
+
+		void Renderer::OpenTextures(const std::vector<std::pair<std::string, std::string>>& options, const std::vector<std::string>& adds)
+		{
+			for (const auto& [k, v] : options)
+				m_repl.OpenOption(k, v);
+			m_repl.Open(kamite::tex::replace::Caps{m_bc13, m_bc7});
+			for (const std::string& path : adds)
+				m_repl.AddFile(path);
+			m_replGen = m_repl.Generation();
+			std::fprintf(stderr, "[gpu] replacement textures: %s", m_repl.Report().c_str());
+		}
+
+		// The list's settings at their vsync (K_OPTION; Bridge.cpp Vsync's order): texture_add's files, then the GRAPHICS options
+		// (GSUpdateConfig: a new trilinear empties the texture cache, targets too; crunchy and anisotropy reach the next draws),
+		// then texture_first / texture_reload (the folders listed again, the sources and hash cache emptied)
+		void Renderer::ApplyLive()
+		{
+			if (m_live.empty())
+				return;
+			Settings set = m_set;
+			bool set_first = false, reload = false;
+			std::string first;
+			for (const auto& [k, v] : m_live)
+			{
+				const int i = std::atoi(v.c_str());
+				if (k == "texture_add")
+				{
+					// AddReplacementFile; the textures made without it (the GS remakes its source and finds the file: here at the
+					// next use)
+					if (const std::optional<kamite::tex::replace::Name> n = m_repl.AddFile(v))
+						DropMadeWithout(*n);
+				}
+				else if (k == "texture_first")
+					set_first = true, first = v;
+				else if (k == "texture_reload")
+					reload = true;
+				else if (k == "crunchy")
+					set.crunchy = std::clamp(i, 0, 2);
+				else if (k == "trilinear")
+					set.trilinear = std::clamp(i, -1, 2);
+				else if (k == "anisotropy")
+					set.anisotropy = std::clamp(i, 0, 16);
+				++m_liveApplied;
+			}
+			m_live.clear();
+			if (set.trilinear != m_set.trilinear)
+			{
+				// compat/Bridge.cpp ApplyLiveOptions, trilinear alone: PurgeTextureCache(true, false, true): the textures go, the
+				// targets stay
+				Flush();
+				DropTextures();
+				++m_livePurges;
+			}
+			m_set.crunchy = set.crunchy, m_set.trilinear = set.trilinear, m_set.anisotropy = set.anisotropy;
+			m_liveOwned = true;
+			m_planner.SetSettings(m_set);
+			if (set_first || reload)
+			{
+				m_repl.LiveTextures(set_first, first, reload);
+				if (m_repl.Generation() != m_replGen)
+				{
+					m_replGen = m_repl.Generation();
+					DropTextures();
+					++m_livePurges;
+				}
+			}
 		}
 
 		// ---- the world ----
@@ -1409,8 +1673,13 @@ namespace kamite::gpu
 			// textures first used in this segment
 			for (CachedTexture* t : m_uploads)
 			{
-				if (t->tex)
+				if (t->tex || t->failed)
 					continue;
+				if (t->hd)
+				{
+					UploadHd(cp, *t);
+					continue;
+				}
 				SDL_GPUTextureCreateInfo ci = {};
 				ci.type = SDL_GPU_TEXTURETYPE_2D;
 				ci.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
@@ -1477,6 +1746,7 @@ namespace kamite::gpu
 			SDL_GPUCopyPass* cp = SDL_BeginGPUCopyPass(m_cmd);
 			Upload(cp);
 			SDL_EndGPUCopyPass(cp);
+			GenerateMips();
 			SDL_GPUColorTargetInfo ci = {};
 			ci.texture = m_segRt->tex;
 			ci.load_op = SDL_GPU_LOADOP_LOAD;
@@ -1508,7 +1778,7 @@ namespace kamite::gpu
 				SDL_SetGPUViewport(r, &vp);
 				const SDL_Rect sc = {q.scissor[0], q.scissor[1], std::max(0, q.scissor[2] - q.scissor[0]), std::max(0, q.scissor[3] - q.scissor[1])};
 				SDL_SetGPUScissor(r, &sc);
-				const SDL_GPUTextureSamplerBinding sb[2] = {{q.tex ? q.tex->tex : m_null, q.tex ? Sampler(q.sampler) : m_point},
+				const SDL_GPUTextureSamplerBinding sb[2] = {{q.tex && q.tex->tex ? q.tex->tex : m_null, q.tex ? Sampler(q.sampler) : m_point},
 					{q.under ? m_under : m_null, m_point}};
 				SDL_BindGPUFragmentSamplers(r, 0, sb, 2);
 				SDL_PushGPUVertexUniformData(m_cmd, 0, &q.vs, sizeof(q.vs));
@@ -2065,6 +2335,14 @@ namespace kamite::gpu
 					triln = crunch ? 3u : 5u; // (crunchy: Nearest_Mipmap_Linear)
 					lod_auto = true;
 				}
+				// step 4 B: an HD replacement with its own chain (EmulateTextureSampler's hd_mips: no palette, not a target)
+				if (int hd_filter = 0; Planner::HdMips(info, m_set.trilinear, bilinear, &hd_filter))
+				{
+					triln = static_cast<u32>(hd_filter);
+					if (crunch && triln >= 4u)
+						triln -= 2u;
+					lod_auto = true;
+				}
 				p.sampler = static_cast<u8>((wms == CLAMP_REPEAT ? 1u : 0u) | (wmt == CLAMP_REPEAT ? 2u : 0u) | (bilinear ? 4u : 0u) | (triln << 3) |
 											(lod_auto ? 0u : 0x40u));
 				p.lod = lod_auto;
@@ -2587,8 +2865,26 @@ namespace kamite::gpu
 			if (static_cast<int64_t>(f) - m_replacedFrame > 300)
 				m_picTaint = m_shownTaint = false;
 			m_picReplaced[f] = (static_cast<int64_t>(f) - m_replacedFrame <= 4 || m_shownTaint) ? 1u : 0u;
-			if (ReplacementsChanged())
-				ScanReplacements();
+			// step 4 B: GSRendererHW::VSync's ProcessAsyncLoadedTextures: replacements loaded since (async) go into the textures that
+			// waited for them (InjectHashCacheTexture: uploaded again at their next use)
+			if (m_repl.Enabled())
+				for (const kamite::tex::replace::Name& n : m_repl.TakeLoaded())
+					for (auto& [key, ct] : m_textures)
+						if (ct->hd_wait && ct->name == n)
+						{
+							bool wait = false;
+							if (const kamite::tex::replace::Image* img = m_repl.Lookup(n, true, &wait))
+							{
+								Flush();
+								const int w = ct->w, h = ct->h;
+								if (ct->tex)
+									SDL_ReleaseGPUTexture(m_dev, ct->tex);
+								ct->tex = nullptr;
+								ct->pending.clear();
+								if (MakeHd(*ct, *img))
+									ct->w = w, ct->h = h, ct->used = m_frame;
+							}
+						}
 			const u64 bgcolor = regs[14];
 			static constexpr int kOffsets[6][2] = {{640, 224}, {640, 256}, {640, 480}, {720, 480}, {1280, 720}, {1920, 540}};
 			const Pcrtc pc = PcrtcOf(regs);
@@ -2840,7 +3136,7 @@ namespace kamite::gpu
 			{
 				const u8 kind = *p++;
 				++m_n.records;
-				if (m_held && kind != K_DRAW && kind != K_VSYNC)
+				if (m_held && kind != K_DRAW && kind != K_VSYNC && kind != K_OPTION)
 					DrawHeld(); // GSState's flush of its pending draw (the list ended it here: transfer, palette, screen op, reset)
 				switch (kind)
 				{
@@ -2925,11 +3221,25 @@ namespace kamite::gpu
 						p += bytes;
 						break;
 					}
+					case K_OPTION:
+					{
+						// step 4 B: a setting changed while drawing; applied at the K_VSYNC that follows, as pcsx2gs does
+						u32 bytes;
+						std::memcpy(&bytes, p, 4);
+						p += 4;
+						const std::string kv(reinterpret_cast<const char*>(p), bytes);
+						p += bytes;
+						const size_t eq = kv.find('=');
+						if (eq != std::string::npos)
+							m_live.emplace_back(kv.substr(0, eq), kv.substr(eq + 1));
+						break;
+					}
 					case K_VSYNC:
 					{
 						u64 regs[16];
 						std::memcpy(regs, p, sizeof(regs));
 						p += sizeof(regs);
+						ApplyLive(); // (Bridge.cpp Vsync: before GSvsync's flush of a pending draw)
 						if (m_held)
 						{
 							if (VsyncKeeps(regs))
@@ -3050,8 +3360,18 @@ namespace kamite::gpu
 				Error(std::string("no shaders built for ") + SDL_GetGPUDeviceDriver(m_dev));
 				return false;
 			}
-			ReplacementsChanged();
-			ScanReplacements();
+			// step 4 B: the BC formats this GPU samples (a replacement in one it lacks is decoded on the CPU); KAMITE_GPU_NO_BC=1 (dev,
+			// strip-list.md): as if it had none
+			{
+				const auto has = [&](SDL_GPUTextureFormat f) {
+					return SDL_GPUTextureSupportsFormat(m_dev, f, SDL_GPU_TEXTURETYPE_2D, SDL_GPU_TEXTUREUSAGE_SAMPLER);
+				};
+				const char* no_bc = std::getenv("KAMITE_GPU_NO_BC");
+				const bool off = no_bc && *no_bc == '1';
+				m_bc13 = !off && has(SDL_GPU_TEXTUREFORMAT_BC1_RGBA_UNORM) && has(SDL_GPU_TEXTUREFORMAT_BC2_RGBA_UNORM) &&
+						 has(SDL_GPU_TEXTUREFORMAT_BC3_RGBA_UNORM);
+				m_bc7 = !off && has(SDL_GPU_TEXTUREFORMAT_BC7_RGBA_UNORM);
+			}
 			if (!SDL_GPUTextureSupportsFormat(m_dev, m_depthFormat, SDL_GPU_TEXTURETYPE_2D,
 					SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET | SDL_GPU_TEXTUREUSAGE_SAMPLER))
 			{
@@ -3154,79 +3474,16 @@ namespace kamite::gpu
 			if (file)
 				std::fclose(file);
 			if (report)
-				std::fprintf(report, "gpu pictures with a texture the GS replaces (step 4's): %llu; %zu replacement names known; shaders %s\n",
-					static_cast<unsigned long long>(replaced), m_replaced.size(),
-					m_shaderFormat == SDL_GPU_SHADERFORMAT_DXBC ? "DXBC (D3D12)" : "SPIR-V");
-		}
-
-		// The GS's replacement folders (pcsx2gs FirstTextureFolders / ExtraTextureFolders: PS2X_PCSX2_TEXTURE_FIRST, _EXTRA, '|'
-		// between), every file in them named as GSTextureReplacements::ParseReplacementName reads a name (its order of tries)
-		// the folders (from the environment, as the GS reads them) and each one's time when last read; true: read them again
-		bool Renderer::ReplacementsChanged()
-		{
-			std::string env;
-			for (const char* var : {"PS2X_PCSX2_TEXTURE_FIRST", "PS2X_PCSX2_TEXTURE_EXTRA"})
 			{
-				const char* v = std::getenv(var);
-				env += std::string(v ? v : "") + "|";
-			}
-			bool changed = false;
-			if (env != m_replacedEnv)
-			{
-				m_replacedEnv = env;
-				m_replacedFolders.clear();
-				for (size_t start = 0; start < env.size();)
-				{
-					const size_t bar = std::min(env.find('|', start), env.size());
-					const std::string utf8 = env.substr(start, bar - start);
-					start = bar + 1;
-					if (!utf8.empty())
-						m_replacedFolders.emplace_back(std::filesystem::path(std::u8string(utf8.begin(), utf8.end())),
-							std::filesystem::file_time_type::min());
-				}
-				changed = true;
-			}
-			for (auto& [folder, time] : m_replacedFolders)
-			{
-				std::error_code ec;
-				const std::filesystem::file_time_type now = std::filesystem::last_write_time(folder, ec);
-				if (!ec && now != time)
-				{
-					time = now;
-					changed = true;
-				}
-			}
-			return changed;
-		}
-
-		void Renderer::ScanReplacements()
-		{
-			m_replaced.clear();
-			for (const auto& entry : m_replacedFolders)
-			{
-				const std::filesystem::path& folder = entry.first;
-				std::error_code ec;
-				if (folder.empty() || !std::filesystem::is_directory(folder, ec))
-					continue;
-				for (auto it = std::filesystem::recursive_directory_iterator(folder, std::filesystem::directory_options::skip_permission_denied, ec);
-					 !ec && it != std::filesystem::recursive_directory_iterator(); it.increment(ec))
-				{
-					if (!it->is_regular_file(ec))
-						continue;
-					const std::u8string u8 = it->path().filename().u8string();
-					const std::string name(u8.begin(), u8.end());
-					unsigned long long t = 0, c = 0, r = 0;
-					unsigned w = 0, h = 0, bits = 0;
-					char dot = 0;
-					const char* n = name.c_str();
-					if ((std::sscanf(n, "%llx-%llx-r%ux%u-%08x%c", &t, &c, &w, &h, &bits, &dot) == 6 && dot == '.') ||
-						(std::sscanf(n, "%llx-r%ux%u-%08x%c", &t, &w, &h, &bits, &dot) == 5 && dot == '.' && (c = 0, true)) ||
-						(std::sscanf(n, "%llx-%llx-r%llx-%08x%c", &t, &c, &r, &bits, &dot) == 5 && dot == '.') ||
-						(std::sscanf(n, "%llx-r%llx-%08x%c", &t, &r, &bits, &dot) == 4 && dot == '.' && (c = 0, true)) ||
-						(std::sscanf(n, "%llx-%llx-%08x%c", &t, &c, &bits, &dot) == 4 && dot == '.') ||
-						(std::sscanf(n, "%llx-%08x%c", &t, &bits, &dot) == 3 && dot == '.' && (c = 0, true)))
-						m_replaced.insert(ReplacedId(t, c));
-				}
+				std::fprintf(report, "gpu pictures with a texture the GS replaces and this renderer drew without (step 4 B: 0 expected): %llu; shaders %s\n",
+					static_cast<unsigned long long>(replaced), m_shaderFormat == SDL_GPU_SHADERFORMAT_DXBC ? "DXBC (D3D12)" : "SPIR-V");
+				std::fputs(m_repl.Report().c_str(), report);
+				std::fprintf(report,
+					"gpu replacement textures drawn: made %llu (%llu decoded from BC on the CPU; BC1-3 %s, BC7 %s), %llu bytes uploaded, draws "
+					"without one the GS has %llu; list settings applied %llu, texture cache emptied by them %llu\n",
+					static_cast<unsigned long long>(m_hdMade), static_cast<unsigned long long>(m_hdDecoded), m_bc13 ? "on the GPU" : "decoded",
+					m_bc7 ? "on the GPU" : "decoded", static_cast<unsigned long long>(m_hdBytes), static_cast<unsigned long long>(m_hdNotDrawn),
+					static_cast<unsigned long long>(m_liveApplied), static_cast<unsigned long long>(m_livePurges));
 			}
 		}
 
@@ -3333,7 +3590,13 @@ namespace kamite::gpu
 		{
 			if (set.scale != m_set.scale && !m_targets.empty())
 				Error("the scale changed while drawing (not followed)");
+			const Settings live = m_set;
 			m_set = set;
+			if (m_liveOwned)
+			{
+				// step 4 B: once the list carried a texture option (K_OPTION), the list's value stands (the tap's is the open's)
+				m_set.crunchy = live.crunchy, m_set.trilinear = live.trilinear, m_set.anisotropy = live.anisotropy;
+			}
 			m_planner.SetSettings(set);
 			std::fprintf(stderr,
 				"[gpu] settings: scale %.2f, crunchy %d, trilinear %d, anisotropy %d, texture filtering %d, precise depth %d, perspective shading %d, "
@@ -3357,6 +3620,11 @@ namespace kamite::gpu
 			std::mutex settings_m;
 			Settings settings;
 			u32 settings_gen = 0; // changed by the option tap
+			// step 4 B: the replacement folders the GS opened with (texture_dir / _extra / _first / _sync / _precache) and the files
+			// texture_add handed it before the list carried them (boot), for the render thread's Renderer::OpenTextures
+			std::vector<std::pair<std::string, std::string>> tex_open;
+			std::vector<std::string> tex_adds;
+			bool tex_opened = false;
 			bool settled = false; // (under m) the GS gave the settings it opens with ("settled"): records wait for it
 			// step 4, A: the read backs' answers by the list's numbers (empty: not answered), from the render thread to ReadHook
 			std::mutex read_m;
@@ -3403,6 +3671,7 @@ namespace kamite::gpu
 					case K_SCREEN:
 					case K_IMAGE:
 					case K_MEMORY:
+					case K_OPTION:
 					{
 						if (!has(4))
 							return start;
@@ -3443,6 +3712,18 @@ namespace kamite::gpu
 			}
 			std::lock_guard<std::mutex> lock(s.settings_m);
 			const std::string k = key;
+			if (k == "texture_dir" || k == "texture_extra" || k == "texture_first" || k == "texture_sync" || k == "texture_precache")
+			{
+				// the open's (a later one reaches the list as K_OPTION: gs_frame_list.h liveOption)
+				if (!s.tex_opened)
+					s.tex_open.emplace_back(k, value);
+				return;
+			}
+			if (k == "texture_add")
+			{
+				s.tex_adds.emplace_back(value);
+				return;
+			}
 			static const bool log = [] {
 				const char* on = std::getenv("KAMITE_GPU_CHECK");
 				return on && *on == '1';
@@ -3522,6 +3803,12 @@ namespace kamite::gpu
 					if (gen != s.settings_gen && s.open_ok)
 						s.renderer->SetSettings(s.settings);
 					gen = s.settings_gen;
+					if (!s.tex_opened && s.open_ok)
+					{
+						// the GS has opened (or never will): its replacement folders listed as its open lists them, before any draw
+						s.tex_opened = true;
+						s.renderer->OpenTextures(s.tex_open, s.tex_adds);
+					}
 				}
 				s.pending.insert(s.pending.end(), chunk.begin(), chunk.end());
 				const size_t whole = WholeRecords(s.pending);

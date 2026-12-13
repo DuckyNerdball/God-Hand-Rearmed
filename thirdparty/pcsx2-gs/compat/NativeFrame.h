@@ -11,6 +11,8 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
+#include <vector>
 
 namespace pcsx2gs
 {
@@ -30,5 +32,8 @@ namespace pcsx2gs::frame
 	void GsScreen(u32 kind); // Bridge: a screen op, after the GS's flush
 	void GsFallback(bool on); // Bridge: a screen op the GS draws from its packet (its draws are the op's, not the list's)
 	void GsVSync();          // Bridge: a frame ends
+	// step 4 B: the settings the list carried since the last call (K_OPTION, "key", "value"): Bridge's Vsync applies them there,
+	// as the new renderer does at the same vsync
+	std::vector<std::pair<std::string, std::string>> TakeOptions();
 	std::string Report();    // render.txt's lines
 }

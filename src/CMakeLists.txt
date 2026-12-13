@@ -574,6 +574,18 @@ if(KAMITE_GPU)
     # XXH3 for texture.cpp (pack names): PCSX2's copy, the one the GS's cache names with
     set_source_files_properties(kamite/render/textures/texture.cpp PROPERTIES INCLUDE_DIRECTORIES
         "${CMAKE_SOURCE_DIR}/thirdparty/pcsx2/3rdparty/include")
+    # The swap's step 4 B: replacement textures of our own (replacements.cpp): PNG by stb_image (the GS's pinned v2.30, from
+    # KAMITE_STB_DIR as thirdparty/pcsx2-gs/CMakeLists.txt gets it; nix/deps.nix pins the folder), BC blocks by PCSX2's
+    # common/TextureDecompress.cpp (MIT)
+    set(KAMITE_STB_DIR "${CMAKE_BINARY_DIR}/stb" CACHE PATH "Folder with stb_image.h v2.30 (downloaded if missing)")
+    if(NOT EXISTS "${KAMITE_STB_DIR}/stb_image.h")
+        file(DOWNLOAD "https://raw.githubusercontent.com/nothings/stb/f58f558c120e9b32c217290b80bad1a0729fbb2c/stb_image.h"
+            "${KAMITE_STB_DIR}/stb_image.h"
+            EXPECTED_HASH SHA256=594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3)
+    endif()
+    target_sources(kamite PRIVATE kamite/render/textures/replacements.cpp "${CMAKE_SOURCE_DIR}/thirdparty/pcsx2/common/TextureDecompress.cpp")
+    set_source_files_properties(kamite/render/textures/replacements.cpp PROPERTIES INCLUDE_DIRECTORIES
+        "${KAMITE_STB_DIR};${CMAKE_SOURCE_DIR}/thirdparty/pcsx2/common")
     target_compile_definitions(kamite PRIVATE KAMITE_HAS_GPU=1)
 endif()
 

@@ -9,6 +9,10 @@
 #include "kamite/render/textures/gs_memory.h"
 
 #include <algorithm>
+#include <mutex>
+#include <string>
+#include <utility>
+#include <vector>
 #include <cfloat>
 #include <climits>
 #include <cmath>
@@ -29,7 +33,10 @@ namespace pcsx2gs::frame
 	{
 		// The list's layout (the port's runtime/gs/gs_frame_list.h: keep the two the same)
 		constexpr u64 kMagic = 0x3154534C4D52464Bull; // "KFRMLST1"
-		enum Kind : u8 { K_DRAW = 1, K_TRANSFER, K_PALETTE, K_SCREEN, K_VSYNC, K_RESET, K_IMAGE, K_MEMORY };
+		// step 4 B: the list's K_OPTION records parsed, not yet taken by Bridge's Vsync
+		std::mutex g_optionsMutex;
+		std::vector<std::pair<std::string, std::string>> g_options;
+		enum Kind : u8 { K_DRAW = 1, K_TRANSFER, K_PALETTE, K_SCREEN, K_VSYNC, K_RESET, K_IMAGE, K_MEMORY, K_OPTION };
 		struct State
 		{
 			u64 prim, frame, zbuf, test, alpha, tex0, tex1, clamp, miptbp1, miptbp2, scissor, xyoffset, fba;
@@ -656,6 +663,21 @@ namespace pcsx2gs::frame
 						++g_n.resets;
 						g_lm.writing = false;
 						break;
+					case K_OPTION:
+					{
+						// step 4 B: a setting changed while drawing, for Bridge's Vsync (TakeOptions): the next record is the K_VSYNC
+						u32 bytes;
+						if (!Read(p, end, bytes) || static_cast<size_t>(end - p) < bytes) { whole = false; break; }
+						const std::string kv(reinterpret_cast<const char*>(p), bytes);
+						p += bytes;
+						const size_t eq = kv.find('=');
+						if (eq != std::string::npos)
+						{
+							std::lock_guard<std::mutex> lock(g_optionsMutex);
+							g_options.emplace_back(kv.substr(0, eq), kv.substr(eq + 1));
+						}
+						break;
+					}
 					default:
 						++g_n.malformed;
 						g_pending.clear();
@@ -692,6 +714,14 @@ namespace pcsx2gs::frame
 			g_lm.mem = std::make_unique<kamite::tex::Memory>();
 	}
 	bool On() { return g_on; }
+
+	std::vector<std::pair<std::string, std::string>> TakeOptions()
+	{
+		std::lock_guard<std::mutex> lock(g_optionsMutex);
+		std::vector<std::pair<std::string, std::string>> out;
+		out.swap(g_options);
+		return out;
+	}
 
 	bool Chunk(const u8* data, u32 qwc)
 	{

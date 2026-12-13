@@ -1266,6 +1266,12 @@ namespace kamite::gpu
 				default:
 					break;
 			}
+			int hd_filter = 0;
+			if (HdMips(src, m_set.trilinear, bilinear, &hd_filter))
+			{
+				trilinear = hd_filter;
+				trilinear_auto = true;
+			}
 			if (crunch && trilinear >= 4)
 				trilinear -= 4 - 2;
 			st_scale[0] = static_cast<float>(1 << tex0.TW()) / static_cast<float>(unscaled_w);

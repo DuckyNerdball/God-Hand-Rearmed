@@ -4,6 +4,9 @@ Newest first, one line per change; the code comments say how.
 
 ## December 13, 2026
 
+- Texture packs in compressed DDS files (BC1-BC3, BC7) blend like uncompressed ones on Vulkan.
+- Changing Trilinear Filtering no longer blanks the picture for a moment.
+- Internal: the new renderer loads replacement textures itself (PCSX2 packs: PNG and DDS, compressed ones decoded where the GPU can't), takes the button prompts from memory, and follows texture options changed mid-game (dev replays only).
 - 60 FPS: the weapons that turn toward their target and then speed up (cOmWeapon phase 18) fly as fast as at 30 FPS once they speed up (28% slower before).
 - 60 FPS: thrown, lobbed and dropped weapons, their broken pieces, room 200's lobbed shots, room 505's ball and a falling bullet follow the same arc as at 30 FPS (they ended up a little lower or higher).
 

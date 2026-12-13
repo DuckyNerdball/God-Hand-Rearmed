@@ -8,6 +8,8 @@
 #include <chrono>
 #include <cstddef>
 #include <cstring>
+#include <mutex>
+#include <string>
 
 namespace ps2x::gs::frame
 {
@@ -799,6 +801,31 @@ namespace ps2x::gs::frame
             std::memcpy(g.out.data() + at + bytes, &regs, sizeof(regs));
     }
 
+    namespace
+    {
+        // step 4 B: settings waiting for the next K_VSYNC (any thread puts them; vsync() takes them, the front end's lock held)
+        std::mutex g_liveMutex;
+        std::vector<std::string> g_live; // "key=value"
+
+        bool LiveKey(const char *key)
+        {
+            static constexpr const char *kKeys[] = {"crunchy", "trilinear", "anisotropy", "texture_first", "texture_reload", "texture_add"};
+            for (const char *k : kKeys)
+                if (std::strcmp(key, k) == 0)
+                    return true;
+            return false;
+        }
+    }
+
+    bool liveOption(const char *key, const char *value)
+    {
+        if (!on() || !key || !value || !LiveKey(key))
+            return false;
+        std::lock_guard<std::mutex> lock(g_liveMutex);
+        g_live.push_back(std::string(key) + "=" + value);
+        return true;
+    }
+
     void vsync(const uint64_t *regset1, uint64_t csr)
     {
         if (!on())
@@ -806,6 +833,21 @@ namespace ps2x::gs::frame
         Timer t;
         g.close(E_VSYNC);
         ++g.stats.frames;
+        {
+            std::vector<std::string> live;
+            {
+                std::lock_guard<std::mutex> lock(g_liveMutex);
+                live.swap(g_live);
+            }
+            for (const std::string &kv : live)
+            {
+                g.put<uint8_t>(K_OPTION);
+                g.put(static_cast<uint32_t>(kv.size()));
+                const size_t at = g.out.size();
+                g.out.resize(at + kv.size());
+                std::memcpy(g.out.data() + at, kv.data(), kv.size());
+            }
+        }
         g.put<uint8_t>(K_VSYNC);
         for (int i = 0; i < 15; ++i)
             g.put(regset1 ? regset1[i] : 0ull);

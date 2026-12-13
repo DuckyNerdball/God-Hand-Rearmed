@@ -21,8 +21,9 @@ a build is accepted; without it the previous build's .prev files and fingerprint
   runs        this build's run 1 = run 2 (ram, csv, chain, gs, pic); only with RUNS=2
   gpu         the new renderer's pictures against the GS's of the same run (gpupic.bin, the SDL_GPU swap's step 3: the Twice
               draws it beside the GS, run 1 on Direct3D 12, run 2 on Vulkan): per API "=" or how many pictures differ from
-              which on; "(R replaced)": pictures where it drew a texture the GS replaces (HD prompt art, packs: step 4's, kind
-              bit 0x100), counted apart, not as differences; "none": its device didn't open (render.txt's "gpu" line says why)
+              which on; "(R replaced)": pictures it drew without a replacement texture the GS had (still loading, or
+              unreadable; kind bit 0x100; step 4 B: 0 expected), counted apart; "none": its device didn't open (render.txt's
+              "gpu" line says why)
   settings    (one block under the header) every GHR.ini setting whose value differs from the reference batch's
               (<case>.<rate>.settings.txt, cases/ref/ref-settings.txt): render settings are no case setting (Nov 28)
   snap        snap_compare.py's verdict against the previous build (fingerprints.txt), when it ran

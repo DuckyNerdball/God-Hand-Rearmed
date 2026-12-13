@@ -36,6 +36,8 @@ namespace ps2x::gs::frame
         K_RESET,     // a GS reset or a state load: the GS's registers start over (a load's memory follows: K_MEMORY)
         K_IMAGE,     // u32 bytes, the bytes: the next data of the host -> local transfer the last K_TRANSFER began (step 3)
         K_MEMORY,    // u32 bytes, the bytes: the whole GS memory (a state load) (step 3)
+        K_OPTION,    // u32 bytes, "key=value": a setting changed while drawing (step 4 B: liveOption), applied by the GS and the
+                     // new renderer alike at the next K_VSYNC (it always comes right before one)
     };
 
     // The GS's registers before a screen op's own packet (K_SCREEN's last bytes for show, clear and fill): PRMODECONT.AC, PRIM
@@ -147,6 +149,11 @@ namespace ps2x::gs::frame
     using OptionTap = void (*)(const char *key, const char *value);
     void setOptionTap(OptionTap tap);
     void option(const char *key, const char *value);
+    // The swap's step 4 B (claude/swap-plan.md "Step 4 B"): a setting the GS applies at its next vsync (the texture options,
+    // texture_first / texture_reload / texture_add) changed while the list is built goes into the stream instead of the GS's
+    // side door: the front end puts it right before the next K_VSYNC, pcsx2gs reads it there (compat/NativeFrame.cpp) and so
+    // does the new renderer, so both apply it at the same vsync. False (nothing done) while the list is off or for another key.
+    bool liveOption(const char *key, const char *value);
 
     // The swap's step 4, A (the tech deck's claude/swap-plan.md "Step 4 grilled"): the depth read back answered by the new renderer.
     // The list numbers its read records (K_TRANSFER, TRXDIR 1) 1, 2, ... in order; the renderer counts the ones it reads the same

@@ -1427,7 +1427,9 @@ pcsx2gs::native::DrawResult pcsx2gs::native::Draw(const GsDraw& gs)
 	// no texture (live: Draw's m_process_texture false): nothing bound but the placeholder
 	const bool no_tex = gs.live && gs.no_texture && !gs.tex;
 	if ((!gs.rt && !no_rt) || !gs.ds || (!gs.tex && !no_tex) || (gs.rt && gs.rt->GetFormat() != GSTexture::Format::Color) ||
-		gs.ds->GetFormat() != GSTexture::Format::DepthStencil || (gs.tex && gs.tex->GetFormat() != GSTexture::Format::Color))
+		gs.ds->GetFormat() != GSTexture::Format::DepthStencil ||
+		// a BC replacement texture samples as a colour one (K, Dec 13: BC packs drawn here as RGBA8 packs are, not by the GS)
+		(gs.tex && gs.tex->GetFormat() != GSTexture::Format::Color && !gs.tex->IsCompressedFormat()))
 	{
 		// split by site (the 456 of d5fc8b2's run); and whether the draw has the alpha-only signature (0101 with the
 		// draw's alpha max 0: Cd unchanged), the decline run 1 named

@@ -46,6 +46,8 @@ namespace pcsx2gs
 #else
 #define PCSX2GS_EXPORT extern "C" __attribute__((visibility("default")))
 #endif
+// the swap's step 4 B: the frame list's settings go through it at the vsync that carries them (Vsync below)
+PCSX2GS_EXPORT void pcsx2gs_set_option(const char *key, const char *value);
 
 namespace pcsx2gs
 {
@@ -300,8 +302,26 @@ namespace
                 options.MaxAnisotropy != GSConfig.MaxAnisotropy || options.ShadeBoost != GSConfig.ShadeBoost ||
                 options.ShadeBoost_Brightness != GSConfig.ShadeBoost_Brightness)
             {
+                // trilinear (with or without anisotropy) alone: the textures go, the targets stay (GSUpdateConfig would empty the
+                // targets too: two frames with nothing to show while the game redraws; the sampling of a target is the same
+                // under any trilinear setting)
+                const bool trilinear_only = options.TriFilter != GSConfig.TriFilter && options.FXAA == GSConfig.FXAA &&
+                                            options.ShadeBoost == GSConfig.ShadeBoost &&
+                                            options.ShadeBoost_Brightness == GSConfig.ShadeBoost_Brightness;
+                if (trilinear_only && g_gs_renderer && g_gs_device)
+                {
+                    const bool anisotropy = options.MaxAnisotropy != GSConfig.MaxAnisotropy;
+                    EmuConfig.GS = options;
+                    GSConfig = options;
+                    g_gs_renderer->PurgeTextureCache(true, false, true);
+                    if (anisotropy)
+                        g_gs_device->ClearSamplerCache();
+                }
+                else
+                {
                 EmuConfig.GS = options;
                 GSUpdateConfig(options); // trilinear empties the texture cache; anisotropy the sampler cache
+                }
                 std::fprintf(stderr, "[pcsx2-gs] graphics: fxaa %d, trilinear %d, anisotropy %u, brightness %u%s\n",
                              options.FXAA ? 1 : 0, static_cast<int>(options.TriFilter), options.MaxAnisotropy,
                              options.ShadeBoost_Brightness, options.ShadeBoost ? " (shade boost)" : "");
@@ -748,6 +768,11 @@ namespace
             pcsx2gs::g_drawDumpFile = std::fopen((pcsx2gs::g_drawDumpBase + ".bin").c_str(), "wb");
             pcsx2gs::g_drawDumpState.store(pcsx2gs::g_drawDumpFile ? 2 : 0, std::memory_order_relaxed);
         }
+        // the swap's step 4 B: the settings the frame list carried to this vsync (texture options, texture_first / _reload /
+        // _add while dev replays build the list): queued here as the side door would, applied below at this vsync (crunchy
+        // at once: before this vsync's flush of a pending draw, as the new renderer does)
+        for (const auto &[key, value] : pcsx2gs::frame::TakeOptions())
+            pcsx2gs_set_option(key.c_str(), value.c_str());
         {
             std::vector<std::string> adds;
             {

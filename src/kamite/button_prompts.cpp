@@ -14,6 +14,9 @@
 #include "ps2_host_gamepads.h"
 #include "ps2_host_input.h"
 #include "runtime/ps2_pnach.h"
+#if KAMITE_HAS_GPU
+#include "kamite/render/textures/replacements.h"
+#endif
 
 #include <cctype>
 #include <array>
@@ -28,6 +31,22 @@
 #include <string>
 #include <thread>
 #include <vector>
+
+
+namespace
+{
+    // The swap's step 4 B: the new renderer takes the port's own images from memory (no file, no texture_add; a pack never
+    // replaces them); the GS keeps today's files until step 5. snap: the GS snaps that image to the game's alpha levels (files
+    // outside cache/hd-textures), so the new renderer does too.
+    void handToRenderer(const std::string &name, const kamite::hd_textures::Image &image, bool snap)
+    {
+#if KAMITE_HAS_GPU
+        kamite::tex::replace::SetMemoryImage(name, static_cast<uint32_t>(image.width), static_cast<uint32_t>(image.height), image.rgba, snap);
+#else
+        (void)name, (void)image, (void)snap;
+#endif
+    }
+}
 
 namespace kamite::button_prompts
 {
@@ -694,10 +713,11 @@ namespace kamite::button_prompts
                         std::fill_n(row + static_cast<size_t>(half) * 4u, static_cast<size_t>(image.width - half) * 4u, uint8_t{0});
                 }
             }
-            if (!fs::exists(path, ec) &&
-                ((art && !prompt_hd::composeSticks(set, true, modern, image)) || (!fs::create_directories(path.parent_path(), ec) && ec) ||
-                 !hd_textures::savePng(path, image)))
+            if (art && !prompt_hd::composeSticks(set, true, modern, image))
                 return;
+            if (!fs::exists(path, ec) && ((!fs::create_directories(path.parent_path(), ec) && ec) || !hd_textures::savePng(path, image)))
+                return;
+            handToRenderer(g_stickSheet.name, image, true); // (cache/hd-sticks: the GS snaps it)
             const std::u8string native = path.u8string();
             GSPcsx2Backend::SetOption("texture_add", std::string(native.begin(), native.end()).c_str());
             g_sticksShown = want;
@@ -844,13 +864,12 @@ namespace kamite::button_prompts
                                                                     sheets::kSheetSize, sheets::kSheetSize);
                         const auto path = hd_textures::generatedDir() / (name + ".png");
                         std::error_code ec;
-                        if (!std::filesystem::exists(path, ec))
-                        {
-                            hd_textures::Image hd;
-                            if (!prompt_hd::compose(set, i, images->payload[i].data(), images->clut[i].data(), labels, hd) ||
-                                !hd_textures::savePng(path, hd))
-                                continue;
-                        }
+                        hd_textures::Image hd;
+                        if (!prompt_hd::compose(set, i, images->payload[i].data(), images->clut[i].data(), labels, hd))
+                            continue;
+                        if (!std::filesystem::exists(path, ec) && !hd_textures::savePng(path, hd))
+                            continue;
+                        handToRenderer(name, hd, false);
                         const std::u8string native = path.u8string();
                         GSPcsx2Backend::SetOption("texture_add", std::string(native.begin(), native.end()).c_str());
                         added = true;
@@ -893,11 +912,12 @@ namespace kamite::button_prompts
                                 builtCrateCluts.push_back(fnv1a64(images->crateClut.data(), crate_prompts::kClutBytes));
                                 if (wantHd && crateHd.width > 0)
                                 {
-                                    const auto path = hd_textures::generatedDir() /
-                                                      (hd_textures::name4(images->crate.data(), images->crateClut.data()) + ".png");
+                                    const std::string crateName = hd_textures::name4(images->crate.data(), images->crateClut.data());
+                                    const auto path = hd_textures::generatedDir() / (crateName + ".png");
                                     std::error_code ec;
                                     if (std::filesystem::exists(path, ec) || hd_textures::savePng(path, crateHd))
                                     {
+                                        handToRenderer(crateName, crateHd, false);
                                         const std::u8string native = path.u8string();
                                         GSPcsx2Backend::SetOption("texture_add", std::string(native.begin(), native.end()).c_str());
                                         crateHdAdded = true;
