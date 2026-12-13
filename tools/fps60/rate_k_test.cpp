@@ -675,6 +675,60 @@ namespace
                     }
         rate::setK(1u);
     }
+    // ---- the rate arc (item 1, Dec 13; claude/f1-map.md "Item 1, classified"): a velocity step G = g r beside pos += v r in one
+    // update, either order, at every site of kamite/fps60_rate_arc_sites.inc: k updates with the hook end every 30 FPS frame where
+    // one update of the 30 FPS frame's rate does (the 30 FPS order), at every k and slowed rates.
+    template <int G, int R, int Base, uint32_t PosPtr, bool Add, bool VelFirst, bool RateGpr>
+    void rateArcSite(const char *name)
+    {
+        constexpr uint32_t obj = 0x1840000u, pos = 0x1850000u;
+        const float speeds[] = {1.0f, 0.5f, 0.1f}, gravities[] = {0.013f, 0.02f, -0.01f}, vys[] = {0.3f, 0.0f, -0.2f};
+        for (uint32_t k = 2u; k <= 8u; k *= 2u)
+            for (const float ts : speeds)
+                for (int gi = 0; gi < 3; ++gi)
+                {
+                    startGrid(k);
+                    const float g = gravities[gi], r = ts / static_cast<float>(k), step = g * r;
+                    wr(obj + PosPtr, pos);
+                    float y = 1.0f, vy = vys[gi];
+                    double y30 = y, v30 = vy;
+                    for (uint32_t u = 1; u <= 4u * k; ++u)
+                    {
+                        if (!VelFirst)
+                            y = y + vy * r;
+                        *ctx() = R5900Context{};
+                        SET_GPR_U32(ctx(), Base, obj);
+                        if constexpr (RateGpr)
+                            SET_GPR_U32(ctx(), R, std::bit_cast<uint32_t>(r));
+                        else
+                            ctx()->f[R] = r;
+                        ctx()->f[G] = step;
+                        wr(pos + 4u, std::bit_cast<uint32_t>(y));
+                        kamite::rateArc<G, R, Base, PosPtr, Add, VelFirst, RateGpr>(ram(), ctx(), nullptr);
+                        y = std::bit_cast<float>(rd(pos + 4u));
+                        vy = Add ? vy + step : vy - step;
+                        if (VelFirst)
+                            y = y + vy * r;
+                        if (u % k != 0u)
+                            continue;
+                        const double big = static_cast<double>(g) * ts; // the 30 FPS frame's step
+                        if (!VelFirst)
+                            y30 += v30 * ts;
+                        v30 = Add ? v30 + big : v30 - big;
+                        if (VelFirst)
+                            y30 += v30 * ts;
+                        CHECK(std::fabs(y - y30) < 2e-5, "rate arc %s k %u speed %g g %g frame %u: %g, 30 FPS %g", name, k, ts, g, u / k, y,
+                              y30);
+                    }
+                }
+        rate::setK(1u);
+    }
+    void testRateArc()
+    {
+#define X(name, g, r, base, posPtr, add, velFirst, rateGpr) rateArcSite<g, r, base, posPtr, add, velFirst, rateGpr>(name);
+#include "kamite/fps60_rate_arc_sites.inc"
+#undef X
+    }
 }
 
 int main()
@@ -689,6 +743,7 @@ int main()
     testHold();
     testHalvedRate();
     testDebrisArc();
+    testRateArc();
     std::printf("%d checks, %d failed\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }

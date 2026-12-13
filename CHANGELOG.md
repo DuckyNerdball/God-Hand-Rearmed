@@ -2,6 +2,10 @@
 
 Newest first, one line per change; the code comments say how.
 
+## December 13, 2026
+
+- 60 FPS: thrown, lobbed and dropped weapons, their broken pieces, room 200's lobbed shots, room 505's ball and a falling bullet follow the same arc as at 30 FPS (they ended up a little lower or higher).
+
 ## December 12, 2026
 
 - Moveset Presets: Olivia's styles read BRAT.

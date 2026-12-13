@@ -962,7 +962,7 @@ namespace kamite::game::objects
             else // [fr] km_fps60_arc_f1f0_s0 (plain float operators)
             {
                 const float lowered = vy - g;
-                h.memf(h.u32(0xF0u) + 4u) = h.memf(h.u32(0xF0u) + 4u) + g * rate * static_cast<float>(rate::k() - 1u) * 0.5f;
+                h.memf(h.u32(0xF0u) + 4u) = h.memf(h.u32(0xF0u) + 4u) + rate::fallArc(g, rate);
                 h.flt32(kVel + 4u) = lowered;
             }
             if (to != pos)
@@ -1969,6 +1969,14 @@ namespace kamite::game::objects
                     h.memf(body + 0x100u) = fadd(h.memf(body + 0x100u), fmul(rate, bitsToFloat(0x3F060A92u)));
             };
             const auto moveY = [&]() { h.memf(h.u32(0xF0u) + 4u) = fadd(h.memf(h.u32(0xF0u) + 4u), fmul(speed, rate)); };
+            // The fall's pull, after the move (steps 1, 2, 4 / 5): [fr] km_fps60_arc_f0f2_s0 at k > 1 (12b's arc, plain float operators).
+            const auto lower = [&]() {
+                if (k1)
+                    return fsub(speed, pull);
+                const float lowered = static_cast<float>(speed) - pull;
+                h.memf(h.u32(0xF0u) + 4u) = h.memf(h.u32(0xF0u) + 4u) + rate::fallArc(pull, rate);
+                return lowered;
+            };
             const auto done = [&]() { h.setState(1, 0, 0, 0); };
             // The line below the weapon; true once it has come down to the floor (it stops there).
             const auto probe = [&](uint32_t ra) {
@@ -2007,14 +2015,7 @@ namespace kamite::game::objects
                     enterFall(2u, 450.0f);
                 spinBody();
                 moveY();
-                float lowered;
-                if (k1)
-                    lowered = fsub(speed, pull);
-                else // [fr] km_fps60_arc_f0f2_s0 (plain float operators)
-                {
-                    lowered = static_cast<float>(speed) - pull;
-                    h.memf(h.u32(0xF0u) + 4u) = h.memf(h.u32(0xF0u) + 4u) + pull * rate * static_cast<float>(rate::k() - 1u) * 0.5f;
-                }
+                const float lowered = lower();
                 speed = lowered;
                 if (flt(lowered, bitsToFloat(0xBFF9999Au)))
                     return done();
@@ -2048,7 +2049,7 @@ namespace kamite::game::objects
                 }
                 h.u8(0x664u) = uint8_t{1};
                 moveY();
-                const float lowered = fsub(speed, pull);
+                const float lowered = lower(); // [fr] the arc here too (Dec 13)
                 speed = lowered;
                 if (flt(lowered, bitsToFloat(0xBFF9999Au)))
                     return done();
@@ -2071,7 +2072,7 @@ namespace kamite::game::objects
                 enterFall(0xFFu, 15.0f);
             spinBody();
             moveY();
-            const float left = fsub(fuse, rate), lowered = fsub(speed, pull);
+            const float left = fsub(fuse, rate), lowered = lower();
             fuse = left;
             speed = lowered;
             if (fle(left, 0.0f))

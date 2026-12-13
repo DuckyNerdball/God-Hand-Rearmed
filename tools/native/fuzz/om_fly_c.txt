@@ -1,0 +1,73 @@
+#native src/kamite/game/objects/om_fly_c.cpp kamite::game::objects::registerOmFlyCNatives
+# cOmbe's update, the bullets and projectiles (src/kamite/game/objects/om_fly_c.cpp)
+fn func_001B93E8 0x1B93E8 em
+# the position's pointer (two, so a stale read shows), Gene's position pointers
+f F0 @s+100 @s+140
+g s+100 f-3..3
+g s+104 f-3..3 f0
+g s+108 f-3..3
+g s+10C f1 f-1
+g s+140 f-3..3
+g s+144 f-3..3
+g s+148 f-3..3
+g s+14C f1
+g a+F0 @s+200
+g b+F0 @s+240
+g s+200 f-5..5
+g s+208 f-5..5
+f 100 f-3..3
+f 104 f-3..3
+f 108 f-3..3
+# the velocity (z near the homing kinds' tops 0.2 / 0.5)
+f 580 f-2..2
+f 584 f-2..2 f0
+f 588 f-1..1 f0.19 f0.2 f0.199 f0.495 f0.499 f0.5 f0.51
+f 58C f1 f0
+# give0 (+0x34: the attacker), give1
+f 600 @s+400 @s+400 @s+400 0
+g s+434 0 0 1 @a
+# the unit's fields the setups store (none 0 before, so a store of 0 shows)
+g s+440 FFFFFFFF 7
+g s+444:2 FFFF 3
+g s+446:2 FFFF 3
+g s+44C FFFFFFFF 9
+f 608 @s+500 0
+f 610 0..2F 0..2F 0..2F 0..2F 0..2F 0..2F 1 B 1A 1B 1C 30 FFFFFFFF
+f 614 f-1 f0 f0.25 f1 f29.5 f30 f30.5 f31 f40 f100
+f 618 f-1 f0 f0.25 f0.5 f0.75 f1 f1.5 f3
+f 61C 0 1 2 5
+f 620 f-4..4
+f 624 f-1 f0 f0.25 f0.5 f1 f59.5 f60 f60.5 f61 f100
+f 628 f0.013 f-0.5..0.5
+f 62C @a 0
+f 2F4:1 0..2
+f 531:1 0 FF
+q 292F50 f0.5 f1 f0.25 f2
+r 2DB6B0 @a @b
+q 1F7EB0 f0 f8.5 f9 f9.5 f16 f16.5 f50 f100
+q 1F7D48 f-3..3
+q 1F7EF0 f-1..1
+q 2DDD18 f-3..3
+r 31CFE0 0 1 2 3 FFFFFFFF
+r 131E10 0 0 1
+w 131E10 2 16
+w 147988 0 64
+w 30A2B0 0 16
+r 1595F0 0 1 7FD5 7FD6 FFD6 FFFF 12345 FFFFFFF0
+# what the callees see: the unit at each damage call, the stack vectors with their w, the position, the object at the turn
+i 1FD988 0 80
+i 1FD338 0 80
+i 1FD338 1 16
+i 1FD668 0 80
+i 1FD888 0 80
+i 1FD888 1 16
+i 1FD820 0 80
+i 1FD820 1 16
+i 306838 3 16
+i 2DDD18 0 16
+i 131E10 1 16
+i 131E10 2 16
+i 1F7EB0 0 16
+i 1F7EB0 1 16
+i 2A7498 0 1584
+i 2A7498 1 16

@@ -90,6 +90,7 @@ namespace kamite::game::rate
         const float t = r * updates(); // the 30 FPS frame's step
         return -(g * (t * t) * arcTerm());
     }
+    float fallArc(float drop, float r) { return drop * r * static_cast<float>(k() - 1u) * 0.5f; }
     int32_t splitPart(int32_t step, uint32_t sub, uint32_t n)
     {
         if (n < 2u)

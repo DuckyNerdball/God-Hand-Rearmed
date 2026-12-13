@@ -59,6 +59,9 @@ set(KAMITE_HOST_SOURCES
     kamite/game/objects/om_states.cpp
     kamite/game/events/arena.cpp
     kamite/game/objects/om_more.cpp
+    kamite/game/objects/om_fly_a.cpp
+    kamite/game/objects/om_fly_b.cpp
+    kamite/game/objects/om_fly_c.cpp
     kamite/game/events/cockpit.cpp
     kamite/game/gene/states_c.cpp
     kamite/game/gene/states_b.cpp
@@ -430,6 +433,9 @@ if(NOT MSVC)
                                 kamite/game/objects/om_states.cpp
                                 kamite/game/events/arena.cpp
                                 kamite/game/objects/om_more.cpp
+                                kamite/game/objects/om_fly_a.cpp
+                                kamite/game/objects/om_fly_b.cpp
+                                kamite/game/objects/om_fly_c.cpp
                                 kamite/game/events/cockpit.cpp
                                 kamite/game/gene/states_c.cpp
                                 kamite/game/gene/states_b.cpp

@@ -19,6 +19,9 @@ namespace kamite::game
         void registerOmBigBreakNatives(); // objects/om_big_breaks.cpp: ... the big ones
         void registerOmStateNatives();    // objects/om_states.cpp: the props' other states
         void registerOmMoreNatives(); // objects/om_more.cpp: the props and weapons left after the first batches
+        void registerOmFlyANatives(); // objects/om_fly_a.cpp .. om_fly_c.cpp: thrown, dropped and fired things on the rate arc (item 1)
+        void registerOmFlyBNatives();
+        void registerOmFlyCNatives();
     }
     namespace enemies // the hit reactions (modes 1 and 2)
     {
@@ -84,6 +87,9 @@ namespace kamite::game
         gene::registerStatesCNatives();
         events::registerCockpitNatives();
         objects::registerOmMoreNatives();
+        objects::registerOmFlyANatives();
+        objects::registerOmFlyBNatives();
+        objects::registerOmFlyCNatives();
         enemies::registerDecisionNatives();
         enemies::registerDecideNatives();
         enemies::registerChecksNatives();

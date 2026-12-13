@@ -734,3 +734,12 @@ func_0028A780,0x0028A780,asm,,,,,enemy natives batch 8 (game/enemies/cEm00_kinds
 func_002856C0,0x002856C0,asm,,,,,enemy natives batch 8 (game/enemies/cEm00_kinds.cpp)
 func_00289E38,0x00289E38,asm,,,,,enemy natives batch 8 (game/enemies/cEm00_kinds.cpp)
 func_002873B8,0x002873B8,asm,,,,,enemy natives batch 8 (game/enemies/cEm00_kinds.cpp)
+func_001CBA28,0x001CBA28,asm,,,,,item 1 (Dec 13): the rate arc; om_fly_a.cpp
+func_001CE870,0x001CE870,asm,,,,,item 1 (Dec 13): the rate arc; om_fly_a.cpp
+func_001B8A50,0x001B8A50,asm,,,,,item 1 (Dec 13): the rate arc; om_fly_b.cpp
+func_001CE068,0x001CE068,asm,,,,,item 1 (Dec 13): the rate arc; om_fly_b.cpp
+func_001B27A8,0x001B27A8,asm,,,,,item 1 (Dec 13): the rate arc; om_fly_b.cpp
+func_001B93E8,0x001B93E8,asm,,,,,item 1 (Dec 13): the rate arc; om_fly_c.cpp
+func_001CD800,0x001CD800,decomp,func_001CD800,src/cod/001cd800.c,21cec1d,35d6af428530,item 1 (Dec 13): the rate arc; om_fly_a.cpp
+cOmBase_stepDrift,0x001CEC68,decomp,cOmBase_stepDrift,src/cod/001cec68.c,21cec1d,698d5c796990,item 1 (Dec 13): the rate arc; om_fly_a.cpp
+cOmFall_stepFall,0x001CC668,decomp,cOmFall_stepFall,src/cod/001cc668.c,21cec1d,60b5930d31a6,item 1 (Dec 13): the rate arc on the parts; om_fly_a.cpp

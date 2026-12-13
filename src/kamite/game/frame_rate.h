@@ -37,6 +37,10 @@ namespace kamite::game::rate
     // The same for an arc stepped by a per-update rate r (pos += v r, then v += g r every update: the flying pieces): the
     // height term that keeps every update on the 30 FPS frame's arc, -g (r k)^2 x arcTerm (k = 2, r = 1/2: -g / 8).
     float rateArcTerm(float g, float r);
+    // The same for a velocity step `drop` (v -= drop, drop = g r: 12b's arcFall and item 1's rate arc) next to a position
+    // step pos += v r in one update: the update's height term drop r (k - 1) / 2, added with the position stepped first,
+    // taken away with the velocity stepped first (k updates then end where one 30 FPS update does).
+    float fallArc(float drop, float r);
     // A whole step split over the frame's k updates, update `sub` of them, the tick the bigger part (C++'s division,
     // toward zero, as Step / 2 at k = 2): the k parts add up to the step.
     int32_t splitPart(int32_t step, uint32_t sub, uint32_t updates);

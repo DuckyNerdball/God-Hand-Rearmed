@@ -1159,6 +1159,15 @@ namespace kamite
             ctx->f[F] = v / static_cast<float>(game::rate::k());
         }
 
+        // A step the PS2 adds once a 30 FPS frame to a value its own code resets every update (func_001CE068's homing speed
+        // +0x648 += 0.25 r, put back to 0.2 later in the same update): the whole frame's step every update, x k. Before the add.s.
+        template <int Reg>
+        void floatTimesK(uint8_t *, R5900Context *ctx, PS2Runtime *)
+        {
+            if (game::rate::k() > 1u)
+                ctx->f[Reg] = ctx->f[Reg] * updatesF();
+        }
+
         // mov.s Dst,Src of a push given once an update (the rooms' wind on hanging cloth, Cloth_AddWind's f13): 1/k of it.
         template <int Dst, int Src>
         void floatMovPerUpdate(uint8_t *, R5900Context *ctx, PS2Runtime *)
@@ -1179,7 +1188,32 @@ namespace kamite
             std::memcpy(&at, rdram + ((GPR_U32(ctx, Base) + 0xF0u) & PS2_RAM_MASK), sizeof(at));
             float y = 0.0f;
             std::memcpy(&y, rdram + ((at + 4u) & PS2_RAM_MASK), sizeof(y));
-            y += g * ctx->f[20] * static_cast<float>(game::rate::k() - 1u) * 0.5f;
+            y += game::rate::fallArc(g, ctx->f[20]);
+            std::memcpy(rdram + ((at + 4u) & PS2_RAM_MASK), &y, sizeof(y));
+        }
+
+        // The rate arc (Native 60 FPS item 1, Dec 13; claude/f1-map.md "Item 1, classified"): a velocity step v -= G or v += G (G =
+        // g r, in f[G]) in the update that also steps the position by v r (pos = *(Base + PosPtr)). Position first (F2), k updates
+        // end the frame G r (k - 1) / 2 an update off the PS2's arc, the other way with the velocity first: pos.y gets
+        // rate::fallArc(G, r) back, before the velocity's add.s / sub.s (not replacing it). The rate r in f[R] or the GPR R.
+        // Sites: kamite/fps60_rate_arc_sites.inc (the 60 FPS reference of the natives that carry the same rule).
+        template <int G, int R, int Base, uint32_t PosPtr, bool Add, bool VelFirst, bool RateGpr>
+        void rateArc(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        {
+            if (game::rate::k() == 1u)
+                return;
+            float r = ctx->f[R];
+            if constexpr (RateGpr)
+            {
+                const uint32_t bits = GPR_U32(ctx, R);
+                std::memcpy(&r, &bits, sizeof(r));
+            }
+            uint32_t at = 0;
+            std::memcpy(&at, rdram + ((GPR_U32(ctx, Base) + PosPtr) & PS2_RAM_MASK), sizeof(at));
+            float y = 0.0f;
+            std::memcpy(&y, rdram + ((at + 4u) & PS2_RAM_MASK), sizeof(y));
+            const float t = game::rate::fallArc(ctx->f[G], r);
+            y = Add == VelFirst ? y + t : y - t;
             std::memcpy(rdram + ((at + 4u) & PS2_RAM_MASK), &y, sizeof(y));
         }
 
@@ -3155,6 +3189,10 @@ namespace kamite
         ps2xRegisterHostHook("km_fps60_arc_f2f1_s0", &arcFall<2, 1, 16>);
         ps2xRegisterHostHook("km_fps60_pummel_feedback", &pummelFeedback);
         ps2xRegisterHostHook("km_fps60_arc_f0f2_s0", &arcFall<0, 2, 16>);
+        ps2xRegisterHostHook("km_fps60_times_k_f1", &floatTimesK<1>);
+#define X(name, g, r, base, posPtr, add, velFirst, rateGpr) ps2xRegisterHostHook(name, &rateArc<g, r, base, posPtr, add, velFirst, rateGpr>);
+#include "kamite/fps60_rate_arc_sites.inc"
+#undef X
         ps2xRegisterHostHook("km_fps60_cd_guard_s2_568", &countdownGuard<18, 0x568u, 2, 2, 1>);
         ps2xRegisterHostHook("km_own_divider", &ownDivider);
         ps2xRegisterHostHook("km_fps60_spark_toggle_s1", &toggleLoad<17, 0x56Au, 2, 2>);
