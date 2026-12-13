@@ -4,6 +4,7 @@ Newest first, one line per change; the code comments say how.
 
 ## December 13, 2026
 
+- 60 FPS: the weapons that turn toward their target and then speed up (cOmWeapon phase 18) fly as fast as at 30 FPS once they speed up (28% slower before).
 - 60 FPS: thrown, lobbed and dropped weapons, their broken pieces, room 200's lobbed shots, room 505's ball and a falling bullet follow the same arc as at 30 FPS (they ended up a little lower or higher).
 
 ## December 12, 2026

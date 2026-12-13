@@ -401,7 +401,9 @@ namespace kamite::game::objects
                 else // speeds up
                 {
                     const float speed = h.flt32(kVel + 8u);
-                    const float gain = fmul(rate, 0.25f);
+                    float gain = fmul(rate, 0.25f);
+                    if (rate::k() > 1u) // [fr] km_fps60_times_k_f1 (plain)
+                        gain = gain * rate::updates();
                     h.flt32(kVel + 8u) = fadd(speed, gain);
                     h.call(kGetGameLevel, 0x1CE3ACu, {word(kCoreSave)});
                     const float cap = ee::u64(h.ctx, ee::v0) == 5u ? 2.0f : 1.5f;

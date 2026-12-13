@@ -7784,6 +7784,12 @@ address = "0x001C9FF8"
 hook = "km_fps60_arc_f0f2_s0"
 flag = "fps60"
 replace = true
+# func_001CE068 with +0x674 <= 0: +0x648 += 0.25 r, put back to at most 0.2 later in every update: the 30 FPS frame's 0.25 R every
+# update (0.45 a frame at 30, 0.325 at 60 before).
+[[patches.hooks]] # add.s f0,f0,f1 (f1 = 0.25 r)
+address = "0x001CE3A0"
+hook = "km_fps60_times_k_f1"
+flag = "fps60"
 
 # Nov 7 (K's case pickup_animations_and_subboss_intro: pickups rise too high and spin too fast at 60): per-frame
 # steps inside loops whose countdowns already count at 30 (km_fps60_countdown*: +0x568 / +0x60C / +0x602), so the
