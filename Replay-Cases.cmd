@@ -41,7 +41,7 @@ for %%f in (cases\*.case) do (
             if exist "%%f.%%r.gs.bin" move /y "%%f.%%r.gs.bin" "%%f.%%r.gs.prev.bin" >nul
             if exist "%%f.%%r.pic.bin" move /y "%%f.%%r.pic.bin" "%%f.%%r.pic.prev.bin" >nul
             del /q "%%f.%%r.snap.run1.bin" "%%f.%%r.snapdiff.txt" "%%f.%%r.csv.run1" "%%f.%%r.chain.run1.bin" "%%f.%%r.gs.run1.bin" "%%f.%%r.pic.run1.bin" "%%f.%%r.render.run1.txt" 2>nul
-            del /q "%%f.%%r.gpupic.bin" "%%f.%%r.gpupic.run1.bin" 2>nul
+            del /q "%%f.%%r.gpupic.bin" "%%f.%%r.gpupic.run1.bin" "%%f.%%r.postpic.bin" "%%f.%%r.postpic.run1.bin" "%%f.%%r.gpupostpic.bin" "%%f.%%r.gpupostpic.run1.bin" 2>nul
         )
         for /l %%n in (1,1,%RUNS%) do (
             rem AB (Replay-Cases-AB.cmd): run 1 as GHR.ini says (live in dev replays), run 2 GS-only, back to back per case
@@ -82,6 +82,9 @@ for %%f in (cases\*.case) do (
                 if exist "%%f.%%r.gs.bin" move /y "%%f.%%r.gs.bin" "%%f.%%r.gs.run1.bin" >nul
                 if exist "%%f.%%r.pic.bin" move /y "%%f.%%r.pic.bin" "%%f.%%r.pic.run1.bin" >nul
                 if exist "%%f.%%r.gpupic.bin" move /y "%%f.%%r.gpupic.bin" "%%f.%%r.gpupic.run1.bin" >nul
+                rem the swap's step 4 C: the second digest, after Shade Boost / FXAA (replay_verdict.py's "post")
+                if exist "%%f.%%r.postpic.bin" move /y "%%f.%%r.postpic.bin" "%%f.%%r.postpic.run1.bin" >nul
+                if exist "%%f.%%r.gpupostpic.bin" move /y "%%f.%%r.gpupostpic.bin" "%%f.%%r.gpupostpic.run1.bin" >nul
                 rem and run 1 render.txt (AB: run 1 is the live one; rung5-map.md "No texture built")
                 if exist "%%f.%%r.render.txt" move /y "%%f.%%r.render.txt" "%%f.%%r.render.run1.txt" >nul
                 if exist "%%f.%%r.csv" copy /y "%%f.%%r.csv" "%%f.%%r.csv.run1" >nul

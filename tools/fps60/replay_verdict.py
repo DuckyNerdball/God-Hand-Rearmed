@@ -24,6 +24,8 @@ a build is accepted; without it the previous build's .prev files and fingerprint
               which on; "(R replaced)": pictures it drew without a replacement texture the GS had (still loading, or
               unreadable; kind bit 0x100; step 4 B: 0 expected), counted apart; "none": its device didn't open (render.txt's
               "gpu" line says why)
+  post        the same after Shade Boost (Brightness) / FXAA, the frame's last passes (postpic.bin against gpupostpic.bin,
+              the swap's step 4 C); a frame where neither ran is equal on both sides
   settings    (one block under the header) every GHR.ini setting whose value differs from the reference batch's
               (<case>.<rate>.settings.txt, cases/ref/ref-settings.txt): render settings are no case setting (Nov 28)
   snap        snap_compare.py's verdict against the previous build (fingerprints.txt), when it ran
@@ -354,6 +356,7 @@ def main():
     print()
     moved = 0
     gpu_totals = {"D3D12": [0, 0, 0], "Vulkan": [0, 0, 0]}
+    post_totals = {"D3D12": [0, 0, 0], "Vulkan": [0, 0, 0]}
     gpu_runs = {"D3D12": [], "Vulkan": []}
     gpu_reads = {"D3D12": [], "Vulkan": []}
     for case in cases:
@@ -393,6 +396,10 @@ def main():
                 d3d = gpu_verdict(base + ".pic.run1.bin", base + ".gpupic.run1.bin", gpu_totals["D3D12"])
                 vk = gpu_verdict(base + ".pic.bin", base + ".gpupic.bin", gpu_totals["Vulkan"])
                 out.append(f"gpu D3D12 {d3d} | Vulkan {vk}")
+                if os.path.exists(base + ".gpupostpic.bin") or os.path.exists(base + ".gpupostpic.run1.bin"):
+                    d3d = gpu_verdict(base + ".postpic.run1.bin", base + ".gpupostpic.run1.bin", post_totals["D3D12"])
+                    vk = gpu_verdict(base + ".postpic.bin", base + ".gpupostpic.bin", post_totals["Vulkan"])
+                    out.append(f"post D3D12 {d3d} | Vulkan {vk}")
                 for api, rpt in (("D3D12", base + ".render.run1.txt"), ("Vulkan", base + ".render.txt")):
                     r = gpu_report(rpt)
                     if r:
@@ -423,6 +430,10 @@ def main():
             print(f"  {api:6} {t[0]} / {t[1]} / {t[2]} in {len(runs)} replays; pipelines built at start {max(r[1] for r in runs):.0f} ms at most, "
                   f"after it {sum(r[2] for r in runs)} (0 expected); its thread {sum(r[3] for r in runs) / len(runs):.2f} ms a frame on average"
                   + (f"; errors: {'; '.join(bad)}" if bad else ""))
+        for api in ("D3D12", "Vulkan"):
+            t = post_totals[api]
+            if sum(t):
+                print(f"  {api:6} after Shade Boost / FXAA (step 4 C): {t[0]} / {t[1]} / {t[2]}")
         for api in ("D3D12", "Vulkan"):
             rd = gpu_reads[api]
             if rd:

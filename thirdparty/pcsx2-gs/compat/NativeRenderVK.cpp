@@ -85,6 +85,7 @@ namespace
 	constexpr VkDeviceSize kResultsBytes = (static_cast<VkDeviceSize>(kHeaderWords) + kSlots * 2ull * kSlotPixels) * 4ull;
 	constexpr u32 kTolerance = 2; // a channel more than 2/255 apart (K's grill, Dec 3: the starting value)
 	constexpr u32 kPicSlots = 64;  // the picture digest's ring (frames on the GPU at once, at most)
+	constexpr u32 kPicBufSlots = kPicSlots * 2; // the swap's step 4 C: a second ring for the picture after Shade Boost / FXAA
 
 	enum Decline : u32
 	{
@@ -816,7 +817,7 @@ namespace
 		}
 		{
 			// the picture digest's slots: frame + 1, sum 1, sum 2, size (native_diff.glsl's Pictures)
-			const VkBufferCreateInfo pbci = {VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, nullptr, 0, kPicSlots * 16ull,
+			const VkBufferCreateInfo pbci = {VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, nullptr, 0, kPicBufSlots * 16ull,
 				VK_BUFFER_USAGE_STORAGE_BUFFER_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT, VK_SHARING_MODE_EXCLUSIVE, 0, nullptr};
 			VmaAllocationCreateInfo paci = {};
 			paci.usage = VMA_MEMORY_USAGE_AUTO;
@@ -825,8 +826,8 @@ namespace
 			if (vmaCreateBuffer(dev->GetAllocator(), &pbci, &paci, &s.pic_buf, &s.pic_alloc, &pai) != VK_SUCCESS)
 				return false;
 			s.pic_map = static_cast<u32*>(pai.pMappedData);
-			std::memset(s.pic_map, 0, kPicSlots * 16);
-			vmaFlushAllocation(dev->GetAllocator(), s.pic_alloc, 0, kPicSlots * 16);
+			std::memset(s.pic_map, 0, kPicBufSlots * 16);
+			vmaFlushAllocation(dev->GetAllocator(), s.pic_alloc, 0, kPicBufSlots * 16);
 		}
 
 		const VkBufferCreateInfo bci = {VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO, nullptr, 0, kResultsBytes,
@@ -2221,6 +2222,9 @@ namespace
 		u32 dump_skipped = 0; // listed frames past the caps
 	};
 	PicLog g_pic;
+	// the swap's step 4 C (dev): the frame's output after Shade Boost / FXAA (kind 4: neither ran), as <base>.postpic.bin,
+	// slots kPicSlots.. of the same buffer; under g_pic.m
+	PicLog g_post;
 	constexpr u32 kDumpMaxFrames = 64;
 	constexpr u64 kDumpMaxBytes = 768ull << 20;
 
@@ -2244,42 +2248,48 @@ namespace
 
 	// Takes the slots whose command buffer has completed (its fence: the host may read them only then) off the GPU, in
 	// frame order (the caller holds g_pic.m). A slot without its frame's stamp is a lost frame (kind 3).
+	void PicCollect(PicLog& L, u32 base, u64 completed)
+	{
+		while (!L.pending.empty() && s.pic_map && s.dev && L.pending.front().second <= completed)
+		{
+			const u32 f = L.pending.front().first;
+			const u32 slot = base + f % kPicSlots;
+			vmaInvalidateAllocation(s.dev->GetAllocator(), s.pic_alloc, slot * 16ull, 16);
+			L.rec[f] = s.pic_map[slot * 4] == f + 1 ? std::array<u32, 4>{f, 2u, s.pic_map[slot * 4 + 1], s.pic_map[slot * 4 + 2]} :
+													  std::array<u32, 4>{f, 3u, 0u, 0u};
+			L.pending.pop_front();
+		}
+	}
 	void PicCollect(u64 completed)
 	{
-		while (!g_pic.pending.empty() && s.pic_map && s.dev && g_pic.pending.front().second <= completed)
-		{
-			const u32 f = g_pic.pending.front().first;
-			const u32 slot = f % kPicSlots;
-			vmaInvalidateAllocation(s.dev->GetAllocator(), s.pic_alloc, slot * 16ull, 16);
-			g_pic.rec[f] = s.pic_map[slot * 4] == f + 1 ? std::array<u32, 4>{f, 2u, s.pic_map[slot * 4 + 1], s.pic_map[slot * 4 + 2]} :
-														  std::array<u32, 4>{f, 3u, 0u, 0u};
-			g_pic.pending.pop_front();
-		}
+		PicCollect(g_pic, 0, completed);
+		PicCollect(g_post, kPicSlots, completed);
 	}
 }
 
-void pcsx2gs::native::Picture(GSTexture* current)
+// one ring: L / base = g_pic / 0 (the picture before Shade Boost / FXAA) or g_post / kPicSlots (after them, step 4 C)
+static void PictureInto(PicLog& L, u32 base, GSTexture* current)
 {
 	if (!pcsx2gs::g_nativePicture.load(std::memory_order_relaxed) || !current ||
 		g_gs_device->GetRenderAPI() != RenderAPI::Vulkan)
 		return;
 	GSDeviceVK* const dev = GSDeviceVK::GetInstance();
-	std::lock_guard<std::mutex> lock(g_pic.m);
-	if (g_pic.dispatched || !EnsureDevice(dev) || !s.pic_map)
+	std::lock_guard<std::mutex> lock(g_pic.m); // both rings
+	if (L.dispatched || !EnsureDevice(dev) || !s.pic_map)
 		return;
-	const u32 f = g_pic.frame, slot = f % kPicSlots;
-	if (!g_pic.pending.empty() && g_pic.pending.front().first + kPicSlots <= f)
+	const u32 f = L.frame, slot = base + f % kPicSlots;
+	if (!L.pending.empty() && L.pending.front().first + kPicSlots <= f)
 	{
 		// the slot's last frame (64 frames ago): its command buffer was submitted long since; wait for it
-		if (g_pic.pending.front().second < dev->GetCurrentFenceCounter())
-			dev->WaitForFenceCounter(g_pic.pending.front().second);
+		if (L.pending.front().second < dev->GetCurrentFenceCounter())
+			dev->WaitForFenceCounter(L.pending.front().second);
 		PicCollect(dev->GetCompletedFenceCounter());
-		if (!g_pic.pending.empty() && g_pic.pending.front().first + kPicSlots <= f)
+		if (!L.pending.empty() && L.pending.front().first + kPicSlots <= f)
 			return; // never seen; the frame stays unknown (kind 0 ends the file there)
 	}
-	if (g_pic.rec.size() <= f)
-		g_pic.rec.resize(f + 1, {0u, 0u, 0u, 0u});
-	g_pic.rec[f] = {f, 0u, 0u, 0u};
+	if (L.rec.size() <= f)
+		L.rec.resize(f + 1, {0u, 0u, 0u, 0u});
+	L.rec[f] = {f, 0u, 0u, 0u};
 
 	GSTextureVK* const tex = static_cast<GSTextureVK*>(current);
 	dev->EndRenderPass();
@@ -2298,7 +2308,7 @@ void pcsx2gs::native::Picture(GSTexture* current)
 		VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_SHADER_WRITE_BIT);
 	Vulkan::DescriptorSetUpdateBuilder dsub;
 	dsub.AddCombinedImageSamplerDescriptorWrite(VK_NULL_HANDLE, 0, tex->GetView(), dev->GetPointSampler());
-	dsub.AddBufferDescriptorWrite(VK_NULL_HANDLE, 4, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, s.pic_buf, 0, kPicSlots * 16);
+	dsub.AddBufferDescriptorWrite(VK_NULL_HANDLE, 4, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, s.pic_buf, 0, kPicBufSlots * 16);
 	dsub.PushUpdate(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, s.diff_layout, 0);
 	const u32 w = static_cast<u32>(tex->GetWidth()), h = static_cast<u32>(tex->GetHeight());
 	DiffPC pc = {{0, 0, static_cast<int>(w), static_cast<int>(h)}, slot, f + 1};
@@ -2310,7 +2320,7 @@ void pcsx2gs::native::Picture(GSTexture* current)
 	vkCmdBindPipeline(cmd, VK_PIPELINE_BIND_POINT_COMPUTE, s.pic[1]);
 	vkCmdDispatch(cmd, 1, 1, 1);
 	barrier(VK_PIPELINE_STAGE_COMPUTE_SHADER_BIT, VK_ACCESS_SHADER_WRITE_BIT, VK_PIPELINE_STAGE_HOST_BIT, VK_ACCESS_HOST_READ_BIT);
-	if (!g_pic.dump_frames.empty() && std::binary_search(g_pic.dump_frames.begin(), g_pic.dump_frames.end(), f))
+	if (&L == &g_pic && !g_pic.dump_frames.empty() && std::binary_search(g_pic.dump_frames.begin(), g_pic.dump_frames.end(), f))
 	{
 		// the picture dump: the pixels the hash just read, copied to a host buffer in the same command buffer
 		const u64 bytes = static_cast<u64>(w) * h * 4;
@@ -2350,8 +2360,33 @@ void pcsx2gs::native::Picture(GSTexture* current)
 	}
 	tex->SetUseFenceCounter(dev->GetCurrentFenceCounter());
 	dev->InvalidateCachedState();
-	g_pic.pending.emplace_back(f, dev->GetCurrentFenceCounter());
-	g_pic.dispatched = true;
+	L.pending.emplace_back(f, dev->GetCurrentFenceCounter());
+	L.dispatched = true;
+}
+
+void pcsx2gs::native::Picture(GSTexture* current)
+{
+	PictureInto(g_pic, 0, current);
+}
+
+void pcsx2gs::native::PicturePost(GSTexture* current, bool ran)
+{
+	if (ran)
+	{
+		PictureInto(g_post, kPicSlots, current);
+		return;
+	}
+	if (!pcsx2gs::g_nativePicture.load(std::memory_order_relaxed) || !current)
+		return;
+	// neither Shade Boost nor FXAA ran: the picture is the first digest's (kind 4)
+	std::lock_guard<std::mutex> lock(g_pic.m);
+	if (g_post.dispatched)
+		return;
+	const u32 f = g_post.frame;
+	if (g_post.rec.size() <= f)
+		g_post.rec.resize(f + 1, {0u, 0u, 0u, 0u});
+	g_post.rec[f] = {f, 4u, 0u, 0u};
+	g_post.dispatched = true;
 }
 
 // The swap's step 3 (dev; swap-plan.md "Step 3 part 2"): KAMITE_GS_PIXEL=<frame>,<x>,<y>: after every GS draw and screen op of
@@ -2432,6 +2467,13 @@ void pcsx2gs::native::PictureVSync()
 		g_pic.rec[f] = {f, 1u, 0u, 0u}; // no picture this frame (Merge had nothing to show)
 	g_pic.dispatched = false;
 	g_pic.frame = f + 1;
+	// the second ring keeps the first's frame numbers
+	if (g_post.rec.size() <= f)
+		g_post.rec.resize(f + 1, {0u, 0u, 0u, 0u});
+	if (!g_post.dispatched)
+		g_post.rec[f] = {f, 1u, 0u, 0u};
+	g_post.dispatched = false;
+	g_post.frame = f + 1;
 	if (s.dev && g_gs_device->GetRenderAPI() == RenderAPI::Vulkan)
 	{
 		const u64 completed = s.dev->GetCompletedFenceCounter();
@@ -2480,25 +2522,32 @@ u32 pcsx2gs::native::Pictures(const char* base)
 		{
 			std::lock_guard<std::mutex> lock(g_pic.m);
 			PicCollect(g_pic.completed.load(std::memory_order_relaxed));
-			if (g_pic.pending.empty() && g_pic.dump_pending.empty()) // the dumps: taken off by the GS thread
+			if (g_pic.pending.empty() && g_post.pending.empty() && g_pic.dump_pending.empty()) // the dumps: taken off by the GS thread
 				break;
 		}
 		std::this_thread::sleep_for(std::chrono::milliseconds(10));
 	}
 	std::lock_guard<std::mutex> lock(g_pic.m);
-	std::FILE* file = std::fopen((std::string(base) + ".pic.bin").c_str(), "wb");
-	if (!file)
+	const auto write = [base](const PicLog& L, const char* ext) -> u32 {
+		std::FILE* file = std::fopen((std::string(base) + ext).c_str(), "wb");
+		if (!file)
+			return 0;
+		std::fwrite("GHRPIC1\0", 1, 8, file);
+		u32 n = 0;
+		for (const std::array<u32, 4>& r : L.rec)
+		{
+			if (r[1] == 0u)
+				break; // the first frame not known: the file ends there (both runs compare up to the shorter one)
+			std::fwrite(r.data(), 4, 4, file);
+			++n;
+		}
+		std::fclose(file);
+		return n;
+	};
+	const u32 n = write(g_pic, ".pic.bin");
+	if (n == 0)
 		return 0;
-	std::fwrite("GHRPIC1\0", 1, 8, file);
-	u32 n = 0;
-	for (const std::array<u32, 4>& r : g_pic.rec)
-	{
-		if (r[1] == 0u)
-			break; // the first frame not known: the file ends there (both runs compare up to the shorter one)
-		std::fwrite(r.data(), 4, 4, file);
-		++n;
-	}
-	std::fclose(file);
+	write(g_post, ".postpic.bin"); // step 4 C: after Shade Boost / FXAA (kind 4: neither ran)
 	if (!g_pic.dump_frames.empty())
 	{
 		// the picture dump: <base>.pic.<frame>.png (RGBA, as hashed)

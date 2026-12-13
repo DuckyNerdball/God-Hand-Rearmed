@@ -809,7 +809,9 @@ namespace ps2x::gs::frame
 
         bool LiveKey(const char *key)
         {
-            static constexpr const char *kKeys[] = {"crunchy", "trilinear", "anisotropy", "texture_first", "texture_reload", "texture_add"};
+            // step 4 C: fxaa / brightness_percent (Bridge's GRAPHICS options) and scale (the Internal Resolution) too
+            static constexpr const char *kKeys[] = {"crunchy",     "trilinear", "anisotropy", "texture_first", "texture_reload",
+                                                    "texture_add", "fxaa",      "brightness_percent", "scale"};
             for (const char *k : kKeys)
                 if (std::strcmp(key, k) == 0)
                     return true;

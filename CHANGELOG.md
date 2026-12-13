@@ -4,6 +4,8 @@ Newest first, one line per change; the code comments say how.
 
 ## December 13, 2026
 
+- Changing Trilinear Filtering together with Anti-Aliasing or Brightness (a preset) no longer blanks the picture for a moment.
+- Internal: the new renderer draws Brightness and FXAA and follows Internal Resolution changes while running (dev replays only).
 - Texture packs in compressed DDS files (BC1-BC3, BC7) blend like uncompressed ones on Vulkan.
 - Changing Trilinear Filtering no longer blanks the picture for a moment.
 - Internal: the new renderer loads replacement textures itself (PCSX2 packs: PNG and DDS, compressed ones decoded where the GPU can't), takes the button prompts from memory, and follows texture options changed mid-game (dev replays only).

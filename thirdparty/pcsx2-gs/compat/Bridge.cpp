@@ -302,12 +302,10 @@ namespace
                 options.MaxAnisotropy != GSConfig.MaxAnisotropy || options.ShadeBoost != GSConfig.ShadeBoost ||
                 options.ShadeBoost_Brightness != GSConfig.ShadeBoost_Brightness)
             {
-                // trilinear (with or without anisotropy) alone: the textures go, the targets stay (GSUpdateConfig would empty the
-                // targets too: two frames with nothing to show while the game redraws; the sampling of a target is the same
-                // under any trilinear setting)
-                const bool trilinear_only = options.TriFilter != GSConfig.TriFilter && options.FXAA == GSConfig.FXAA &&
-                                            options.ShadeBoost == GSConfig.ShadeBoost &&
-                                            options.ShadeBoost_Brightness == GSConfig.ShadeBoost_Brightness;
+                // trilinear (with or without anisotropy, FXAA or Brightness, which only change the frame's last passes and the
+                // samplers): the textures go, the targets stay (GSUpdateConfig would empty the targets too: two frames with
+                // nothing to show while the game redraws; the sampling of a target is the same under any trilinear setting)
+                const bool trilinear_only = options.TriFilter != GSConfig.TriFilter;
                 if (trilinear_only && g_gs_renderer && g_gs_device)
                 {
                     const bool anisotropy = options.MaxAnisotropy != GSConfig.MaxAnisotropy;
@@ -731,6 +729,8 @@ namespace
 #endif
     }
 
+    void SetScale(float scale);
+
     void Vsync(const Pcsx2GsPrivRegs *regs)
     {
         const HostFpuMode fpu;
@@ -772,7 +772,12 @@ namespace
         // _add while dev replays build the list): queued here as the side door would, applied below at this vsync (crunchy
         // at once: before this vsync's flush of a pending draw, as the new renderer does)
         for (const auto &[key, value] : pcsx2gs::frame::TakeOptions())
-            pcsx2gs_set_option(key.c_str(), value.c_str());
+        {
+            if (key == "scale") // step 4 C: the Internal Resolution, at once (play: the back end's VSync, before this)
+                SetScale(static_cast<float>(std::atof(value.c_str())));
+            else
+                pcsx2gs_set_option(key.c_str(), value.c_str());
+        }
         {
             std::vector<std::string> adds;
             {

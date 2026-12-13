@@ -140,6 +140,7 @@ namespace kamite::gpu
 		{
 			SDL_GPUTexture* tex = nullptr;
 			int w = 0, h = 0;
+			int uw = 0, uh = 0; // the unscaled size it was made for (w, h = that x the scale, up): a scale change remakes it (step 4 C)
 			bool depth = false;
 		};
 
@@ -186,6 +187,7 @@ namespace kamite::gpu
 			u64 own_memory_clears = 0, own_memory_draws = 0, own_culled = 0, own_outside = 0; // OwnPacket's memory clears, ShowFromMemory
 			u64 reads = 0, reads_answered = 0, reads_unanswered = 0, reads_over16 = 0; // step 4, A: the depth read back (ReadBack)
 			u64 vsync_ended = 0, vsync_kept = 0, vsync_outside = 0, vsync_merged = 0; // draws a vsync ended: kept past it as the GS (VsyncKeeps)
+			u64 rescales = 0, rescaled_targets = 0, shadeboosts = 0, fxaas = 0; // step 4 C: scale changes, the frame's last passes
 			double ms_start = 0.0;
 			u64 ns_work = 0;
 		};
@@ -239,6 +241,14 @@ namespace kamite::gpu
 			SDL_GPUSampler* m_linear = nullptr;
 			SDL_GPUSampler* m_point = nullptr;
 			SDL_GPUGraphicsPipeline* m_depthRead = nullptr; // step 4, A: ps_convert_depth32_32bits into a 1x R32_UINT texture
+			// step 4 C: the frame's last passes (post.glsl: Shade Boost, FXAA) and a scale change's (depth copy, 1x box downsample)
+			SDL_GPUGraphicsPipeline* m_post[2] = {};
+			SDL_GPUGraphicsPipeline* m_rescale[2] = {};
+			SDL_GPUTexture* m_postTex[2] = {}; // GSDevice's m_target_tmp, m_merge (FXAA after Shade Boost can't share the target)
+			int m_postW = 0, m_postH = 0;
+			void Rescale(float scale);
+			bool PostPasses(int ow, int oh, SDL_GPUTexture*& out);
+			void StretchOver(SDL_GPURenderPass* rp, float dz, float dw, int tw, int th); // DrawStretchRect (0, 0, 1, 1) onto (0, 0, dz, dw)
 			u64 m_readSeq = 0;                              // read records seen (the list's numbers: gs_frame_list.h ReadHook)
 		public:
 			std::vector<std::pair<u64, std::vector<u8>>> m_readOut; // this Records call's answers (empty: not answered); Run hands them on
@@ -354,9 +364,11 @@ namespace kamite::gpu
 				SDL_GPUTransferBuffer* tb;
 				SDL_GPUFence* fence;
 				int w, h;
+				bool post = false; // step 4 C: the second digest's (after Shade Boost / FXAA)
 			};
 			std::deque<Pending> m_pending;
 			std::vector<std::array<u32, 4>> m_pic;
+			std::vector<std::array<u32, 4>> m_postPic; // step 4 C: kind 4 = neither pass ran (the first digest's picture)
 			std::vector<u32> m_dumpFrames;
 			std::string m_base;
 			Counts m_n;
@@ -732,6 +744,46 @@ namespace kamite::gpu
 					}
 					++made;
 				}
+				{
+					// step 4 C: Shade Boost and FXAA (GSDeviceVK's m_shadeboost_pipeline / m_fxaa_pipeline: DrawStretchRect into an
+					// RGBA8 target, no blend), the depth copy of a scale change (depth only, always written) and the 1x box downsample
+					static const char* const kPost[2] = {"post_shadeboost", "post_fxaa"};
+					for (int i = 0; i < 2; i++)
+					{
+						SDL_GPUShader* f = Shader(kPost[i], SDL_GPU_SHADERSTAGE_FRAGMENT, 1, i == 0 ? 1 : 0);
+						if (!f)
+							return false;
+						SDL_GPUGraphicsPipelineCreateInfo pp = si;
+						pp.fragment_shader = f;
+						m_post[i] = SDL_CreateGPUGraphicsPipeline(m_dev, &pp);
+						SDL_ReleaseGPUShader(m_dev, f);
+					}
+					SDL_GPUShader* zf = Shader("convert_stretch_depth", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0);
+					SDL_GPUShader* bf = Shader("convert_downsample", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
+					if (!zf || !bf)
+						return false;
+					SDL_GPUGraphicsPipelineCreateInfo zp = si;
+					zp.fragment_shader = zf;
+					zp.target_info.color_target_descriptions = nullptr;
+					zp.target_info.num_color_targets = 0;
+					zp.target_info.has_depth_stencil_target = true;
+					zp.target_info.depth_stencil_format = m_depthFormat;
+					zp.depth_stencil_state.enable_depth_test = true;
+					zp.depth_stencil_state.enable_depth_write = true;
+					zp.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_ALWAYS;
+					m_rescale[0] = SDL_CreateGPUGraphicsPipeline(m_dev, &zp);
+					SDL_GPUGraphicsPipelineCreateInfo bp = si;
+					bp.fragment_shader = bf;
+					m_rescale[1] = SDL_CreateGPUGraphicsPipeline(m_dev, &bp);
+					SDL_ReleaseGPUShader(m_dev, zf);
+					SDL_ReleaseGPUShader(m_dev, bf);
+					if (!m_post[0] || !m_post[1] || !m_rescale[0] || !m_rescale[1])
+					{
+						Error(std::string("post / rescale pipeline: ") + SDL_GetError());
+						return false;
+					}
+					made += 4;
+				}
 				SDL_ReleaseGPUShader(m_dev, sv);
 				SDL_GPUShader* mf = Shader("convert_merge", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
 				if (!mf)
@@ -814,7 +866,7 @@ namespace kamite::gpu
 				ci.layer_count_or_depth = 1;
 				ci.num_levels = 1;
 				t.tex = SDL_CreateGPUTexture(m_dev, &ci);
-				t.w = w, t.h = h, t.depth = depth;
+				t.w = w, t.h = h, t.uw = uw, t.uh = uh, t.depth = depth;
 				ClearTarget(t.tex, depth, 0u, 0.0f);
 			}
 			return t;
@@ -1305,10 +1357,17 @@ namespace kamite::gpu
 			Settings set = m_set;
 			bool set_first = false, reload = false;
 			std::string first;
+			float scale = 0.0f;
 			for (const auto& [k, v] : m_live)
 			{
 				const int i = std::atoi(v.c_str());
-				if (k == "texture_add")
+				if (k == "scale")
+					scale = std::max(1.0f, static_cast<float>(std::atof(v.c_str())));
+				else if (k == "fxaa")
+					set.fxaa = i != 0;
+				else if (k == "brightness_percent")
+					set.brightness = i;
+				else if (k == "texture_add")
 				{
 					// AddReplacementFile; the textures made without it (the GS remakes its source and finds the file: here at the
 					// next use)
@@ -1328,10 +1387,15 @@ namespace kamite::gpu
 				++m_liveApplied;
 			}
 			m_live.clear();
+			// step 4 C: the Internal Resolution first (pcsx2gs: SetScale as Bridge's Vsync takes the list's options, before the
+			// GRAPHICS options), then FXAA / Brightness (only the frame's last passes: from this vsync's picture on)
+			if (scale >= 1.0f && scale != m_set.scale)
+				Rescale(scale);
+			m_set.fxaa = set.fxaa, m_set.brightness = set.brightness;
 			if (set.trilinear != m_set.trilinear)
 			{
-				// compat/Bridge.cpp ApplyLiveOptions, trilinear alone: PurgeTextureCache(true, false, true): the textures go, the
-				// targets stay
+				// compat/Bridge.cpp ApplyLiveOptions, trilinear (with or without the anisotropy, FXAA, Brightness):
+				// PurgeTextureCache(true, false, true): the textures go, the targets stay
 				Flush();
 				DropTextures();
 				++m_livePurges;
@@ -2860,6 +2924,8 @@ namespace kamite::gpu
 			const u32 f = m_frame++;
 			if (m_pic.size() <= f)
 				m_pic.resize(f + 1, {0u, 0u, 0u, 0u});
+			if (m_postPic.size() <= f)
+				m_postPic.resize(f + 1, {0u, 0u, 0u, 0u});
 			if (m_picReplaced.size() <= f)
 				m_picReplaced.resize(f + 1, 0u);
 			if (static_cast<int64_t>(f) - m_replacedFrame > 300)
@@ -2950,6 +3016,7 @@ namespace kamite::gpu
 			if (!tex[0] && !tex[1] && (dsp[0].enabled || dsp[1].enabled))
 			{
 				m_pic[f] = {f, 1u, 0u, 0u}; // Merge had nothing to show
+				m_postPic[f] = {f, 1u, 0u, 0u};
 				++m_n.no_picture;
 				m_planner.VSync(false);
 				Submit(false);
@@ -2995,6 +3062,22 @@ namespace kamite::gpu
 			SDL_GPUFence* fence = SDL_SubmitGPUCommandBufferAndAcquireFence(m_cmd);
 			m_cmd = nullptr;
 			m_pending.push_back({f, tb, fence, ow, oh});
+			// step 4 C: Shade Boost / FXAA after the digest, and the second digest (dev) of what they leave (kind 4: neither ran)
+			SDL_GPUTexture* post = nullptr;
+			if (PostPasses(ow, oh, post))
+			{
+				SDL_GPUTransferBuffer* tb2 = SDL_CreateGPUTransferBuffer(m_dev, &ti);
+				SDL_GPUCopyPass* cp2 = SDL_BeginGPUCopyPass(m_cmd);
+				SDL_GPUTextureRegion src2 = {post, 0, 0, 0, 0, 0, static_cast<u32>(ow), static_cast<u32>(oh), 1};
+				SDL_GPUTextureTransferInfo dst2 = {tb2, 0, static_cast<u32>(ow), static_cast<u32>(oh)};
+				SDL_DownloadFromGPUTexture(cp2, &src2, &dst2);
+				SDL_EndGPUCopyPass(cp2);
+				SDL_GPUFence* fence2 = SDL_SubmitGPUCommandBufferAndAcquireFence(m_cmd);
+				m_cmd = nullptr;
+				m_pending.push_back({f, tb2, fence2, ow, oh, true});
+			}
+			else
+				m_postPic[f] = {f, 4u, 0u, 0u};
 			m_planner.VSync(true); // GSRenderer::Merge counts a draw (IncDraw)
 			Collect(false);
 			// GSTextureCache::AgeHashCache: unused for 30 fields, out (after this frame's draws went: none of them waits)
@@ -3048,6 +3131,168 @@ namespace kamite::gpu
 			SDL_EndGPURenderPass(rp);
 		}
 
+		// DrawStretchRect's quad (convert.glsl STRETCH_VERTEX_SHADER, as LoadTarget draws it): the source (0, 0, 1, 1) onto
+		// (0, 0, dz, dw) of a tw x th target
+		void Renderer::StretchOver(SDL_GPURenderPass* rp, float dz, float dw, int tw, int th)
+		{
+			const float inv_x = 2.0f / static_cast<float>(tw), inv_y = 2.0f / static_cast<float>(th);
+			const float u[8] = {-1.0f, 1.0f, dz * inv_x - 1.0f, 1.0f - dw * inv_y, 0.0f, 0.0f, 1.0f, 1.0f};
+			SDL_PushGPUVertexUniformData(m_cmd, 0, u, sizeof(u));
+			SDL_DrawGPUPrimitives(rp, 4, 1, 0, 0);
+		}
+
+		// step 4 C: the Internal Resolution changed while drawing (the list's K_OPTION scale, at its vsync). Every target is made
+		// again at the new scale with its contents, as GSTextureCache::LookupTarget rescales a target when the GS next looks it
+		// up (RescaleHelper: ceil(unscaled x scale); the old texture stretched whole (FullSrcRect) onto dRect = that size): a
+		// colour target bilinear (BilnIf(RenderTarget)), or FilteredDownsampleTexture's box when the new scale is 1 (HPO Special:
+		// ClampMin 0; step 2 past GSNativeScaling::Aggressive); a depth target nearest (DEPTH_COPY). The GS does it target by
+		// target at its next lookup; here all at the vsync, before anything reads them.
+		void Renderer::Rescale(float scale)
+		{
+			Flush();
+			const float old = m_set.scale;
+			m_set.scale = scale;
+			m_planner.SetSettings(m_set);
+			++m_n.rescales;
+			for (auto& entry : m_targets)
+			{
+				Target& t = entry.second;
+				if (!t.tex)
+					continue;
+				const int w = static_cast<int>(std::ceil(static_cast<float>(t.uw) * scale));
+				const int h = static_cast<int>(std::ceil(static_cast<float>(t.uh) * scale));
+				SDL_GPUTextureCreateInfo ci = {};
+				ci.type = SDL_GPU_TEXTURETYPE_2D;
+				ci.format = t.depth ? m_depthFormat : SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+				ci.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | (t.depth ? SDL_GPU_TEXTUREUSAGE_DEPTH_STENCIL_TARGET : SDL_GPU_TEXTUREUSAGE_COLOR_TARGET);
+				ci.width = static_cast<u32>(w), ci.height = static_cast<u32>(h), ci.layer_count_or_depth = 1, ci.num_levels = 1;
+				SDL_GPUTexture* tex = SDL_CreateGPUTexture(m_dev, &ci);
+				if (!tex)
+				{
+					Error(std::string("a target remade at a new scale: ") + SDL_GetError());
+					continue;
+				}
+				Cmd();
+				SDL_GPURenderPass* rp = nullptr;
+				if (t.depth)
+				{
+					SDL_GPUDepthStencilTargetInfo di = {};
+					di.texture = tex;
+					di.load_op = SDL_GPU_LOADOP_DONT_CARE;
+					di.store_op = SDL_GPU_STOREOP_STORE;
+					di.stencil_load_op = SDL_GPU_LOADOP_DONT_CARE;
+					di.stencil_store_op = SDL_GPU_STOREOP_DONT_CARE;
+					rp = SDL_BeginGPURenderPass(m_cmd, nullptr, 0, &di);
+				}
+				else
+				{
+					SDL_GPUColorTargetInfo ct = {};
+					ct.texture = tex;
+					ct.load_op = SDL_GPU_LOADOP_DONT_CARE;
+					ct.store_op = SDL_GPU_STOREOP_STORE;
+					rp = SDL_BeginGPURenderPass(m_cmd, &ct, 1, nullptr);
+				}
+				const SDL_GPUViewport vp = {0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f};
+				SDL_SetGPUViewport(rp, &vp);
+				const SDL_Rect sc = {0, 0, w, h};
+				SDL_SetGPUScissor(rp, &sc);
+				const bool box = !t.depth && scale == 1.0f;
+				SDL_BindGPUGraphicsPipeline(rp, t.depth ? m_rescale[0] : box ? m_rescale[1] : m_stretch[0]);
+				const SDL_GPUTextureSamplerBinding sb = {t.tex, t.depth || box ? m_point : m_linear};
+				SDL_BindGPUFragmentSamplers(rp, 0, &sb, 1);
+				if (box)
+				{
+					// GSDeviceVK::FilteredDownsampleTexture's uniforms (downsample_factor = the old scale, as u32)
+					struct alignas(16) DownsampleUniforms
+					{
+						s32 clamp_min[2];
+						s32 factor;
+						s32 pad0;
+						float weight;
+						float step;
+						float pad1[2];
+					};
+					DownsampleUniforms du = {};
+					du.factor = static_cast<s32>(static_cast<u32>(old));
+					du.weight = static_cast<float>(du.factor * du.factor);
+					du.step = m_set.native_scaling > 2 ? 2.0f : 1.0f;
+					SDL_PushGPUFragmentUniformData(m_cmd, 0, &du, sizeof(du));
+				}
+				StretchOver(rp, static_cast<float>(w), static_cast<float>(h), w, h);
+				SDL_EndGPURenderPass(rp);
+				SDL_ReleaseGPUTexture(m_dev, t.tex);
+				t.tex = tex;
+				t.w = w, t.h = h;
+				++m_n.rescaled_targets;
+			}
+			std::fprintf(stderr, "[gpu] scale %.2f -> %.2f at vsync %u: %zu targets remade\n", old, scale, m_frame, m_targets.size());
+		}
+
+		// step 4 C: GSRenderer::Merge's last passes after the digest, as GSDevice draws them: Shade Boost (Brightness off 100 %) into
+		// m_target_tmp, then FXAA into m_merge when Shade Boost ran (they can't share a target), else into m_target_tmp; out: the
+		// last pass's target. false: neither ran.
+		bool Renderer::PostPasses(int ow, int oh, SDL_GPUTexture*& out)
+		{
+			const int sb_brightness = std::clamp((m_set.brightness + 1) / 2, 1, 100); // Bridge.cpp ApplyGraphicsOption
+			const bool shade = sb_brightness != 50, fxaa = m_set.fxaa;
+			if (!shade && !fxaa)
+				return false;
+			if (!m_postTex[0] || m_postW != ow || m_postH != oh)
+			{
+				Flush();
+				for (SDL_GPUTexture*& t : m_postTex)
+				{
+					if (t)
+						SDL_ReleaseGPUTexture(m_dev, t);
+					SDL_GPUTextureCreateInfo ci = {};
+					ci.type = SDL_GPU_TEXTURETYPE_2D;
+					ci.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+					ci.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
+					ci.width = static_cast<u32>(ow), ci.height = static_cast<u32>(oh), ci.layer_count_or_depth = 1, ci.num_levels = 1;
+					t = SDL_CreateGPUTexture(m_dev, &ci);
+				}
+				m_postW = ow, m_postH = oh;
+			}
+			SDL_GPUTexture* cur = m_output;
+			const auto pass = [&](int which, SDL_GPUTexture* to) {
+				Cmd();
+				SDL_GPUColorTargetInfo ct = {};
+				ct.texture = to;
+				ct.load_op = SDL_GPU_LOADOP_DONT_CARE; // m_utility_color_render_pass_discard
+				ct.store_op = SDL_GPU_STOREOP_STORE;
+				SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(m_cmd, &ct, 1, nullptr);
+				const SDL_GPUViewport vp = {0.0f, 0.0f, static_cast<float>(ow), static_cast<float>(oh), 0.0f, 1.0f};
+				SDL_SetGPUViewport(rp, &vp);
+				const SDL_Rect sc = {0, 0, ow, oh};
+				SDL_SetGPUScissor(rp, &sc);
+				SDL_BindGPUGraphicsPipeline(rp, m_post[which]);
+				const SDL_GPUTextureSamplerBinding sb = {cur, which == 0 ? m_point : m_linear};
+				SDL_BindGPUFragmentSamplers(rp, 0, &sb, 1);
+				if (which == 0)
+				{
+					// GSDevice::ShadeBoost: brightness, contrast, saturation, gamma / 50 (the port's contrast / saturation / gamma: 50)
+					const float params[4] = {static_cast<float>(sb_brightness) * (1.0f / 50.0f), 50.0f * (1.0f / 50.0f),
+						50.0f * (1.0f / 50.0f), 50.0f * (1.0f / 50.0f)};
+					SDL_PushGPUFragmentUniformData(m_cmd, 0, params, sizeof(params));
+				}
+				StretchOver(rp, static_cast<float>(ow), static_cast<float>(oh), ow, oh);
+				SDL_EndGPURenderPass(rp);
+				cur = to;
+			};
+			if (shade)
+			{
+				pass(0, m_postTex[0]);
+				++m_n.shadeboosts;
+			}
+			if (fxaa)
+			{
+				pass(1, cur == m_postTex[0] ? m_postTex[1] : m_postTex[0]);
+				++m_n.fxaas;
+			}
+			out = cur;
+			return true;
+		}
+
 		void Renderer::Collect(bool all)
 		{
 			while (!m_pending.empty())
@@ -3067,7 +3312,7 @@ namespace kamite::gpu
 						const u32 h2 = Pcg(h1 ^ 0x9E3779B9u);
 						s1 += h1, s2 += h2;
 					}
-				if (std::binary_search(m_dumpFrames.begin(), m_dumpFrames.end(), p.frame))
+				if (!p.post && std::binary_search(m_dumpFrames.begin(), m_dumpFrames.end(), p.frame))
 				{
 					// the picture as hashed, as a binary PAM (RGBA)
 					const std::string path = m_base + ".gpupic." + std::to_string(p.frame) + ".pam";
@@ -3081,8 +3326,9 @@ namespace kamite::gpu
 				SDL_UnmapGPUTransferBuffer(m_dev, p.tb);
 				SDL_ReleaseGPUTransferBuffer(m_dev, p.tb);
 				SDL_ReleaseGPUFence(m_dev, p.fence);
-				m_pic[p.frame] = {p.frame, 2u, s1, s2};
-				++m_n.pictures;
+				(p.post ? m_postPic : m_pic)[p.frame] = {p.frame, 2u, s1, s2};
+				if (!p.post)
+					++m_n.pictures;
 				m_pending.pop_front();
 			}
 		}
@@ -3485,6 +3731,27 @@ namespace kamite::gpu
 					m_bc7 ? "on the GPU" : "decoded", static_cast<unsigned long long>(m_hdBytes), static_cast<unsigned long long>(m_hdNotDrawn),
 					static_cast<unsigned long long>(m_liveApplied), static_cast<unsigned long long>(m_livePurges));
 			}
+			// step 4 C: the second digest, after Shade Boost / FXAA, as pcsx2gs writes <base>.postpic.bin (kind 4: neither ran); its
+			// replaced flag is the first's
+			if (std::FILE* post = m_base.empty() ? nullptr : std::fopen((m_base + ".gpupostpic.bin").c_str(), "wb"))
+			{
+				std::fwrite("GHRPIC1\0", 1, 8, post);
+				for (size_t i = 0; i < m_postPic.size() && m_postPic[i][1] != 0u; i++)
+				{
+					std::array<u32, 4> r = m_postPic[i];
+					if (r[1] == 2u && i < m_picReplaced.size() && m_picReplaced[i])
+						r[1] |= 0x100u;
+					std::fwrite(r.data(), 4, 4, post);
+				}
+				std::fclose(post);
+			}
+			if (report)
+				std::fprintf(report,
+					"gpu last passes (step 4 C): fxaa %d, brightness %d%%: shade boost %llu, fxaa %llu pictures; scale changes %llu (%llu targets "
+					"remade), now %.2f%s\n",
+					m_set.fxaa ? 1 : 0, m_set.brightness, static_cast<unsigned long long>(m_n.shadeboosts), static_cast<unsigned long long>(m_n.fxaas),
+					static_cast<unsigned long long>(m_n.rescales), static_cast<unsigned long long>(m_n.rescaled_targets), m_set.scale,
+					m_set.raw_shadeboost ? "; the GS's dev Shade Boost values (contrast / saturation / gamma env) are not followed" : "");
 		}
 
 		// KAMITE_GPU_PIXEL's read: the picture's (page 0x70) and the shown picture's (page 0) pixel, 0 where the target isn't kept
@@ -3588,7 +3855,7 @@ namespace kamite::gpu
 
 		void Renderer::SetSettings(const Settings& set)
 		{
-			if (set.scale != m_set.scale && !m_targets.empty())
+			if (set.scale != m_set.scale && !m_targets.empty() && !m_liveOwned)
 				Error("the scale changed while drawing (not followed)");
 			const Settings live = m_set;
 			m_set = set;
@@ -3596,13 +3863,14 @@ namespace kamite::gpu
 			{
 				// step 4 B: once the list carried a texture option (K_OPTION), the list's value stands (the tap's is the open's)
 				m_set.crunchy = live.crunchy, m_set.trilinear = live.trilinear, m_set.anisotropy = live.anisotropy;
+				m_set.fxaa = live.fxaa, m_set.brightness = live.brightness, m_set.scale = live.scale; // step 4 C
 			}
-			m_planner.SetSettings(set);
+			m_planner.SetSettings(m_set);
 			std::fprintf(stderr,
 				"[gpu] settings: scale %.2f, crunchy %d, trilinear %d, anisotropy %d, texture filtering %d, precise depth %d, perspective shading %d, "
-				"depth of field %d\n",
-				set.scale, set.crunchy, set.trilinear, set.anisotropy, set.texture_filtering, set.precise_depth ? 1 : 0, set.perspective_shading ? 1 : 0,
-				set.dof ? 1 : 0);
+				"depth of field %d, fxaa %d, brightness %d\n",
+				m_set.scale, m_set.crunchy, m_set.trilinear, m_set.anisotropy, m_set.texture_filtering, m_set.precise_depth ? 1 : 0,
+				m_set.perspective_shading ? 1 : 0, m_set.dof ? 1 : 0, m_set.fxaa ? 1 : 0, m_set.brightness);
 		}
 
 		// ---- the thread ----
@@ -3748,6 +4016,18 @@ namespace kamite::gpu
 				s.settings.perspective_shading = i != 0;
 			else if (k == "dof")
 				s.settings.dof = i != 0;
+			else if (k == "fxaa") // step 4 C
+				s.settings.fxaa = i != 0;
+			else if (k == "brightness_percent")
+				s.settings.brightness = i;
+			else if (k == "native_scaling")
+			{
+				const std::string w = value;
+				s.settings.native_scaling = w == "off" ? 0 : w == "ps2" || w == "native" ? 2 : w == "upscaled" ? 4 : w == "normal" ? 1
+					: w == "normalupscaled" ? 3 : std::clamp(i, 0, 4);
+			}
+			else if (k == "shadeboost" || k == "brightness" || k == "contrast" || k == "saturation" || k == "gamma")
+				s.settings.raw_shadeboost = true; // the GS's dev env Shade Boost: the second digest will differ (render.txt says so)
 			else
 				return;
 			++s.settings_gen;

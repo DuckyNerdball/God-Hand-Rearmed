@@ -258,6 +258,9 @@ bool GSRenderer::Merge(int field)
 	if (GSConfig.FXAA)
 		g_gs_device->FXAA();
 
+	// pcsx2gs (Kamite): the swap's step 4 C, the second digest (dev replays): the output after Shade Boost / FXAA
+	pcsx2gs::native::PicturePost(g_gs_device->GetCurrent(), GSConfig.ShadeBoost || GSConfig.FXAA);
+
 	// Sharpens biinear at lower resolutions, almost nearest but with more uniform pixels.
 	if (GSConfig.LinearPresent == GSPostBilinearMode::BilinearSharp && (g_gs_device->GetWindowWidth() > fs.x || g_gs_device->GetWindowHeight() > fs.y))
 	{

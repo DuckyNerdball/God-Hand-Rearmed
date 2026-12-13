@@ -857,8 +857,13 @@ bool GSPcsx2Backend::SetOption(const char *key, const char *value)
 
 void GSPcsx2Backend::SetScale(float scale)
 {
-    if (scale >= 1.0f)
-        g_pendingScale.store(scale, std::memory_order_relaxed);
+    if (scale < 1.0f)
+        return;
+    // the swap's step 4 C: while the frame list is built, the scale goes into the stream (K_OPTION) and pcsx2gs applies it at
+    // that vsync (Bridge.cpp Vsync, before the GRAPHICS options), as the new renderer does
+    if (g_setOption && ps2x::gs::frame::liveOption("scale", std::to_string(scale).c_str()))
+        return;
+    g_pendingScale.store(scale, std::memory_order_relaxed);
 }
 
 bool GSPcsx2Backend::SetOverlay(const float *lines, const uint32_t *colors, uint32_t count)
@@ -1258,7 +1263,10 @@ void GSPcsx2Backend::VSync(const GSVSyncRegs &regs)
             if (when == now && eq != std::string::npos)
             {
                 std::fprintf(stderr, "[gs] KAMITE_OPTION_AT vsync %llu: %s\n", static_cast<unsigned long long>(now), kv.c_str());
-                SetOption(kv.substr(0, eq).c_str(), kv.substr(eq + 1).c_str());
+                if (kv.compare(0, eq, "scale") == 0) // the OPTIONS screen's Internal Resolution (step 4 C)
+                    SetScale(static_cast<float>(std::atof(kv.c_str() + eq + 1)));
+                else
+                    SetOption(kv.substr(0, eq).c_str(), kv.substr(eq + 1).c_str());
             }
             if (!semi)
                 break;
