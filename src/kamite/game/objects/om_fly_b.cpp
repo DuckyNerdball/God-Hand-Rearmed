@@ -618,7 +618,14 @@ namespace kamite::game::objects
                 h.sv(0xC0u, h.lv(0xA0u));
                 h.sv(0xC0u, Om<Env>::mulx(h.lv(0xC0u), rate));
                 h.sv(0xB0u, h.lv(0xC0u));
-                h.storeVec(vel, Om<Env>::addXyzOf(h.loadVec(vel), h.lv(0xB0u)));
+                const __m128 pushed = Om<Env>::addXyzOf(h.loadVec(vel), h.lv(0xB0u));
+                if (rate::k() > 1u) // [fr] km_fps60_rate_arc_vec_vf5_f22_s2: the push's arc along the ground (Dec 14), before the store
+                {
+                    const uint32_t at = h.u32(0xF0u);
+                    for (uint32_t i = 0; i < 3u; ++i)
+                        h.memf(at + 4u * i) = h.memf(at + 4u * i) + rate::fallArc(h.locf(0xB0u + 4u * i), rate);
+                }
+                h.storeVec(vel, pushed);
             }
             else // in the air: it falls
             {

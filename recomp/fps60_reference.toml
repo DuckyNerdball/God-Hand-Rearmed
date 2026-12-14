@@ -5963,6 +5963,35 @@ address = "0x001B4880"
 hook = "km_fps60_sub_parity_f0f0f1"
 flag = "fps60"
 replace = true
+# 60 FPS, item 1's straight ramps (Dec 14; frame_patches.cpp rampFrom / rampMoveField / rampBack; claude/f1-map.md "Item 1's
+# heading ramps"): phase 1's path speed +0x610 += accel r before func_001B51B0 moves the blade by it: the move takes the speed
+# plus rate::fallArc(its change, 1) (the 30 FPS frame's ramp), the speed put back after the call.
+[[patches.hooks]] # func_001B4528 phase 1: the speed before the add
+address = "0x001B462C"
+hook = "km_fps60_ramp_from_f2_s1"
+flag = "fps60"
+[[patches.hooks]] # func_001B4528: before func_001B51B0, the move's speed
+address = "0x001B48BC"
+hook = "km_fps60_ramp_move_field_s1_610"
+flag = "fps60"
+[[patches.hooks]] # func_001B4528: after it, the speed back
+address = "0x001B48C0"
+hook = "km_fps60_ramp_back_s1_610"
+flag = "fps60"
+# The same for cOmb3's spin (func_001B48E0, the decomp's cOmSpinner): steps 2 / 3 ramp +0x620 by +0x624 / +0x628 x r before
+# child 0 turns by it (frame_patches.cpp rampFrom / rampMove).
+[[patches.hooks]] # func_001B48E0 step 2: the speed before the add
+address = "0x001B4970"
+hook = "km_fps60_ramp_from_f0_s0"
+flag = "fps60"
+[[patches.hooks]] # func_001B48E0 step 3: the speed before the subtraction
+address = "0x001B49A4"
+hook = "km_fps60_ramp_from_f0_s0"
+flag = "fps60"
+[[patches.hooks]] # func_001B48E0: the turn's speed
+address = "0x001B49E8"
+hook = "km_fps60_ramp_move_f1_s0"
+flag = "fps60"
 
 # cOl40, the six-sided breakable (func_001846D8, func_00186398; Dec 7, claude/rate-lab-b.md O5).
 [[patches.conditional]] # the hit shake: phase 45 deg
@@ -7774,6 +7803,10 @@ flag = "fps60"
 address = "0x001B2DF8"
 hook = "km_fps60_rate_arc_first_add_f1_f22_s2"
 flag = "fps60"
+[[patches.hooks]] # func_001B27A8 on the ground: vel += the slope's push x r before the move (velocity first): pos += its arc (Dec 14)
+address = "0x001B2DD4"
+hook = "km_fps60_rate_arc_vec_vf5_f22_s2"
+flag = "fps60"
 [[patches.hooks]] # func_001C9AF0 step 2: +0x630 -= 0.013 r after pos.y += +0x630 r (12b's arc, as step 1)
 address = "0x001C9E6C"
 hook = "km_fps60_arc_f0f2_s0"
@@ -7935,6 +7968,16 @@ address = "0x001CC880"
 hook = "km_fps60_launch_fall"
 flag = "fps60"
 replace = true
+
+# 60 FPS, F1 (Dec 10): the objects' phase (+0x2F5) and step (+0x2F6) stores that run straight on into the new phase or
+# step: an observer before each (frame_patches.cpp phaseFallThrough / stepFallThrough), so the objects' step hold doesn't
+# hold the update after such a change (at 30 that frame was already the new state's first).
+# Generated: python3 tools/fps60/fallthrough_census.py <SLUS_215.03> recomp/kamite_functions.csv recomp/kamite.toml --toml objects
+# the objects' steps: 68 stores
+[[patches.hooks]] # func_001B48E0 -> step 1
+address = "0x001B4920"
+hook = "km_fps60_step_ft_s0_a0"
+flag = "fps60"
 
 # 60 FPS: enemy handlers' own SetMotionStep calls with a step made of the halved rate (+0x5A8 or GetSpeedRate) are
 # doubled like the manager's at 0x290584 (Nov 3, T1's Azel pummel at half speed); and SetMotion's share is kept when the

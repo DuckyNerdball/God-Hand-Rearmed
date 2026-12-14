@@ -1218,6 +1218,88 @@ namespace kamite
             std::memcpy(rdram + ((at + 4u) & PS2_RAM_MASK), &y, sizeof(y));
         }
 
+        // The same along a heading (Dec 14, item 1's straight ramps; claude/f1-map.md "Item 1's heading ramps"): a velocity vector
+        // step v += vf[Vf].xyz with the velocity stepped before the position's pos += v r (the room-505 ball's slope push,
+        // func_001B27A8 0x1B2DD4, before its sqc2 of the new velocity): pos.xyz (*(Base + PosPtr)) += rate::fallArc(v_i, r).
+        template <int Vf, int R, int Base, uint32_t PosPtr>
+        void rateArcVec(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        {
+            if (game::rate::k() == 1u)
+                return;
+            alignas(16) float push[4];
+            _mm_store_ps(push, ctx->vu0_vf[Vf]);
+            uint32_t at = 0;
+            std::memcpy(&at, rdram + ((GPR_U32(ctx, Base) + PosPtr) & PS2_RAM_MASK), sizeof(at));
+            for (uint32_t i = 0; i < 3u; ++i)
+            {
+                float p = 0.0f;
+                std::memcpy(&p, rdram + ((at + 4u * i) & PS2_RAM_MASK), sizeof(p));
+                p += game::rate::fallArc(push[i], ctx->f[R]);
+                std::memcpy(rdram + ((at + 4u * i) & PS2_RAM_MASK), &p, sizeof(p));
+            }
+        }
+
+        // A speed ramped before the move along its heading (Dec 14, item 1's straight ramps; claude/f1-map.md "Item 1's heading
+        // ramps"): s += a r, then the move by s r (velocity first) ends k updates a r^2 k (k - 1) / 2 short of one 30 FPS update;
+        // the move takes s + rate::fallArc(ds, 1) instead (ds: this update's change of s, the clamp's part on a capped update), so
+        // every update stays on the 30 FPS frame's ramp. The speed's value before the add is noted (rampFrom, before the add.s /
+        // sub.s), the move reads it once (rampMove: f[F] holding s, the spinner's turn; rampMoveField: the field the callee
+        // moves by, cOmb3's path in func_001B51B0, put back after the call by rampBack).
+        struct RampNote
+        {
+            uint32_t counter = 0;
+            float from = 0.0f;
+            bool noted = false, kept = false;
+            float keep = 0.0f;
+        };
+        std::unordered_map<uint32_t, RampNote> g_ramp;
+        template <int F, int Obj>
+        void rampFrom(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        {
+            if (game::rate::k() == 1u)
+                return;
+            RampNote &n = g_ramp[GPR_U32(ctx, Obj)];
+            n.counter = gameFrames(rdram), n.from = ctx->f[F], n.noted = true;
+        }
+        // the ramp's move speed for `s` (the note consumed), or s
+        float rampSpeed(uint8_t *rdram, uint32_t obj, float s)
+        {
+            const auto it = g_ramp.find(obj);
+            if (it == g_ramp.end() || !it->second.noted || it->second.counter != gameFrames(rdram))
+                return s;
+            it->second.noted = false;
+            return s + game::rate::fallArc(s - it->second.from, 1.0f);
+        }
+        template <int F, int Obj>
+        void rampMove(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        {
+            if (game::rate::k() > 1u)
+                ctx->f[F] = rampSpeed(rdram, GPR_U32(ctx, Obj), ctx->f[F]);
+        }
+        template <int Obj, uint32_t Offset>
+        void rampMoveField(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        {
+            if (game::rate::k() == 1u)
+                return;
+            const uint32_t obj = GPR_U32(ctx, Obj);
+            const float s = ramF32(rdram, obj + Offset), move = rampSpeed(rdram, obj, s);
+            RampNote &n = g_ramp[obj];
+            n.kept = true, n.keep = s, n.counter = gameFrames(rdram);
+            setRamF32(rdram, obj + Offset, move);
+        }
+        template <int Obj, uint32_t Offset>
+        void rampBack(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        {
+            if (game::rate::k() == 1u)
+                return;
+            const uint32_t obj = GPR_U32(ctx, Obj);
+            const auto it = g_ramp.find(obj);
+            if (it == g_ramp.end() || !it->second.kept || it->second.counter != gameFrames(rdram))
+                return;
+            it->second.kept = false;
+            setRamF32(rdram, obj + Offset, it->second.keep);
+        }
+
         // The map's scroll objects under flag 0x10000: mul.s f0,f0,f20 (0x319C5C / 0x319C70), a step an update; 1/k of it.
         void mapScrollPlain(uint8_t *, R5900Context *ctx, PS2Runtime *)
         {
@@ -3139,6 +3221,12 @@ namespace kamite
         ps2xRegisterHostHook("km_fps60_times_k_f1", &floatTimesK<1>);
 #define X(name, g, r, base, posPtr, add, velFirst, rateGpr) ps2xRegisterHostHook(name, &rateArc<g, r, base, posPtr, add, velFirst, rateGpr>);
 #include "kamite/fps60_rate_arc_sites.inc"
+        ps2xRegisterHostHook("km_fps60_rate_arc_vec_vf5_f22_s2", &rateArcVec<5, 22, 18, 0xF0u>); // func_001B27A8 0x1B2DD4 (the slope push)
+        ps2xRegisterHostHook("km_fps60_ramp_from_f2_s1", &rampFrom<2, 17>);        // func_001B4528 0x1B462C (cOmb3's path speed)
+        ps2xRegisterHostHook("km_fps60_ramp_move_field_s1_610", &rampMoveField<17, 0x610u>); // 0x1B48B8, before func_001B51B0 moves it
+        ps2xRegisterHostHook("km_fps60_ramp_back_s1_610", &rampBack<17, 0x610u>);  // 0x1B48C0, after
+        ps2xRegisterHostHook("km_fps60_ramp_from_f0_s0", &rampFrom<0, 16>);        // func_001B48E0 0x1B4970 / 0x1B49A4 (the spin)
+        ps2xRegisterHostHook("km_fps60_ramp_move_f1_s0", &rampMove<1, 16>);        // 0x1B49E8: the turn's speed
 #undef X
         ps2xRegisterHostHook("km_fps60_cd_guard_s2_568", &countdownGuard<18, 0x568u, 2, 2, 1>);
         ps2xRegisterHostHook("km_own_divider", &ownDivider);

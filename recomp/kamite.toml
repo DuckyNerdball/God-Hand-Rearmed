@@ -3573,10 +3573,6 @@ flag = "fps60"
 address = "0x001B0AB4"
 hook = "km_fps60_step_ft_s1_s0"
 flag = "fps60"
-[[patches.hooks]] # func_001B48E0 -> step 1
-address = "0x001B4920"
-hook = "km_fps60_step_ft_s0_a0"
-flag = "fps60"
 [[patches.hooks]] # func_001B8338 -> step 3
 address = "0x001B8400"
 hook = "km_fps60_step_ft_s0_v0"

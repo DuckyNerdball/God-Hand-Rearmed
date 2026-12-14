@@ -177,6 +177,22 @@ g b+110 f0.1 f0.2 f0.25 f0.3 f0.5 f0.9 f0.95 f1 f1.05 f2
 q 292F50 f0 f0.5 f1 f2
 r 31CEF8 0 1 5 6 7 FF -1 FFFFFFFF
 r 2CBA48 0 1 5 FFFFFFFF
+# the path's move speed at func_001B51B0's call (+0x610 among the object's first 0x614 bytes: the ramp's arc, Dec 14)
+i 1B51B0 0 1556
+fn func_001B48E0 0x1B48E0 em
+# cOmb3's spin (item 1's straight ramps, Dec 14): steps 0..4, the speed ramped up / down, child 0 turned (the ramp's arc)
+F 278 @s
+g s+0 @a @b 0
+f 2B4:1 0 1 2 8
+f 2F6:1 0 1 2 2 2 3 3 3 4
+f 620 f0 f0.05 f0.25 f0.3 f0.5 f-0.1
+f 624 f0.01 f0.25 f0.5
+f 628 f0.01 f0.25 f0.5
+f 61C f0.1 f0.3 f0.5 f1
+g 747A14 f1 f0.5 f0 f2
+g a+104 f0 f1 f-3 f6.2
+g b+104 f0 f1 f-3 f6.2
+q 292F50 f0 f0.5 f1 f2
 fn func_001B0540 0x1B0540 em
 F F0 @s+100
 f 610 f-2..2 f0 f0.01 f0.02 f0.025 f0.03 f0.035

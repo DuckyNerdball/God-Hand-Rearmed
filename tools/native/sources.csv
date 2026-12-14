@@ -24,6 +24,7 @@ func_00155C68,0x00155C68,decomp,func_00155C68,src/cod/00155c68.c,4607c68,d0ab8f5
 func_00155D60,0x00155D60,decomp,func_00155D60,src/cod/00155d60.c,4607c68,891661efffe8,REWRITE R1 (Nov 23): readable; kRenderPath|kChargeAtEnd
 SetMotionStep,0x00158288,decomp,SetMotionStep,src/cod/00147c40.c,21cec1d,3d27b20d9fe2,item 2 (Dec 14): SetMotion's share kept; motion_step.cpp
 PostInc_D_00566E10_0015B0F0_15B0F0,0x0015B0F0,decomp,PostInc_D_00566E10_0015B0F0_15B0F0,src/cod/001004c8.c,4607c68,5adab02e7e68,REWRITE R2 (Nov 23): readable on a Txn; kRenderPath|kChargeAtEnd
+func_001B48E0,0x001B48E0,decomp,func_001B48E0,src/cod/001b48e0.c,21cec1d,75516f0e7b1d,item 1's heading ramps (Dec 14): the spin's arc; om_more.cpp
 capVu0Length,0x001F7DF8,decomp,capVu0Length,src/cod/001f7df8.c,4607c68,aff7ec15eff3,record only (Nov 23): the C is the VU0 op sequence the native already follows; exact bar kept (gameplay callers)
 func_001F8DF8,0x001F8DF8,asm,,,,,
 func_002D7E50,0x002D7E50,asm,,,,,

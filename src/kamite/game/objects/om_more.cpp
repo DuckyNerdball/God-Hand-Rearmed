@@ -662,7 +662,8 @@ namespace kamite::game::objects
         // ---- func_001B4528 (cOmb3, a spinning blade): phases 0..3 -------------------------------------------------------------------
         // 0 picks a wait (0..6 times 10 above its base) and starts the sound, 1 speeds up (x the speed rate and D_007474A0.timeScale) and
         // grows the blade (child 8) to 1, switching the two damage units on, 2 waits, 3 shrinks it to 0.2 with the units off and slows
-        // down to a stop. [fr] The two float subtractions of phase 3 are taken once a 30 FPS frame (km_fps60_sub_parity_f0f0f1).
+        // down to a stop. [fr] The two float subtractions of phase 3 are taken once a 30 FPS frame (km_fps60_sub_parity_f0f0f1);
+        // phase 1's move takes the ramp's arc (item 1's straight ramps, Dec 14).
         template <class Env>
         void blade(Om<Env> &h)
         {
@@ -678,9 +679,20 @@ namespace kamite::game::objects
             };
             const auto scale = [&](uint32_t child) { return h.memf(child + 0x110u); };
             const uint32_t phase = obj.phase();
+            // [fr] km_fps60_ramp_move_field_s1_610 / _back: the path's move (func_001B51B0) by the speed plus the ramp's arc
+            // (rate::fallArc of this update's change, phase 1): every update on the 30 FPS frame's ramp; the speed put back after it
+            const auto move = [&](bool ramped, float from) {
+                const float speed = h.flt32(kSpeed);
+                const bool arc = rate::k() > 1u;
+                if (arc)
+                    h.flt32(kSpeed) = ramped ? speed + rate::fallArc(speed - from, 1.0f) : speed;
+                h.call(0x1B51B0u, 0x1B48C0u, {h.s()});
+                if (arc)
+                    h.flt32(kSpeed) = speed;
+            };
             if (phase > 3u)
             {
-                h.call(0x1B51B0u, 0x1B48C0u, {h.s()});
+                move(false, 0.0f);
                 return;
             }
             if (phase == 0u)
@@ -698,11 +710,15 @@ namespace kamite::game::objects
                 h.sound(2u, 0xABu, 0x1B45F4u);
                 h.u32(kSe) = ee::u32(h.ctx, ee::v0);
             }
+            bool ramped = false; // phase 1 sped up: its move takes the ramp's arc
+            float from = 0.0f;
             if (phase <= 1u)
             {
                 h.call(kSpeedRate, 0x1B4604u, {word(kEmManage)});
                 const float rate = h.f0();
-                const float speed = fadd(h.flt32(kSpeed), fmul(fmul(h.flt32(kAccel), rate), h.memf(kTimeScale)));
+                from = h.flt32(kSpeed);
+                ramped = true;
+                const float speed = fadd(from, fmul(fmul(h.flt32(kAccel), rate), h.memf(kTimeScale)));
                 const float top = h.flt32(kSpeedMax);
                 h.flt32(kSpeed) = speed;
                 if (fle(top, speed))
@@ -757,7 +773,57 @@ namespace kamite::game::objects
                     obj.step() = uint8_t{0};
                 }
             }
-            h.call(0x1B51B0u, 0x1B48C0u, {h.s()});
+            move(ramped, from);
+        }
+
+        // ---- func_001B48E0 (cOmb3's spin, the decomp's cOmSpinner: LucasPicoli 21cec1d src/cod/001b48e0.c) -----------------------
+        // By its step: 0 zeroes the speed and idles (1), 2 speeds up by +0x624 x the rate (D_007474A0.timeScale too) to +0x61C, 3
+        // slows down by +0x628 x the rate to 0; child 0 turns (rot.y) by the speed x the rate. [fr] Step 0's store runs on
+        // (km_fps60_step_ft_s0_a0); steps 2 / 3 turn by the speed plus the ramp's arc (item 1's straight ramps, Dec 14:
+        // km_fps60_ramp_from_f0_s0 / km_fps60_ramp_move_f1_s0).
+        template <class Env>
+        void spin(Om<Env> &h)
+        {
+            constexpr uint32_t kTimeScale = 0x747A14u, kSpeedMax = 0x61Cu, kSpeed = 0x620u, kAccel = 0x624u, kDecel = 0x628u;
+            const auto obj = h.obj();
+            const uint8_t step = obj.step();
+            bool ramped = false;
+            float from = 0.0f;
+            if (step == 0u)
+            {
+                h.stepInto(uint8_t{1});
+                h.flt32(kSpeed) = 0.0f;
+            }
+            else if (step == 2u)
+            {
+                h.call(kSpeedRate, 0x1B4954u, {word(kEmManage)});
+                const float add = fmul(fmul(h.flt32(kAccel), h.f0()), h.memf(kTimeScale));
+                const float top = h.flt32(kSpeedMax);
+                from = h.flt32(kSpeed);
+                ramped = true;
+                const float speed = fadd(from, add);
+                h.flt32(kSpeed) = speed;
+                if (fle(top, speed))
+                    h.flt32(kSpeed) = top;
+            }
+            else if (step == 3u)
+            {
+                h.call(kSpeedRate, 0x1B4988u, {word(kEmManage)});
+                const float sub = fmul(fmul(h.flt32(kDecel), h.f0()), h.memf(kTimeScale));
+                from = h.flt32(kSpeed);
+                ramped = true;
+                const float speed = fsub(from, sub);
+                h.flt32(kSpeed) = speed;
+                if (fle(speed, 0.0f))
+                    h.flt32(kSpeed) = 0.0f;
+            }
+            const uint32_t child = h.part(0u);
+            h.call(kSpeedRate, 0x1B49DCu, {word(kEmManage)});
+            float speed = h.flt32(kSpeed);
+            if (ramped && rate::k() > 1u) // [fr] the ramp's arc
+                speed = speed + rate::fallArc(speed - from, 1.0f);
+            const float turn = fmul(fmul(speed, h.f0()), h.memf(kTimeScale));
+            h.memf(child + 0x104u) = fadd(h.memf(child + 0x104u), turn);
         }
 
         // ---- func_001B0540 (r505's rolling rock) ---------------------------------------------------------------------------------
@@ -2192,6 +2258,7 @@ namespace kamite::game::objects
             kBall{"func_001B3548", 0x1B3548u, 0x80u, 0u, 0x2F6u}, kLid{"func_001BF2F0", 0x1BF2F0u, 0x138u, 0u, 0x604u},
             kModel{"func_001B76D8", 0x1B76D8u, 0x230u, 0x50u, 0x5DCu}, kSpin{"func_001CA040", 0x1CA040u, 0x1B8u, 0x50u, 0x688u},
             kBlade{"func_001B4528", 0x1B4528u, 0x3B8u, 0x60u, 0x65Cu},
+            kSpinner{"func_001B48E0", 0x1B48E0u, 0x138u, 0x60u, 0x62Cu},
             kRock{"func_001B0540", 0x1B0540u, 0x2F8u, 0x50u, 0x628u},
             kSpinOffer{"cObj_spinAndOfferCut", 0x1BF5E0u, 0x1F8u, 0x70u, 0x604u},
             kThrown{"func_001C86E8", 0x1C86E8u, 0x248u, 0xD0u, 0x624u},
@@ -2268,6 +2335,7 @@ namespace kamite::game::objects
         add<kModel, &modelUpdate<RealEnv>, &modelUpdate<ShadowEnv>>();
         add<kSpin, &spinDown<RealEnv>, &spinDown<ShadowEnv>>();
         add<kBlade, &blade<RealEnv>, &blade<ShadowEnv>>();
+        add<kSpinner, &spin<RealEnv>, &spin<ShadowEnv>>();
         add<kRock, &rollRock<RealEnv>, &rollRock<ShadowEnv>>();
         add<kSpinOffer, &spinAndOffer<RealEnv>, &spinAndOffer<ShadowEnv>>();
         add<kThrown, &thrown<RealEnv>, &thrown<ShadowEnv>>();
