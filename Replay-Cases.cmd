@@ -19,6 +19,8 @@ rem renderer draws beside the GS in both runs (KAMITE_GPU_CHECK=1), run 1 on Dir
 rem <case>.<rate>.gpupic.bin (run 1's kept as .gpupic.run1.bin) are held against the GS's by replay_verdict.py's "gpu" lines.
 rem Step 4, A: both runs compare the depth read backs' answers with the GS's; run 2's game takes the new renderer's (KAMITE_GPU_READ=1),
 rem so run 1 = run 2 in ram proves them (replay_verdict.py's "read backs" lines).
+rem Step 4 E (the digest handover): every replay but the speed runs (AB, ABTEX) draws the new renderer beside the GS, its
+rem pictures the verdict's "pic"; with one run (RUNS=1) on Vulkan, taking its read backs, as the Twice's run 2. GPUCHECK=0: off.
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 if not defined RUNS set RUNS=1
@@ -30,6 +32,8 @@ for %%e in (GHR.exe) do set "BUILD=%%~te %%~ze"
 rem AB is a speed run: live without its per-draw dev checks (play never pays them; plain replays keep them)
 if defined AB set KAMITE_NATIVE_CHECKS=0
 if defined ABTEX set KAMITE_NATIVE_CHECKS=0
+if not defined AB if not defined ABTEX if not defined GPUCHECK set GPUCHECK=1
+if "%GPUCHECK%"=="0" set "GPUCHECK="
 for %%f in (cases\*.case) do (
     set "OLD="
     if exist "%%f.build" set /p OLD=<"%%f.build"
@@ -48,10 +52,10 @@ for %%f in (cases\*.case) do (
             if defined AB if %%n==2 (set "KAMITE_NATIVE_RENDER=0") else (set "KAMITE_NATIVE_RENDER=")
             rem ABTEX (Replay-Cases-AB-Textures.cmd): both runs live, run 1 with the port's own textures, run 2 with the GS cache's
             if defined ABTEX if %%n==2 (set "KAMITE_NATIVE_TEXTURES=0") else (set "KAMITE_NATIVE_TEXTURES=2")
-            rem GPUCHECK (the Twice): the new renderer beside the GS, run 1 on Direct3D 12, run 2 on Vulkan
+            rem GPUCHECK: the new renderer beside the GS; the last run on Vulkan taking its read backs, run 1 of a Twice on Direct3D 12
             if defined GPUCHECK set "KAMITE_GPU_CHECK=1"
-            if defined GPUCHECK if %%n==1 (set "KAMITE_GPU_DRIVER=direct3d12") else (set "KAMITE_GPU_DRIVER=vulkan")
-            if defined GPUCHECK if %%n==2 (set "KAMITE_GPU_READ=1") else (set "KAMITE_GPU_READ=")
+            if defined GPUCHECK if %%n==%RUNS% (set "KAMITE_GPU_DRIVER=vulkan") else (set "KAMITE_GPU_DRIVER=direct3d12")
+            if defined GPUCHECK if %%n==%RUNS% (set "KAMITE_GPU_READ=1") else (set "KAMITE_GPU_READ=")
             del /q "%%f.30.csv" "%%f.60.csv" "%%f.30.shapes.csv" "%%f.60.shapes.csv" "%%f.report.txt" 2>nul
             del /q "%%f.30.ram.bin" "%%f.60.ram.bin" "%%f.30.snap.bin" "%%f.60.snap.bin" "%%f.30.rolls.csv" "%%f.60.rolls.csv" 2>nul
             del /q "%%f.30.chain.bin" "%%f.60.chain.bin" "%%f.30.gs.bin" "%%f.60.gs.bin" "%%f.30.pic.bin" "%%f.60.pic.bin" 2>nul
