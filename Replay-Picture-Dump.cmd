@@ -7,6 +7,8 @@ rem (lines "<case file>.<rate>: 566,600-610") and reads the results.
 rem cases\gpudump.txt (one line of frames, "0,25-28,100"; the SDL_GPU swap's step 3, the tech deck's claude/swap-plan.md):
 rem the new renderer draws beside the GS in both runs, run 1 on Direct3D 12, run 2 on Vulkan, and saves those frames of its
 rem own as <case>.<rate>.gpupic.<frame>.pam, beside the GS's pictures (run 1's in run1\ too).
+rem Step 5: also the post pictures (after Shade Boost / FXAA) as <case>.<rate>.gpupostpic.<frame>.pam, and the second
+rem digests (<case>.<rate>.gpupostpic.bin) beside them: D3D12's post difference against Vulkan's.
 rem Step 4 E: cases\gpupixel.txt (lines "30=<frame>,<x>,<y>", "60=..."): every run traces that pixel of the new renderer's picture (KAMITE_GPU_PIXEL; its gpu_draw_* inputs moved beside the pictures).
 rem Each run's log: cases\picdump\run<n>.log.
 setlocal enabledelayedexpansion
@@ -49,6 +51,7 @@ for /f "usebackq eol=# tokens=1 delims=:" %%l in ("cases\picdump.txt") do (
                 move /y "cases\picdump\!CASE!.*.pic.bin" "!RUNDIR!\" >nul 2>nul
                 move /y "cases\picdump\!CASE!.*.pam" "!RUNDIR!\" >nul 2>nul
                 move /y "cases\picdump\!CASE!.*.gpupic.bin" "!RUNDIR!\" >nul 2>nul
+                move /y "cases\picdump\!CASE!.*.gpupostpic.bin" "!RUNDIR!\" >nul 2>nul
             )
             move /y gpu_draw_* "!RUNDIR!\" >nul 2>nul
         )

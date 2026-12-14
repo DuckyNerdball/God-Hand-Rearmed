@@ -3388,10 +3388,11 @@ namespace kamite::gpu
 						const u32 h2 = Pcg(h1 ^ 0x9E3779B9u);
 						s1 += h1, s2 += h2;
 					}
-				if (!p.post && std::binary_search(m_dumpFrames.begin(), m_dumpFrames.end(), p.frame))
+				if (std::binary_search(m_dumpFrames.begin(), m_dumpFrames.end(), p.frame))
 				{
-					// the picture as hashed, as a binary PAM (RGBA)
-					const std::string path = m_base + ".gpupic." + std::to_string(p.frame) + ".pam";
+					// the picture as hashed, as a binary PAM (RGBA); the post picture (after Shade Boost / FXAA, the second
+					// digest) as .gpupostpic.<frame>.pam (the swap's step 5, item 1: D3D12's post difference measured)
+					const std::string path = m_base + (p.post ? ".gpupostpic." : ".gpupic.") + std::to_string(p.frame) + ".pam";
 					if (std::FILE* fp = std::fopen(path.c_str(), "wb"))
 					{
 						std::fprintf(fp, "P7\nWIDTH %d\nHEIGHT %d\nDEPTH 4\nMAXVAL 255\nTUPLTYPE RGB_ALPHA\nENDHDR\n", p.w, p.h);
