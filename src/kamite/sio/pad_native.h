@@ -6,7 +6,7 @@
 // threads run as a small model of the IOP kernel over them (priority, then the lowest thread id; a thread runs until it
 // blocks), so they run in the order the IOP's kernel runs them. The controllers are reached through kamite::sio only.
 // KAMITE_NATIVE_AUDIO_PAD: shadow = padman's code runs and the native runs each field on a copy with the inputs the
-// exchange read, compared; live (dev replays when unset) = the native drives the pad; off (play when unset).
+// exchange read, compared; live (unset) = the native drives the pad; off = padman's code.
 namespace kamite::sio::pad_native
 {
     // Before the IOP is made (kamite::native's installFromEnvironment): `output` / `header` = the shadow summary's

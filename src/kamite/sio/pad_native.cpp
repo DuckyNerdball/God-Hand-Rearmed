@@ -2525,8 +2525,9 @@ namespace kamite::sio::pad_native
     {
         static bool installed = false;
         std::string text, master;
-        // 3a part 2: live in dev replays (K, Dec 13: his Twice of 9eff5da), off in play until K's go
-        Mode mode = parseMode("KAMITE_NATIVE_AUDIO_PAD", replaying ? Mode::Live : Mode::Off, text);
+        // 3a part 2: live everywhere (K's go, Dec 14, after his Twice of d2cc105)
+        (void)replaying;
+        Mode mode = parseMode("KAMITE_NATIVE_AUDIO_PAD", Mode::Live, text);
         if (parseMode("KAMITE_NATIVE_AUDIO", Mode::Live, master) == Mode::Off)
             mode = Mode::Off;
         g_mode = mode;

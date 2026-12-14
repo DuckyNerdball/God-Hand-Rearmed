@@ -2,6 +2,10 @@
 
 Newest first, one line per change; the code comments say how.
 
+## December 14, 2026
+
+- The controller driver (buttons, sticks, rumble, plugging a pad in and out) now runs as the port's own code: about nine tenths less work for the IOP.
+
 ## December 13, 2026
 
 - Changing Trilinear Filtering together with Anti-Aliasing or Brightness (a preset) no longer blanks the picture for a moment.
