@@ -30,7 +30,7 @@
       # The dev shell's libraries are also what the native build and the launcher smoke test need.
       libsFor = pkgs: with pkgs; [
         # raylib (GLFW, X11 + Wayland) and SDL3's video/input backends
-        libx11 libxrandr libxinerama libxcursor libxi libxext libxfixes
+        libx11 libxrandr libxinerama libxcursor libxi libxext libxfixes libxcb # libxcb: SDL3 X11 + Vulkan (vulkan.h xcb)
         libxscrnsaver libxtst
         libGL wayland wayland-scanner wayland-protocols libxkbcommon libdecor
         alsa-lib libpulseaudio pipewire udev dbus
