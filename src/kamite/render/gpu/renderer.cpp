@@ -772,15 +772,23 @@ namespace kamite::gpu
 					zp.depth_stencil_state.enable_depth_write = true;
 					zp.depth_stencil_state.compare_op = SDL_GPU_COMPAREOP_ALWAYS;
 					m_rescale[0] = SDL_CreateGPUGraphicsPipeline(m_dev, &zp);
-					SDL_GPUGraphicsPipelineCreateInfo bp = si;
+					// the box reads gl_FragCoord only: the full-screen triangle's vertex shader (convert_vert, as MERGE), since a
+					// D3D12 pixel shader can't skip the stretch vertex shader's TEXCOORD0 (E_INVALIDARG at the pipeline); the same
+					// pixels as DrawStretchRect over the whole unscaled target
+					SDL_GPUGraphicsPipelineCreateInfo bp = pi;
 					bp.fragment_shader = bf;
 					m_rescale[1] = SDL_CreateGPUGraphicsPipeline(m_dev, &bp);
 					SDL_ReleaseGPUShader(m_dev, zf);
 					SDL_ReleaseGPUShader(m_dev, bf);
-					if (!m_post[0] || !m_post[1] || !m_rescale[0] || !m_rescale[1])
+					static const char* const kNames[4] = {"shade boost", "fxaa", "depth copy", "box downsample"};
+					SDL_GPUGraphicsPipeline* const made4[4] = {m_post[0], m_post[1], m_rescale[0], m_rescale[1]};
+					for (int i = 0; i < 4; i++)
 					{
-						Error(std::string("post / rescale pipeline: ") + SDL_GetError());
-						return false;
+						if (!made4[i])
+						{
+							Error(std::string(kNames[i]) + " pipeline: " + SDL_GetError());
+							return false;
+						}
 					}
 					made += 4;
 				}
@@ -3218,7 +3226,10 @@ namespace kamite::gpu
 					du.step = m_set.native_scaling > 2 ? 2.0f : 1.0f;
 					SDL_PushGPUFragmentUniformData(m_cmd, 0, &du, sizeof(du));
 				}
-				StretchOver(rp, static_cast<float>(w), static_cast<float>(h), w, h);
+				if (box)
+					SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0);
+				else
+					StretchOver(rp, static_cast<float>(w), static_cast<float>(h), w, h);
 				SDL_EndGPURenderPass(rp);
 				SDL_ReleaseGPUTexture(m_dev, t.tex);
 				t.tex = tex;
