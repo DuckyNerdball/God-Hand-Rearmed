@@ -131,9 +131,11 @@ else()
             # X11 child of it), the offscreen and dummy drivers; no Wayland yet.
             if(PS2X_ENABLE_SDL_GPU)
                 set(SDL_VIDEO ON CACHE BOOL "" FORCE)
-                foreach(subsystem WAYLAND KMSDRM OPENGL OPENGLES)
+                foreach(subsystem WAYLAND KMSDRM OPENGL)
                     set(SDL_${subsystem} OFF CACHE BOOL "" FORCE)
                 endforeach()
+                # the new renderer's OpenGL ES fallback (KAMITE_GLES, the swap's step 5): EGL contexts on X11 and offscreen
+                set(SDL_OPENGLES ${PS2X_ENABLE_SDL_GLES} CACHE BOOL "" FORCE)
                 set(SDL_X11 ON CACHE BOOL "" FORCE)
                 set(SDL_VULKAN ON CACHE BOOL "" FORCE)
                 set(SDL_OFFSCREEN ON CACHE BOOL "" FORCE)

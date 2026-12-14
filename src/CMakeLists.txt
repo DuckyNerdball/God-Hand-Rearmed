@@ -593,6 +593,12 @@ if(KAMITE_GPU)
     set_source_files_properties(kamite/render/textures/replacements.cpp PROPERTIES INCLUDE_DIRECTORIES
         "${KAMITE_STB_DIR};${CMAKE_SOURCE_DIR}/thirdparty/pcsx2/common")
     target_compile_definitions(kamite PRIVATE KAMITE_HAS_GPU=1)
+    # The swap's step 5: the OpenGL ES 3.0 back end (gpu_gles.*; its GL headers: thirdparty/khronos, functions from the context)
+    if(KAMITE_GLES)
+        target_sources(kamite PRIVATE kamite/render/gpu/gpu_gles.cpp)
+        target_compile_definitions(kamite PRIVATE KAMITE_GLES=1)
+        set_source_files_properties(kamite/render/gpu/gpu_gles.cpp PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_SOURCE_DIR}/thirdparty/khronos")
+    endif()
     # The swap's step 4 D2: the overlays on the new renderer's window (kamite/render/ui): one Dear ImGui (GHR's, the
     # launcher's and F12's) on SDL_GPU through ImGui's own SDL3 / SDLGPU3 backends; overlay_ui.cpp is the source pcsx2gs
     # compiles too (its types: pcsx2gs_api.h). Without them (no ImGui, no GS API header) the picture shows without overlays.

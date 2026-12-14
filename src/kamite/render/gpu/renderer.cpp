@@ -19,6 +19,7 @@
 #include "kamite/render/ui/host_ui.h"
 
 #include "kamite/render/gpu/gpu_shaders.h" // generated at build time (shaders/shaders.txt, shaderc/gpu_shaderc.cpp)
+#include "kamite/render/gpu/gpu_gles.h"	   // KAMITE_GLES: OpenGL ES 3.0 behind SDL_GPU's names (the swap's step 5)
 
 #include <SDL3/SDL.h>
 
@@ -58,10 +59,14 @@ namespace kamite::gpu
 			return nullptr;
 		}
 
-		// the formats gpu_shaders.h holds: SPIR-V always, DXBC (D3D12) where the build compiled it (Windows)
+		// the formats gpu_shaders.h holds: SPIR-V always, GLSL ES 3.00 (PRIVATE: the GLES back end's) always, DXBC (D3D12) where
+		// the build compiled it (Windows)
 		SDL_GPUShaderFormat BuiltShaderFormats()
 		{
 			SDL_GPUShaderFormat f = SDL_GPU_SHADERFORMAT_SPIRV;
+#if KAMITE_GLES
+			f |= SDL_GPU_SHADERFORMAT_PRIVATE;
+#endif
 			for (const ShaderBlob& b : kShaderBlobs)
 				if (!b.dxbc)
 					return f;
@@ -74,18 +79,34 @@ namespace kamite::gpu
 		// Windows' default unless step 5's AB shows it more than 5% slower); elsewhere Vulkan alone
 		std::vector<std::string> DriverOrder()
 		{
+			// the swap's step 5: OpenGL ES 3.0 (gpu_gles.h) the last fallback everywhere; "gles" / "opengles" asks for it alone
+			const auto gles = [](std::string d) {
+				for (char& c : d)
+					c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+				return d == "gles" || d == "opengles";
+			};
 			if (const char* d = std::getenv("KAMITE_GPU_DRIVER"); d && *d)
-				return {d};
-#if defined(_WIN32)
+				return {gles(d) ? std::string("opengles") : std::string(d)};
 			std::string api = std::getenv("PS2X_PCSX2_API") ? std::getenv("PS2X_PCSX2_API") : "";
 			for (char& c : api)
 				c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
-			if (api == "vulkan" || api == "vk")
-				return {"vulkan", "direct3d12"};
-			return {"direct3d12", "vulkan"};
-#else
-			return {"vulkan"};
+			std::vector<std::string> order;
+#if KAMITE_GLES
+			if (gles(api))
+				return {"opengles"};
 #endif
+#if defined(_WIN32)
+			if (api == "vulkan" || api == "vk")
+				order = {"vulkan", "direct3d12"};
+			else
+				order = {"direct3d12", "vulkan"};
+#else
+			order = {"vulkan"};
+#endif
+#if KAMITE_GLES
+			order.push_back("opengles");
+#endif
+			return order;
 		}
 
 		// ---- the GS's pcg digest (native_diff.glsl PIC_HASH) ----
@@ -483,7 +504,19 @@ namespace kamite::gpu
 			ci.stage = stage;
 			ci.num_samplers = samplers;
 			ci.num_uniform_buffers = uniforms;
+#if KAMITE_GLES
+			if (m_shaderFormat == SDL_GPU_SHADERFORMAT_PRIVATE) // the GLES back end: GLSL ES 3.00 and its names by slot
+			{
+				ci.code = reinterpret_cast<const Uint8*>(b->gles);
+				ci.code_size = std::strlen(b->gles);
+				ci.props = SDL_CreateProperties();
+				SDL_SetStringProperty(ci.props, KAMITE_GL_PROP_SHADER_UNIFORM_BLOCKS, b->gles_blocks);
+				SDL_SetStringProperty(ci.props, KAMITE_GL_PROP_SHADER_SAMPLERS, b->gles_samplers);
+			}
+#endif
 			SDL_GPUShader* s = SDL_CreateGPUShader(m_dev, &ci);
+			if (ci.props)
+				SDL_DestroyProperties(ci.props);
 			if (!s)
 				Error(std::string("shader ") + name + ": " + SDL_GetError());
 			return s;
@@ -3677,6 +3710,10 @@ namespace kamite::gpu
 				Error("this build has no DXBC shaders for direct3d12 (gpu_shaderc's D3D12 step failed or isn't on this system: the build log)");
 				return false;
 			}
+#if KAMITE_GLES
+			// OpenGL ES draws for play's window (made with gles::Prepare()'s flags), elsewhere for a hidden window of its own
+			gles::SetWindow(m_play ? static_cast<SDL_Window*>(ps2x::host::sdlWindow()) : nullptr);
+#endif
 			m_dev = SDL_CreateGPUDevice(BuiltShaderFormats(), false, m_driver.c_str());
 			if (!m_dev)
 			{
@@ -3684,7 +3721,9 @@ namespace kamite::gpu
 				return false;
 			}
 			const SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(m_dev) & BuiltShaderFormats();
-			m_shaderFormat = (formats & SDL_GPU_SHADERFORMAT_SPIRV) ? SDL_GPU_SHADERFORMAT_SPIRV : SDL_GPU_SHADERFORMAT_DXBC;
+			m_shaderFormat = (formats & SDL_GPU_SHADERFORMAT_SPIRV) ? SDL_GPU_SHADERFORMAT_SPIRV
+							 : (formats & SDL_GPU_SHADERFORMAT_DXBC) ? SDL_GPU_SHADERFORMAT_DXBC
+																	 : SDL_GPU_SHADERFORMAT_PRIVATE;
 			if (!(formats & m_shaderFormat))
 			{
 				Error(std::string("no shaders built for ") + SDL_GetGPUDeviceDriver(m_dev));

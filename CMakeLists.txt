@@ -47,6 +47,10 @@ else()
 endif()
 option(KAMITE_GPU "The new renderer beside the GS (SDL_GPU)" ${KAMITE_GPU_DEFAULT})
 set(PS2X_ENABLE_SDL_GPU ${KAMITE_GPU} CACHE BOOL "" FORCE)
+# The swap's step 5: OpenGL ES 3.0 behind SDL_GPU's names (src/kamite/render/gpu/gpu_gles.*), the renderer's last fallback and the
+# Graphics API "OpenGL ES (compatibility)"; SDL3 built with OpenGL ES and EGL (its own Khronos headers)
+option(KAMITE_GLES "The new renderer's OpenGL ES 3.0 fallback" ${KAMITE_GPU})
+set(PS2X_ENABLE_SDL_GLES ${KAMITE_GLES} CACHE BOOL "" FORCE)
 set(KAMITE_GPU_SHADERC "" CACHE FILEPATH "A gpu_shaderc already built (the cloud kit's); empty: built here from shaderc")
 # The launcher's Add to Steam button (a non-Steam shortcut with library art); not on Android.
 if(ANDROID)
