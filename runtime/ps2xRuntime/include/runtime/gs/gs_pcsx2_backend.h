@@ -69,6 +69,24 @@ public:
     // default, shown over it (the same moment, the GS's picture) while true. Main thread.
     static void SetShownOverNewRenderer(bool shown);
     static bool ShownOverNewRenderer();
+    // The new renderer's overlays (the swap's step 4 D2: kamite/render/ui/host_ui.cpp): the same calls as the GS's, fed to
+    // both while both draw; the rects are the shown picture's (ours unless the GS's is shown over it). Set once, main thread.
+    struct OverlaySink
+    {
+        void (*set_osd)(const char *top, uint32_t topRgba, float topAlpha, const char *bottom);
+        void (*set_menu)(void *draw, void *user);
+        void (*menu_input)(const void *input);
+        void (*set_overlay)(const float *lines, const uint32_t *colors, uint32_t count);
+        void (*set_overlay_text)(const float *xy, const uint32_t *colors, const char *texts, uint32_t count);
+        void (*set_screen)(const void *items, uint32_t count, const char *strings, uint32_t bytes);
+        bool (*present_rect)(float *out);
+        bool (*screen_item_rect)(uint32_t index, float *out);
+        bool (*shows)(); // our picture (and overlays) on screen now
+    };
+    static void SetOverlaySink(const OverlaySink *sink);
+    // The GS's own rects (a dev comparison with ours: KAMITE_UI_RECTS)
+    static bool GsPresentRect(float *out);
+    static bool GsScreenItemRect(uint32_t index, float *out);
     static bool HostUiVisible();
     // Main thread, after HostTick: the "Preparing shaders" notice to draw over the game window this frame
     // (runtime/gs/gs_shader_notice.h: from the GS's first open until its first frame, once that has taken longer than

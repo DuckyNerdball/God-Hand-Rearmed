@@ -11,6 +11,10 @@
 #include <mutex>
 #include <vector>
 
+#if defined(PS2X_HAS_SDL_VIDEO)
+#include <SDL3/SDL.h> // the new renderer's window (KAMITE_NEW_RENDERER=1, the swap's step 4 D2)
+#endif
+
 // GLFW, built into raylib (rglfw.c; raylib does not expose GLFW's header): the cursor calls, declared as glfw3.h does.
 extern "C"
 {
@@ -44,6 +48,9 @@ namespace ps2_host_cursor
         float g_hotUsed[2] = {}, g_shareUsed = 0.0f;
         GLFWcursor *g_cursor = nullptr;
         int g_cursorHeight = 0;   // the pointer's height it was made at
+#if defined(PS2X_HAS_SDL_VIDEO)
+        SDL_Cursor *g_sdlCursor = nullptr; // the same pointer on the new renderer's SDL window
+#endif
 
         // An area average of the premultiplied pixels (rows, then columns), so the outline stays clean when shrunk.
         std::vector<uint8_t> shrink(const std::vector<uint8_t> &rgba, int w, int h, int ow, int oh)
@@ -141,12 +148,46 @@ namespace ps2_host_cursor
         }
         if (g_rgba.empty() || g_shareUsed <= 0.0f)
             return;
+        const int wanted = std::clamp(static_cast<int>(std::lround(g_shareUsed * static_cast<float>(ps2x::host::GetRenderHeight()))), 16, 256);
+#if defined(PS2X_HAS_SDL_VIDEO)
         if (ps2x::host::sdl())
-            return; // the new renderer's SDL window: the OS arrow until the cursor moves to SDL (step 4 D2)
+        {
+            // the new renderer's SDL window: the same image, size and hot spot as an SDL colour cursor (step 4 D2)
+            if (!g_sdlCursor || wanted != g_cursorHeight)
+            {
+                const int h = wanted;
+                const int w = std::max(1, static_cast<int>(std::lround(static_cast<float>(h) * g_width / g_height)));
+                std::vector<uint8_t> pixels = h < g_height ? shrink(g_rgba, g_width, g_height, w, h) : g_rgba;
+                const int iw = h < g_height ? w : g_width, ih = h < g_height ? h : g_height;
+                const int hx = std::clamp(static_cast<int>(std::lround(g_hotUsed[0] * iw)), 0, iw - 1);
+                const int hy = std::clamp(static_cast<int>(std::lround(g_hotUsed[1] * ih)), 0, ih - 1);
+                SDL_Surface *surface = SDL_CreateSurfaceFrom(iw, ih, SDL_PIXELFORMAT_RGBA32, pixels.data(), iw * 4);
+                SDL_Cursor *made = surface ? SDL_CreateColorCursor(surface, hx, hy) : nullptr;
+                if (surface)
+                    SDL_DestroySurface(surface);
+                if (!made)
+                {
+                    std::fprintf(stderr, "[cursor] SDL_CreateColorCursor failed (%dx%d: %s): the OS arrow stays\n", iw, ih, SDL_GetError());
+                    g_rgba.clear(); // no retry every frame
+                    return;
+                }
+                SDL_Cursor *old = g_sdlCursor;
+                g_sdlCursor = made;
+                g_cursorHeight = wanted;
+                if (ours)
+                    SDL_SetCursor(g_sdlCursor);
+                if (old)
+                    SDL_DestroyCursor(old); // after the new one is set
+                return;
+            }
+            if (ours && SDL_GetCursor() != g_sdlCursor)
+                SDL_SetCursor(g_sdlCursor);
+            return;
+        }
+#endif
         GLFWwindow *window = glfwGetCurrentContext();
         if (!window)
             return;
-        const int wanted = std::clamp(static_cast<int>(std::lround(g_shareUsed * static_cast<float>(ps2x::host::GetRenderHeight()))), 16, 256);
         if (!g_cursor || wanted != g_cursorHeight)
         {
             const int h = wanted;
@@ -178,6 +219,15 @@ namespace ps2_host_cursor
 
     void release()
     {
+#if defined(PS2X_HAS_SDL_VIDEO)
+        if (g_sdlCursor)
+        {
+            SDL_SetCursor(SDL_GetDefaultCursor());
+            SDL_DestroyCursor(g_sdlCursor);
+            g_sdlCursor = nullptr;
+            g_cursorHeight = 0;
+        }
+#endif
         if (g_cursor && ::IsWindowReady()) // GLFW's cursor: raylib's window, not the host's
             glfwDestroyCursor(g_cursor); // GLFW puts any window using it back on the arrow
         g_cursor = nullptr;

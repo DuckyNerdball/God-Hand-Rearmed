@@ -1,6 +1,7 @@
 #include "runtime/ps2_hotkeys.h"
 #include "runtime/ps2_game_menu.h"
 #include "ps2_debug_panel.h"
+#include "ps2_host.h"
 #include "ps2_runtime.h"
 #include "ps2_runtime_macros.h"
 #include "ps2_log.h"
@@ -2183,7 +2184,8 @@ void PS2DebugPanel::initialize()
 #if defined(PS2X_ENABLE_DEBUG_UI) && !defined(PLATFORM_VITA)
     if (!m_initialized)
     {
-        rlImGuiSetup(true);
+        if (!ps2x::host::sdl()) // the new renderer's window: the overlays' ImGui (kamite/render/ui/host_ui.cpp) is set up there
+            rlImGuiSetup(true);
         m_initialized = true;
     }
 #endif
@@ -2194,9 +2196,18 @@ void PS2DebugPanel::shutdown()
 #if defined(PS2X_ENABLE_DEBUG_UI) && !defined(PLATFORM_VITA)
     if (m_initialized)
     {
-        rlImGuiShutdown();
+        if (!ps2x::host::sdl())
+            rlImGuiShutdown();
         m_initialized = false;
     }
+#endif
+}
+
+void PS2DebugPanel::pollToggle()
+{
+#if defined(PS2X_ENABLE_DEBUG_UI) && !defined(PLATFORM_VITA)
+    if (m_initialized && !ps2x::menu::capturing() && ps2x::hotkeys::pressed(ps2x::hotkeys::Action::DebugPanel))
+        toggleVisible();
 #endif
 }
 
@@ -2208,18 +2219,17 @@ void PS2DebugPanel::draw(PS2Runtime &runtime)
         return;
     }
 
-    // F12 (not while the F2 menu waits for a key to bind).
-    if (!ps2x::menu::capturing() && ps2x::hotkeys::pressed(ps2x::hotkeys::Action::DebugPanel))
-    {
-        toggleVisible();
-    }
+    const bool sdl = ps2x::host::sdl(); // the new renderer's window: inside its ImGui frame, the toggle polled by the host
+    if (!sdl)
+        pollToggle();
 
     if (!m_visible)
     {
         return;
     }
 
-    rlImGuiBegin();
+    if (!sdl)
+        rlImGuiBegin();
 
     ImGui::SetNextWindowSize(ImVec2(780.0f, 620.0f), ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Runtime Debugger", &m_visible, ImGuiWindowFlags_MenuBar))
@@ -2306,7 +2316,8 @@ void PS2DebugPanel::draw(PS2Runtime &runtime)
     }
     ImGui::End();
 
-    rlImGuiEnd();
+    if (!sdl)
+        rlImGuiEnd();
 #else
     (void)runtime;
 #endif

@@ -71,6 +71,9 @@ namespace ps2x::host
     Vec2 GetMonitorPosition(int monitor);
     void PollInputEvents();
     bool WindowShouldClose();
+    // At exit: raylib's CloseWindow, or the SDL window hidden (its GPU device's swap chain may still be in use; the process
+    // ends right after: main's _Exit). raylib's CloseWindow without its window crashed at exit (step 4 D2's first run)
+    void CloseHostWindow();
     void SetClipboardText(const char *text);
     float GetFrameTime(); // seconds since the previous PollInputEvents (raylib: since the previous frame)
 
@@ -84,4 +87,13 @@ namespace ps2x::host
     using PresentFn = void (*)();
     void SetPresenter(PresentFn fn);
     PresentFn Presenter();
+
+    // The host UI over the new renderer's picture (the swap's step 4 D2: the F12 debugger): draw = false every present
+    // call (its hotkeys), true inside the overlays' ImGui frame (draw it). Returns whether it is open: its ImGui then takes
+    // the window's own keyboard and mouse events (SetUiEvents), else the menu's input.
+    using UiFn = bool (*)(bool draw);
+    void SetUi(UiFn fn);
+    UiFn Ui();
+    // Every SDL event of the window, before the host reads it (main thread): the overlays' ImGui
+    void SetUiEvents(DeviceEventFn fn);
 } // namespace ps2x::host

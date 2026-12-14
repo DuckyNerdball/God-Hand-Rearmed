@@ -16,6 +16,7 @@
 #include "runtime/gs/gs_pcsx2_backend.h"
 #include "runtime/gs/gs_aspect.h"
 #include "ps2_host.h"
+#include "kamite/render/ui/host_ui.h"
 
 #include "kamite/render/gpu/gpu_shaders.h" // generated at build time (shaders/shaders.txt, shaderc/gpu_shaderc.cpp)
 
@@ -360,6 +361,7 @@ namespace kamite::gpu
 			bool m_held = false;
 			State m_heldState{};
 			u8 m_heldPrograms = 0;
+			u8 m_cls = 0, m_heldCls = 0; // the draw's primitive class (K_DRAW: 2 triangle), for MakeDraw
 			std::vector<Vertex> m_heldKicks;
 			Settings m_set;
 			u32 m_frame = 0; // vsyncs
@@ -889,7 +891,7 @@ namespace kamite::gpu
 		}
 
 		// step 4 D: the shown picture (after Shade Boost / FXAA) copied for the host thread's present (defined after Shared)
-		void PublishShown(SDL_GPUDevice* dev, SDL_GPUCommandBuffer*& cmd, SDL_GPUTexture* from, int w, int h);
+		void PublishShown(SDL_GPUDevice* dev, SDL_GPUCommandBuffer*& cmd, SDL_GPUTexture* from, int w, int h, int nw, int nh);
 
 		void Renderer::Cmd()
 		{
@@ -3042,7 +3044,7 @@ namespace kamite::gpu
 				{
 					Flush();
 					Cmd();
-					PublishShown(m_dev, m_cmd, nullptr, 0, 0);
+					PublishShown(m_dev, m_cmd, nullptr, 0, 0, 0, 0);
 				}
 				Submit(false);
 				return;
@@ -3081,7 +3083,7 @@ namespace kamite::gpu
 				SDL_GPUTexture* shown = PostPasses(ow, oh, post) ? post : m_output;
 				Flush();
 				Cmd();
-				PublishShown(m_dev, m_cmd, shown, ow, oh);
+				PublishShown(m_dev, m_cmd, shown, ow, oh, fw, fh);
 				m_planner.VSync(true);
 				for (auto it = m_textures.begin(); it != m_textures.end();) // as below (GSTextureCache::AgeHashCache)
 				{
@@ -3389,6 +3391,9 @@ namespace kamite::gpu
 			const Gap gap = m_planner.Make(st, m_kicks.data(), static_cast<u32>(m_kicks.size()), programs, &Renderer::TexQuery, this, m_plan);
 			if (gap == G_NONE)
 			{
+				if (m_play && m_cls == 2u && !m_plan.no_ds) // the hitbox lines' mapping (pcsx2gs: GSRendererHW's SetSceneOffset)
+					kamite::host_ui::NoteSceneOffset(static_cast<float>(st.xyoffset & 0xFFFFu) / 16.0f,
+						static_cast<float>((st.xyoffset >> 32) & 0xFFFFu) / 16.0f);
 				Draw(m_plan);
 				if (Traced())
 					Trace(m_plan);
@@ -3421,6 +3426,7 @@ namespace kamite::gpu
 		{
 			m_held = false;
 			m_kicks.swap(m_heldKicks);
+			m_cls = m_heldCls;
 			MakeDraw(m_heldState, m_heldPrograms);
 		}
 
@@ -3468,9 +3474,11 @@ namespace kamite::gpu
 							m_held = true;
 							m_heldState = st;
 							m_heldPrograms = programs;
+							m_heldCls = cls;
 							m_heldKicks.swap(m_kicks);
 							break;
 						}
+						m_cls = cls;
 						MakeDraw(st, programs);
 						break;
 					}
@@ -3960,6 +3968,7 @@ namespace kamite::gpu
 				SDL_GPUTexture* tex = nullptr;
 				int w = 0, h = 0;
 				bool blank = false;	  // Merge had nothing: black
+				int nw = 0, nh = 0;	  // its size in GS pixels (the overlays' mapping)
 				SDL_GPUFence* fence = nullptr; // the last present that read it
 			};
 			std::mutex shown_m;
@@ -3977,7 +3986,7 @@ namespace kamite::gpu
 			return s;
 		}
 
-		void PublishShown(SDL_GPUDevice* dev, SDL_GPUCommandBuffer*& cmd, SDL_GPUTexture* from, int w, int h)
+		void PublishShown(SDL_GPUDevice* dev, SDL_GPUCommandBuffer*& cmd, SDL_GPUTexture* from, int w, int h, int nw, int nh)
 		{
 			Shared& s = S();
 			std::unique_lock<std::mutex> lock(s.shown_m);
@@ -4002,6 +4011,7 @@ namespace kamite::gpu
 			}
 			Shared::Shown& slot = s.shown[static_cast<size_t>(pick)];
 			slot.blank = from == nullptr;
+			slot.nw = nw, slot.nh = nh;
 			if (from)
 			{
 				if (!slot.tex || slot.w != w || slot.h != h)
@@ -4045,6 +4055,7 @@ namespace kamite::gpu
 			SDL_Window* win = static_cast<SDL_Window*>(ps2x::host::sdlWindow());
 			if (!win)
 				return;
+			kamite::host_ui::Tick(); // the host UI's hotkeys, whether this call presents or not
 			static bool claimed = false;
 			static SDL_GPUPresentMode mode = SDL_GPU_PRESENTMODE_VSYNC;
 			static bool modeSet = false;
@@ -4110,6 +4121,7 @@ namespace kamite::gpu
 					SDL_ReleaseGPUTexture(dev, dst);
 				if (src)
 					SDL_ReleaseGPUTexture(dev, src);
+				kamite::host_ui::Open(dev, win); // the overlays' ImGui and its pipeline (step 4 D2)
 			}
 			// VSync (Display): ON = mailbox (no tearing, no wait: the GS's mode 2), VSYNC where there is none; OFF = immediate
 			const bool vsync = ps2_host_display::vsyncEnabled();
@@ -4182,6 +4194,7 @@ namespace kamite::gpu
 				ct.clear_color = {0.0f, 0.0f, 0.0f, 1.0f};
 				SDL_EndGPURenderPass(SDL_BeginGPURenderPass(cb, &ct, 1, nullptr));
 			}
+			kamite::host_ui::Frame(cb, sc, sw, sh, r, static_cast<float>(slot.nw), static_cast<float>(slot.nh)); // the overlays over it
 			SDL_GPUFence* f = SDL_SubmitGPUCommandBufferAndAcquireFence(cb);
 			lastPresent = std::chrono::steady_clock::now();
 			if (f && slotIndex >= 0)

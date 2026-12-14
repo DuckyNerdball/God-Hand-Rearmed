@@ -850,8 +850,26 @@ bool GSPcsx2Backend::Active()
     return g_child != nullptr;
 }
 
+namespace
+{
+    std::atomic<const GSPcsx2Backend::OverlaySink *> g_sink{nullptr}; // the new renderer's overlays (step 4 D2)
+    const GSPcsx2Backend::OverlaySink *sink() { return g_sink.load(std::memory_order_acquire); }
+    bool sinkShows()
+    {
+        const GSPcsx2Backend::OverlaySink *s = sink();
+        return s && s->shows() && !GSPcsx2Backend::ShownOverNewRenderer();
+    }
+}
+
+void GSPcsx2Backend::SetOverlaySink(const OverlaySink *s)
+{
+    g_sink.store(s, std::memory_order_release);
+}
+
 void GSPcsx2Backend::SetOsd(const char *top, uint32_t topRgba, float topAlpha, const char *bottom)
 {
+    if (const OverlaySink *s = sink())
+        s->set_osd(top, topRgba, topAlpha, bottom);
     if (g_api && g_child)
         g_api->set_osd(top, topRgba, topAlpha, bottom);
 }
@@ -882,46 +900,73 @@ void GSPcsx2Backend::SetScale(float scale)
 
 bool GSPcsx2Backend::SetOverlay(const float *lines, const uint32_t *colors, uint32_t count)
 {
+    const OverlaySink *s = sink();
+    if (s)
+        s->set_overlay(lines, colors, count);
     if (!g_setOverlay)
-        return false;
+        return s != nullptr;
     g_setOverlay(lines, colors, count);
     return true;
 }
 
 bool GSPcsx2Backend::SetOverlayText(const float *xy, const uint32_t *colors, const char *texts, uint32_t count)
 {
+    const OverlaySink *s = sink();
+    if (s)
+        s->set_overlay_text(xy, colors, texts, count);
     if (!g_setOverlayText)
-        return false;
+        return s != nullptr;
     g_setOverlayText(xy, colors, texts, count);
     return true;
 }
 
 bool GSPcsx2Backend::SetScreen(const void *items, uint32_t count, const char *strings, uint32_t bytes)
 {
+    const OverlaySink *s = sink();
+    if (s)
+        s->set_screen(items, count, strings, bytes);
     if (!g_setScreen)
-        return false;
+        return s != nullptr;
     g_setScreen(static_cast<const Pcsx2GsScreenItem *>(items), count, strings, bytes);
     return true;
 }
 
 bool GSPcsx2Backend::PresentRect(float *out)
 {
-    return g_getPresentRect && g_getPresentRect(out) != 0;
+    if (sinkShows())
+        return sink()->present_rect(out);
+    return GsPresentRect(out);
 }
 
 bool GSPcsx2Backend::ScreenItemRect(uint32_t index, float *out)
+{
+    if (sinkShows())
+        return sink()->screen_item_rect(index, out);
+    return GsScreenItemRect(index, out);
+}
+
+bool GSPcsx2Backend::GsPresentRect(float *out)
+{
+    return g_getPresentRect && g_getPresentRect(out) != 0;
+}
+
+bool GSPcsx2Backend::GsScreenItemRect(uint32_t index, float *out)
 {
     return g_getScreenItemRect && g_getScreenItemRect(index, out) != 0;
 }
 
 void GSPcsx2Backend::SetMenu(void *draw, void *user)
 {
+    if (const OverlaySink *s = sink())
+        s->set_menu(draw, user);
     if (g_api)
         g_api->set_menu(reinterpret_cast<Pcsx2GsMenuFn>(draw), user);
 }
 
 void GSPcsx2Backend::SetMenuInput(const void *input)
 {
+    if (const OverlaySink *s = sink(); s && input)
+        s->menu_input(input);
     if (g_api && input)
         g_api->menu_input(static_cast<const Pcsx2GsMenuInput *>(input));
 }
@@ -1425,6 +1470,9 @@ void GSPcsx2Backend::SetHostUiVisible(bool) {}
 void GSPcsx2Backend::SetShownOverNewRenderer(bool) {}
 bool GSPcsx2Backend::ShownOverNewRenderer() { return false; }
 bool GSPcsx2Backend::HostUiVisible() { return false; }
+void GSPcsx2Backend::SetOverlaySink(const OverlaySink *) {}
+bool GSPcsx2Backend::GsPresentRect(float *) { return false; }
+bool GSPcsx2Backend::GsScreenItemRect(uint32_t, float *) { return false; }
 bool GSPcsx2Backend::ShaderNotice(std::string &, std::string &, float &, float &) { return false; }
 bool GSPcsx2Backend::ShaderNoticeResult(double &, int64_t &) { return false; }
 uint64_t GSPcsx2Backend::Presents() { return 0u; }

@@ -14,6 +14,7 @@
 #include "ps2_runtime.h"
 #include "runtime/gs/gs_gpu_backend.h"
 #include "runtime/gs/gs_pcsx2_backend.h"
+#include "ps2_host.h"
 #include "runtime/gs/gs_threaded_backend.h"
 #include "kamite/olivia_player.h"
 #include "kamite/taunt_voice.h"
@@ -1210,6 +1211,20 @@ int main(int argc, char *argv[])
             },
             [](PS2Runtime &, void *userData) { static_cast<PS2DebugPanel *>(userData)->shutdown(); },
             &debugPanel);
+        // KAMITE_NEW_RENDERER=1 (the swap's step 4 D2): the debugger drawn by the new renderer's overlays' ImGui, its hotkey
+        // polled at every present call (the draw callback above is raylib's window's)
+        static PS2Runtime *s_uiRuntime = &runtime;
+        ps2x::host::SetUi([](bool draw)
+            {
+                if (draw)
+                    debugPanel.draw(*s_uiRuntime);
+                else
+                {
+                    debugPanel.pollToggle();
+                    GSPcsx2Backend::SetHostUiVisible(debugPanel.isVisible());
+                }
+                return debugPanel.isVisible();
+            });
 #endif
         ps2_host_display::setStartMaximized(!headless && envFlag("KAMITE_START_MAXIMIZED", false));
         kamite::installWidescreen(); // the picture's shape: before the window is made

@@ -21,7 +21,13 @@ namespace ps2x::host
         Vec2 V(Vector2 v) { return {v.x, v.y}; }
         std::atomic<DeviceEventFn> g_deviceEvents{nullptr};
         std::atomic<PresentFn> g_presenter{nullptr};
+        std::atomic<UiFn> g_ui{nullptr};
+        std::atomic<DeviceEventFn> g_uiEvents{nullptr};
     } // namespace
+
+    void SetUi(UiFn fn) { g_ui.store(fn, std::memory_order_release); }
+    UiFn Ui() { return g_ui.load(std::memory_order_acquire); }
+    void SetUiEvents(DeviceEventFn fn) { g_uiEvents.store(fn, std::memory_order_release); }
 
     void SetDeviceEvents(DeviceEventFn fn) { g_deviceEvents.store(fn, std::memory_order_release); }
     void SetPresenter(PresentFn fn) { g_presenter.store(fn, std::memory_order_release); }
@@ -173,9 +179,12 @@ namespace ps2x::host
         g_frameTime = static_cast<float>(static_cast<double>(now - g_lastPoll) * 1e-9);
         g_lastPoll = now;
         const DeviceEventFn devices = g_deviceEvents.load(std::memory_order_acquire);
+        const DeviceEventFn ui = g_uiEvents.load(std::memory_order_acquire);
         SDL_Event e;
         while (SDL_PollEvent(&e))
         {
+            if (ui)
+                ui(&e);
             switch (e.type)
             {
             case SDL_EVENT_KEY_DOWN:
@@ -290,6 +299,13 @@ namespace ps2x::host
     }
 
     bool IsWindowReady() { return sdl() ? g_window != nullptr : ::IsWindowReady(); }
+    void CloseHostWindow()
+    {
+        if (!sdl())
+            return ::CloseWindow();
+        if (g_window)
+            SDL_HideWindow(g_window);
+    }
     bool IsWindowFocused() { return sdl() ? g_window && (SDL_GetWindowFlags(g_window) & SDL_WINDOW_INPUT_FOCUS) : ::IsWindowFocused(); }
     bool IsWindowHidden() { return sdl() ? !g_window || (SDL_GetWindowFlags(g_window) & SDL_WINDOW_HIDDEN) : ::IsWindowHidden(); }
     bool IsWindowMinimized() { return sdl() ? g_window && (SDL_GetWindowFlags(g_window) & SDL_WINDOW_MINIMIZED) : ::IsWindowMinimized(); }
@@ -458,6 +474,7 @@ namespace ps2x::host
     void ShowCursor() { ::ShowCursor(); }
     void HideCursor() { ::HideCursor(); }
     bool IsWindowReady() { return ::IsWindowReady(); }
+    void CloseHostWindow() { ::CloseWindow(); }
     bool IsWindowFocused() { return ::IsWindowFocused(); }
     bool IsWindowHidden() { return ::IsWindowHidden(); }
     bool IsWindowMinimized() { return ::IsWindowMinimized(); }

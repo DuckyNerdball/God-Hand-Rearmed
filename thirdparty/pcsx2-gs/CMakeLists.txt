@@ -147,8 +147,11 @@ target_include_directories(pcsx2_gs INTERFACE
 # --- our side: the host/VM functions the GS calls (phase 1: minimal) and the device test ---
 add_library(pcsx2gs_api INTERFACE)
 target_include_directories(pcsx2gs_api INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
-add_library(pcsx2_gs_host STATIC compat/HostStubs.cpp compat/Pcsx2ConfigGS.cpp)
+# The port's overlays (src/kamite/render/ui/overlay_ui.cpp: one source with GHR's new renderer, the swap's step 4 D2)
+add_library(pcsx2_gs_host STATIC compat/HostStubs.cpp compat/Pcsx2ConfigGS.cpp
+    "${CMAKE_CURRENT_SOURCE_DIR}/../../src/kamite/render/ui/overlay_ui.cpp")
 target_link_libraries(pcsx2_gs_host PRIVATE pcsx2_flags)
+target_include_directories(pcsx2_gs_host PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../src")
 target_link_libraries(pcsx2_gs_host PUBLIC pcsx2gs_api) # the menu types (pcsx2gs_host.h)
 if(WIN32)
 target_link_libraries(pcsx2_gs PUBLIC onecore pathcch dxcompiler delayimp)

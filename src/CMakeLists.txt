@@ -589,6 +589,19 @@ if(KAMITE_GPU)
     set_source_files_properties(kamite/render/textures/replacements.cpp PROPERTIES INCLUDE_DIRECTORIES
         "${KAMITE_STB_DIR};${CMAKE_SOURCE_DIR}/thirdparty/pcsx2/common")
     target_compile_definitions(kamite PRIVATE KAMITE_HAS_GPU=1)
+    # The swap's step 4 D2: the overlays on the new renderer's window (kamite/render/ui): one Dear ImGui (GHR's, the
+    # launcher's and F12's) on SDL_GPU through ImGui's own SDL3 / SDLGPU3 backends; overlay_ui.cpp is the source pcsx2gs
+    # compiles too (its types: pcsx2gs_api.h). Without them (no ImGui, no GS API header) the picture shows without overlays.
+    target_sources(kamite PRIVATE kamite/render/ui/host_ui.cpp)
+    if(KAMITE_DEBUG_UI AND TARGET imgui AND EXISTS "${CMAKE_SOURCE_DIR}/thirdparty/pcsx2-gs/include/pcsx2gs_api.h")
+        get_target_property(KAMITE_IMGUI_DIR imgui INTERFACE_INCLUDE_DIRECTORIES)
+        target_sources(kamite PRIVATE kamite/render/ui/overlay_ui.cpp
+            "${KAMITE_IMGUI_DIR}/backends/imgui_impl_sdl3.cpp" "${KAMITE_IMGUI_DIR}/backends/imgui_impl_sdlgpu3.cpp")
+        set_source_files_properties(kamite/render/ui/overlay_ui.cpp kamite/render/ui/host_ui.cpp PROPERTIES INCLUDE_DIRECTORIES
+            "${CMAKE_SOURCE_DIR}/thirdparty/pcsx2-gs/include;${KAMITE_IMGUI_DIR}/backends")
+        set_source_files_properties(kamite/render/ui/host_ui.cpp PROPERTIES COMPILE_DEFINITIONS KAMITE_HAS_HOST_UI=1)
+        target_link_libraries(kamite PRIVATE imgui)
+    endif()
 endif()
 
 if(UNIX AND NOT APPLE AND NOT ANDROID)

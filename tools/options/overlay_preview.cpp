@@ -1,5 +1,5 @@
 // Preview of the OPTIONS overlay without a Windows build: the DLL's own screen-drawing code (cut from
-// thirdparty/pcsx2-gs/compat/HostStubs.cpp into screen_snippet.inc) and options_overlay.cpp, drawn with ImGui and
+// src/kamite/render/ui/overlay_ui.cpp into screen_snippet.inc) and options_overlay.cpp, drawn with ImGui and
 // rasterised in software over the wall. Built and run by overlay_preview.py.
 #include "imgui.h"
 #include "imgui_internal.h"
@@ -524,6 +524,12 @@ int main(int argc, char **argv)
     g_screenStrings = strings;
     g_screenStrings.push_back('\0');
     DrawScreen();
+    // KAMITE_PREVIEW_DRAWN=1: every item's drawn box (the swap's step 4 D2: built against each ImGui, pcsx2gs's and GHR's,
+    // the boxes the menus' mouse targets come from compare between the two; overlay_preview.py's OVERLAY_PREVIEW_IMGUI)
+    if (const char *drawn = getenv("KAMITE_PREVIEW_DRAWN"); drawn && *drawn == '1')
+        for (size_t i = 0; 4u * i + 3u < g_screenDrawn.size(); ++i)
+            fprintf(stderr, "DRAWN %zu %.3f %.3f %.3f %.3f\n", i, g_screenDrawn[4u * i], g_screenDrawn[4u * i + 1u], g_screenDrawn[4u * i + 2u],
+                g_screenDrawn[4u * i + 3u]);
     ImGui::Render();
     ImDrawData *dd = ImGui::GetDrawData();
     // textures

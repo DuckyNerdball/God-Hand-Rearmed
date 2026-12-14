@@ -917,7 +917,7 @@ PS2Runtime::~PS2Runtime()
         if (ps2x::host::IsWindowReady())
         {
             ps2_host_cursor::release();
-            CloseWindow();
+            ps2x::host::CloseHostWindow();
         }
 
         m_loadedModules.clear();
@@ -1523,7 +1523,7 @@ bool PS2Runtime::initialize(const char *title)
             return false;
         }
         SetTargetFPS(ps2_host_display::vsyncEnabled() ? 0 : 60);
-        if (m_debugUiInitCallback && !ps2x::host::sdl()) // rlImGui needs raylib's window (F12 moves to our ImGui: step 4 D2)
+        if (m_debugUiInitCallback) // the new renderer's window: F12 draws into the overlays' ImGui (step 4 D2, ps2x::host::SetUi)
         {
             m_debugUiInitCallback(*this, m_debugUiUserData);
             m_debugUiInitialized = true;
@@ -3944,7 +3944,7 @@ void PS2Runtime::run()
     GSSharedPresent::ShutdownHost();
     ps2_host_input::releaseMouse();
     ps2_host_cursor::release();
-    CloseWindow();
+    ps2x::host::CloseHostWindow();
 
     RUNTIME_LOG("[run] exiting loop");
 }

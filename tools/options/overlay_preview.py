@@ -7,7 +7,7 @@ python tools/options/overlay_preview.py out.png [--size 1920x1080] [--title] [--
                     [--r3-turn]]
     [--lit N] [--lit-hint confirm|cancel|prev|next|back] [--mouse] [--targets]
 
-Builds tools/options/overlay_preview.cpp (g++, the repo's ImGui) with the DLL's own drawing code cut from HostStubs.cpp,
+Builds tools/options/overlay_preview.cpp (g++, the repo's ImGui) with the overlays' drawing code cut from overlay_ui.cpp,
 crops resources/options/wall.jpg to the size's shape and draws options_overlay.cpp's list over it. The pages are the
 game's own (options_pages.cpp from the shared settings list over the repo's GHR.ini; --set changes a value, e.g.
 --set Game.ControlStyle=modern). --row is the page row (headers count). --menu / --prompts pick the confirm / cancel
@@ -30,32 +30,38 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 IMGUI = os.path.join(ROOT, 'thirdparty/pcsx2/3rdparty/imgui')
+# OVERLAY_PREVIEW_IMGUI=<an ImGui source folder, its files at the top as upstream lays them out>: built against that ImGui
+# instead of pcsx2gs's (GHR's own: build/port/_deps/imgui-src), e.g. with KAMITE_PREVIEW_DRAWN=1 to compare the boxes drawn
+IMGUI_OTHER = os.environ.get('OVERLAY_PREVIEW_IMGUI', '')
 
 def build(work):
     """The preview program, built once per state of its sources (kept in the temp folder, keyed by their contents)."""
-    stubs = open(os.path.join(ROOT, 'thirdparty/pcsx2-gs/compat/HostStubs.cpp')).read()
-    m = re.search(r"// --- the port's own screen \(pcsx2gs_set_screen\).*?(?=// The port's overlays \(the host loop)", stubs, re.S)
+    stubs = open(os.path.join(ROOT, 'src/kamite/render/ui/overlay_ui.cpp')).read()
+    m = re.search(r"// --- the port's own screen \(pcsx2gs_set_screen\).*?(?=\nvoid SetMenu\()", stubs, re.S)
     sources = [os.path.join(ROOT, 'tools/options/overlay_preview.cpp')] + \
               [os.path.join(ROOT, 'src/kamite', f) for f in ('options_overlay.cpp', 'options_overlay.h', 'options_pages.cpp',
                                                              'options_pages.h', 'settings_table.cpp', 'settings_table.h',
                                                              'ini_file.cpp', 'mapping_page.cpp', 'mapping_page.h',
                                                              'keys_page.cpp', 'keys_page.h', 'presets.cpp', 'presets.h',
                                                              'help_font_widths.inc')]
-    key = hashlib.sha1(m.group(0).encode() + b''.join(open(f, 'rb').read() for f in sources)).hexdigest()[:16]
+    key = hashlib.sha1(m.group(0).encode() + IMGUI_OTHER.encode() + b''.join(open(f, 'rb').read() for f in sources)).hexdigest()[:16]
     cached = os.path.join(tempfile.gettempdir(), 'overlay_preview_' + key)
     if os.path.exists(cached):
         return cached
     open(os.path.join(work, 'screen_snippet.inc'), 'w').write(m.group(0))
     exe = os.path.join(work, 'overlay_preview')
-    subprocess.check_call(['g++', '-std=c++20', '-O2', '-DIMGUI_USER_CONFIG="pcsx2gs_imconfig.h"', '-I' + work,
-                           '-I' + os.path.join(ROOT, 'thirdparty/pcsx2-gs/compat'), '-I' + os.path.join(IMGUI, 'include'),
+    imgui_inc = [IMGUI_OTHER] if IMGUI_OTHER else ['-DIMGUI_USER_CONFIG="pcsx2gs_imconfig.h"', os.path.join(IMGUI, 'include')]
+    imgui_src = [os.path.join(IMGUI_OTHER, f) for f in ('imgui.cpp', 'imgui_draw.cpp', 'imgui_widgets.cpp', 'imgui_tables.cpp')] if IMGUI_OTHER else \
+                [os.path.join(IMGUI, 'src', f) for f in ('imgui.cpp', 'imgui_draw.cpp', 'imgui_widgets.cpp', 'imgui_tables.cpp')]
+    subprocess.check_call(['g++', '-std=c++20', '-O2', '-I' + work] + [i if i.startswith('-D') else '-I' + i for i in imgui_inc] +
+                          ['-I' + os.path.join(ROOT, 'thirdparty/pcsx2-gs/compat'),
                            '-I' + os.path.join(ROOT, 'thirdparty/pcsx2-gs/include'), '-I' + os.path.join(ROOT, 'src'),
                            '-I' + os.path.join(ROOT, 'runtime/ps2xRuntime/include'),
                            '-o', exe, os.path.join(ROOT, 'tools/options/overlay_preview.cpp')] +
                           [os.path.join(ROOT, 'src/kamite', f) for f in ('options_overlay.cpp', 'options_pages.cpp',
                                                                          'settings_table.cpp', 'ini_file.cpp',
                                                                          'mapping_page.cpp', 'keys_page.cpp', 'presets.cpp')] +
-                          [os.path.join(IMGUI, 'src', f) for f in ('imgui.cpp', 'imgui_draw.cpp', 'imgui_widgets.cpp', 'imgui_tables.cpp')])
+                          imgui_src)
     shutil.copyfile(exe, cached)
     os.chmod(cached, 0o755)
     return cached
