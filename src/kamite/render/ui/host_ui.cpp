@@ -193,9 +193,9 @@ namespace kamite::host_ui
 		}
 		ImGui_ImplSDLGPU3_CreateDeviceObjects(); // its pipeline now, beside SDL's blit pipelines (none while playing)
 		ps2x::host::SetUiEvents(&OnEvent);
-		GSPcsx2Backend::SetOverlaySink(&kSink);
 		g_last = std::chrono::steady_clock::now();
 		g_open = true;
+		GSPcsx2Backend::SetOverlaySink(&kSink); // after g_open: the F2 menu goes to the shown one (ours) from here
 		std::fprintf(stderr, "[ui] the overlays' ImGui %s on SDL_GPU (font %s)\n", ImGui::GetVersion(), osd ? "Roboto" : "ImGui's own");
 		return true;
 	}

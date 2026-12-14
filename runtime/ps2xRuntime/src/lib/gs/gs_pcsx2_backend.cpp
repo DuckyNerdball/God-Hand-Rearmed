@@ -859,11 +859,30 @@ namespace
         const GSPcsx2Backend::OverlaySink *s = sink();
         return s && s->shows() && !GSPcsx2Backend::ShownOverNewRenderer();
     }
+
+    // The F2 menu is drawn by one of the two at a time, the one shown: both would run its panels and take the same clicks
+    // (a checkbox flipped twice, a button pressed twice)
+    std::mutex g_menuRouteMutex;
+    void *g_menuDraw = nullptr, *g_menuUser = nullptr;
+    int g_menuRoute = -1; // 0 the GS, 1 ours, -1 not sent yet
+    void routeMenu()
+    {
+        std::lock_guard<std::mutex> lock(g_menuRouteMutex);
+        const int route = sinkShows() ? 1 : 0;
+        if (route == g_menuRoute && g_menuRoute != -1)
+            return;
+        if (const GSPcsx2Backend::OverlaySink *s = sink())
+            s->set_menu(route == 1 ? g_menuDraw : nullptr, g_menuUser);
+        if (g_api)
+            g_api->set_menu(route == 0 ? reinterpret_cast<Pcsx2GsMenuFn>(g_menuDraw) : nullptr, g_menuUser);
+        g_menuRoute = route;
+    }
 }
 
 void GSPcsx2Backend::SetOverlaySink(const OverlaySink *s)
 {
     g_sink.store(s, std::memory_order_release);
+    routeMenu();
 }
 
 void GSPcsx2Backend::SetOsd(const char *top, uint32_t topRgba, float topAlpha, const char *bottom)
@@ -957,17 +976,21 @@ bool GSPcsx2Backend::GsScreenItemRect(uint32_t index, float *out)
 
 void GSPcsx2Backend::SetMenu(void *draw, void *user)
 {
-    if (const OverlaySink *s = sink())
-        s->set_menu(draw, user);
-    if (g_api)
-        g_api->set_menu(reinterpret_cast<Pcsx2GsMenuFn>(draw), user);
+    {
+        std::lock_guard<std::mutex> lock(g_menuRouteMutex);
+        g_menuDraw = draw, g_menuUser = user;
+        g_menuRoute = -1; // sent again to the one shown
+    }
+    routeMenu();
 }
 
 void GSPcsx2Backend::SetMenuInput(const void *input)
 {
-    if (const OverlaySink *s = sink(); s && input)
-        s->menu_input(input);
-    if (g_api && input)
+    if (!input)
+        return;
+    if (sinkShows())
+        sink()->menu_input(input);
+    else if (g_api)
         g_api->menu_input(static_cast<const Pcsx2GsMenuInput *>(input));
 }
 
@@ -1019,6 +1042,7 @@ void GSPcsx2Backend::SetShownOverNewRenderer(bool shown)
     std::fprintf(stderr, "[gs] PCSX2's GS %s the new renderer's picture\n", shown ? "shown over" : "hidden under");
     if (g_child)
         syncChildHidden();
+    routeMenu(); // the F2 menu goes with the picture shown
 }
 
 bool GSPcsx2Backend::ShownOverNewRenderer()
