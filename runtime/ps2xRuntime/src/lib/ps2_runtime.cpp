@@ -1318,9 +1318,10 @@ constexpr int kGlfwVisible = 0x00020004, kGlfwContextMajor = 0x00022002, kGlfwCo
               kGlfwForwardCompat = 0x00022006, kGlfwProfile = 0x00022008, kGlfwCoreProfile = 0x00032001;
 #endif
 
-void ps2_host_display::openHostWindow(const char *title)
+void ps2_host_display::openHostWindow(const char *title, bool forLauncher)
 {
 #if defined(PLATFORM_VITA)
+    (void)forLauncher;
     if (!ps2x::host::IsWindowReady())
         InitWindow(HOST_WINDOW_WIDTH, HOST_WINDOW_HEIGHT, title);
 #else
@@ -1329,7 +1330,7 @@ void ps2_host_display::openHostWindow(const char *title)
     // keeps it.
     bool showWhenShaped = false;
     static std::string s_appliedSize; // the window size last applied (below)
-    if (ps2x::host::sdl() && !ps2x::host::sdlWindow())
+    if (ps2x::host::sdl() && !ps2x::host::sdlWindow() && !forLauncher)
     {
         // The new renderer's SDL window (KAMITE_NEW_RENDERER=1; the swap's step 4 D): the launcher's raylib window goes (on
         // Windows behind the black cover, as below), the SDL one is made hidden, shaped, then shown.

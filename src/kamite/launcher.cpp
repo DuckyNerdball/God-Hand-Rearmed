@@ -6335,7 +6335,7 @@ namespace kamite::launcher
             state.screen = Screen::Install;
         }
 
-        ps2_host_display::openHostWindow(kWindowTitle);
+        ps2_host_display::openHostWindow(kWindowTitle, true); // raylib's until step 4 F (also with KAMITE_NEW_RENDERER=1)
         // Without vsync: the monitor's own rate (a 60 cap on a faster screen judders Play's animation; K Nov 10).
         if (!ps2_host_display::vsyncEnabled())
         {

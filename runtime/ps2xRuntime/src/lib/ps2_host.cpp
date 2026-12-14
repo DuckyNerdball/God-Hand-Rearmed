@@ -155,6 +155,10 @@ namespace ps2x::host
         return true;
     }
 
+    // The calls below go to SDL with the switch on, except while the port's launcher has raylib's window and the SDL one
+    // is not made yet (the launcher stays raylib's until step 4 F; it crashed on raylib calls without raylib's window)
+    static bool routed() { return sdl() && (g_window || !::IsWindowReady()); }
+
     void *NativeWindow()
     {
         if (!g_window)
@@ -169,7 +173,7 @@ namespace ps2x::host
 
     void PollInputEvents()
     {
-        if (!sdl() || !g_window)
+        if (!routed() || !g_window)
             return ::PollInputEvents();
         g_pressed.fill(false);
         g_pressQueue.clear();
@@ -236,23 +240,23 @@ namespace ps2x::host
         }
     }
 
-    bool WindowShouldClose() { return sdl() && g_window ? g_quit : ::WindowShouldClose(); }
+    bool WindowShouldClose() { return routed() && g_window ? g_quit : ::WindowShouldClose(); }
 
     bool IsKeyDown(int key)
     {
-        if (!sdl() || !g_open.load(std::memory_order_acquire))
+        if (!routed() || !g_open.load(std::memory_order_acquire))
             return ::IsKeyDown(key);
         return key > 0 && key < kKeys && g_held[key].load(std::memory_order_relaxed);
     }
     bool IsKeyPressed(int key)
     {
-        if (!sdl() || !g_window)
+        if (!routed() || !g_window)
             return ::IsKeyPressed(key);
         return key > 0 && key < kKeys && g_pressed[key];
     }
     int GetKeyPressed()
     {
-        if (!sdl() || !g_window)
+        if (!routed() || !g_window)
             return ::GetKeyPressed();
         if (g_pressQueue.empty())
             return 0;
@@ -260,16 +264,16 @@ namespace ps2x::host
         g_pressQueue.pop_front();
         return key;
     }
-    bool IsMouseButtonDown(int b) { return sdl() && g_window ? b >= 0 && b < 32 && (g_mouseHeld >> b & 1u) : ::IsMouseButtonDown(b); }
-    bool IsMouseButtonPressed(int b) { return sdl() && g_window ? b >= 0 && b < 32 && (g_mousePressed >> b & 1u) : ::IsMouseButtonPressed(b); }
-    Vec2 GetMousePosition() { return sdl() && g_window ? Vec2{g_mouseX, g_mouseY} : V(::GetMousePosition()); }
-    Vec2 GetMouseDelta() { return sdl() && g_window ? Vec2{g_dx, g_dy} : V(::GetMouseDelta()); }
-    float GetMouseWheelMove() { return sdl() && g_window ? g_wheel : ::GetMouseWheelMove(); }
-    float GetFrameTime() { return sdl() && g_window ? g_frameTime : ::GetFrameTime(); }
+    bool IsMouseButtonDown(int b) { return routed() && g_window ? b >= 0 && b < 32 && (g_mouseHeld >> b & 1u) : ::IsMouseButtonDown(b); }
+    bool IsMouseButtonPressed(int b) { return routed() && g_window ? b >= 0 && b < 32 && (g_mousePressed >> b & 1u) : ::IsMouseButtonPressed(b); }
+    Vec2 GetMousePosition() { return routed() && g_window ? Vec2{g_mouseX, g_mouseY} : V(::GetMousePosition()); }
+    Vec2 GetMouseDelta() { return routed() && g_window ? Vec2{g_dx, g_dy} : V(::GetMouseDelta()); }
+    float GetMouseWheelMove() { return routed() && g_window ? g_wheel : ::GetMouseWheelMove(); }
+    float GetFrameTime() { return routed() && g_window ? g_frameTime : ::GetFrameTime(); }
 
     void EnableCursor()
     {
-        if (!sdl() || !g_window)
+        if (!routed() || !g_window)
             return ::EnableCursor();
         SDL_SetWindowRelativeMouseMode(g_window, false);
         SDL_ShowCursor();
@@ -277,43 +281,43 @@ namespace ps2x::host
     }
     void DisableCursor()
     {
-        if (!sdl() || !g_window)
+        if (!routed() || !g_window)
             return ::DisableCursor();
         SDL_SetWindowRelativeMouseMode(g_window, true);
         g_cursorHidden = true;
     }
-    bool IsCursorHidden() { return sdl() && g_window ? g_cursorHidden : ::IsCursorHidden(); }
+    bool IsCursorHidden() { return routed() && g_window ? g_cursorHidden : ::IsCursorHidden(); }
     void ShowCursor()
     {
-        if (!sdl() || !g_window)
+        if (!routed() || !g_window)
             return ::ShowCursor();
         SDL_ShowCursor();
         g_cursorHidden = false;
     }
     void HideCursor()
     {
-        if (!sdl() || !g_window)
+        if (!routed() || !g_window)
             return ::HideCursor();
         SDL_HideCursor();
         g_cursorHidden = true;
     }
 
-    bool IsWindowReady() { return sdl() ? g_window != nullptr : ::IsWindowReady(); }
+    bool IsWindowReady() { return routed() ? g_window != nullptr : ::IsWindowReady(); }
     void CloseHostWindow()
     {
-        if (!sdl())
+        if (!routed())
             return ::CloseWindow();
         if (g_window)
             SDL_HideWindow(g_window);
     }
-    bool IsWindowFocused() { return sdl() ? g_window && (SDL_GetWindowFlags(g_window) & SDL_WINDOW_INPUT_FOCUS) : ::IsWindowFocused(); }
-    bool IsWindowHidden() { return sdl() ? !g_window || (SDL_GetWindowFlags(g_window) & SDL_WINDOW_HIDDEN) : ::IsWindowHidden(); }
-    bool IsWindowMinimized() { return sdl() ? g_window && (SDL_GetWindowFlags(g_window) & SDL_WINDOW_MINIMIZED) : ::IsWindowMinimized(); }
-    bool IsWindowMaximized() { return sdl() ? g_window && (SDL_GetWindowFlags(g_window) & SDL_WINDOW_MAXIMIZED) : ::IsWindowMaximized(); }
+    bool IsWindowFocused() { return routed() ? g_window && (SDL_GetWindowFlags(g_window) & SDL_WINDOW_INPUT_FOCUS) : ::IsWindowFocused(); }
+    bool IsWindowHidden() { return routed() ? !g_window || (SDL_GetWindowFlags(g_window) & SDL_WINDOW_HIDDEN) : ::IsWindowHidden(); }
+    bool IsWindowMinimized() { return routed() ? g_window && (SDL_GetWindowFlags(g_window) & SDL_WINDOW_MINIMIZED) : ::IsWindowMinimized(); }
+    bool IsWindowMaximized() { return routed() ? g_window && (SDL_GetWindowFlags(g_window) & SDL_WINDOW_MAXIMIZED) : ::IsWindowMaximized(); }
 
     bool IsWindowState(unsigned int flag)
     {
-        if (!sdl())
+        if (!routed())
             return ::IsWindowState(flag);
         if (!g_window)
             return false;
@@ -331,7 +335,7 @@ namespace ps2x::host
     }
     void SetWindowState(unsigned int flag)
     {
-        if (!sdl())
+        if (!routed())
             return ::SetWindowState(flag);
         if (!g_window)
             return;
@@ -344,7 +348,7 @@ namespace ps2x::host
     }
     void ClearWindowState(unsigned int flag)
     {
-        if (!sdl())
+        if (!routed())
             return ::ClearWindowState(flag);
         if (!g_window)
             return;
@@ -357,7 +361,7 @@ namespace ps2x::host
     }
     void ToggleBorderlessWindowed()
     {
-        if (!sdl())
+        if (!routed())
             return ::ToggleBorderlessWindowed();
         if (!g_window)
             return;
@@ -366,16 +370,16 @@ namespace ps2x::host
         SDL_SetWindowFullscreen(g_window, (SDL_GetWindowFlags(g_window) & SDL_WINDOW_FULLSCREEN) == 0);
         SDL_SyncWindow(g_window);
     }
-    void MaximizeWindow() { sdl() ? (void)(g_window && SDL_MaximizeWindow(g_window)) : ::MaximizeWindow(); }
-    void RestoreWindow() { sdl() ? (void)(g_window && SDL_RestoreWindow(g_window)) : ::RestoreWindow(); }
-    void SetWindowFocused() { sdl() ? (void)(g_window && SDL_RaiseWindow(g_window)) : ::SetWindowFocused(); }
-    void SetWindowTitle(const char *title) { sdl() ? (void)(g_window && SDL_SetWindowTitle(g_window, title)) : ::SetWindowTitle(title); }
-    void SetWindowSize(int w, int h) { sdl() ? (void)(g_window && SDL_SetWindowSize(g_window, w, h)) : ::SetWindowSize(w, h); }
-    void SetWindowPosition(int x, int y) { sdl() ? (void)(g_window && SDL_SetWindowPosition(g_window, x, y)) : ::SetWindowPosition(x, y); }
+    void MaximizeWindow() { routed() ? (void)(g_window && SDL_MaximizeWindow(g_window)) : ::MaximizeWindow(); }
+    void RestoreWindow() { routed() ? (void)(g_window && SDL_RestoreWindow(g_window)) : ::RestoreWindow(); }
+    void SetWindowFocused() { routed() ? (void)(g_window && SDL_RaiseWindow(g_window)) : ::SetWindowFocused(); }
+    void SetWindowTitle(const char *title) { routed() ? (void)(g_window && SDL_SetWindowTitle(g_window, title)) : ::SetWindowTitle(title); }
+    void SetWindowSize(int w, int h) { routed() ? (void)(g_window && SDL_SetWindowSize(g_window, w, h)) : ::SetWindowSize(w, h); }
+    void SetWindowPosition(int x, int y) { routed() ? (void)(g_window && SDL_SetWindowPosition(g_window, x, y)) : ::SetWindowPosition(x, y); }
 
     int GetScreenWidth()
     {
-        if (!sdl())
+        if (!routed())
             return ::GetScreenWidth();
         int w = 0, h = 0;
         if (g_window)
@@ -384,7 +388,7 @@ namespace ps2x::host
     }
     int GetScreenHeight()
     {
-        if (!sdl())
+        if (!routed())
             return ::GetScreenHeight();
         int w = 0, h = 0;
         if (g_window)
@@ -393,7 +397,7 @@ namespace ps2x::host
     }
     int GetRenderWidth()
     {
-        if (!sdl())
+        if (!routed())
             return ::GetRenderWidth();
         int w = 0, h = 0;
         if (g_window)
@@ -402,18 +406,18 @@ namespace ps2x::host
     }
     int GetRenderHeight()
     {
-        if (!sdl())
+        if (!routed())
             return ::GetRenderHeight();
         int w = 0, h = 0;
         if (g_window)
             SDL_GetWindowSizeInPixels(g_window, &w, &h);
         return h;
     }
-    void *GetWindowHandle() { return sdl() ? NativeWindow() : ::GetWindowHandle(); }
+    void *GetWindowHandle() { return routed() ? NativeWindow() : ::GetWindowHandle(); }
 
     int GetCurrentMonitor()
     {
-        if (!sdl())
+        if (!routed())
             return ::GetCurrentMonitor();
         if (!g_window)
             return 0;
@@ -429,26 +433,26 @@ namespace ps2x::host
     }
     int GetMonitorWidth(int monitor)
     {
-        if (!sdl())
+        if (!routed())
             return ::GetMonitorWidth(monitor);
         SDL_Rect r{};
         return SDL_GetDisplayBounds(Display(monitor), &r) ? r.w : 0;
     }
     int GetMonitorHeight(int monitor)
     {
-        if (!sdl())
+        if (!routed())
             return ::GetMonitorHeight(monitor);
         SDL_Rect r{};
         return SDL_GetDisplayBounds(Display(monitor), &r) ? r.h : 0;
     }
     Vec2 GetMonitorPosition(int monitor)
     {
-        if (!sdl())
+        if (!routed())
             return V(::GetMonitorPosition(monitor));
         SDL_Rect r{};
         return SDL_GetDisplayBounds(Display(monitor), &r) ? Vec2{static_cast<float>(r.x), static_cast<float>(r.y)} : Vec2{0.0f, 0.0f};
     }
-    void SetClipboardText(const char *text) { sdl() ? (void)SDL_SetClipboardText(text) : ::SetClipboardText(text); }
+    void SetClipboardText(const char *text) { routed() ? (void)SDL_SetClipboardText(text) : ::SetClipboardText(text); }
 
 #else // no SDL video in this build: raylib only
 
