@@ -5,8 +5,8 @@
 //
 // D3D12 (the swap's step 3 part 3; the tech deck's claude/swap-plan.md): every SPIR-V module is turned into HLSL shader
 // model 5.1 by SPIRV-Cross (shaderc/spirv_cross.cmake), on every system; on Windows the HLSL is compiled to DXBC by
-// D3DCompile (fxc's compiler: D3DCOMPILE_OPTIMIZATION_LEVEL3 as PCSX2's D3D.cpp, plus IEEE strictness, /Gis: without it fxc
-// folds away the shaders' isinf / isnan tests, which SPIR-V keeps; CI's log, Dec 12, X3577) for SDL_GPU's D3D12 driver. A module that
+// D3DCompile (fxc's compiler: D3DCOMPILE_OPTIMIZATION_LEVEL3 as PCSX2's D3D.cpp, no IEEE strictness: Relaxed() below) for
+// SDL_GPU's D3D12 driver. A module that
 // fails there is reported ("D3D12 left without shaders") and the build goes on with SPIR-V alone (no build of K's breaks over
 // D3D12): the renderer then can't open on D3D12, and CI's D3D12 gate (GHR --gpu-pipelines direct3d12) fails instead. SDL_GPU's D3D12 bindings are SPIR-V's sets as register spaces (vertex textures 0, vertex
 // uniforms 1, fragment textures 2, fragment uniforms 3) and every vertex input TEXCOORD<location>: SPIRV-Cross's own
@@ -14,8 +14,8 @@
 //
 //   gpu_shaderc <shaders.txt> <its folder> <out.h> [<HLSL folder>]
 //
-// out.h: ShaderBlob kShaderBlobs[] (name, SPIR-V words as bytes, size, DXBC bytes or null, size, the relaxed DXBC or null, size),
-// one per manifest line; DXBC everywhere or nowhere, the relaxed DXBC too (step 4 E's probe: Relaxed() below).
+// out.h: ShaderBlob kShaderBlobs[] (name, SPIR-V words as bytes, size, DXBC bytes or null, size), one per manifest line;
+// DXBC everywhere or nowhere.
 // <HLSL folder> (dev): each module's HLSL written there as <name>.hlsl. Exit 0, or 1 with the messages on stderr.
 #include <shaderc/shaderc.h>
 #include <spirv_hlsl.hpp>
@@ -78,42 +78,12 @@ namespace
 	}
 
 #if defined(_WIN32)
-	// HLSL -> DXBC, shader model 5.1 (SDL_GPU_SHADERFORMAT_DXBC)
-	bool ToDxbc(const std::string& name, const std::string& stage, const std::string& hlsl, std::vector<unsigned char>& out,
-		UINT flags = D3DCOMPILE_OPTIMIZATION_LEVEL3 | D3DCOMPILE_IEEE_STRICTNESS)
-	{
-		ID3DBlob* code = nullptr;
-		ID3DBlob* errors = nullptr;
-		const HRESULT hr = D3DCompile(hlsl.data(), hlsl.size(), name.c_str(), nullptr, nullptr, "main",
-			stage == "vert" ? "vs_5_1" : "ps_5_1", flags, 0, &code, &errors);
-		if (errors)
-		{
-			if (FAILED(hr))
-				std::fprintf(stderr, "gpu_shaderc: %s: HLSL -> DXBC: %.*s\n", name.c_str(), static_cast<int>(errors->GetBufferSize()),
-					static_cast<const char*>(errors->GetBufferPointer()));
-			errors->Release();
-		}
-		if (FAILED(hr) || !code)
-		{
-			if (code)
-				code->Release();
-			if (!errors)
-				std::fprintf(stderr, "gpu_shaderc: %s: HLSL -> DXBC failed (0x%08lx)\n", name.c_str(), static_cast<unsigned long>(hr));
-			return false;
-		}
-		const unsigned char* p = static_cast<const unsigned char*>(code->GetBufferPointer());
-		out.assign(p, p + code->GetBufferSize());
-		code->Release();
-		return true;
-	}
-#endif
-
-#if defined(_WIN32)
-	// Step 4 E's probe (dev, strip-list.md: KAMITE_GPU_DXBC=relaxed; the tech deck's claude/swap-plan.md "Step 4 E"): the same HLSL
-	// compiled without IEEE strictness, as PCSX2's own D3D.cpp compiles (D3DCOMPILE_OPTIMIZATION_LEVEL3 alone). The suspicion: strict
-	// DXBC keeps a multiply and an add apart where NVIDIA's Vulkan fuses them (one rounding, not two), so a value next to a trunc /
-	// floor step lands one level apart (K's D3D12 pictures, Dec 12: 2-7 pixels a picture, one channel, one level). Strictness was
-	// there only so fxc keeps isnan / isinf (X3577): here they become bit tests, which fxc can't fold away.
+	// Without IEEE strictness (the swap's step 4 E; the tech deck's claude/swap-plan.md "Step 4 E"; K, Dec 14). Strict DXBC keeps a
+	// multiply and an add apart where NVIDIA's Vulkan fuses them (one rounding, not two), so a value next to draw.glsl's trunc / floor
+	// steps landed one level apart: KICK_ROCKS on K's NVIDIA, 288 of 350 pictures differed from our Vulkan strict, 81 relaxed (1-2
+	// pixels each, one level). Exact on every GPU waits for step 5: the shaders' arithmetic defined on both APIs then (Vulkan needn't
+	// equal PCSX2's GS any more). Strictness was there only so fxc keeps isnan / isinf (X3577, CI Dec 12): they become bit tests here,
+	// which fxc can't fold away.
 	std::string Relaxed(std::string hlsl)
 	{
 		for (const char* f : {"isnan(", "isinf("})
@@ -133,6 +103,35 @@ namespace
 			helpers += b + " kIsInf(" + ty + " x) { return (asuint(x) & 0x7FFFFFFFu) == 0x7F800000u; }\n";
 		}
 		return helpers + hlsl;
+	}
+
+	// HLSL -> DXBC, shader model 5.1 (SDL_GPU_SHADERFORMAT_DXBC)
+	bool ToDxbc(const std::string& name, const std::string& stage, const std::string& hlsl, std::vector<unsigned char>& out)
+	{
+		ID3DBlob* code = nullptr;
+		ID3DBlob* errors = nullptr;
+		const std::string relaxed = Relaxed(hlsl);
+		const HRESULT hr = D3DCompile(relaxed.data(), relaxed.size(), name.c_str(), nullptr, nullptr, "main",
+			stage == "vert" ? "vs_5_1" : "ps_5_1", D3DCOMPILE_OPTIMIZATION_LEVEL3, 0, &code, &errors);
+		if (errors)
+		{
+			if (FAILED(hr))
+				std::fprintf(stderr, "gpu_shaderc: %s: HLSL -> DXBC: %.*s\n", name.c_str(), static_cast<int>(errors->GetBufferSize()),
+					static_cast<const char*>(errors->GetBufferPointer()));
+			errors->Release();
+		}
+		if (FAILED(hr) || !code)
+		{
+			if (code)
+				code->Release();
+			if (!errors)
+				std::fprintf(stderr, "gpu_shaderc: %s: HLSL -> DXBC failed (0x%08lx)\n", name.c_str(), static_cast<unsigned long>(hr));
+			return false;
+		}
+		const unsigned char* p = static_cast<const unsigned char*>(code->GetBufferPointer());
+		out.assign(p, p + code->GetBufferSize());
+		code->Release();
+		return true;
 	}
 #endif
 
@@ -164,17 +163,15 @@ int main(int argc, char** argv)
 	out << "// Generated by gpu_shaderc from src/kamite/render/gpu/shaders (never edit, never commit).\n#pragma once\n#include <cstddef>\n\n"
 		   "namespace kamite::gpu\n{\n\tstruct ShaderBlob\n\t{\n\t\tconst char* name;\n\t\tconst unsigned char* data; // SPIR-V\n"
 		   "\t\tstd::size_t size;\n\t\tconst unsigned char* dxbc; // DXBC shader model 5.1 (D3D12); null where the build has no D3DCompile\n"
-		   "\t\tstd::size_t dxbc_size;\n\t\tconst unsigned char* dxbc_relaxed; // the same without IEEE strictness (step 4 E's probe); null where not built\n"
-		   "\t\tstd::size_t dxbc_relaxed_size;\n\t};\n";
+		   "\t\tstd::size_t dxbc_size;\n\t};\n";
 	struct Made
 	{
 		std::string name;
 		bool dxbc;
-		bool relaxed = false; // kDxbcRelaxed_<name> written (step 4 E's probe)
 	};
 	std::vector<Made> made;
 	std::string line;
-	int failed = 0, d3d12Failed = 0, relaxedFailed = 0;
+	int failed = 0, d3d12Failed = 0;
 	while (std::getline(manifest, line))
 	{
 		if (line.empty() || line[0] == '#')
@@ -212,7 +209,7 @@ int main(int argc, char** argv)
 			const size_t size = shaderc_result_get_length(r);
 			Bytes(out, "kShader_", name, bytes, size);
 			std::string hlsl;
-			bool dxbc = false, relaxed = false;
+			bool dxbc = false;
 			if (!ToHlsl(name, bytes, size, hlsl))
 				++d3d12Failed;
 			else
@@ -231,14 +228,9 @@ int main(int argc, char** argv)
 					Bytes(out, "kDxbc_", name, code.data(), code.size());
 					dxbc = true;
 				}
-				std::vector<unsigned char> relaxedCode;
-				if (dxbc && ToDxbc(name, stage, Relaxed(hlsl), relaxedCode, D3DCOMPILE_OPTIMIZATION_LEVEL3))
-					Bytes(out, "kDxbcRelaxed_", name, relaxedCode.data(), relaxedCode.size()), relaxed = true;
-				else if (dxbc)
-					++relaxedFailed;
 #endif
 			}
-			made.push_back({name, dxbc, relaxed});
+			made.push_back({name, dxbc});
 		}
 		shaderc_result_release(r);
 		shaderc_compile_options_release(options);
@@ -252,23 +244,12 @@ int main(int argc, char** argv)
 		for (Made& m : made)
 			m.dxbc = false;
 	}
-	if (relaxedFailed || d3d12Failed)
-	{
-		if (relaxedFailed)
-			std::fprintf(stderr, "gpu_shaderc: %d module(s) failed without IEEE strictness: no relaxed DXBC (step 4 E's probe)\n", relaxedFailed);
-		for (Made& m : made)
-			m.relaxed = false;
-	}
 	out << "\tinline const ShaderBlob kShaderBlobs[] = {\n";
 	for (const Made& m : made)
 	{
 		out << "\t\t{\"" << m.name << "\", kShader_" << m.name << ", sizeof(kShader_" << m.name << "), ";
 		if (m.dxbc)
-			out << "kDxbc_" << m.name << ", sizeof(kDxbc_" << m.name << "), ";
-		else
-			out << "nullptr, 0, ";
-		if (m.relaxed)
-			out << "kDxbcRelaxed_" << m.name << ", sizeof(kDxbcRelaxed_" << m.name << ")},\n";
+			out << "kDxbc_" << m.name << ", sizeof(kDxbc_" << m.name << ")},\n";
 		else
 			out << "nullptr, 0},\n";
 	}

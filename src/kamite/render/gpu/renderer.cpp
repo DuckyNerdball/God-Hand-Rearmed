@@ -247,7 +247,6 @@ namespace kamite::gpu
 			// device
 			SDL_GPUDevice* m_dev = nullptr;
 			SDL_GPUCommandBuffer* m_cmd = nullptr;
-			bool m_relaxedDxbc = false; // step 4 E's probe: KAMITE_GPU_DXBC=relaxed (dev, strip-list.md)
 			SDL_GPUShader* m_drawVS = nullptr;
 			SDL_GPUShader* m_drawFS[2] = {};
 			bool MakeDrawPipeline(const DrawKey& k, SDL_GPUShader* vs = nullptr, SDL_GPUShader* fs = nullptr, SDL_GPUGraphicsPipeline** out = nullptr);
@@ -477,10 +476,8 @@ namespace kamite::gpu
 			}
 			SDL_GPUShaderCreateInfo ci = {};
 			const bool dxbc = m_shaderFormat == SDL_GPU_SHADERFORMAT_DXBC;
-			// step 4 E's probe (dev, strip-list.md): KAMITE_GPU_DXBC=relaxed: the DXBC compiled without IEEE strictness
-			const bool relaxed = dxbc && m_relaxedDxbc && b->dxbc_relaxed;
-			ci.code_size = relaxed ? b->dxbc_relaxed_size : dxbc ? b->dxbc_size : b->size;
-			ci.code = relaxed ? b->dxbc_relaxed : dxbc ? b->dxbc : b->data;
+			ci.code_size = dxbc ? b->dxbc_size : b->size;
+			ci.code = dxbc ? b->dxbc : b->data;
 			ci.entrypoint = "main";
 			ci.format = m_shaderFormat;
 			ci.stage = stage;
@@ -3687,12 +3684,6 @@ namespace kamite::gpu
 			}
 			const SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(m_dev) & BuiltShaderFormats();
 			m_shaderFormat = (formats & SDL_GPU_SHADERFORMAT_SPIRV) ? SDL_GPU_SHADERFORMAT_SPIRV : SDL_GPU_SHADERFORMAT_DXBC;
-			if (const char* dx = std::getenv("KAMITE_GPU_DXBC"); dx && std::strcmp(dx, "relaxed") == 0 && m_shaderFormat == SDL_GPU_SHADERFORMAT_DXBC)
-			{
-				m_relaxedDxbc = kShaderBlobs[0].dxbc_relaxed != nullptr;
-				std::fprintf(stderr, "[gpu] KAMITE_GPU_DXBC=relaxed: %s\n",
-					m_relaxedDxbc ? "the DXBC compiled without IEEE strictness (step 4 E's probe)" : "this build has no relaxed DXBC: the strict one");
-			}
 			if (!(formats & m_shaderFormat))
 			{
 				Error(std::string("no shaders built for ") + SDL_GetGPUDeviceDriver(m_dev));

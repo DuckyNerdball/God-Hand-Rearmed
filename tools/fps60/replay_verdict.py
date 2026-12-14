@@ -23,7 +23,8 @@ a build is accepted; without it the previous build's .prev files and fingerprint
               run 1, on Vulkan in run 2), or, without the GS's, where ours is. "pic(GS)": the GS's (pic.bin, rung 5's live
               grill), where the reference has none of ours; "gspic": the GS's beside ours, shown only when it moved
   promote     --promote takes the new renderer's pictures (gpupic*.bin) only from a Twice (run 1's file there) and only
-              where they equal the GS's in both runs (D3D12 and Vulkan: "gpu ... =" on both sides); it lists the others
+              where its Vulkan run equals the GS's ("gpu ... | Vulkan ="); it lists the others. D3D12 is read for big moves
+              only until step 5 (K, Dec 14: its 1-2 pixel class, swap-plan.md "Step 4 E")
   runs        this build's run 1 = run 2 (ram, csv, chain, gs, pic); only with RUNS=2
   gpu         the new renderer's pictures against the GS's of the same run (gpupic.bin, the SDL_GPU swap's step 3: the Twice
               draws it beside the GS, run 1 on Direct3D 12, run 2 on Vulkan): per API "=" or how many pictures differ from
@@ -324,13 +325,13 @@ def main():
                     if os.path.exists(p):
                         shutil.copy2(p, REF)
                         kept.add(os.path.basename(p))
-                # step 4 E: ours from a Twice only, where both runs equal the GS's (D3D12 run 1, Vulkan run 2)
+                # step 4 E: ours from a Twice only (run 1's file there), where its Vulkan run (run 2) equals the GS's
                 base = os.path.join(CASES, f"{case}.{rate}")
                 if os.path.exists(base + ".gpupic.bin") or os.path.exists(base + ".gpupic.run1.bin"):
                     scratch = [0, 0, 0]
                     both = (gpu_verdict(base + ".pic.run1.bin", base + ".gpupic.run1.bin", scratch),
                             gpu_verdict(base + ".pic.bin", base + ".gpupic.bin", scratch))
-                    if all(v == "=" for v in both):
+                    if both[1] == "=" and os.path.exists(base + ".gpupic.run1.bin"):
                         for suffix in ("gpupic.bin", "gpupic.run1.bin"):
                             shutil.copy2(base + "." + suffix, REF)
                             kept.add(f"{case}.{rate}.{suffix}")
@@ -359,7 +360,7 @@ def main():
         print(f"reference = {now} ({len(kept - {'ref-fingerprints.txt', 'ref-settings.txt'})} chain / gs / pic files"
               f"{', its settings' if 'ref-settings.txt' in kept else ''}; the new renderer's pictures: {ours} case/rates)")
         if not_ours:
-            print(f"the new renderer's pictures not taken (not a Twice, or not equal to the GS's in both runs): {len(not_ours)}")
+            print(f"the new renderer's pictures not taken (not a Twice, or its Vulkan run not equal to the GS's): {len(not_ours)}")
             for line in not_ours:
                 print("  " + line)
         if left:
