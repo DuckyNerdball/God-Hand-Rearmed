@@ -1,0 +1,87 @@
+#pragma once
+
+// The host layer (the SDL_GPU swap, step 4 D: the tech deck's claude/swap-plan.md "Step 4 D"): the game window, keys, mouse,
+// cursor and monitors behind one API. Today's raylib (GLFW) window is behind it by default; with KAMITE_NEW_RENDERER=1 (GHR.ini
+// [Runtime], hidden, dev builds) an SDL3 window drawn by the new renderer. The calls keep raylib's names, key codes
+// (KeyboardKey: controls.ini's names), mouse button numbers and window flags, so a call site only gains the namespace; at
+// step 5 raylib goes and these stay. The launcher (step 4 F) still calls raylib itself.
+
+#include <cstdint>
+
+namespace ps2x::host
+{
+    // raylib's Vec2 without raylib.h (windows.h and raylib.h clash): converts to it, or any {x, y} struct
+    struct Vec2
+    {
+        float x, y;
+        template <class T>
+        operator T() const
+        {
+            return T{x, y};
+        }
+    };
+
+    // The SDL window is in use (KAMITE_NEW_RENDERER=1 read once, and this build has SDL's video subsystem).
+    bool sdl();
+    // The SDL window (SDL_Window*), nullptr before OpenSdlWindow or without sdl().
+    void *sdlWindow();
+    // Main thread. Makes the game window (hidden: shown by ClearWindowState(FLAG_WINDOW_HIDDEN)). false: no window.
+    bool OpenSdlWindow(const char *title, int width, int height, bool hidden);
+    // The native window under the SDL window: an HWND on Windows, the X11 window id on Linux (0 on Wayland).
+    void *NativeWindow();
+
+    // Raylib's calls (raylib.h), the same meaning. Main thread unless said otherwise.
+    bool IsKeyDown(int key);    // any thread (a sampled state)
+    bool IsKeyPressed(int key); // since the last PollInputEvents
+    int GetKeyPressed();        // the next key pressed since the last poll, 0 when none (KeyboardKey)
+    bool IsMouseButtonDown(int button);
+    bool IsMouseButtonPressed(int button);
+    Vec2 GetMousePosition(); // client pixels
+    Vec2 GetMouseDelta();
+    float GetMouseWheelMove();
+    void EnableCursor();  // shown, free
+    void DisableCursor(); // hidden, held in the window (relative)
+    bool IsCursorHidden();
+    void ShowCursor();
+    void HideCursor();
+
+    bool IsWindowReady();
+    bool IsWindowFocused();
+    bool IsWindowHidden();
+    bool IsWindowMinimized();
+    bool IsWindowMaximized();
+    bool IsWindowState(unsigned int flag); // FLAG_BORDERLESS_WINDOWED_MODE, FLAG_WINDOW_TOPMOST, _HIDDEN, _MAXIMIZED
+    void SetWindowState(unsigned int flag);
+    void ClearWindowState(unsigned int flag);
+    void ToggleBorderlessWindowed();
+    void MaximizeWindow();
+    void RestoreWindow();
+    void SetWindowFocused();
+    void SetWindowTitle(const char *title);
+    void SetWindowSize(int width, int height);
+    void SetWindowPosition(int x, int y);
+    int GetScreenWidth(); // client size
+    int GetScreenHeight();
+    int GetRenderWidth(); // in pixels (high DPI)
+    int GetRenderHeight();
+    void *GetWindowHandle(); // raylib's (an HWND on Windows, the GLFWwindow* elsewhere) or NativeWindow()
+    int GetCurrentMonitor();
+    int GetMonitorWidth(int monitor);
+    int GetMonitorHeight(int monitor);
+    Vec2 GetMonitorPosition(int monitor);
+    void PollInputEvents();
+    bool WindowShouldClose();
+    void SetClipboardText(const char *text);
+    float GetFrameTime(); // seconds since the previous PollInputEvents (raylib: since the previous frame)
+
+    // The SDL window's events go here (main thread); the controllers' module takes the device events this way when the host
+    // reads SDL's queue (ps2_host_gamepads.cpp reads it itself otherwise).
+    using DeviceEventFn = void (*)(const void *sdlEvent);
+    void SetDeviceEvents(DeviceEventFn fn);
+    bool OwnsEventQueue(); // sdl() and the window is open: nobody else may call SDL_PollEvent
+
+    // The present (the new renderer, src/kamite/render/gpu): drawn by the host loop each frame instead of raylib's, once set.
+    using PresentFn = void (*)();
+    void SetPresenter(PresentFn fn);
+    PresentFn Presenter();
+} // namespace ps2x::host

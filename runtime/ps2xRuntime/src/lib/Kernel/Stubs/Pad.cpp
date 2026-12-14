@@ -1,3 +1,4 @@
+#include "ps2_host.h"
 #include "Common.h"
 #include "Pad.h"
 
@@ -96,7 +97,7 @@ namespace ps2_stubs
 
         void applyGamepadState(PadInputState &state)
         {
-            if (!IsWindowReady())
+            if (!ps2x::host::IsWindowReady())
             {
                 return;
             }
@@ -140,7 +141,7 @@ namespace ps2_stubs
 
         void applyKeyboardState(PadInputState &state, bool allowAnalog)
         {
-            if (!IsWindowReady())
+            if (!ps2x::host::IsWindowReady())
             {
                 return;
             }
@@ -149,25 +150,25 @@ namespace ps2_stubs
             // D-Pad: arrows, Square/Cross/Circle/Triangle: Z/X/C/V
             // L1/R1: Q/E, L2/R2: 1/3, Start/Select: Enter/RightShift
             // L3/R3: LeftCtrl/RightCtrl, Analog left: WASD
-            setButton(state, kPadBtnUp, IsKeyDown(KEY_UP));
-            setButton(state, kPadBtnDown, IsKeyDown(KEY_DOWN));
-            setButton(state, kPadBtnLeft, IsKeyDown(KEY_LEFT));
-            setButton(state, kPadBtnRight, IsKeyDown(KEY_RIGHT));
+            setButton(state, kPadBtnUp, ps2x::host::IsKeyDown(KEY_UP));
+            setButton(state, kPadBtnDown, ps2x::host::IsKeyDown(KEY_DOWN));
+            setButton(state, kPadBtnLeft, ps2x::host::IsKeyDown(KEY_LEFT));
+            setButton(state, kPadBtnRight, ps2x::host::IsKeyDown(KEY_RIGHT));
 
-            setButton(state, kPadBtnSquare, IsKeyDown(KEY_Z));
-            setButton(state, kPadBtnCross, IsKeyDown(KEY_X));
-            setButton(state, kPadBtnCircle, IsKeyDown(KEY_C));
-            setButton(state, kPadBtnTriangle, IsKeyDown(KEY_V));
+            setButton(state, kPadBtnSquare, ps2x::host::IsKeyDown(KEY_Z));
+            setButton(state, kPadBtnCross, ps2x::host::IsKeyDown(KEY_X));
+            setButton(state, kPadBtnCircle, ps2x::host::IsKeyDown(KEY_C));
+            setButton(state, kPadBtnTriangle, ps2x::host::IsKeyDown(KEY_V));
 
-            setButton(state, kPadBtnL1, IsKeyDown(KEY_Q));
-            setButton(state, kPadBtnR1, IsKeyDown(KEY_E));
-            setButton(state, kPadBtnL2, IsKeyDown(KEY_ONE));
-            setButton(state, kPadBtnR2, IsKeyDown(KEY_THREE));
+            setButton(state, kPadBtnL1, ps2x::host::IsKeyDown(KEY_Q));
+            setButton(state, kPadBtnR1, ps2x::host::IsKeyDown(KEY_E));
+            setButton(state, kPadBtnL2, ps2x::host::IsKeyDown(KEY_ONE));
+            setButton(state, kPadBtnR2, ps2x::host::IsKeyDown(KEY_THREE));
 
-            setButton(state, kPadBtnStart, IsKeyDown(KEY_ENTER));
-            setButton(state, kPadBtnSelect, IsKeyDown(KEY_RIGHT_SHIFT));
-            setButton(state, kPadBtnL3, IsKeyDown(KEY_LEFT_CONTROL));
-            setButton(state, kPadBtnR3, IsKeyDown(KEY_RIGHT_CONTROL));
+            setButton(state, kPadBtnStart, ps2x::host::IsKeyDown(KEY_ENTER));
+            setButton(state, kPadBtnSelect, ps2x::host::IsKeyDown(KEY_RIGHT_SHIFT));
+            setButton(state, kPadBtnL3, ps2x::host::IsKeyDown(KEY_LEFT_CONTROL));
+            setButton(state, kPadBtnR3, ps2x::host::IsKeyDown(KEY_RIGHT_CONTROL));
 
             if (!allowAnalog)
             {
@@ -176,13 +177,13 @@ namespace ps2_stubs
 
             float ax = 0.0f;
             float ay = 0.0f;
-            if (IsKeyDown(KEY_D))
+            if (ps2x::host::IsKeyDown(KEY_D))
                 ax += 1.0f;
-            if (IsKeyDown(KEY_A))
+            if (ps2x::host::IsKeyDown(KEY_A))
                 ax -= 1.0f;
-            if (IsKeyDown(KEY_S))
+            if (ps2x::host::IsKeyDown(KEY_S))
                 ay += 1.0f;
-            if (IsKeyDown(KEY_W))
+            if (ps2x::host::IsKeyDown(KEY_W))
                 ay -= 1.0f;
 
             if (ax != 0.0f || ay != 0.0f)
@@ -650,7 +651,7 @@ namespace ps2_stubs
                 const bool gamepadStartPressed =
                     (gamepad >= 0) && IsGamepadButtonDown(gamepad, GAMEPAD_BUTTON_MIDDLE_RIGHT);
                 const bool startPressed = (data[2] != 0xFFu || data[3] != 0xFFu ||
-                                           IsKeyDown(KEY_ENTER) || gamepadStartPressed);
+                                           ps2x::host::IsKeyDown(KEY_ENTER) || gamepadStartPressed);
                 if (startPressed)
                 {
                     const uint32_t guestButtons =
@@ -658,7 +659,7 @@ namespace ps2_stubs
                         static_cast<uint32_t>(static_cast<uint8_t>(data[3] ^ 0xFFu));
                     std::printf("[padread] port=%d slot=%d data2=0x%02x data3=0x%02x guestButtons=0x%04x enter=%d gamepadStart=%d\n",
                                 port, slot, data[2], data[3], guestButtons,
-                                IsKeyDown(KEY_ENTER) ? 1 : 0, gamepadStartPressed ? 1 : 0);
+                                ps2x::host::IsKeyDown(KEY_ENTER) ? 1 : 0, gamepadStartPressed ? 1 : 0);
                     ++g_padReadLogCount;
                 }
             }

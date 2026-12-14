@@ -126,13 +126,15 @@ else()
             # The controllers use only SDL_INIT_GAMEPAD (ps2_host_gamepads.cpp); the window is raylib's. Without its video
             # subsystem SDL3 needs none of X11 / Wayland, and it keeps the joystick, gamepad, haptic, hidapi and
             # events pieces the controllers use. Windows keeps its video subsystem as before. The new renderer
-            # (PS2X_ENABLE_SDL_GPU) needs the video subsystem for SDL_GPU, but no window yet (it draws offscreen until
-            # the swap's step 4): its offscreen and dummy drivers only, still no X11 / Wayland.
+            # (PS2X_ENABLE_SDL_GPU) needs the video subsystem for SDL_GPU and, since the swap's step 4 D, the game window
+            # (ps2_host.cpp, KAMITE_NEW_RENDERER=1): X11 (libX11 is loaded at run time; PCSX2's GS beside presents into an
+            # X11 child of it), the offscreen and dummy drivers; no Wayland yet.
             if(PS2X_ENABLE_SDL_GPU)
                 set(SDL_VIDEO ON CACHE BOOL "" FORCE)
-                foreach(subsystem X11 WAYLAND KMSDRM OPENGL OPENGLES)
+                foreach(subsystem WAYLAND KMSDRM OPENGL OPENGLES)
                     set(SDL_${subsystem} OFF CACHE BOOL "" FORCE)
                 endforeach()
+                set(SDL_X11 ON CACHE BOOL "" FORCE)
                 set(SDL_VULKAN ON CACHE BOOL "" FORCE)
                 set(SDL_OFFSCREEN ON CACHE BOOL "" FORCE)
             else()
@@ -478,6 +480,7 @@ add_library(ps2_runtime STATIC
     src/lib/ps2_host_input.cpp
     src/lib/ps2_host_cursor.cpp
     src/lib/ps2_host_gamepads.cpp
+    src/lib/ps2_host.cpp
     src/lib/ps2_rom_device.cpp
     src/lib/ps2_vfs.cpp
     src/lib/ps2_cd_image.cpp
@@ -623,6 +626,11 @@ target_link_libraries(ps2_runtime PRIVATE chdr-static)
 if(TARGET SDL3::SDL3-shared AND PS2X_ENABLE_SDL_INPUT)
     target_link_libraries(ps2_runtime PRIVATE SDL3::SDL3-shared)
     target_compile_definitions(ps2_runtime PRIVATE PS2X_HAS_SDL3=1)
+endif()
+if(TARGET SDL3::SDL3-shared AND PS2X_ENABLE_SDL_GPU)
+    # the host layer's SDL window (ps2_host.cpp; the swap's step 4 D)
+    target_link_libraries(ps2_runtime PRIVATE SDL3::SDL3-shared)
+    target_compile_definitions(ps2_runtime PRIVATE PS2X_HAS_SDL_VIDEO=1)
 endif()
 target_link_libraries(ps2EntryRunner
     PRIVATE

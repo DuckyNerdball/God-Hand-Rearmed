@@ -1,3 +1,4 @@
+#include "ps2_host.h"
 #include "runtime/ps2_async_vif.h"
 #include "ps2_runtime.h"
 #include "ps2_module_table.h"
@@ -82,8 +83,8 @@ namespace ps2_host_display
 
     void updateWindowAspect()
     {
-        const int width = GetScreenWidth();
-        const int height = GetScreenHeight();
+        const int width = ps2x::host::GetScreenWidth();
+        const int height = ps2x::host::GetScreenHeight();
         if (width > 0 && height > 0)
             windowAspect.store(static_cast<float>(width) / static_cast<float>(height), std::memory_order_relaxed);
     }
@@ -299,7 +300,7 @@ namespace ps2_host_display
 
         void draw() const
         {
-            const int fontSize = std::max(16, GetScreenHeight() / 36);
+            const int fontSize = std::max(16, ps2x::host::GetScreenHeight() / 36);
             std::string note;
             {
                 std::lock_guard<std::mutex> lock(ps2_host_display::overlayMutex);
@@ -314,7 +315,7 @@ namespace ps2_host_display
             if (!fpsCounter())
                 return;
             const int width = MeasureText(text.c_str(), fontSize);
-            const int y = GetScreenHeight() - fontSize - 20;
+            const int y = ps2x::host::GetScreenHeight() - fontSize - 20;
             DrawRectangle(8, y - 6, width + 16, fontSize + 12, Fade(BLACK, 0.6f));
             DrawText(text.c_str(), 16, y, fontSize, RAYWHITE);
         }
@@ -913,7 +914,7 @@ PS2Runtime::~PS2Runtime()
             m_debugUiInitialized = false;
         }
 
-        if (IsWindowReady())
+        if (ps2x::host::IsWindowReady())
         {
             ps2_host_cursor::release();
             CloseWindow();
@@ -1167,7 +1168,9 @@ constexpr int kGlfwAutoIconify = 0x00020006, kGlfwDontCare = -1;
 
 static void claimFullscreen(bool on)
 {
-    GLFWwindow *window = static_cast<GLFWwindow *>(GetWindowHandle());
+    if (ps2x::host::sdl())
+        return; // SDL's full screen window covers the desktop's panels itself
+    GLFWwindow *window = static_cast<GLFWwindow *>(ps2x::host::GetWindowHandle());
     if (!window)
         return;
     GLFWmonitor *held = glfwGetWindowMonitor(window);
@@ -1178,13 +1181,13 @@ static void claimFullscreen(bool on)
         const Ps2xGlfwVidMode *mode = glfwGetVideoMode(held);
         int x = 0, y = 0;
         glfwGetMonitorPos(held, &x, &y);
-        glfwSetWindowMonitor(window, nullptr, x, y, mode ? mode->width : GetScreenWidth(), mode ? mode->height : GetScreenHeight(),
+        glfwSetWindowMonitor(window, nullptr, x, y, mode ? mode->width : ps2x::host::GetScreenWidth(), mode ? mode->height : ps2x::host::GetScreenHeight(),
                              kGlfwDontCare);
         return;
     }
     int count = 0;
     GLFWmonitor **monitors = glfwGetMonitors(&count);
-    const int index = GetCurrentMonitor();
+    const int index = ps2x::host::GetCurrentMonitor();
     if (!monitors || index < 0 || index >= count)
         return;
     const Ps2xGlfwVidMode *mode = glfwGetVideoMode(monitors[index]);
@@ -1202,10 +1205,10 @@ static void claimFullscreen(bool on)
 // once the window manager is told: claimFullscreen).
 static void keepBorderlessBehind()
 {
-    if (IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) && IsWindowState(FLAG_WINDOW_TOPMOST))
-        ClearWindowState(FLAG_WINDOW_TOPMOST);
+    if (ps2x::host::IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) && ps2x::host::IsWindowState(FLAG_WINDOW_TOPMOST))
+        ps2x::host::ClearWindowState(FLAG_WINDOW_TOPMOST);
 #if defined(__linux__) && !defined(__ANDROID__)
-    if (IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE))
+    if (ps2x::host::IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE))
         claimFullscreen(true);
 #endif
 }
@@ -1214,10 +1217,10 @@ static void keepBorderlessBehind()
 static void toggleBorderless()
 {
 #if defined(__linux__) && !defined(__ANDROID__)
-    if (IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE))
+    if (ps2x::host::IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE))
         claimFullscreen(false);
 #endif
-    ToggleBorderlessWindowed();
+    ps2x::host::ToggleBorderlessWindowed();
     keepBorderlessBehind();
 }
 
@@ -1226,15 +1229,15 @@ static bool s_restoreMaximized = false;
 
 void ps2_host_display::applyMode(int mode)
 {
-    if (!IsWindowReady())
+    if (!ps2x::host::IsWindowReady())
         return;
     ps2_host_input::releaseMouse();
-    const bool full = IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE);
+    const bool full = ps2x::host::IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE);
     if (mode == 2)
     {
         if (!full)
         {
-            s_restoreMaximized = IsWindowMaximized();
+            s_restoreMaximized = ps2x::host::IsWindowMaximized();
             toggleBorderless();
         }
     }
@@ -1242,10 +1245,10 @@ void ps2_host_display::applyMode(int mode)
     {
         if (full)
             toggleBorderless();
-        if (mode == 1 && !IsWindowMaximized())
-            MaximizeWindow();
-        else if (mode == 0 && IsWindowMaximized())
-            RestoreWindow();
+        if (mode == 1 && !ps2x::host::IsWindowMaximized())
+            ps2x::host::MaximizeWindow();
+        else if (mode == 0 && ps2x::host::IsWindowMaximized())
+            ps2x::host::RestoreWindow();
         s_restoreMaximized = mode == 1;
     }
     ps2_host_display::startFullscreen = mode == 2;
@@ -1254,15 +1257,15 @@ void ps2_host_display::applyMode(int mode)
 
 int ps2_host_display::toggleFullscreen()
 {
-    if (!IsWindowReady())
+    if (!ps2x::host::IsWindowReady())
         return 0;
     ps2_host_input::releaseMouse();
-    const bool leavingFullscreen = IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE);
+    const bool leavingFullscreen = ps2x::host::IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE);
     if (!leavingFullscreen)
-        s_restoreMaximized = IsWindowMaximized();
+        s_restoreMaximized = ps2x::host::IsWindowMaximized();
     toggleBorderless();
     if (leavingFullscreen && s_restoreMaximized)
-        MaximizeWindow();
+        ps2x::host::MaximizeWindow();
     const int mode = !leavingFullscreen ? 2 : s_restoreMaximized ? 1 : 0;
     ps2_host_display::startFullscreen = mode == 2;
     ps2_host_display::startMaximized = mode == 1;
@@ -1272,12 +1275,12 @@ int ps2_host_display::toggleFullscreen()
 // requestWindowShape: a plain window takes the display's aspect (the aspect ratio changed while playing).
 static void shapeWindowToAspect()
 {
-    if (IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) || IsWindowMaximized())
+    if (ps2x::host::IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) || ps2x::host::IsWindowMaximized())
         return;
-    const int monitor = GetCurrentMonitor();
-    const int monitorWidth = GetMonitorWidth(monitor), monitorHeight = GetMonitorHeight(monitor);
+    const int monitor = ps2x::host::GetCurrentMonitor();
+    const int monitorWidth = ps2x::host::GetMonitorWidth(monitor), monitorHeight = ps2x::host::GetMonitorHeight(monitor);
     const float aspect = std::max(0.5f, ps2_host_display::displayAspect.load(std::memory_order_relaxed));
-    int height = GetScreenHeight();
+    int height = ps2x::host::GetScreenHeight();
     int width = static_cast<int>(static_cast<float>(height) * aspect + 0.5f);
     if (monitorWidth > 0 && width > monitorWidth * 9 / 10)
     {
@@ -1286,9 +1289,9 @@ static void shapeWindowToAspect()
     }
     if (width < 320 || height < 240 || monitorWidth <= 0 || monitorHeight <= 0)
         return;
-    const Vector2 origin = GetMonitorPosition(monitor);
-    SetWindowSize(width, height);
-    SetWindowPosition(static_cast<int>(origin.x) + std::max(0, (monitorWidth - width) / 2),
+    const Vector2 origin = ps2x::host::GetMonitorPosition(monitor);
+    ps2x::host::SetWindowSize(width, height);
+    ps2x::host::SetWindowPosition(static_cast<int>(origin.x) + std::max(0, (monitorWidth - width) / 2),
                       static_cast<int>(origin.y) + std::max(0, (monitorHeight - height) / 2));
 }
 #else
@@ -1318,7 +1321,7 @@ constexpr int kGlfwVisible = 0x00020004, kGlfwContextMajor = 0x00022002, kGlfwCo
 void ps2_host_display::openHostWindow(const char *title)
 {
 #if defined(PLATFORM_VITA)
-    if (!IsWindowReady())
+    if (!ps2x::host::IsWindowReady())
         InitWindow(HOST_WINDOW_WIDTH, HOST_WINDOW_HEIGHT, title);
 #else
     // A launcher's borderless window is replaced on Windows (Kernel/host_window_win32.cpp says why): closed unseen
@@ -1326,19 +1329,47 @@ void ps2_host_display::openHostWindow(const char *title)
     // keeps it.
     bool showWhenShaped = false;
     static std::string s_appliedSize; // the window size last applied (below)
-#if defined(_WIN32)
-    if (IsWindowReady() && IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) && ps2xHostReplacesLauncherWindow())
+    if (ps2x::host::sdl() && !ps2x::host::sdlWindow())
     {
-        ps2xHostHandoffCoverShow(GetWindowHandle());
-        const Vector2 origin = GetMonitorPosition(GetCurrentMonitor());
-        SetWindowState(FLAG_WINDOW_HIDDEN);
-        ToggleBorderlessWindowed(); // raylib keeps its flags across CloseWindow: leave them as a plain window's
+        // The new renderer's SDL window (KAMITE_NEW_RENDERER=1; the swap's step 4 D): the launcher's raylib window goes (on
+        // Windows behind the black cover, as below), the SDL one is made hidden, shaped, then shown.
+        Vector2 origin{0.0f, 0.0f};
+        const bool launcher = ::IsWindowReady();
+        if (launcher)
+        {
+#if defined(_WIN32)
+            ps2xHostHandoffCoverShow(::GetWindowHandle());
+#endif
+            origin = ::GetMonitorPosition(::GetCurrentMonitor());
+            ps2_host_cursor::release(); // the launcher's pointer goes with its window
+            ::CloseWindow();
+        }
+        if (!ps2x::host::OpenSdlWindow(title, HOST_WINDOW_WIDTH, HOST_WINDOW_HEIGHT, true))
+        {
+            std::cerr << "[window] error: could not open the game window (SDL, KAMITE_NEW_RENDERER=1)" << std::endl;
+            std::fflush(stdout);
+            std::fflush(stderr);
+            std::_Exit(1);
+        }
+        if (launcher)
+            ps2x::host::SetWindowPosition(static_cast<int>(origin.x) + 32, static_cast<int>(origin.y) + 32); // the launcher's monitor
+        showWhenShaped = true;
+        s_appliedSize.clear();
+    }
+#if defined(_WIN32)
+    if (!ps2x::host::sdl() && ps2x::host::IsWindowReady() && ps2x::host::IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) &&
+        ps2xHostReplacesLauncherWindow())
+    {
+        ps2xHostHandoffCoverShow(ps2x::host::GetWindowHandle());
+        const Vector2 origin = ps2x::host::GetMonitorPosition(ps2x::host::GetCurrentMonitor());
+        ps2x::host::SetWindowState(FLAG_WINDOW_HIDDEN);
+        ps2x::host::ToggleBorderlessWindowed(); // raylib keeps its flags across CloseWindow: leave them as a plain window's
         ps2_host_cursor::release(); // the launcher's pointer goes with its window (GLFW frees it), made again below
         CloseWindow();
         SetConfigFlags(FLAG_WINDOW_HIDDEN | FLAG_WINDOW_RESIZABLE | FLAG_WINDOW_ALWAYS_RUN |
                        (ps2_host_display::vsyncEnabled() ? FLAG_VSYNC_HINT : 0u));
         InitWindow(HOST_WINDOW_WIDTH, HOST_WINDOW_HEIGHT, title);
-        SetWindowPosition(static_cast<int>(origin.x) + 32, static_cast<int>(origin.y) + 32); // the launcher's monitor
+        ps2x::host::SetWindowPosition(static_cast<int>(origin.x) + 32, static_cast<int>(origin.y) + 32); // the launcher's monitor
         showWhenShaped = true;
         s_appliedSize.clear(); // a new window: its size is applied again
         std::cerr << "[window] the launcher's borderless window replaced by a new one" << std::endl;
@@ -1346,7 +1377,7 @@ void ps2_host_display::openHostWindow(const char *title)
 #endif
     // Real vsync (PS2X_VSYNC=0 goes back to the software 60 FPS limiter): the limiter was not aligned with the
     // monitor's refresh, so presents landed at a drifting phase and frames were shown for 1 or 3 refreshes.
-    if (!IsWindowReady())
+    if (!ps2x::host::IsWindowReady())
     {
         SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_WINDOW_ALWAYS_RUN | (ps2_host_display::vsyncEnabled() ? FLAG_VSYNC_HINT : 0u));
 #if !defined(_WIN32)
@@ -1398,7 +1429,7 @@ void ps2_host_display::openHostWindow(const char *title)
         InitWindow(HOST_WINDOW_WIDTH, HOST_WINDOW_HEIGHT, title);
     }
     else if (!showWhenShaped)
-        SetWindowTitle(title);
+        ps2x::host::SetWindowTitle(title);
 #if defined(_WIN32) || (defined(__linux__) && !defined(__ANDROID__))
     ps2xHostKeepDisplayAwake(); // the screen timeout ignores controllers (issue #12)
 #endif
@@ -1406,7 +1437,7 @@ void ps2_host_display::openHostWindow(const char *title)
     // 9/10 of the monitor's) in the display's shape, centered; "<w>x<h>" = that client size, centered; "native" = HOST_WINDOW_WIDTH x HOST_WINDOW_HEIGHT as before.
     const char *sizeValue = std::getenv("PS2X_WINDOW_SIZE");
     const std::string sizeKey = std::string(sizeValue ? sizeValue : "") + "@" + std::to_string(ps2_host_display::aspect());
-    if (!ps2_host_display::startMaximized && !ps2_host_display::startFullscreen && !IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) &&
+    if (!ps2_host_display::startMaximized && !ps2_host_display::startFullscreen && !ps2x::host::IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) &&
         sizeKey != s_appliedSize)
     {
         s_appliedSize = sizeKey;
@@ -1414,8 +1445,8 @@ void ps2_host_display::openHostWindow(const char *title)
         const std::string mode = value && *value ? value : "auto";
         if (mode != "native")
         {
-            const int monitor = GetCurrentMonitor();
-            const int monitorWidth = GetMonitorWidth(monitor), monitorHeight = GetMonitorHeight(monitor);
+            const int monitor = ps2x::host::GetCurrentMonitor();
+            const int monitorWidth = ps2x::host::GetMonitorWidth(monitor), monitorHeight = ps2x::host::GetMonitorHeight(monitor);
             int width = 0, height = 0;
             if (std::sscanf(mode.c_str(), "%dx%d", &width, &height) != 2 || width < 320 || height < 240)
             {
@@ -1433,9 +1464,9 @@ void ps2_host_display::openHostWindow(const char *title)
             }
             if (monitorWidth > 0 && monitorHeight > 0 && width > 0 && height > 0)
             {
-                const Vector2 origin = GetMonitorPosition(monitor);
-                SetWindowSize(width, height);
-                SetWindowPosition(static_cast<int>(origin.x) + std::max(0, (monitorWidth - width) / 2),
+                const Vector2 origin = ps2x::host::GetMonitorPosition(monitor);
+                ps2x::host::SetWindowSize(width, height);
+                ps2x::host::SetWindowPosition(static_cast<int>(origin.x) + std::max(0, (monitorWidth - width) / 2),
                                   static_cast<int>(origin.y) + std::max(0, (monitorHeight - height) / 2));
                 std::cerr << "[window] " << width << "x" << height << " on a " << monitorWidth << "x" << monitorHeight
                           << " monitor (PS2X_WINDOW_SIZE=" << mode << ")" << std::endl;
@@ -1443,19 +1474,21 @@ void ps2_host_display::openHostWindow(const char *title)
         }
     }
     // A window kept from the launcher: its shape is set again only if the settings changed it.
-    if (ps2_host_display::startFullscreen != IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE))
+    if (ps2_host_display::startFullscreen != ps2x::host::IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE))
         toggleBorderless();
     else
         keepBorderlessBehind();
-    if (ps2_host_display::startMaximized && !IsWindowState(FLAG_WINDOW_MAXIMIZED))
-        MaximizeWindow();
-#if defined(_WIN32)
+    if (ps2_host_display::startMaximized && !ps2x::host::IsWindowState(FLAG_WINDOW_MAXIMIZED))
+        ps2x::host::MaximizeWindow();
+#if !defined(_WIN32)
+    if (showWhenShaped && ps2x::host::sdl())
+#else
     if (showWhenShaped)
-    {
-        ClearWindowState(FLAG_WINDOW_HIDDEN); // shown without activation
-        SetWindowFocused();
-    }
 #endif
+    {
+        ps2x::host::ClearWindowState(FLAG_WINDOW_HIDDEN); // shown without activation
+        ps2x::host::SetWindowFocused();
+    }
     SetExitKey(KEY_NULL);
 #endif
 }
@@ -1479,8 +1512,8 @@ bool PS2Runtime::initialize(const char *title)
             InitAudioDevice();
         m_audioBackend.setAudioReady(IsAudioDeviceReady());
         GSSharedPresent::CaptureHostContext();
-        ps2xHostVsyncSetWindow(GetWindowHandle()); // the vblank lock follows the window's monitor (Kernel/host_vsync.cpp)
-        GSPcsx2Backend::AttachHostWindow(GetWindowHandle()); // PCSX2's GS: its child window over the game area
+        ps2xHostVsyncSetWindow(ps2x::host::GetWindowHandle()); // the vblank lock follows the window's monitor (Kernel/host_vsync.cpp)
+        GSPcsx2Backend::AttachHostWindow(ps2x::host::GetWindowHandle()); // PCSX2's GS: its child window over the game area
 #endif
         const bool coreReady = syncCoreSubsystems();
         GSSharedPresent::RestoreHostContext();
@@ -1490,7 +1523,7 @@ bool PS2Runtime::initialize(const char *title)
             return false;
         }
         SetTargetFPS(ps2_host_display::vsyncEnabled() ? 0 : 60);
-        if (m_debugUiInitCallback)
+        if (m_debugUiInitCallback && !ps2x::host::sdl()) // rlImGui needs raylib's window (F12 moves to our ImGui: step 4 D2)
         {
             m_debugUiInitCallback(*this, m_debugUiUserData);
             m_debugUiInitialized = true;
@@ -3542,12 +3575,12 @@ void PS2Runtime::run()
     ps2_host_display::FpsOverlay fpsOverlay;
     while (!isStopRequested() && !gameThreadFinished.load(std::memory_order_acquire))
     {
-        if (IsWindowMinimized())
+        if (ps2x::host::IsWindowMinimized())
         {
-            PollInputEvents();
+            ps2x::host::PollInputEvents();
             ps2_host_display::notePump();
             ps2_host_input::sample();
-            if (WindowShouldClose())
+            if (ps2x::host::WindowShouldClose())
             {
                 requestStop();
                 break;
@@ -3663,10 +3696,29 @@ void PS2Runtime::run()
         std::string noticeTitle, noticeDetail;
         float noticeBlockStart = 0.0f, noticeBlockEnd = 0.0f;
         const bool shaderNotice = pcsx2Gs && GSPcsx2Backend::ShaderNotice(noticeTitle, noticeDetail, noticeBlockStart, noticeBlockEnd);
-        const bool hostPresents = !pcsx2Gs || alwaysPresent || GSPcsx2Backend::HostUiVisible() || shaderNotice;
-        if (!hostPresents)
+        const bool newRenderer = ps2x::host::sdl(); // KAMITE_NEW_RENDERER=1: the new renderer presents (step 4 D)
+        const bool hostPresents = !newRenderer && (!pcsx2Gs || alwaysPresent || GSPcsx2Backend::HostUiVisible() || shaderNotice);
+        static uint32_t newPresents = 0u;
+        if (newRenderer)
         {
-            PollInputEvents();
+            ps2x::host::PollInputEvents();
+            ps2_host_display::notePump();
+            // Ctrl + Shift + G: PCSX2's GS's picture of the same moment over ours, and back (a dev A/B while both draw)
+            if (pcsx2Gs && ps2x::host::IsKeyPressed(KEY_G) &&
+                (ps2x::host::IsKeyDown(KEY_LEFT_CONTROL) || ps2x::host::IsKeyDown(KEY_RIGHT_CONTROL)) &&
+                (ps2x::host::IsKeyDown(KEY_LEFT_SHIFT) || ps2x::host::IsKeyDown(KEY_RIGHT_SHIFT)))
+                GSPcsx2Backend::SetShownOverNewRenderer(!GSPcsx2Backend::ShownOverNewRenderer());
+            if (const ps2x::host::PresentFn present = ps2x::host::Presenter())
+            {
+                present();
+                newPresents = std::min(newPresents + 1u, 16u);
+            }
+            else
+                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        else if (!hostPresents)
+        {
+            ps2x::host::PollInputEvents();
             ps2_host_display::notePump();
         }
         else
@@ -3675,8 +3727,8 @@ void PS2Runtime::run()
         ClearBackground(BLACK);
         if (!pcsx2Gs && displayTex.id != 0 && presentWidth != 0u && presentHeight != 0u)
         {
-            const float screenWidth = static_cast<float>(GetScreenWidth());
-            const float screenHeight = static_cast<float>(GetScreenHeight());
+            const float screenWidth = static_cast<float>(ps2x::host::GetScreenWidth());
+            const float screenHeight = static_cast<float>(ps2x::host::GetScreenHeight());
             const float displayAspect = ps2_host_display::aspect();
             float dstWidth = screenWidth;
             float dstHeight = screenHeight;
@@ -3704,7 +3756,7 @@ void PS2Runtime::run()
             float stateAlpha = 0.0f;
             if (ps2x::savestate::overlayMessage(stateText, stateAlpha) || ps2x::menu::notice(stateText, stateAlpha))
             {
-                const int fontSize = std::max(18, GetScreenHeight() / 30);
+                const int fontSize = std::max(18, ps2x::host::GetScreenHeight() / 30);
                 const int width = MeasureText(stateText.c_str(), fontSize);
                 DrawRectangle(12, 12, width + 24, fontSize + 16, Fade(BLACK, 0.6f * stateAlpha));
                 DrawText(stateText.c_str(), 24, 20, fontSize, Fade(RAYWHITE, stateAlpha));
@@ -3732,7 +3784,7 @@ void PS2Runtime::run()
         }
 #if defined(_WIN32)
         // The launcher hand-off's black cover (openHostWindow) goes once the game's own frames are on screen.
-        if (!pcsx2Gs || GSPcsx2Backend::Presents() >= 2u || shaderNotice)
+        if (newRenderer ? newPresents >= 2u : (!pcsx2Gs || GSPcsx2Backend::Presents() >= 2u || shaderNotice))
             ps2xHostHandoffCoverHide();
 #endif
         // The image shown: the GS thread's shared-present sequence, or (copy path) the field it was uploaded for.
@@ -3867,7 +3919,7 @@ void PS2Runtime::run()
             std::fprintf(stderr, "[Shift+F10] draw dump %s: %s\n", sent ? "requested" : "not available (rebuild pcsx2gs.dll)", name);
         }
 
-        if (WindowShouldClose())
+        if (ps2x::host::WindowShouldClose())
         {
             RUNTIME_LOG("[run] window close requested, breaking out of loop");
             requestStop();

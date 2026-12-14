@@ -1,3 +1,4 @@
+#include "ps2_host.h"
 #include "ps2_host_cursor.h"
 
 #include "ps2_host_backend.h" // raylib
@@ -125,7 +126,7 @@ namespace ps2_host_cursor
 
     void apply(bool ours)
     {
-        if (!IsWindowReady())
+        if (!ps2x::host::IsWindowReady())
             return;
         {
             std::lock_guard<std::mutex> lock(g_mutex);
@@ -140,10 +141,12 @@ namespace ps2_host_cursor
         }
         if (g_rgba.empty() || g_shareUsed <= 0.0f)
             return;
+        if (ps2x::host::sdl())
+            return; // the new renderer's SDL window: the OS arrow until the cursor moves to SDL (step 4 D2)
         GLFWwindow *window = glfwGetCurrentContext();
         if (!window)
             return;
-        const int wanted = std::clamp(static_cast<int>(std::lround(g_shareUsed * static_cast<float>(GetRenderHeight()))), 16, 256);
+        const int wanted = std::clamp(static_cast<int>(std::lround(g_shareUsed * static_cast<float>(ps2x::host::GetRenderHeight()))), 16, 256);
         if (!g_cursor || wanted != g_cursorHeight)
         {
             const int h = wanted;
@@ -175,7 +178,7 @@ namespace ps2_host_cursor
 
     void release()
     {
-        if (g_cursor && IsWindowReady())
+        if (g_cursor && ::IsWindowReady()) // GLFW's cursor: raylib's window, not the host's
             glfwDestroyCursor(g_cursor); // GLFW puts any window using it back on the arrow
         g_cursor = nullptr;
         g_cursorHeight = 0;

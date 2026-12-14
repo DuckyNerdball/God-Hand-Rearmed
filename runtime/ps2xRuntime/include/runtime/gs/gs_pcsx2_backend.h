@@ -65,6 +65,10 @@ public:
     static void SetMenuInput(const void *input);
     // Main thread: hides the GS image while a host UI drawn by raylib (the F1 debugger) is open.
     static void SetHostUiVisible(bool visible);
+    // The new renderer's SDL window (KAMITE_NEW_RENDERER=1, the swap's step 4 D): the GS's child window, hidden under it by
+    // default, shown over it (the same moment, the GS's picture) while true. Main thread.
+    static void SetShownOverNewRenderer(bool shown);
+    static bool ShownOverNewRenderer();
     static bool HostUiVisible();
     // Main thread, after HostTick: the "Preparing shaders" notice to draw over the game window this frame
     // (runtime/gs/gs_shader_notice.h: from the GS's first open until its first frame, once that has taken longer than

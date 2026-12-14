@@ -1,3 +1,4 @@
+#include "ps2_host.h"
 #include "runtime/ps2_game_menu.h"
 #include "runtime/ps2_hotkeys.h"
 
@@ -106,12 +107,12 @@ namespace ps2x::menu
         Pcsx2GsMenuInput readInput()
         {
             Pcsx2GsMenuInput input{};
-            const Vector2 mouse = GetMousePosition();
+            const Vector2 mouse = ps2x::host::GetMousePosition();
             input.mouse_x = mouse.x;
             input.mouse_y = mouse.y;
-            input.mouse_buttons = (IsMouseButtonDown(MOUSE_BUTTON_LEFT) ? 1u : 0u) | (IsMouseButtonDown(MOUSE_BUTTON_RIGHT) ? 2u : 0u) |
-                                  (IsMouseButtonDown(MOUSE_BUTTON_MIDDLE) ? 4u : 0u);
-            input.wheel = GetMouseWheelMove();
+            input.mouse_buttons = (ps2x::host::IsMouseButtonDown(MOUSE_BUTTON_LEFT) ? 1u : 0u) | (ps2x::host::IsMouseButtonDown(MOUSE_BUTTON_RIGHT) ? 2u : 0u) |
+                                  (ps2x::host::IsMouseButtonDown(MOUSE_BUTTON_MIDDLE) ? 4u : 0u);
+            input.wheel = ps2x::host::GetMouseWheelMove();
             const struct { int key; uint32_t bit; } keys[] = {
                 {KEY_UP, PCSX2GS_KEY_UP}, {KEY_DOWN, PCSX2GS_KEY_DOWN}, {KEY_LEFT, PCSX2GS_KEY_LEFT},
                 {KEY_RIGHT, PCSX2GS_KEY_RIGHT}, {KEY_ENTER, PCSX2GS_KEY_ENTER}, {KEY_KP_ENTER, PCSX2GS_KEY_ENTER},
@@ -119,7 +120,7 @@ namespace ps2x::menu
                 {KEY_LEFT_SHIFT, PCSX2GS_KEY_SHIFT}, {KEY_RIGHT_SHIFT, PCSX2GS_KEY_SHIFT},
                 {KEY_LEFT_CONTROL, PCSX2GS_KEY_CTRL}, {KEY_RIGHT_CONTROL, PCSX2GS_KEY_CTRL}};
             for (const auto &entry : keys)
-                if (IsKeyDown(entry.key))
+                if (ps2x::host::IsKeyDown(entry.key))
                     input.keys |= entry.bit;
             using namespace ps2_host_gamepads;
             for (int device = 0; device < kMaxDevices; ++device)
@@ -241,7 +242,7 @@ namespace ps2x::menu
         {
             // The Enter / Space that pressed the button must go up first, or it would be the key captured.
             static bool s_waitRelease = true;
-            const bool activators = IsKeyDown(KEY_ENTER) || IsKeyDown(KEY_KP_ENTER) || IsKeyDown(KEY_SPACE);
+            const bool activators = ps2x::host::IsKeyDown(KEY_ENTER) || ps2x::host::IsKeyDown(KEY_KP_ENTER) || ps2x::host::IsKeyDown(KEY_SPACE);
             if (g_captureFresh.exchange(false, std::memory_order_relaxed))
                 s_waitRelease = true;
             if (s_waitRelease)
@@ -251,7 +252,7 @@ namespace ps2x::menu
                 else
                     (void)ps2x::hotkeys::capturePressed(); // drop what is queued meanwhile
             }
-            else if (IsKeyPressed(KEY_ESCAPE))
+            else if (ps2x::host::IsKeyPressed(KEY_ESCAPE))
             {
                 g_capturedKey.store(0, std::memory_order_relaxed);
                 g_captureState.store(2, std::memory_order_release);
@@ -264,8 +265,8 @@ namespace ps2x::menu
                     g_capturedUse = ps2_host_input::controls::keyboardKeyUse(0u, key);
                 }
                 g_capturedKey.store(key, std::memory_order_relaxed);
-                g_capturedShift.store(IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT), std::memory_order_relaxed);
-                g_capturedCtrl.store(IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL), std::memory_order_relaxed);
+                g_capturedShift.store(ps2x::host::IsKeyDown(KEY_LEFT_SHIFT) || ps2x::host::IsKeyDown(KEY_RIGHT_SHIFT), std::memory_order_relaxed);
+                g_capturedCtrl.store(ps2x::host::IsKeyDown(KEY_LEFT_CONTROL) || ps2x::host::IsKeyDown(KEY_RIGHT_CONTROL), std::memory_order_relaxed);
                 g_captureState.store(2, std::memory_order_release);
             }
         }

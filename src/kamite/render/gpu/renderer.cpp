@@ -5,12 +5,17 @@
 #include "kamite/render/gpu/gpu.h"
 
 #include "kamite/render/gpu/draw_plan.h"
+#include "kamite/render/gpu/present_rect.h"
 #include "kamite/render/textures/gs_clut.h"
 #include "kamite/render/textures/gs_memory.h"
 #include "kamite/render/textures/replacements.h"
 #include "kamite/render/textures/texture.h"
 #include "runtime/gs/gs_frame_list.h"
 #include "runtime/ps2_native_screen.h"
+#include "runtime/ps2_display_options.h"
+#include "runtime/gs/gs_pcsx2_backend.h"
+#include "runtime/gs/gs_aspect.h"
+#include "ps2_host.h"
 
 #include "kamite/render/gpu/gpu_shaders.h" // generated at build time (shaders/shaders.txt, shaderc/gpu_shaderc.cpp)
 
@@ -210,6 +215,9 @@ namespace kamite::gpu
 			// step 4 B: the replacement folders and texture_add's files the GS opened with (the option tap), listed as it lists them
 			void OpenTextures(const std::vector<std::pair<std::string, std::string>>& options, const std::vector<std::string>& adds);
 			const std::string& FirstError() const { return m_firstError; }
+			// step 4 D: play under KAMITE_NEW_RENDERER=1: no digests, every shown picture handed to the host thread (PublishShown)
+			bool m_play = false;
+			SDL_GPUDevice* Device() const { return m_dev; }
 
 		private:
 			// device
@@ -879,6 +887,9 @@ namespace kamite::gpu
 			}
 			return t;
 		}
+
+		// step 4 D: the shown picture (after Shade Boost / FXAA) copied for the host thread's present (defined after Shared)
+		void PublishShown(SDL_GPUDevice* dev, SDL_GPUCommandBuffer*& cmd, SDL_GPUTexture* from, int w, int h);
 
 		void Renderer::Cmd()
 		{
@@ -3027,6 +3038,12 @@ namespace kamite::gpu
 				m_postPic[f] = {f, 1u, 0u, 0u};
 				++m_n.no_picture;
 				m_planner.VSync(false);
+				if (m_play) // PCSX2 presents no picture then: the window black
+				{
+					Flush();
+					Cmd();
+					PublishShown(m_dev, m_cmd, nullptr, 0, 0);
+				}
 				Submit(false);
 				return;
 			}
@@ -3057,6 +3074,29 @@ namespace kamite::gpu
 			}
 			if (tex[0])
 				MergeOver(tex[0]->tex, dsp[0].fb, dsp[0].disp, mmod, alp);
+			if (m_play)
+			{
+				// step 4 D: no digests in play; the picture after Shade Boost / FXAA goes to the window
+				SDL_GPUTexture* post = nullptr;
+				SDL_GPUTexture* shown = PostPasses(ow, oh, post) ? post : m_output;
+				Flush();
+				Cmd();
+				PublishShown(m_dev, m_cmd, shown, ow, oh);
+				m_planner.VSync(true);
+				for (auto it = m_textures.begin(); it != m_textures.end();) // as below (GSTextureCache::AgeHashCache)
+				{
+					if (m_frame - it->second->used > 30u)
+					{
+						if (it->second->tex)
+							SDL_ReleaseGPUTexture(m_dev, it->second->tex);
+						it = m_textures.erase(it);
+						++m_texturesAged;
+					}
+					else
+						++it;
+				}
+				return;
+			}
 			// the download for the digest
 			Cmd();
 			const u32 bytes = static_cast<u32>(ow) * static_cast<u32>(oh) * 4u;
@@ -3912,11 +3952,261 @@ namespace kamite::gpu
 			bool read_live = false; // KAMITE_GPU_READ=1: the EE takes ours
 			u64 read_equal = 0, read_differ = 0, read_unanswered = 0, read_timeouts = 0, read_live_served = 0;
 			std::string read_first; // the first differing reads (number, size, first byte apart)
+			// step 4 D, play under KAMITE_NEW_RENDERER=1 (BeginPlay): the shown pictures, from the render thread to the host thread's
+			// present (three: the latest, the one a present may still read, one to copy into); the GS's present settings
+			bool play = false;
+			struct Shown
+			{
+				SDL_GPUTexture* tex = nullptr;
+				int w = 0, h = 0;
+				bool blank = false;	  // Merge had nothing: black
+				SDL_GPUFence* fence = nullptr; // the last present that read it
+			};
+			std::mutex shown_m;
+			std::condition_variable shown_cv;
+			std::array<Shown, 3> shown;
+			int shown_latest = -1;
+			u64 shown_seq = 0, shown_dropped = 0;
+			std::atomic<float> custom_aspect{0.0f}; // options "aspect" (Bridge.cpp g_customAspect)
+			std::atomic<int> present_filter{2};		// options "present_filter" (PCSX2's LinearPresent: 0 off = nearest)
+			bool present_failed = false;			// (host thread) our device / window failed: the GS shown instead
 		};
 		Shared& S()
 		{
 			static Shared s;
 			return s;
+		}
+
+		void PublishShown(SDL_GPUDevice* dev, SDL_GPUCommandBuffer*& cmd, SDL_GPUTexture* from, int w, int h)
+		{
+			Shared& s = S();
+			std::unique_lock<std::mutex> lock(s.shown_m);
+			int pick = -1;
+			for (int i = 0; i < 3 && pick < 0; i++)
+			{
+				Shared::Shown& slot = s.shown[static_cast<size_t>(i)];
+				if (i == s.shown_latest)
+					continue;
+				if (slot.fence && SDL_QueryGPUFence(dev, slot.fence))
+				{
+					SDL_ReleaseGPUFence(dev, slot.fence);
+					slot.fence = nullptr;
+				}
+				if (!slot.fence)
+					pick = i;
+			}
+			if (pick < 0) // both others still read by presents in flight: this picture is skipped
+			{
+				++s.shown_dropped;
+				return;
+			}
+			Shared::Shown& slot = s.shown[static_cast<size_t>(pick)];
+			slot.blank = from == nullptr;
+			if (from)
+			{
+				if (!slot.tex || slot.w != w || slot.h != h)
+				{
+					if (slot.tex)
+						SDL_ReleaseGPUTexture(dev, slot.tex);
+					SDL_GPUTextureCreateInfo ci = {};
+					ci.type = SDL_GPU_TEXTURETYPE_2D;
+					ci.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+					ci.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
+					ci.width = static_cast<u32>(w), ci.height = static_cast<u32>(h), ci.layer_count_or_depth = 1, ci.num_levels = 1;
+					slot.tex = SDL_CreateGPUTexture(dev, &ci);
+					slot.w = w, slot.h = h;
+				}
+				if (!slot.tex)
+					return;
+				lock.unlock(); // the slot is neither the latest nor read: the host thread doesn't touch it
+				SDL_GPUCopyPass* cp = SDL_BeginGPUCopyPass(cmd);
+				SDL_GPUTextureLocation a = {from, 0, 0, 0, 0, 0};
+				SDL_GPUTextureLocation b = {slot.tex, 0, 0, 0, 0, 0};
+				SDL_CopyGPUTextureToTexture(cp, &a, &b, static_cast<u32>(w), static_cast<u32>(h), 1, false);
+				SDL_EndGPUCopyPass(cp);
+				SDL_SubmitGPUCommandBuffer(cmd); // before the host's present that reads it is submitted (one queue, in order)
+				cmd = nullptr;
+				lock.lock();
+			}
+			s.shown_latest = pick;
+			++s.shown_seq;
+			s.shown_cv.notify_one();
+		}
+
+		void Run(); // the render thread (below)
+
+		// the host thread (ps2x::host presenter): our device opened and the render thread started at the first call, the window
+		// claimed, then each call presents the latest shown picture once (waiting a little for a new one)
+		void PresentOnHost()
+		{
+			Shared& s = S();
+			if (!s.play || s.present_failed)
+				return;
+			SDL_Window* win = static_cast<SDL_Window*>(ps2x::host::sdlWindow());
+			if (!win)
+				return;
+			static bool claimed = false;
+			static SDL_GPUPresentMode mode = SDL_GPU_PRESENTMODE_VSYNC;
+			static bool modeSet = false;
+			static u64 presentedSeq = 0;
+			static auto lastPresent = std::chrono::steady_clock::now();
+			static std::array<SDL_GPUFence*, 4> inFlight{};
+			const auto fail = [&](const std::string& why) {
+				s.present_failed = true;
+				std::fprintf(stderr, "[gpu] the new renderer can't present (%s): PCSX2's GS shown instead\n", why.c_str());
+				GSPcsx2Backend::SetShownOverNewRenderer(true);
+			};
+			if (!s.renderer)
+			{
+				Settings set;
+				{
+					std::lock_guard<std::mutex> lock(s.settings_m);
+					set = s.settings;
+				}
+				s.renderer = std::make_unique<Renderer>();
+				s.renderer->m_play = true;
+				s.open_ok = s.renderer->Open(set, "");
+				if (!s.open_ok)
+					return fail("device: " + s.renderer->FirstError());
+				s.thread = std::thread(Run);
+				std::fprintf(stderr, "[gpu] the new renderer draws and presents (KAMITE_NEW_RENDERER=1)\n");
+			}
+			SDL_GPUDevice* dev = s.renderer->Device();
+			if (!claimed)
+			{
+				if (!SDL_ClaimWindowForGPUDevice(dev, win))
+					return fail(std::string("window: ") + SDL_GetError());
+				claimed = true;
+				// SDL's blit pipeline for the swapchain's format built now, not at the first picture (no pipeline while playing)
+				SDL_GPUTextureCreateInfo ci = {};
+				ci.type = SDL_GPU_TEXTURETYPE_2D;
+				ci.format = SDL_GetGPUSwapchainTextureFormat(dev, win);
+				ci.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
+				ci.width = ci.height = 4, ci.layer_count_or_depth = 1, ci.num_levels = 1;
+				SDL_GPUTexture* dst = SDL_CreateGPUTexture(dev, &ci);
+				ci.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
+				ci.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER;
+				SDL_GPUTexture* src = SDL_CreateGPUTexture(dev, &ci);
+				if (dst && src)
+				{
+					SDL_GPUCommandBuffer* cb = SDL_AcquireGPUCommandBuffer(dev);
+					for (SDL_GPUFilter filter : {SDL_GPU_FILTER_LINEAR, SDL_GPU_FILTER_NEAREST})
+					{
+						SDL_GPUBlitInfo bi = {};
+						bi.source = {src, 0, 0, 0, 0, 4, 4};
+						bi.destination = {dst, 0, 0, 0, 0, 4, 4};
+						bi.load_op = SDL_GPU_LOADOP_CLEAR;
+						bi.filter = filter;
+						SDL_BlitGPUTexture(cb, &bi);
+					}
+					SDL_GPUFence* f = SDL_SubmitGPUCommandBufferAndAcquireFence(cb);
+					if (f)
+					{
+						SDL_WaitForGPUFences(dev, true, &f, 1);
+						SDL_ReleaseGPUFence(dev, f);
+					}
+				}
+				if (dst)
+					SDL_ReleaseGPUTexture(dev, dst);
+				if (src)
+					SDL_ReleaseGPUTexture(dev, src);
+			}
+			// VSync (Display): ON = mailbox (no tearing, no wait: the GS's mode 2), VSYNC where there is none; OFF = immediate
+			const bool vsync = ps2_host_display::vsyncEnabled();
+			SDL_GPUPresentMode want = vsync ? SDL_GPU_PRESENTMODE_MAILBOX : SDL_GPU_PRESENTMODE_IMMEDIATE;
+			if (!SDL_WindowSupportsGPUPresentMode(dev, win, want))
+				want = !vsync && SDL_WindowSupportsGPUPresentMode(dev, win, SDL_GPU_PRESENTMODE_MAILBOX) ? SDL_GPU_PRESENTMODE_MAILBOX
+																										  : SDL_GPU_PRESENTMODE_VSYNC;
+			if (!modeSet || want != mode)
+			{
+				if (SDL_SetGPUSwapchainParameters(dev, win, SDL_GPU_SWAPCHAINCOMPOSITION_SDR, want))
+				{
+					mode = want, modeSet = true;
+					std::fprintf(stderr, "[gpu] present mode: %s (VSync %s)\n",
+						want == SDL_GPU_PRESENTMODE_MAILBOX ? "mailbox" : want == SDL_GPU_PRESENTMODE_IMMEDIATE ? "immediate" : "vsync",
+						vsync ? "on" : "off");
+				}
+			}
+			for (SDL_GPUFence*& f : inFlight)
+				if (f && SDL_QueryGPUFence(dev, f))
+				{
+					SDL_ReleaseGPUFence(dev, f);
+					f = nullptr;
+				}
+			// a new picture, or the old one again after 100 ms (a resize, the window shown again)
+			int slotIndex = -1;
+			Shared::Shown slot;
+			{
+				std::unique_lock<std::mutex> lock(s.shown_m);
+				s.shown_cv.wait_for(lock, std::chrono::milliseconds(20), [&] { return s.shown_seq != presentedSeq; });
+				const bool fresh = s.shown_seq != presentedSeq;
+				if (!fresh && std::chrono::steady_clock::now() - lastPresent < std::chrono::milliseconds(100))
+					return;
+				presentedSeq = s.shown_seq;
+				slotIndex = s.shown_latest;
+				if (slotIndex >= 0)
+					slot = s.shown[static_cast<size_t>(slotIndex)];
+			}
+			SDL_GPUCommandBuffer* cb = SDL_AcquireGPUCommandBuffer(dev);
+			if (!cb)
+				return;
+			SDL_GPUTexture* sc = nullptr;
+			Uint32 sw = 0, sh = 0;
+			if (!SDL_WaitAndAcquireGPUSwapchainTexture(cb, win, &sc, &sw, &sh) || !sc)
+			{
+				SDL_CancelGPUCommandBuffer(cb); // minimised: no swapchain texture
+				return;
+			}
+			float r[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+			if (slotIndex >= 0 && !slot.blank && slot.tex)
+				PresentRect(static_cast<float>(sw), static_cast<float>(sh), ps2x::gs::aspectMode(),
+					s.custom_aspect.load(std::memory_order_relaxed), r);
+			const int x0 = std::max(0, static_cast<int>(r[0])), y0 = std::max(0, static_cast<int>(r[1]));
+			const int x1 = std::min(static_cast<int>(sw), static_cast<int>(r[2])), y1 = std::min(static_cast<int>(sh), static_cast<int>(r[3]));
+			if (x1 > x0 && y1 > y0)
+			{
+				SDL_GPUBlitInfo bi = {};
+				bi.source = {slot.tex, 0, 0, 0, 0, static_cast<u32>(slot.w), static_cast<u32>(slot.h)};
+				bi.destination = {sc, 0, 0, static_cast<u32>(x0), static_cast<u32>(y0), static_cast<u32>(x1 - x0), static_cast<u32>(y1 - y0)};
+				bi.load_op = SDL_GPU_LOADOP_CLEAR;
+				bi.clear_color = {0.0f, 0.0f, 0.0f, 1.0f};
+				bi.filter = s.present_filter.load(std::memory_order_relaxed) == 0 ? SDL_GPU_FILTER_NEAREST : SDL_GPU_FILTER_LINEAR;
+				SDL_BlitGPUTexture(cb, &bi);
+			}
+			else
+			{
+				SDL_GPUColorTargetInfo ct = {};
+				ct.texture = sc;
+				ct.load_op = SDL_GPU_LOADOP_CLEAR;
+				ct.store_op = SDL_GPU_STOREOP_STORE;
+				ct.clear_color = {0.0f, 0.0f, 0.0f, 1.0f};
+				SDL_EndGPURenderPass(SDL_BeginGPURenderPass(cb, &ct, 1, nullptr));
+			}
+			SDL_GPUFence* f = SDL_SubmitGPUCommandBufferAndAcquireFence(cb);
+			lastPresent = std::chrono::steady_clock::now();
+			if (f && slotIndex >= 0)
+			{
+				std::lock_guard<std::mutex> lock(s.shown_m);
+				Shared::Shown& held = s.shown[static_cast<size_t>(slotIndex)];
+				if (held.fence)
+					SDL_ReleaseGPUFence(dev, held.fence);
+				held.fence = f; // PublishShown leaves this slot alone until the present has read it
+			}
+			else if (f)
+			{
+				bool kept = false;
+				for (SDL_GPUFence*& slotFence : inFlight)
+					if (!slotFence)
+					{
+						slotFence = f, kept = true;
+						break;
+					}
+				if (!kept)
+				{
+					SDL_WaitForGPUFences(dev, true, &f, 1);
+					SDL_ReleaseGPUFence(dev, f);
+				}
+			}
 		}
 
 		// whole records at the start of bytes (the frame list's layout); the rest stays pending
@@ -4001,6 +4291,17 @@ namespace kamite::gpu
 			if (k == "texture_add")
 			{
 				s.tex_adds.emplace_back(value);
+				return;
+			}
+			if (k == "aspect") // the present rect's (step 4 D): Bridge.cpp's range
+			{
+				const float a = static_cast<float>(std::atof(value));
+				s.custom_aspect.store(a > 0.5f && a < 5.0f ? a : 0.0f, std::memory_order_relaxed);
+				return;
+			}
+			if (k == "present_filter")
+			{
+				s.present_filter.store(std::clamp(std::atoi(value), 0, 2), std::memory_order_relaxed);
 				return;
 			}
 			static const bool log = [] {
@@ -4195,6 +4496,30 @@ namespace kamite::gpu
 		s.thread = std::thread(Run);
 		std::fprintf(stderr, "[gpu] check on (KAMITE_GPU_CHECK=1): %s\n", s.open_ok ? "drawing beside the GS" : "the device didn't open");
 		return s.open_ok;
+	}
+
+	bool BeginPlay()
+	{
+		(void)g_optionTapInstalled;
+		Shared& s = S();
+		if (s.play || s.renderer)
+			return false;
+		s.play = true;
+		{
+			std::lock_guard<std::mutex> lock(s.m);
+			s.on = true;
+			s.stop = false;
+		}
+		ps2x::gs::frame::setTap(&Tap);
+		{
+			std::lock_guard<std::mutex> lock(s.read_m);
+			s.read_live = true; // the depth read backs: the EE takes ours (step 4 A)
+			s.answers.clear();
+		}
+		ps2x::gs::frame::setReadHook(&ReadHook);
+		ps2x::host::SetPresenter(&PresentOnHost); // the device opens at the first present (the window's thread)
+		std::fprintf(stderr, "[gpu] play on the new renderer (KAMITE_NEW_RENDERER=1): the frame list taken from the start\n");
+		return true;
 	}
 
 	void End(std::FILE* report)

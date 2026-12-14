@@ -8,6 +8,7 @@
 #include "kamite/render/gpu/gpu.h"
 #endif
 #include "runtime/gs/gs_frame_list.h"
+#include "ps2_host.h"
 #include "runtime/gs/gs_pcsx2_backend.h"
 #include "runtime/ps2_vu1_hooks.h"
 
@@ -57,6 +58,18 @@ namespace kamite::render::native_render
         ps2x::vu1hooks::setNativeDrawRead(g_live && read && *read == '1');
         native::effect_draws::enable((g_shadow || g_live) && GSPcsx2Backend::Requested(), g_live); // the effects rung
         (void)devReplay; // the same in play and dev replays
+#if KAMITE_HAS_GPU && !defined(KAMITE_RELEASE)
+        // The swap's step 4 D (the tech deck's swap-plan.md "Step 4 D"): KAMITE_NEW_RENDERER=1 (GHR.ini [Runtime], hidden, dev
+        // builds) plays on the new renderer in its SDL window, PCSX2's GS drawing beside it unseen (Ctrl + Shift + G shows it):
+        // the frame list built in play (without the GS's check), our read backs live, no digests
+        if (!devReplay && ps2x::host::sdl() && g_live && GSPcsx2Backend::Requested())
+        {
+            ps2x::gs::frame::enable(true);
+            kamite::gpu::BeginPlay();
+        }
+        else if (devReplay && ps2x::host::sdl())
+            GSPcsx2Backend::SetShownOverNewRenderer(true); // a dev replay keeps its own checks: the GS's picture in the window
+#endif
         // the 2D / HUD rung (K's runs of 621c5a2, eccd961 and 5df29e4 proved it, Dec 7)
         if ((g_shadow || g_live) && GSPcsx2Backend::Requested())
             GSPcsx2Backend::SetOption("native_quads", "1");

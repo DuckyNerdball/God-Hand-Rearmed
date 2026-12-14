@@ -1,3 +1,4 @@
+#include "ps2_host.h"
 #include "runtime/ps2_hotkeys.h"
 
 #include "ps2_host_backend.h"
@@ -131,8 +132,8 @@ namespace ps2x::hotkeys
             return 0;
         }
 
-        bool shiftDown() { return IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT); }
-        bool ctrlDown() { return IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL); }
+        bool shiftDown() { return ps2x::host::IsKeyDown(KEY_LEFT_SHIFT) || ps2x::host::IsKeyDown(KEY_RIGHT_SHIFT); }
+        bool ctrlDown() { return ps2x::host::IsKeyDown(KEY_LEFT_CONTROL) || ps2x::host::IsKeyDown(KEY_RIGHT_CONTROL); }
         bool modifier(int key)
         {
             return key == KEY_LEFT_SHIFT || key == KEY_RIGHT_SHIFT || key == KEY_LEFT_CONTROL || key == KEY_RIGHT_CONTROL ||
@@ -276,7 +277,7 @@ namespace ps2x::hotkeys
 
     int capturePressed()
     {
-        for (int key = GetKeyPressed(); key != 0; key = GetKeyPressed())
+        for (int key = ps2x::host::GetKeyPressed(); key != 0; key = ps2x::host::GetKeyPressed())
             if (bindable(key))
                 return key;
         return 0;
@@ -287,7 +288,7 @@ namespace ps2x::hotkeys
         if (!available(action))
             return false;
         const Binding b = binding(action);
-        if (b.key == 0 || !IsKeyPressed(b.key))
+        if (b.key == 0 || !ps2x::host::IsKeyPressed(b.key))
             return false;
         return shiftDown() == b.shift && ctrlDown() == b.ctrl;
     }

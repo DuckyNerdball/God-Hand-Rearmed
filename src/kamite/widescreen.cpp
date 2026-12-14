@@ -19,6 +19,7 @@
 // the camera (they go by Gene's facing, docs/enemy-ai.md); camera.cpp widens their facing cones with what the picture
 // shows. The rest of the 2D (HUD widgets, menus, button prompts) is narrowed by hud_layout.cpp, which
 // also decides whether the font and gauge hooks still narrow (HudLayout=off: only they do, as in the pnach).
+#include "ps2_host.h"
 #include "kamite/widescreen.h"
 #include "kamite/camera.h"
 #include "kamite/hud_layout.h"
@@ -105,10 +106,10 @@ namespace kamite
                 cached = 0.0f;
                 const auto landscape = [](int width, int height)
                 { return width > 0 && height > 0 ? static_cast<float>(std::max(width, height)) / static_cast<float>(std::min(width, height)) : 0.0f; };
-                if (IsWindowReady())
+                if (ps2x::host::IsWindowReady())
                 {
-                    const int monitor = GetCurrentMonitor();
-                    cached = landscape(GetMonitorWidth(monitor), GetMonitorHeight(monitor));
+                    const int monitor = ps2x::host::GetCurrentMonitor();
+                    cached = landscape(ps2x::host::GetMonitorWidth(monitor), ps2x::host::GetMonitorHeight(monitor));
                 }
                 else
                 {

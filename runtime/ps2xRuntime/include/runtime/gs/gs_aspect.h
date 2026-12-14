@@ -13,4 +13,7 @@ namespace ps2x::gs
     };
 
     void setAspect(Aspect aspect);
+    // The last setAspect as pcsx2gs_set_aspect's mode (0 the game's shape, 1 16:9, 2 stretch, 3 forced 4:3); before any, the
+    // GS open's choice (PS2X_PCSX2_STRETCH: 2, else 0). The new renderer's present rect (the swap's step 4 D) reads it.
+    int aspectMode();
 }

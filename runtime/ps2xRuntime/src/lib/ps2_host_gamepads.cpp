@@ -1,3 +1,4 @@
+#include "ps2_host.h"
 #include "ps2_host_gamepads.h"
 
 #include <algorithm>
@@ -305,6 +306,23 @@ namespace ps2_host_gamepads
         }
     }
 
+#if defined(PS2X_HAS_SDL3)
+    namespace
+    {
+        void deviceEvent(const SDL_Event &event)
+        {
+            if (event.type == SDL_EVENT_JOYSTICK_ADDED)
+                addJoystick(event.jdevice.which);
+            else if (event.type == SDL_EVENT_GAMEPAD_ADDED)
+                addGamepad(event.gdevice.which);
+            else if (event.type == SDL_EVENT_GAMEPAD_REMOVED)
+                removeGamepad(event.gdevice.which);
+            else if (event.type == SDL_EVENT_JOYSTICK_REMOVED)
+                removeGamepad(event.jdevice.which);
+        }
+    } // namespace
+#endif
+
     void update()
     {
         static const bool started = []
@@ -324,17 +342,19 @@ namespace ps2_host_gamepads
 #if defined(PS2X_HAS_SDL3)
         if (g_sdl)
         {
-            SDL_Event event;
-            while (SDL_PollEvent(&event))
+            // The new renderer's SDL window (ps2_host.cpp) reads SDL's one event queue on the main thread and hands the
+            // device events over (deviceEvent): this thread must not take its keys and mouse.
+            static const bool handedOver = []
             {
-                if (event.type == SDL_EVENT_JOYSTICK_ADDED)
-                    addJoystick(event.jdevice.which);
-                else if (event.type == SDL_EVENT_GAMEPAD_ADDED)
-                    addGamepad(event.gdevice.which);
-                else if (event.type == SDL_EVENT_GAMEPAD_REMOVED)
-                    removeGamepad(event.gdevice.which);
-                else if (event.type == SDL_EVENT_JOYSTICK_REMOVED)
-                    removeGamepad(event.jdevice.which);
+                ps2x::host::SetDeviceEvents([](const void *e) { deviceEvent(*static_cast<const SDL_Event *>(e)); });
+                return true;
+            }();
+            (void)handedOver;
+            if (!ps2x::host::OwnsEventQueue())
+            {
+                SDL_Event event;
+                while (SDL_PollEvent(&event))
+                    deviceEvent(event);
             }
             updateRumble();
             return;

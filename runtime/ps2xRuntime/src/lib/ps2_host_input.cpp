@@ -1,3 +1,4 @@
+#include "ps2_host.h"
 #include "ps2_host_input.h"
 #include "runtime/ps2_input_options.h"
 #include "runtime/ps2_save_state.h"
@@ -56,12 +57,12 @@ namespace ps2_host_input
         bool lockKeyDown(int code)
         {
 #if defined(_WIN32)
-            if (!IsWindowFocused())
+            if (!ps2x::host::IsWindowFocused())
                 return false;
             const int vk = code == KEY_CAPS_LOCK ? 0x14 /* VK_CAPITAL */ : code == KEY_NUM_LOCK ? 0x90 /* VK_NUMLOCK */ : 0;
             return vk != 0 && (GetAsyncKeyState(vk) & 0x8000) != 0;
 #else
-            return IsKeyDown(code);
+            return ps2x::host::IsKeyDown(code);
 #endif
         }
 
@@ -1862,19 +1863,19 @@ namespace ps2_host_input
             {
             case Source::Keyboard:
                 if (element.code == kAnyShift)
-                    return IsKeyDown(KEY_LEFT_SHIFT) || IsKeyDown(KEY_RIGHT_SHIFT) ? 1.0f : 0.0f;
+                    return ps2x::host::IsKeyDown(KEY_LEFT_SHIFT) || ps2x::host::IsKeyDown(KEY_RIGHT_SHIFT) ? 1.0f : 0.0f;
                 if (element.code == kAnyControl)
-                    return IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL) ? 1.0f : 0.0f;
+                    return ps2x::host::IsKeyDown(KEY_LEFT_CONTROL) || ps2x::host::IsKeyDown(KEY_RIGHT_CONTROL) ? 1.0f : 0.0f;
                 if (element.code == kAnyAlt)
-                    return IsKeyDown(KEY_LEFT_ALT) || IsKeyDown(KEY_RIGHT_ALT) ? 1.0f : 0.0f;
+                    return ps2x::host::IsKeyDown(KEY_LEFT_ALT) || ps2x::host::IsKeyDown(KEY_RIGHT_ALT) ? 1.0f : 0.0f;
                 if (element.code == KEY_CAPS_LOCK || element.code == KEY_NUM_LOCK)
                     return lockKeyDown(element.code) ? 1.0f : 0.0f;
-                return IsKeyDown(element.code) ? 1.0f : 0.0f;
+                return ps2x::host::IsKeyDown(element.code) ? 1.0f : 0.0f;
             case Source::Pointer:
                 // With the mouse camera on, only while the mouse is captured (the click that captures it is skipped).
                 if (g_mouseCameraEnabled.load(std::memory_order_relaxed) && (!g_mouseLocked || element.code == g_ignoredMouseButton))
                     return 0.0f;
-                return IsWindowFocused() && !g_menuMouse.load(std::memory_order_relaxed) && IsMouseButtonDown(element.code) ? 1.0f : 0.0f;
+                return ps2x::host::IsWindowFocused() && !g_menuMouse.load(std::memory_order_relaxed) && ps2x::host::IsMouseButtonDown(element.code) ? 1.0f : 0.0f;
             case Source::PadButton:
             {
                 if (element.code >= ps2_host_gamepads::kRawHatBase)
@@ -2035,16 +2036,16 @@ namespace ps2_host_input
             if (!g_mouseCameraEnabled.load(std::memory_order_relaxed) || menu)
             {
                 if (g_mouseLocked)
-                    EnableCursor();
+                    ps2x::host::EnableCursor();
                 g_mouseLocked = false;
                 g_ignoredMouseButton = -1;
                 recordMouseCameraInput({}, false);
                 return;
             }
-            if (!IsWindowFocused() || IsKeyPressed(KEY_ESCAPE))
+            if (!ps2x::host::IsWindowFocused() || ps2x::host::IsKeyPressed(KEY_ESCAPE))
             {
                 if (g_mouseLocked)
-                    EnableCursor();
+                    ps2x::host::EnableCursor();
                 g_mouseLocked = false;
                 g_ignoredMouseButton = -1;
                 recordMouseCameraInput({}, false);
@@ -2052,10 +2053,10 @@ namespace ps2_host_input
             }
             if (!g_mouseLocked && backInPlay)
             {
-                DisableCursor();
+                ps2x::host::DisableCursor();
                 g_mouseLocked = true;
-                g_ignoredMouseButton = IsMouseButtonDown(MOUSE_BUTTON_LEFT)    ? MOUSE_BUTTON_LEFT
-                                       : IsMouseButtonDown(MOUSE_BUTTON_RIGHT) ? MOUSE_BUTTON_RIGHT
+                g_ignoredMouseButton = ps2x::host::IsMouseButtonDown(MOUSE_BUTTON_LEFT)    ? MOUSE_BUTTON_LEFT
+                                       : ps2x::host::IsMouseButtonDown(MOUSE_BUTTON_RIGHT) ? MOUSE_BUTTON_RIGHT
                                                                                : -1; // a button held from the menu: skipped
                 g_skipMouseDelta = true;
                 recordMouseCameraInput({}, true);
@@ -2064,15 +2065,15 @@ namespace ps2_host_input
             if (!g_mouseLocked)
             {
                 int button = -1;
-                if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+                if (ps2x::host::IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
                     button = MOUSE_BUTTON_LEFT;
-                else if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT))
+                else if (ps2x::host::IsMouseButtonPressed(MOUSE_BUTTON_RIGHT))
                     button = MOUSE_BUTTON_RIGHT;
-                else if (IsMouseButtonPressed(MOUSE_BUTTON_MIDDLE))
+                else if (ps2x::host::IsMouseButtonPressed(MOUSE_BUTTON_MIDDLE))
                     button = MOUSE_BUTTON_MIDDLE;
                 if (button != -1)
                 {
-                    DisableCursor();
+                    ps2x::host::DisableCursor();
                     g_mouseLocked = true;
                     g_ignoredMouseButton = button;
                     g_skipMouseDelta = true;
@@ -2080,7 +2081,7 @@ namespace ps2_host_input
                 recordMouseCameraInput({}, g_mouseLocked);
                 return;
             }
-            if (g_ignoredMouseButton != -1 && !IsMouseButtonDown(g_ignoredMouseButton))
+            if (g_ignoredMouseButton != -1 && !ps2x::host::IsMouseButtonDown(g_ignoredMouseButton))
                 g_ignoredMouseButton = -1;
             if (g_skipMouseDelta)
             {
@@ -2089,14 +2090,14 @@ namespace ps2_host_input
                 return;
             }
 
-            const Vector2 delta = GetMouseDelta();
+            const Vector2 delta = ps2x::host::GetMouseDelta();
             recordMouseCameraInput(delta, true);
             if (!g_mouseStickEnabled.load(std::memory_order_relaxed))
                 return;
             const float distance = std::hypot(delta.x, delta.y);
             if (distance <= 0.0f)
                 return;
-            const float frameTime = std::max(GetFrameTime(), 1.0f / 240.0f);
+            const float frameTime = std::max(ps2x::host::GetFrameTime(), 1.0f / 240.0f);
             const float scale = mouseSensitivity() / (frameTime * 900.0f);
             const Vector2 stick = mouseStick({delta.x * scale, delta.y * scale * mouseVerticalSensitivity()});
             g_mouseRightX = stick.x;
@@ -2194,7 +2195,7 @@ namespace ps2_host_input
                 g_promptDevice.store(prompts::Device::Controller, std::memory_order_relaxed);
                 std::cerr << "[prompts] device: controller (connected at start)" << std::endl;
             }
-            if (!pinned && (keyEdge != 0u || padEdge != 0u) && IsWindowFocused())
+            if (!pinned && (keyEdge != 0u || padEdge != 0u) && ps2x::host::IsWindowFocused())
             {
                 if (padEdge != 0u && pad >= 0)
                     g_promptPad = pad;
@@ -2503,8 +2504,8 @@ namespace ps2_host_input
 #if defined(_WIN32)
             if (g_accessFinal.load(std::memory_order_relaxed))
                 return;
-            const bool focused = IsWindowReady() && !IsWindowHidden() && IsWindowFocused() && GetWindowHandle() != nullptr &&
-                                 GetForegroundWindow() == GetWindowHandle();
+            const bool focused = ps2x::host::IsWindowReady() && !ps2x::host::IsWindowHidden() && ps2x::host::IsWindowFocused() && ps2x::host::GetWindowHandle() != nullptr &&
+                                 GetForegroundWindow() == ps2x::host::GetWindowHandle();
             if (focused == g_accessFocused)
                 return;
             g_accessFocused = focused;
@@ -2615,13 +2616,13 @@ namespace ps2_host_input
             g_pointerActiveLast = g_pointerActive;
             g_pointerActive = at != 0 && now - at < std::chrono::duration_cast<std::chrono::nanoseconds>(kMenuPointerLapse).count() &&
                               g_menuLayerWanted.load(std::memory_order_relaxed) && !g_menuMouse.load(std::memory_order_relaxed) &&
-                              !g_blocked.load(std::memory_order_relaxed) && IsWindowFocused();
+                              !g_blocked.load(std::memory_order_relaxed) && ps2x::host::IsWindowFocused();
         }
 
         // After sampleMouse: the menus' clicks (setMenuPointer) and the pointer's place for them.
         void updatePointer()
         {
-            const Vector2 at = GetMousePosition();
+            const Vector2 at = ps2x::host::GetMousePosition();
             const bool moved = std::fabs(at.x - g_pointerLast.x) > 0.5f || std::fabs(at.y - g_pointerLast.y) > 0.5f;
             g_pointerLast = at;
             bool pressed = false;
@@ -2629,7 +2630,7 @@ namespace ps2_host_input
                 g_pointerLeftOk = g_pointerRightBack = g_pointerHeld = false;
             else
             {
-                if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
+                if (ps2x::host::IsMouseButtonPressed(MOUSE_BUTTON_LEFT))
                 {
                     pressed = true;
                     g_pointerLeftOk = g_menuPointerOnItem.load(std::memory_order_relaxed) && g_menuPointerOk.load(std::memory_order_relaxed);
@@ -2637,11 +2638,11 @@ namespace ps2_host_input
                 }
                 else if (g_pointerHeld && moved && std::chrono::steady_clock::now() - g_wheelLast > kWheelRest)
                     g_pointerHeld = false;
-                if (!IsMouseButtonDown(MOUSE_BUTTON_LEFT))
+                if (!ps2x::host::IsMouseButtonDown(MOUSE_BUTTON_LEFT))
                     g_pointerLeftOk = false;
-                if (IsMouseButtonPressed(MOUSE_BUTTON_RIGHT))
+                if (ps2x::host::IsMouseButtonPressed(MOUSE_BUTTON_RIGHT))
                     g_pointerRightBack = true;
-                if (!IsMouseButtonDown(MOUSE_BUTTON_RIGHT))
+                if (!ps2x::host::IsMouseButtonDown(MOUSE_BUTTON_RIGHT))
                     g_pointerRightBack = false;
             }
             std::lock_guard<std::mutex> lock(g_pointerMutex);
@@ -2649,7 +2650,7 @@ namespace ps2_host_input
             g_pointerState.x = at.x;
             g_pointerState.y = at.y;
             g_pointerState.moves += g_pointerActive && moved ? 1u : 0u;
-            g_pointerState.leftDown = g_pointerActive && IsMouseButtonDown(MOUSE_BUTTON_LEFT);
+            g_pointerState.leftDown = g_pointerActive && ps2x::host::IsMouseButtonDown(MOUSE_BUTTON_LEFT);
             g_pointerState.presses += pressed ? 1u : 0u;
             g_pointerState.held = g_pointerHeld;
             g_pointerState.shown = g_lastInputMouse;
@@ -2661,21 +2662,21 @@ namespace ps2_host_input
         {
             const uint32_t edge = g_pointerInputHeld & ~g_pointerInputBefore;
             g_pointerInputBefore = g_pointerInputHeld;
-            const Vector2 delta = GetMouseDelta();
-            if (std::fabs(delta.x) > 0.5f || std::fabs(delta.y) > 0.5f || GetMouseWheelMove() != 0.0f ||
-                IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || IsMouseButtonPressed(MOUSE_BUTTON_RIGHT) ||
-                IsMouseButtonPressed(MOUSE_BUTTON_MIDDLE) || IsMouseButtonPressed(MOUSE_BUTTON_SIDE) ||
-                IsMouseButtonPressed(MOUSE_BUTTON_EXTRA))
+            const Vector2 delta = ps2x::host::GetMouseDelta();
+            if (std::fabs(delta.x) > 0.5f || std::fabs(delta.y) > 0.5f || ps2x::host::GetMouseWheelMove() != 0.0f ||
+                ps2x::host::IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || ps2x::host::IsMouseButtonPressed(MOUSE_BUTTON_RIGHT) ||
+                ps2x::host::IsMouseButtonPressed(MOUSE_BUTTON_MIDDLE) || ps2x::host::IsMouseButtonPressed(MOUSE_BUTTON_SIDE) ||
+                ps2x::host::IsMouseButtonPressed(MOUSE_BUTTON_EXTRA))
                 g_lastInputMouse = true;
             else if (edge != 0u)
                 g_lastInputMouse = false;
-            if (g_mouseLocked || !IsWindowFocused())
+            if (g_mouseLocked || !ps2x::host::IsWindowFocused())
                 return;
             const bool show = g_lastInputMouse && !g_pointerHidden.load(std::memory_order_relaxed);
-            if (show && IsCursorHidden())
-                ShowCursor();
-            else if (!show && !IsCursorHidden())
-                HideCursor();
+            if (show && ps2x::host::IsCursorHidden())
+                ps2x::host::ShowCursor();
+            else if (!show && !ps2x::host::IsCursorHidden())
+                ps2x::host::HideCursor();
         }
     }
 
@@ -2702,11 +2703,11 @@ namespace ps2_host_input
         // The mouse wheel in the roulette: each notch a d-pad tap (kWheelTap down, kWheelTap up), up to three queued.
         {
             const auto now = std::chrono::steady_clock::now();
-            if ((g_menuRoulette.load(std::memory_order_relaxed) || g_pointerActive) && IsWindowFocused() && !blocked)
+            if ((g_menuRoulette.load(std::memory_order_relaxed) || g_pointerActive) && ps2x::host::IsWindowFocused() && !blocked)
             {
                 // One tap per whole notch (K, Nov 28: too sensitive in the shop's lists; a wheel that reports a notch in
                 // parts gave a tap per part). A turn the other way drops what the last way had queued.
-                const float wheel = GetMouseWheelMove();
+                const float wheel = ps2x::host::GetMouseWheelMove();
                 if (now - g_wheelLast > kWheelRest)
                     g_wheelAccum = 0.0f;
                 if (wheel != 0.0f)
@@ -2767,12 +2768,12 @@ namespace ps2_host_input
                 }
             }
         }
-        if (!blocked && g_menuLayerUsed.load(std::memory_order_relaxed) && IsWindowFocused())
+        if (!blocked && g_menuLayerUsed.load(std::memory_order_relaxed) && ps2x::host::IsWindowFocused())
         {
             for (int digit = 0; digit <= 4; ++digit)
-                if (IsKeyPressed(KEY_ZERO + digit))
+                if (ps2x::host::IsKeyPressed(KEY_ZERO + digit))
                     g_menuDigit.store(digit + 1, std::memory_order_relaxed);
-            if (IsKeyPressed(KEY_DELETE))
+            if (ps2x::host::IsKeyPressed(KEY_DELETE))
                 g_menuDelete.store(true, std::memory_order_relaxed);
         }
         for (uint32_t player = 0; player < players; ++player)
@@ -2822,7 +2823,7 @@ namespace ps2_host_input
     void releaseMouse()
     {
         if (g_mouseLocked)
-            EnableCursor();
+            ps2x::host::EnableCursor();
         g_mouseLocked = false;
         g_ignoredMouseButton = -1;
         g_mouseMoved = false;
@@ -3540,13 +3541,13 @@ namespace ps2_host_input
             constexpr int kMouse[] = {MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT, MOUSE_BUTTON_MIDDLE, MOUSE_BUTTON_SIDE, MOUSE_BUTTON_EXTRA};
             const auto anyDown = [&]
             {
-                if (IsKeyDown(KEY_ESCAPE))
+                if (ps2x::host::IsKeyDown(KEY_ESCAPE))
                     return true;
                 for (const int code : bindableKeys())
-                    if (IsKeyDown(code))
+                    if (ps2x::host::IsKeyDown(code))
                         return true;
                 for (const int button : kMouse)
-                    if (IsMouseButtonDown(button))
+                    if (ps2x::host::IsMouseButtonDown(button))
                         return true;
                 return false;
             };
@@ -3566,16 +3567,16 @@ namespace ps2_host_input
             }
             else if (step == 2)
             {
-                if (!IsWindowFocused() || IsKeyPressed(KEY_ESCAPE))
+                if (!ps2x::host::IsWindowFocused() || ps2x::host::IsKeyPressed(KEY_ESCAPE))
                     finish(2, {});
                 else
                 {
                     for (const int code : bindableKeys())
-                        if (IsKeyPressed(code))
+                        if (ps2x::host::IsKeyPressed(code))
                             if (std::string binding = keyBinding(code); !binding.empty())
                                 return finish(1, std::move(binding)), true;
                     for (const int button : kMouse)
-                        if (IsMouseButtonPressed(button))
+                        if (ps2x::host::IsMouseButtonPressed(button))
                             return finish(1, mouseBinding(button)), true;
                 }
             }

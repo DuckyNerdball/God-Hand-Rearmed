@@ -12,6 +12,9 @@ namespace kamite::gpu
 	// A dev replay starts (src/kamite/render/native_render.cpp begin): when KAMITE_GPU_CHECK is set, the renderer opens its device
 	// and takes the frame list's bytes from now on. reportBase: <case>.<rate> (its <base>.gpupic.bin and PNGs).
 	bool Begin(const std::string& reportBase);
+	// Play under KAMITE_NEW_RENDERER=1 (the swap's step 4 D; native_render.cpp begin): the frame list taken from the start, the
+	// read backs answered by ours, the pictures presented in the host layer's SDL window (ps2_host.h presenter).
+	bool BeginPlay();
 	// The replay ends (native_render.cpp report): everything drawn, the digest written, render.txt's "gpu" lines.
 	void End(std::FILE* report);
 	// CI / dev (GHR --gpu-pipelines <driver>; the swap's step 3 part 3): opens SDL_GPU on that driver (vulkan, direct3d12), builds

@@ -1,3 +1,4 @@
+#include "ps2_host.h"
 #include "runtime/gs/gs_pcsx2_backend.h"
 #include "runtime/ps2_native_screen.h"
 #include "runtime/gs/gs_aspect.h"
@@ -104,6 +105,7 @@ namespace
     std::string g_apiWanted; // guarded by g_apiMutex
     NativeWindow g_newChild = nullptr; // made in Window, handed over by the steps' order (acquire / release)
     bool g_hostUiVisible = false; // SetHostUiVisible (main thread)
+    bool g_showOverNew = false;   // SetShownOverNewRenderer (main thread)
     bool g_childHidden = false;   // main thread: the child window is hidden (for the host UI or the shader notice)
 
     // The "Preparing shaders" notice (runtime/gs/gs_shader_notice.h). The GS thread starts it before its first open and
@@ -589,7 +591,10 @@ namespace
     void parentSize(uint32_t &width, uint32_t &height)
     {
         int w = 0, h = 0;
-        glfwGetFramebufferSize(static_cast<GLFWwindow *>(g_parent), &w, &h);
+        if (ps2x::host::sdl()) // the new renderer's SDL window (its X11 id)
+            w = ps2x::host::GetRenderWidth(), h = ps2x::host::GetRenderHeight();
+        else
+            glfwGetFramebufferSize(static_cast<GLFWwindow *>(g_parent), &w, &h);
         width = static_cast<uint32_t>(std::max(1, w));
         height = static_cast<uint32_t>(std::max(1, h));
     }
@@ -599,7 +604,8 @@ namespace
     NativeWindow makeChild(uint32_t &width, uint32_t &height)
     {
         parentSize(width, height);
-        const unsigned long parent = glfwGetX11Window(static_cast<GLFWwindow *>(g_parent));
+        const unsigned long parent = ps2x::host::sdl() ? static_cast<unsigned long>(reinterpret_cast<uintptr_t>(g_parent))
+                                                       : glfwGetX11Window(static_cast<GLFWwindow *>(g_parent));
         if (!parent)
         {
             std::fprintf(stderr, "[gs] PCSX2 GS: the game window has no X11 window\n");
@@ -647,6 +653,11 @@ namespace
 #endif
 }
 
+namespace
+{
+    void syncChildHidden(); // below
+}
+
 void GSPcsx2Backend::AttachHostWindow(void *parentHwnd)
 {
     if (!Requested() || !parentHwnd || g_child)
@@ -658,7 +669,7 @@ void GSPcsx2Backend::AttachHostWindow(void *parentHwnd)
 #else
     // The GLFW window (raylib's GetWindowHandle on Linux). Its platform was checked by Requested() only if it already
     // existed then; checked here again.
-    if (glfwGetPlatform() != kGlfwPlatformX11 || !g_x11.Open())
+    if ((!ps2x::host::sdl() && glfwGetPlatform() != kGlfwPlatformX11) || !g_x11.Open())
     {
         std::fprintf(stderr, "[gs] PCSX2 GS: the game window is not an X11 window; nothing will be drawn\n");
         return;
@@ -672,6 +683,8 @@ void GSPcsx2Backend::AttachHostWindow(void *parentHwnd)
         return;
     g_clientWidth.store(width);
     g_clientHeight.store(height);
+    if (ps2x::host::sdl())
+        syncChildHidden(); // under the new renderer's window: hidden from the start (KAMITE_NEW_RENDERER=1)
 }
 
 namespace
@@ -679,7 +692,8 @@ namespace
     // Main thread: the child window hidden while a host UI or the shader notice is up, shown otherwise.
     void syncChildHidden()
     {
-        const bool hidden = g_hostUiVisible || g_noticeShowing;
+        // the new renderer's window (KAMITE_NEW_RENDERER=1): the GS draws beside it unseen, shown over ours only on request
+        const bool hidden = g_hostUiVisible || g_noticeShowing || (ps2x::host::sdl() && !g_showOverNew);
         if (!g_child || hidden == g_childHidden)
             return;
         g_childHidden = hidden;
@@ -950,6 +964,21 @@ bool GSPcsx2Backend::ShaderNoticeResult(double &ms, int64_t &compiled)
 bool GSPcsx2Backend::HostUiVisible()
 {
     return g_hostUiVisible;
+}
+
+void GSPcsx2Backend::SetShownOverNewRenderer(bool shown)
+{
+    if (g_showOverNew == shown)
+        return;
+    g_showOverNew = shown;
+    std::fprintf(stderr, "[gs] PCSX2's GS %s the new renderer's picture\n", shown ? "shown over" : "hidden under");
+    if (g_child)
+        syncChildHidden();
+}
+
+bool GSPcsx2Backend::ShownOverNewRenderer()
+{
+    return g_showOverNew;
 }
 
 GSPcsx2Backend::GSPcsx2Backend() = default;
@@ -1348,15 +1377,29 @@ void GSPcsx2Backend::VSync(const GSVSyncRegs &regs)
     }
 }
 
+namespace
+{
+    std::atomic<int> g_aspectMode{-1}; // ps2x::gs::aspectMode
+}
+
 void ps2x::gs::setAspect(Aspect aspect)
 {
+    const uint32_t mode = aspect == Aspect::Force4_3 ? 3u : aspect == Aspect::Stretch ? 2u : aspect == Aspect::R16_9 ? 1u : 0u;
+    g_aspectMode.store(static_cast<int>(mode), std::memory_order_relaxed);
     if (g_setAspect)
-        g_setAspect(aspect == Aspect::Force4_3 ? 3u : aspect == Aspect::Stretch ? 2u : aspect == Aspect::R16_9 ? 1u : 0u);
+        g_setAspect(mode);
+}
+
+int ps2x::gs::aspectMode()
+{
+    const int mode = g_aspectMode.load(std::memory_order_relaxed);
+    return mode >= 0 ? mode : envInt("PS2X_PCSX2_STRETCH", 0) != 0 ? 2 : 0; // the open's (Bridge.cpp Open: stretch, else 4:3)
 }
 
 #else // no pcsx2gs_api.h: the built-in GS only
 
 void ps2x::gs::setAspect(Aspect) {}
+int ps2x::gs::aspectMode() { return 0; }
 // F10 (ps2_runtime.cpp): the GIF dump is the PCSX2 renderer's; the built-in GS has none.
 void ps2xRequestGifDump(uint32_t, const char *) {}
 
@@ -1379,6 +1422,8 @@ bool GSPcsx2Backend::PresentRect(float *) { return false; }
 bool GSPcsx2Backend::ScreenItemRect(uint32_t, float *) { return false; }
 void GSPcsx2Backend::SetMenuInput(const void *) {}
 void GSPcsx2Backend::SetHostUiVisible(bool) {}
+void GSPcsx2Backend::SetShownOverNewRenderer(bool) {}
+bool GSPcsx2Backend::ShownOverNewRenderer() { return false; }
 bool GSPcsx2Backend::HostUiVisible() { return false; }
 bool GSPcsx2Backend::ShaderNotice(std::string &, std::string &, float &, float &) { return false; }
 bool GSPcsx2Backend::ShaderNoticeResult(double &, int64_t &) { return false; }
