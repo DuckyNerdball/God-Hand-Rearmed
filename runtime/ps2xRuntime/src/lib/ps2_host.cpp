@@ -110,14 +110,12 @@ namespace ps2x::host
     {
         static const bool on = []
         {
-#if defined(KAMITE_RELEASE)
-            const bool want = false; // a dev switch until the swap goes live (step 5)
-#else
+            // The swap's step 5 (the tech deck's swap-plan.md "Step 5 map", item 2): the new renderer is play's default, release
+            // builds too; KAMITE_NEW_RENDERER=0 (GHR.ini [Runtime], hidden) keeps PCSX2's GS for one checkpoint, until it goes
             const char *v = std::getenv("KAMITE_NEW_RENDERER");
-            const bool want = v && *v == '1';
-#endif
-            if (want)
-                std::fprintf(stderr, "[window] the new renderer's SDL window (KAMITE_NEW_RENDERER=1)\n");
+            const bool want = !(v && *v == '0');
+            std::fprintf(stderr, want ? "[window] the new renderer's SDL window\n"
+                                      : "[window] PCSX2's GS in raylib's window (KAMITE_NEW_RENDERER=0)\n");
             return want;
         }();
         return on;

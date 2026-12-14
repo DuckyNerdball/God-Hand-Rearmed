@@ -611,7 +611,16 @@ namespace
         else
         {
             kamite::IniFile ini;
-            if (const int added = ini.load(iniPath) ? ini.addMissing(kamite::kDefaultIni) : 0; added > 0)
+            const bool loaded = ini.load(iniPath);
+            // The swap's step 5 (K, Dec 14): a GHR.ini from before the new renderer went live says GraphicsAPI=vulkan, the line
+            // it shipped with (nobody chose it): once, it becomes the platform's default (Direct3D 12 on Windows). The
+            // GraphicsAPISwapped line addMissing adds below marks it done, so a later choice of Vulkan stays.
+            if (loaded && ini.find("video", "graphicsapiswapped") < 0 && ini.get("video", "graphicsapi") == "vulkan")
+            {
+                ini.set("video", "graphicsapi", "");
+                notes.push_back("GraphicsAPI: vulkan -> the default (the new renderer: Direct3D 12 on Windows), once");
+            }
+            if (const int added = loaded ? ini.addMissing(kamite::kDefaultIni) : 0; added > 0)
                 notes.push_back(ini.save() ? std::to_string(added) + " new setting(s) added to " + iniPath.filename().string()
                                            : "could not add the new settings to " + iniPath.string());
         }
@@ -975,6 +984,13 @@ int main(int argc, char *argv[])
     std::vector<std::pair<std::string, std::string>> padLayout;
     const std::string migrationNote = migrateOldSettings(exeDir);
     std::vector<std::string> settingNotes = loadSettings(exeDir / "GHR.ini", exeDir, padLayout);
+    // The swap's step 5 (swap-plan.md "Step 5 map", item 2): Direct3D 11 is the old GS's only; with the new renderer live it
+    // draws Direct3D 12 (Vulkan when that cannot start) and the GS beside it, until it goes, Vulkan
+    if (const char *api = std::getenv("PS2X_PCSX2_API"); api && std::string(api) == "dx11" && ps2x::host::sdl())
+    {
+        kamite::setEnvValue("PS2X_PCSX2_API", "d3d12");
+        settingNotes.push_back("GraphicsAPI=dx11 is the old renderer's: the new renderer draws Direct3D 12");
+    }
     for (std::string &note : kamite::test_mode::applyCaseSettings(exeDir)) // a replay runs with the recorder's settings
         settingNotes.push_back(std::move(note));
     if (!migrationNote.empty())

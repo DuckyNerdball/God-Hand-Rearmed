@@ -58,8 +58,8 @@ namespace kamite::render::native_render
         ps2x::vu1hooks::setNativeDrawRead(g_live && read && *read == '1');
         native::effect_draws::enable((g_shadow || g_live) && GSPcsx2Backend::Requested(), g_live); // the effects rung
         (void)devReplay; // the same in play and dev replays
-#if KAMITE_HAS_GPU && !defined(KAMITE_RELEASE)
-        // The swap's step 4 D (the tech deck's swap-plan.md "Step 4 D"): KAMITE_NEW_RENDERER=1 (GHR.ini [Runtime], hidden, dev
+#if KAMITE_HAS_GPU
+        // (step 5: play's default, release builds too; KAMITE_NEW_RENDERER=0 the GS's) The swap's step 4 D (the tech deck's swap-plan.md "Step 4 D"): KAMITE_NEW_RENDERER=1 (GHR.ini [Runtime], hidden, dev
         // builds) plays on the new renderer in its SDL window, PCSX2's GS drawing beside it unseen (Ctrl + Shift + G shows it):
         // the frame list built in play (without the GS's check), our read backs live, no digests
         if (!devReplay && ps2x::host::sdl() && g_live && GSPcsx2Backend::Requested())
