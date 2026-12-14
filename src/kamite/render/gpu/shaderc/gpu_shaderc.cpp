@@ -12,12 +12,22 @@
 // uniforms 1, fragment textures 2, fragment uniforms 3) and every vertex input TEXCOORD<location>: SPIRV-Cross's own
 // defaults at shader model 5.1.
 //
-//   gpu_shaderc <shaders.txt> <its folder> <out.h> [<HLSL folder>]
+// OpenGL ES 3.0 (the swap's step 5, the GLES fallback: swap-plan.md "Step 5: the GLES map", GT3 Revisited's way): every SPIR-V
+// module is also turned into GLSL ES 3.00 by SPIRV-Cross (from the same optimised module, so the arithmetic is Vulkan's), its
+// interfaces named by slot (ToGles), with its uniform block and sampler names in slot order (ES 3.00 has no layout(binding): the
+// GLES back end binds by name). Vertex
+// shaders flip y (render targets keep SDL_GPU's layout, top row first; the back end flips the front face to match); z is left
+// as SDL_GPU's [0, w] (the back end sets EXT_clip_control's zero-to-one depth where the context offers it: Mesa does; the
+// rest is the back end's, swap-plan.md "Step 5: the GLES map" item 1). Every float and int highp.
 //
-// out.h: ShaderBlob kShaderBlobs[] (name, SPIR-V words as bytes, size, DXBC bytes or null, size), one per manifest line;
-// DXBC everywhere or nowhere.
-// <HLSL folder> (dev): each module's HLSL written there as <name>.hlsl. Exit 0, or 1 with the messages on stderr.
+//   gpu_shaderc <shaders.txt> <its folder> <out.h> [<HLSL folder> [<GLSL ES folder>]]
+//
+// out.h: ShaderBlob kShaderBlobs[] (name, SPIR-V words as bytes, size, DXBC bytes or null, size, GLSL ES source, its uniform
+// block names, its sampler names), one per manifest line; DXBC everywhere or nowhere.
+// <HLSL folder> (dev): each module's HLSL written there as <name>.hlsl; <GLSL ES folder> (dev): its GLSL ES as <name>.es
+// ("-" skips either). Exit 0, or 1 with the messages on stderr.
 #include <shaderc/shaderc.h>
+#include <spirv_glsl.hpp>
 #include <spirv_hlsl.hpp>
 
 #if defined(_WIN32)
@@ -27,11 +37,13 @@
 #include <d3dcompiler.h>
 #endif
 
+#include <algorithm>
 #include <cctype>
 #include <cstdio>
 #include <cstring>
 #include <fstream>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -73,6 +85,71 @@ namespace
 		catch (const std::exception& e)
 		{
 			std::fprintf(stderr, "gpu_shaderc: %s: SPIR-V -> HLSL: %s\n", name.c_str(), e.what());
+			return false;
+		}
+	}
+
+	// SPIR-V -> GLSL ES 3.00 (the header above), with the uniform block names and the sampler names in slot order, comma separated
+	bool ToGles(const std::string& name, bool vertex, const unsigned char* bytes, size_t size, std::string& out, std::string& blocks,
+		std::string& samplers)
+	{
+		try
+		{
+			std::vector<uint32_t> words(size / 4);
+			std::memcpy(words.data(), bytes, words.size() * 4);
+			spirv_cross::CompilerGLSL glsl(std::move(words));
+			spirv_cross::CompilerGLSL::Options options = glsl.get_common_options();
+			options.version = 300;
+			options.es = true;
+			options.vertex.flip_vert_y = vertex;
+			options.vertex.fixup_clipspace = false;
+			options.fragment.default_float_precision = spirv_cross::CompilerGLSL::Options::Highp;
+			options.fragment.default_int_precision = spirv_cross::CompilerGLSL::Options::Highp;
+			glsl.set_common_options(options);
+			// draw.glsl's layout(depth_less) is a hint only (the depth written is the same): ES 3.0 would need
+			// GL_EXT_conservative_depth for it, which ANGLE and older drivers lack
+			glsl.unset_execution_mode(spv::ExecutionModeDepthLess);
+			// The optimised module has no names left: every interface gets one by its slot, the same in every module, so a vertex
+			// shader's outputs and a fragment shader's inputs meet by name (ES 3.00 has no layout(location) on them)
+			const spirv_cross::ShaderResources res = glsl.get_shader_resources();
+			for (const spirv_cross::Resource& r : res.stage_inputs)
+				glsl.set_name(r.id, (vertex ? "a" : "v") + std::to_string(glsl.get_decoration(r.id, spv::DecorationLocation)));
+			for (const spirv_cross::Resource& r : res.stage_outputs)
+				glsl.set_name(r.id, (vertex ? "v" : "o") + std::to_string(glsl.get_decoration(r.id, spv::DecorationLocation)));
+			// uniform blocks "<stage>u<slot>" (instance "<stage>u<slot>_"), samplers "<stage>s<slot>", stage v or f (a program's
+			// uniforms are one namespace for both its shaders): listed in slot order, an empty name where a slot is unused (the
+			// renderer still binds it)
+			auto bySlot = [&](const spirv_cross::SmallVector<spirv_cross::Resource>& list, bool block) {
+				std::vector<std::string> names;
+				for (const spirv_cross::Resource& r : list)
+				{
+					const uint32_t slot = glsl.get_decoration(r.id, spv::DecorationBinding);
+					const std::string n = (vertex ? "v" : "f") + std::string(block ? "u" : "s") + std::to_string(slot);
+					if (block)
+						glsl.set_name(r.base_type_id, n), glsl.set_name(r.id, n + "_");
+					else
+						glsl.set_name(r.id, n);
+					if (names.size() <= slot)
+						names.resize(slot + 1);
+					if (!names[slot].empty())
+						throw std::runtime_error("two resources in slot " + std::to_string(slot));
+					names[slot] = n;
+				}
+				std::string joined;
+				for (size_t i = 0; i < names.size(); i++)
+					joined += (i ? "," : "") + names[i];
+				return joined;
+			};
+			blocks = bySlot(res.uniform_buffers, true);
+			samplers = bySlot(res.sampled_images, false);
+			if (!res.separate_images.empty() || !res.separate_samplers.empty() || !res.storage_buffers.empty() || !res.storage_images.empty())
+				throw std::runtime_error("a resource GLES 3.0 can't bind (separate images / samplers, storage)");
+			out = glsl.compile();
+			return true;
+		}
+		catch (const std::exception& e)
+		{
+			std::fprintf(stderr, "gpu_shaderc: %s: SPIR-V -> GLSL ES: %s\n", name.c_str(), e.what());
 			return false;
 		}
 	}
@@ -146,9 +223,9 @@ namespace
 
 int main(int argc, char** argv)
 {
-	if (argc != 4 && argc != 5)
+	if (argc < 4 || argc > 6)
 	{
-		std::fprintf(stderr, "usage: gpu_shaderc <shaders.txt> <shader folder> <out.h> [<HLSL folder>]\n");
+		std::fprintf(stderr, "usage: gpu_shaderc <shaders.txt> <shader folder> <out.h> [<HLSL folder> [<GLSL ES folder>]]\n");
 		return 2;
 	}
 	std::ifstream manifest(argv[1]);
@@ -157,13 +234,16 @@ int main(int argc, char** argv)
 		std::fprintf(stderr, "gpu_shaderc: can't read %s\n", argv[1]);
 		return 1;
 	}
-	const std::string hlslDir = argc == 5 ? argv[4] : "";
+	const std::string hlslDir = argc >= 5 && std::strcmp(argv[4], "-") ? argv[4] : "";
+	const std::string glesDir = argc >= 6 && std::strcmp(argv[5], "-") ? argv[5] : "";
 	shaderc_compiler_t compiler = shaderc_compiler_initialize();
 	std::ostringstream out;
 	out << "// Generated by gpu_shaderc from src/kamite/render/gpu/shaders (never edit, never commit).\n#pragma once\n#include <cstddef>\n\n"
 		   "namespace kamite::gpu\n{\n\tstruct ShaderBlob\n\t{\n\t\tconst char* name;\n\t\tconst unsigned char* data; // SPIR-V\n"
 		   "\t\tstd::size_t size;\n\t\tconst unsigned char* dxbc; // DXBC shader model 5.1 (D3D12); null where the build has no D3DCompile\n"
-		   "\t\tstd::size_t dxbc_size;\n\t};\n";
+		   "\t\tstd::size_t dxbc_size;\n\t\tconst char* gles; // GLSL ES 3.00 (OpenGL ES 3.0)\n"
+		   "\t\tconst char* gles_blocks; // its uniform block names in slot order, comma separated\n"
+		   "\t\tconst char* gles_samplers; // its sampler names in slot order, comma separated\n\t};\n";
 	struct Made
 	{
 		std::string name;
@@ -172,6 +252,18 @@ int main(int argc, char** argv)
 	std::vector<Made> made;
 	std::string line;
 	int failed = 0, d3d12Failed = 0;
+	// a GLSL ES text as a char array, its terminating zero included (no string literal: MSVC caps those near 16 KB a piece)
+	auto cString = [&](const char* prefix, const std::string& name, const std::string& text) {
+		out << "\tinline const char " << prefix << name << "[] = {";
+		for (size_t i = 0; i <= text.size(); i++)
+		{
+			const unsigned char c = i < text.size() ? static_cast<unsigned char>(text[i]) : 0;
+			if (c > 127)
+				throw std::runtime_error(name + ": GLSL ES text past ASCII");
+			out << (i % 32 == 0 ? "\n\t\t" : "") << static_cast<unsigned>(c) << ",";
+		}
+		out << "\n\t};\n";
+	};
 	while (std::getline(manifest, line))
 	{
 		if (line.empty() || line[0] == '#')
@@ -208,6 +300,20 @@ int main(int argc, char** argv)
 			const unsigned char* bytes = reinterpret_cast<const unsigned char*>(shaderc_result_get_bytes(r));
 			const size_t size = shaderc_result_get_length(r);
 			Bytes(out, "kShader_", name, bytes, size);
+			std::string gles, blocks, samplers;
+			if (!ToGles(name, stage == "vert", bytes, size, gles, blocks, samplers))
+				++failed; // GLES is one of the renderer's drivers: a module it can't take fails the build, as SPIR-V does
+			else
+			{
+				cString("kGles_", name, gles);
+				cString("kGlesBlocks_", name, blocks);
+				cString("kGlesSamplers_", name, samplers);
+				if (!glesDir.empty())
+				{
+					std::ofstream es(glesDir + "/" + name + ".es", std::ios::binary);
+					es << "// blocks: " << blocks << "\n// samplers: " << samplers << "\n" << gles;
+				}
+			}
 			std::string hlsl;
 			bool dxbc = false;
 			if (!ToHlsl(name, bytes, size, hlsl))
@@ -249,9 +355,10 @@ int main(int argc, char** argv)
 	{
 		out << "\t\t{\"" << m.name << "\", kShader_" << m.name << ", sizeof(kShader_" << m.name << "), ";
 		if (m.dxbc)
-			out << "kDxbc_" << m.name << ", sizeof(kDxbc_" << m.name << ")},\n";
+			out << "kDxbc_" << m.name << ", sizeof(kDxbc_" << m.name << "), ";
 		else
-			out << "nullptr, 0},\n";
+			out << "nullptr, 0, ";
+		out << "kGles_" << m.name << ", kGlesBlocks_" << m.name << ", kGlesSamplers_" << m.name << "},\n";
 	}
 	out << "\t};\n} // namespace kamite::gpu\n";
 	// written only when it changed (the build doesn't redo what includes it)
