@@ -825,6 +825,9 @@ bool GSPcsx2Backend::SetGraphicsApi(const char *api)
 {
     if (!g_setApi || !g_child || !api || !*api)
         return false;
+    // the new renderer's OpenGL ES isn't the GS's: the GS keeps Vulkan (its options above)
+    if (std::strcmp(api, "gles") == 0 || std::strcmp(api, "opengles") == 0)
+        api = "vulkan";
     {
         std::lock_guard<std::mutex> lock(g_apiMutex);
         g_apiWanted = api;
@@ -1128,6 +1131,10 @@ bool GSPcsx2Backend::EnsureOpen()
         const char *value = std::getenv(option.variable);
         if (!value || !*value)
             value = option.fallback;
+        // the new renderer's OpenGL ES (the swap's step 5) is not the GS's: it draws Vulkan beside it, Direct3D 11 when Vulkan
+        // can't start (as on a PC where only OpenGL ES opens: the automatic fallback)
+        if (value && std::strcmp(option.key, "api") == 0 && (std::strcmp(value, "gles") == 0 || std::strcmp(value, "opengles") == 0))
+            value = "vulkan";
         if (value)
             options += std::string(option.key) + "=" + value + ";";
     }

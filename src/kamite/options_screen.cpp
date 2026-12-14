@@ -1290,7 +1290,7 @@ namespace kamite::options_screen
             if (!api)
                 return;
             const std::string wanted = settings::value(g_ini, *api);
-            const char *wantedName = wanted == "vulkan" ? "Vulkan" : wanted == "d3d12" ? "Direct3D 12" : "DX11";
+            const char *wantedName = wanted == "vulkan" ? "Vulkan" : wanted == "d3d12" ? "Direct3D 12" : wanted == "gles" ? "OpenGL ES" : "DX11";
             if (result > 0)
             {
                 KM_INFO(Game, "options screen: graphics API " << (result == 2 ? "already " : "now ") << wantedName);

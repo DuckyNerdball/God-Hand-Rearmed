@@ -77,6 +77,55 @@ namespace kamite::gpu
 		// check) alone, as asked; otherwise [Video] GraphicsAPI (PS2X_PCSX2_API): on Windows Direct3D 12 (d3d12, the default; dx11,
 		// the GS's Direct3D 11, too) or Vulkan (vulkan), the other one the fallback when the first doesn't open (K, Dec 12: D3D12 is
 		// Windows' default unless step 5's AB shows it more than 5% slower); elsewhere Vulkan alone
+		// The swap's step 5, option C (K, Dec 14; swap-plan.md "Step 5: GLES built, stages 1-2"): before play's window is made,
+		// whether a Direct3D 12 / Vulkan device would open on this PC (SDL_GPUSupportsShaderFormats: SDL_CreateGPUDevice's own
+		// first check, no window needed); when neither would, the window is made for OpenGL ES and only OpenGL ES is tried
+#if KAMITE_GLES
+		bool g_onlyGles = false;
+#endif
+
+		std::vector<std::string> DriverOrder();
+
+		uint64_t PrepareWindow()
+		{
+#if KAMITE_GLES
+			const std::vector<std::string> order = DriverOrder();
+			if (order.size() == 1 && order.front() == gles::kDriver)
+			{
+				std::fprintf(stderr, "[gpu] OpenGL ES asked for (GraphicsAPI): the window made for it\n");
+				return gles::Prepare();
+			}
+			// dev (strip-list.md): KAMITE_GPU_NO_NATIVE_API=1 answers no for every SDL_GPU driver, so the fallback can be played
+			// on a PC (or the cloud) where they would open
+			const char* none = std::getenv("KAMITE_GPU_NO_NATIVE_API");
+			const bool forced = none && *none == '1';
+			const auto t0 = std::chrono::steady_clock::now();
+			std::string said;
+			bool any = false;
+			for (const std::string& driver : order)
+			{
+				if (driver == gles::kDriver)
+					continue;
+				const bool ok = !forced && SDL_GPUSupportsShaderFormats(BuiltShaderFormats(), driver.c_str());
+				said += (said.empty() ? "" : ", ") + driver + (ok ? " yes" : " no");
+				if (ok)
+				{
+					any = true;
+					break; // the first that would open is the one Present opens: the rest need no asking
+				}
+			}
+			const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t0).count();
+			std::fprintf(stderr, "[gpu] before the window: %s%s (%.1f ms)%s\n", said.c_str(), forced ? " (KAMITE_GPU_NO_NATIVE_API=1)" : "", ms,
+				any ? "" : ": the window made for OpenGL ES, the last fallback");
+			if (any)
+				return 0;
+			g_onlyGles = true;
+			return gles::Prepare();
+#else
+			return 0;
+#endif
+		}
+
 		std::vector<std::string> DriverOrder()
 		{
 			// the swap's step 5: OpenGL ES 3.0 (gpu_gles.h) the last fallback everywhere; "gles" / "opengles" asks for it alone
@@ -92,7 +141,7 @@ namespace kamite::gpu
 				c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
 			std::vector<std::string> order;
 #if KAMITE_GLES
-			if (gles(api))
+			if (gles(api) || g_onlyGles)
 				return {"opengles"};
 #endif
 #if defined(_WIN32)
@@ -3845,7 +3894,9 @@ namespace kamite::gpu
 			if (report)
 			{
 				std::fprintf(report, "gpu pictures with a texture the GS replaces and this renderer drew without (step 4 B: 0 expected): %llu; shaders %s\n",
-					static_cast<unsigned long long>(replaced), m_shaderFormat == SDL_GPU_SHADERFORMAT_DXBC ? "DXBC (D3D12)" : "SPIR-V");
+					static_cast<unsigned long long>(replaced), m_shaderFormat == SDL_GPU_SHADERFORMAT_DXBC	   ? "DXBC (D3D12)"
+					: m_shaderFormat == SDL_GPU_SHADERFORMAT_PRIVATE ? "GLSL ES 3.00 (OpenGL ES)"
+																	 : "SPIR-V");
 				std::fputs(m_repl.Report().c_str(), report);
 				std::fprintf(report,
 					"gpu replacement textures drawn: made %llu (%llu decoded from BC on the CPU; BC1-3 %s, BC7 %s), %llu bytes uploaded, draws "
@@ -4610,6 +4661,8 @@ namespace kamite::gpu
 		std::fprintf(stderr, "[gpu] play on the new renderer (KAMITE_NEW_RENDERER=1): the frame list taken from the start\n");
 		return true;
 	}
+
+	void InstallWindowPrep() { ps2x::host::SetWindowPrep(&PrepareWindow); }
 
 	void End(std::FILE* report)
 	{

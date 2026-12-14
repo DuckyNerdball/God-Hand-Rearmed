@@ -87,6 +87,10 @@ namespace ps2x::host
     using PresentFn = void (*)();
     void SetPresenter(PresentFn fn);
     PresentFn Presenter();
+    // The swap's step 5 (OpenGL ES, option C): called by OpenSdlWindow after SDL's video starts, before the window is made;
+    // returns the SDL_WindowFlags to add (SDL_WINDOW_OPENGL when the window must take OpenGL ES, 0 for today's window)
+    using WindowPrepFn = uint64_t (*)();
+    void SetWindowPrep(WindowPrepFn fn);
 
     // The host UI over the new renderer's picture (the swap's step 4 D2: the F12 debugger): draw = false every present
     // call (its hotkeys), true inside the overlays' ImGui frame (draw it). Returns whether it is open: its ImGui then takes

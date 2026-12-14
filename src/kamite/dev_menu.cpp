@@ -141,7 +141,10 @@ namespace kamite::dev_menu
         {
             ui->separator_text("At start");
             launcherOnly(ui, "Renderer", env("PS2X_GS_RENDERER", "pcsx2"));
-            launcherOnly(ui, "Graphics API", env("PS2X_PCSX2_API", "vulkan") != "dx11" ? "Vulkan" : "Direct3D 11");
+            {
+                const std::string api = env("PS2X_PCSX2_API", "vulkan");
+                launcherOnly(ui, "Graphics API", api == "d3d12" ? "Direct3D 12" : api == "gles" ? "OpenGL ES" : api == "dx11" ? "Direct3D 11" : "Vulkan");
+            }
             inOptions(ui, "Internal resolution", env("PS2X_GS_SCALE", "3") + "x");
             inOptions(ui, "Replacement textures", std::string(hd_textures::packOn() ? "on, " : "off, ") + hd_textures::summary());
             launcherOnly(ui, "Character", env("KAMITE_CHARACTER", "gene"));

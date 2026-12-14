@@ -48,14 +48,19 @@ namespace kamite::settings
 #if defined(_WIN32)
         // d3d12 (the swap's step 4 E; K, Dec 12): the new renderer's default, Vulkan its fallback; PCSX2's GS has no Direct3D 12
         // and draws d3d12 on Vulkan until step 5. dx11: the GS's Direct3D 11 (goes at step 5; the new renderer takes it as d3d12).
-        constexpr Choice kGraphicsApis[] = {{"d3d12", "Direct3D 12", "D3D12"}, {"vulkan", "Vulkan", "VULKAN"}, {"dx11", "Direct3D 11", "DX11"}};
-        constexpr const char *kGraphicsApiHelp = "Default: Direct3D 12 | Fallback: Vulkan";
+        // gles (the swap's step 5, K Dec 14): the new renderer's OpenGL ES 3.0 (ANGLE on Windows), the last automatic fallback
+        // too; the GS beside it keeps Vulkan (Direct3D 11 when Vulkan can't start)
+        constexpr Choice kGraphicsApis[] = {{"d3d12", "Direct3D 12", "D3D12"},
+                                            {"vulkan", "Vulkan", "VULKAN"},
+                                            {"gles", "OpenGL ES (compatibility)", "OPENGL ES"},
+                                            {"dx11", "Direct3D 11", "DX11"}};
+        constexpr const char *kGraphicsApiHelp = "Default: Direct3D 12 | Fallback: Vulkan, then OpenGL ES";
         constexpr const char *kGraphicsApiDefault = "d3d12";
 #else
         // Direct3D 11 is Windows only: Linux renders with Vulkan (a GHR.ini copied from Windows that says dx11 gets
         // Vulkan too).
-        constexpr Choice kGraphicsApis[] = {{"vulkan", "Vulkan", "VULKAN"}};
-        constexpr const char *kGraphicsApiHelp = "Vulkan: the renderer on Linux";
+        constexpr Choice kGraphicsApis[] = {{"vulkan", "Vulkan", "VULKAN"}, {"gles", "OpenGL ES (compatibility)", "OPENGL ES"}};
+        constexpr const char *kGraphicsApiHelp = "Default: Vulkan | Fallback: OpenGL ES";
         constexpr const char *kGraphicsApiDefault = "vulkan";
 #endif
         constexpr Choice kResolutions[] = {{"1", "1x  native (512x448)", "1X"}, {"2", "2x  1024x896", "2X"},

@@ -1003,6 +1003,12 @@ int main(int argc, char *argv[])
         return prepareOnly(exeDir, iso);
     redirectOutput();
     const bool headless = envFlag("KAMITE_HEADLESS", false);
+#if defined(KAMITE_HAS_GPU)
+    // the swap's step 5 (option C): play's window asks first whether Direct3D 12 / Vulkan would open (dev replays and --test
+    // runs keep today's window: their renderer draws for a hidden window of its own)
+    if (!std::getenv("KAMITE_REPLAY_CASE") && !std::getenv("KAMITE_TEST"))
+        kamite::gpu::InstallWindowPrep();
+#endif
 
 #if defined(_WIN32)
     if (headless)

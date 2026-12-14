@@ -12,6 +12,11 @@
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
 #include "imgui_impl_sdlgpu3.h"
+#if KAMITE_GLES
+#include "imgui_impl_opengl3.h"
+#include "kamite/render/gpu/gpu_gles.h"
+#include "kamite/render/ui/imgui_gl.h"
+#endif
 
 #include <SDL3/SDL.h>
 
@@ -35,6 +40,7 @@ namespace kamite::host_ui
 	{
 		ImGuiContext* g_ctx = nullptr;
 		bool g_open = false;
+		bool g_gl = false; // the swap's step 5: the device is OpenGL ES's, the overlays drawn by ImGui's OpenGL ES 3 backend
 		bool g_failed = false;
 		std::atomic<bool> g_raw{false}; // the host UI (F12) open: the window's events go to ImGui (main thread writes, events read)
 		std::chrono::steady_clock::time_point g_last;
@@ -78,6 +84,19 @@ namespace kamite::host_ui
 			overlay_ui::SetScreen(static_cast<const Pcsx2GsScreenItem*>(items), count, strings, bytes);
 		}
 		bool SinkShows() { return g_open; }
+
+#if KAMITE_GLES
+		// OpenGL ES: the present's last step (gpu_gles.cpp Present, the host thread, the window's own frame buffer bound): the
+		// frame's draw data, built by Frame below
+		void GlOverlay(int, int)
+		{
+			if (!g_open || !g_gl)
+				return;
+			ImGui::SetCurrentContext(g_ctx);
+			if (ImDrawData* dd = ImGui::GetDrawData())
+				ImGui_ImplOpenGL3_RenderDrawData(dd);
+		}
+#endif
 		const GSPcsx2Backend::OverlaySink kSink = {SinkOsd, SinkMenu, SinkMenuInput, overlay_ui::SetOverlay, overlay_ui::SetOverlayText,
 			SinkScreen, overlay_ui::PresentRect, overlay_ui::ScreenItemRect, SinkShows};
 
@@ -177,6 +196,31 @@ namespace kamite::host_ui
 		ImFont* osd = io.Fonts->AddFontFromFileTTF(roboto.c_str(), 20.0f, &config);
 		overlay_ui::SetOsdFont(osd ? osd : io.Fonts->AddFontDefault());
 		overlay_ui::SetImageLoader(&LoadPng);
+#if KAMITE_GLES
+		if (kamite::gpu::gles::Active())
+		{
+			// the swap's step 5: the window's OpenGL ES context is current on this thread (the device's claim); ImGui's GL calls
+			// taken from it (imgui_gl.cpp), its shaders GLSL ES 3.00, drawn at the present (gles::SetOverlayHook)
+			g_gl = true;
+			ImGui_ImplSDL3_InitForOpenGL(win, SDL_GL_GetCurrentContext());
+			if (!kamite::imgui_gl::Load() || !ImGui_ImplOpenGL3_Init("#version 300 es") || !ImGui_ImplOpenGL3_CreateDeviceObjects())
+			{
+				std::fprintf(stderr, "[ui] the overlays' ImGui could not start on OpenGL ES: no overlays\n");
+				ImGui_ImplSDL3_Shutdown();
+				ImGui::DestroyContext(g_ctx);
+				g_ctx = nullptr;
+				g_failed = true;
+				return false;
+			}
+			kamite::gpu::gles::SetOverlayHook(&GlOverlay);
+			ps2x::host::SetUiEvents(&OnEvent);
+			g_last = std::chrono::steady_clock::now();
+			g_open = true;
+			GSPcsx2Backend::SetOverlaySink(&kSink);
+			std::fprintf(stderr, "[ui] the overlays' ImGui %s on OpenGL ES (font %s)\n", ImGui::GetVersion(), osd ? "Roboto" : "ImGui's own");
+			return true;
+		}
+#endif
 		ImGui_ImplSDL3_InitForSDLGPU(win); // its events only (F12): NewFrame's display size, time and input are ours
 		ImGui_ImplSDLGPU3_InitInfo info = {};
 		info.Device = dev;
@@ -228,6 +272,10 @@ namespace kamite::host_ui
 		const bool raw = g_raw.load(std::memory_order_relaxed);
 		if (!raw)
 			overlay_ui::ApplyInput(); // the menu's input (ps2_game_menu.cpp), as pcsx2gs takes it
+#if KAMITE_GLES
+		if (g_gl)
+			ImGui_ImplOpenGL3_NewFrame();
+#endif
 		ImGui::NewFrame();
 		overlay_ui::Render();
 		if (ui)
@@ -237,6 +285,8 @@ namespace kamite::host_ui
 		ImDrawData* dd = ImGui::GetDrawData();
 		++g_frames;
 		RectLog();
+		if (g_gl)
+			return; // OpenGL ES: drawn at the present (GlOverlay)
 		if (!dd || (dd->CmdListsCount == 0 && (!dd->Textures || dd->Textures->empty())))
 			return;
 		ImGui_ImplSDLGPU3_PrepareDrawData(dd, cb); // the vertices and the font atlas's updates (copy passes)

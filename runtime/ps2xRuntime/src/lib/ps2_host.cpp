@@ -23,7 +23,10 @@ namespace ps2x::host
         std::atomic<PresentFn> g_presenter{nullptr};
         std::atomic<UiFn> g_ui{nullptr};
         std::atomic<DeviceEventFn> g_uiEvents{nullptr};
+        std::atomic<WindowPrepFn> g_windowPrep{nullptr};
     } // namespace
+
+    void SetWindowPrep(WindowPrepFn fn) { g_windowPrep.store(fn, std::memory_order_release); }
 
     void SetUi(UiFn fn) { g_ui.store(fn, std::memory_order_release); }
     UiFn Ui() { return g_ui.load(std::memory_order_acquire); }
@@ -138,6 +141,8 @@ namespace ps2x::host
             return false;
         }
         SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIGH_PIXEL_DENSITY;
+        if (const WindowPrepFn prep = g_windowPrep.load(std::memory_order_acquire))
+            flags |= static_cast<SDL_WindowFlags>(prep()); // the new renderer: OpenGL ES's window when nothing else would open
         if (hidden)
             flags |= SDL_WINDOW_HIDDEN;
         g_window = SDL_CreateWindow(title, width, height, flags);

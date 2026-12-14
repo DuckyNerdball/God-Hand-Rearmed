@@ -610,6 +610,13 @@ if(KAMITE_GPU)
         set_source_files_properties(kamite/render/ui/overlay_ui.cpp kamite/render/ui/host_ui.cpp PROPERTIES INCLUDE_DIRECTORIES
             "${CMAKE_SOURCE_DIR}/thirdparty/pcsx2-gs/include;${KAMITE_IMGUI_DIR}/backends")
         set_source_files_properties(kamite/render/ui/host_ui.cpp PROPERTIES COMPILE_DEFINITIONS KAMITE_HAS_HOST_UI=1)
+        # the swap's step 5: on OpenGL ES the overlays go through ImGui's OpenGL ES 3 backend (imgui_gl.cpp compiles it, its GL
+        # calls from the context)
+        if(KAMITE_GLES)
+            target_sources(kamite PRIVATE kamite/render/ui/imgui_gl.cpp)
+            set_source_files_properties(kamite/render/ui/imgui_gl.cpp PROPERTIES INCLUDE_DIRECTORIES
+                "${CMAKE_SOURCE_DIR}/thirdparty/khronos;${KAMITE_IMGUI_DIR}/backends" COMPILE_DEFINITIONS KAMITE_HAS_HOST_UI=1)
+        endif()
         target_link_libraries(kamite PRIVATE imgui)
     endif()
 endif()

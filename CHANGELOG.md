@@ -4,6 +4,7 @@ Newest first, one line per change; the code comments say how.
 
 ## December 14, 2026
 
+- OpenGL ES (compatibility) added to Graphics API: the new renderer on OpenGL ES 3.0 (ANGLE on Windows), and its automatic last fallback when neither Direct3D 12 nor Vulkan can start.
 - Olivia's voice lines no longer make the game stutter the first time each one plays.
 - Olivia's voice lines and taunts play through the game's own sound path, at Gene's volume (they were louder), placement and pitch; Gene's taunt lines are the game's own sound again.
 - Gene's voice follows the Voices slider instead of Sound Effects.
