@@ -17,9 +17,21 @@ namespace kamite::audio
     namespace
     {
         std::atomic<float> g_voiceGain{1.0f};
+        std::atomic<float> g_voicesGain{1.0f};
+        std::atomic<VoiceOwnerLookup> g_ownerLookup{nullptr};
+        // The sound driver's bank of Gene's voice (cSnd slot 3 = pl00, cSnd_LoadStartupBanks 0x2CA798; the lab, Dec 14:
+        // his ids 200-267 reach the driver as kind 1, bank 3, the tone as the program)
+        constexpr int32_t kGeneVoiceBank = 3;
+        enum Bus : uint8_t
+        {
+            kEffectsBus = 0u,
+            kVoicesBus = 1u,
+        };
     }
 
     void setVoiceGain(float gain) { g_voiceGain.store(std::clamp(gain, 0.0f, 1.0f), std::memory_order_relaxed); }
+    void setVoicesGain(float gain) { g_voicesGain.store(std::clamp(gain, 0.0f, 1.0f), std::memory_order_relaxed); }
+    void setVoiceOwnerLookup(VoiceOwnerLookup lookup) { g_ownerLookup.store(lookup, std::memory_order_relaxed); }
 
     namespace
     {
@@ -193,6 +205,7 @@ namespace kamite::audio
         std::fill(m_ram.begin(), m_ram.end(), uint16_t{0});
         for (auto &core : m_voices)
             core.fill(Voice{});
+        m_bus = {};
         m_endx.fill(0u);
         m_transferAddress.fill(0u);
         m_adma = {};
@@ -648,8 +661,9 @@ namespace kamite::audio
         const uint32_t leftWetMask = reg(base + 0x18Cu) | (static_cast<uint32_t>(reg(base + 0x18Eu)) << 16u);
         const uint32_t rightMask = reg(base + 0x190u) | (static_cast<uint32_t>(reg(base + 0x192u)) << 16u);
         const uint32_t rightWetMask = reg(base + 0x194u) | (static_cast<uint32_t>(reg(base + 0x196u)) << 16u);
-        std::array<int32_t, 2> output{};
-        std::array<int32_t, 2> voiceWet{};
+        // per bus (Effects, Voices): the voices' dry and wet sums; at gain 1 both add up to the single sum, integer for integer
+        std::array<std::array<int32_t, 2>, 2> dryBus{};
+        std::array<std::array<int32_t, 2>, 2> wetBus{};
         for (uint32_t index = 0u; index < kVoices; ++index)
         {
             const int32_t sample = runVoice(core, index);
@@ -659,22 +673,29 @@ namespace kamite::audio
             const uint32_t params = base + index * 0x10u;
             const int32_t left = scale(sample, volume(reg(params)));
             const int32_t right = scale(sample, volume(reg(params + 2u)));
+            auto &dry = dryBus[m_bus[core][index]];
+            auto &wet = wetBus[m_bus[core][index]];
             if (leftMask & (1u << index))
-                output[0] += left;
+                dry[0] += left;
             if (rightMask & (1u << index))
-                output[1] += right;
+                dry[1] += right;
             if (leftWetMask & (1u << index))
-                voiceWet[0] += left;
+                wet[0] += left;
             if (rightWetMask & (1u << index))
-                voiceWet[1] += right;
+                wet[1] += right;
         }
-        // The player's sound effects volume (the port's in-game OPTIONS, [Sound] EffectsVolume).
-        if (const float gain = g_voiceGain.load(std::memory_order_relaxed); gain < 1.0f)
-            for (uint32_t channel = 0u; channel < 2u; ++channel)
-            {
-                output[channel] = static_cast<int32_t>(static_cast<float>(output[channel]) * gain);
-                voiceWet[channel] = static_cast<int32_t>(static_cast<float>(voiceWet[channel]) * gain);
-            }
+        // The player's volumes (the port's in-game OPTIONS): [Sound] EffectsVolume on the sound effects, VoicesVolume on
+        // Gene's voice (K, Dec 14).
+        const std::array<float, 2> gains{g_voiceGain.load(std::memory_order_relaxed), g_voicesGain.load(std::memory_order_relaxed)};
+        for (uint32_t bus = 0u; bus < 2u; ++bus)
+            if (gains[bus] < 1.0f)
+                for (uint32_t channel = 0u; channel < 2u; ++channel)
+                {
+                    dryBus[bus][channel] = static_cast<int32_t>(static_cast<float>(dryBus[bus][channel]) * gains[bus]);
+                    wetBus[bus][channel] = static_cast<int32_t>(static_cast<float>(wetBus[bus][channel]) * gains[bus]);
+                }
+        std::array<int32_t, 2> output{dryBus[0][0] + dryBus[1][0], dryBus[0][1] + dryBus[1][1]};
+        const std::array<int32_t, 2> voiceWet{wetBus[0][0] + wetBus[1][0], wetBus[0][1] + wetBus[1][1]};
         const uint16_t mixer = reg(base + 0x198u);
         const uint32_t shared = kSharedBase + core * 0x28u;
         // MMIX (PCSX2 REG_S_MMIX, psx-spx): 0x800/0x400 voice dry L/R, 0x200/0x100 voice wet, 0x80/0x40 sound data
@@ -853,6 +874,22 @@ namespace kamite::audio
         return out;
     }
 
+    uint8_t Spu2::busOf(uint32_t core, uint32_t index) const
+    {
+        const VoiceOwnerLookup lookup = g_ownerLookup.load(std::memory_order_relaxed);
+        const VoiceOwner owner = lookup ? lookup(core, index) : VoiceOwner{};
+        return owner.known && owner.kind == 1u && owner.bank == kGeneVoiceBank ? kVoicesBus : kEffectsBus;
+    }
+
+    // The voices sounding as a state without the buses (version 1, an IOP-era section) loads: from the driver's slots now
+    // in IOP RAM (loaded before the extensions); Effects while the driver's base isn't known yet (no pass run since boot).
+    void Spu2::refreshBuses()
+    {
+        for (uint32_t core = 0u; core < kCores; ++core)
+            for (uint32_t index = 0u; index < kVoices; ++index)
+                m_bus[core][index] = m_voices[core][index].phase != kPhaseOff ? busOf(core, index) : uint8_t{kEffectsBus};
+    }
+
     void Spu2::keyOn(uint32_t core, uint32_t index)
     {
         ++g_statKeyOn;
@@ -866,6 +903,7 @@ namespace kamite::audio
         voice.manualLoop = false;
         voice.envelope = 0;
         voice.phase = kPhaseAttack;
+        m_bus[core][index] = busOf(core, index);
         m_decoders[core][index] = {};
         m_interpolation[core][index] = {};
         m_endx[core] &= ~(1u << index);
@@ -1145,6 +1183,7 @@ namespace kamite::audio
     void Spu2::importIopSection(ps2x::state::Reader &in)
     {
         ps2x::state::fields(in, m_regs, m_ram, m_voices, m_endx, m_transferAddress, m_cycle);
+        refreshBuses();
         for (auto &core : m_decoders)
             core.fill(Decoder{});
         m_interpolation = {};
@@ -1167,7 +1206,7 @@ namespace kamite::audio
 
     namespace
     {
-        constexpr uint32_t kStateVersion = 1u;
+        constexpr uint32_t kStateVersion = 2u; // 2 (Dec 14): + the voices' buses
 
         template <typename Ar, typename Adma, typename Staged, typename Reverb>
         void serializeCore(Ar &ar, Adma &adma, Staged &staged, Reverb &reverb)
@@ -1202,13 +1241,14 @@ namespace kamite::audio
         uint8_t active = m_limiter.active ? 1u : 0u;
         ps2x::state::fields(out, m_limiter.delay, m_limiter.envelope, m_limiter.minimum, m_limiter.minimumSum, m_limiter.release,
                             m_limiter.position, active);
+        ps2x::state::fields(out, m_bus);
     }
 
     void Spu2::loadState(ps2x::state::Reader &in)
     {
         uint32_t version = 0u;
         ps2x::state::field(in, version);
-        if (version != kStateVersion)
+        if (version != 1u && version != kStateVersion)
             throw ps2x::state::Error("kamite.spu2: unknown version " + std::to_string(version));
         uint64_t frames = 0u;
         ps2x::state::fields(in, m_regs, m_ram, m_voices, m_endx, m_transferAddress, m_cycle, m_decoders, m_interpolation, frames,
@@ -1224,6 +1264,10 @@ namespace kamite::audio
         if (m_limiter.position >= kLookahead)
             throw ps2x::state::Error("kamite.spu2: bad limiter position");
         m_limiter.active = active != 0u;
+        if (version >= 2u)
+            ps2x::state::fields(in, m_bus);
+        else
+            refreshBuses();
     }
 
     Spu2 &spu2()

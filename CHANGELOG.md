@@ -4,6 +4,7 @@ Newest first, one line per change; the code comments say how.
 
 ## December 14, 2026
 
+- Gene's voice follows the Voices slider instead of Sound Effects.
 - Internal: the new renderer opens on the Graphics API option's choice, Direct3D 12 by default on Windows, Vulkan if that can't start; Options lists Direct3D 12 (the current renderer still draws it on Vulkan). Every test replay now draws the new renderer too and its pictures are the ones compared.
 - 60 FPS: room 505's rolling ball rolls down slopes, and the blades that run along a path speed up and spin up and down, as at 30 FPS (they fell a little behind while speeding up).
 - 60 FPS: an enemy's companion set moving by its owner's hit reaction, and a few enemy moves that set their own animation speed as they start (Azel's pummel among them), no longer start a frame late when they begin between two 30 FPS frames.

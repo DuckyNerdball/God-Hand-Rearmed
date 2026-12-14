@@ -19,8 +19,24 @@
 namespace kamite::audio
 {
     // The SPU2's voices (the game's sound effects; streams come in through the ADMA input instead) scaled before the mix:
-    // 1 = as the game set them. The Effects slider (game_options setVolumes). Any thread.
+    // 1 = as the game set them. The Effects slider (game_options setVolumes), all but Gene's voice bank. Any thread.
     void setVoiceGain(float gain);
+    // Gene's voice (the sound driver's bank 3, se/pl00.ses: his ids 200-267) on the Voices slider instead (K, Dec 14):
+    // its voices are summed apart from the rest and scaled by this. Any thread.
+    void setVoicesGain(float gain);
+
+    // Who started an SPU2 voice: the sound driver's slot behind it (snd_native reads the module's slot table in IOP RAM
+    // at the key-on, whoever ran that pass). known = false before the driver's base is known.
+    struct VoiceOwner
+    {
+        bool known = false;
+        uint32_t id = 0u;   // the order's id = the game's cSnd_SeCall handle
+        uint32_t kind = 0u; // 1 bank A, 2 stream, 4 bank B
+        int32_t bank = -1;
+        uint32_t rate = 0u; // the sample's rate (Hz)
+    };
+    using VoiceOwnerLookup = VoiceOwner (*)(uint32_t core, uint32_t voice);
+    void setVoiceOwnerLookup(VoiceOwnerLookup lookup);
 
     // Native audio step 2 part 3 (audio-map.md "Grilled (K, Dec 11): step 2" Q5-Q7): headroom = the cores' sums stay 32-bit
     // through MVOL (the PS2 clamps each core's sum before MVOL; the reverb's work area stays 16-bit) and a transparent
@@ -90,6 +106,8 @@ namespace kamite::audio
         [[nodiscard]] uint16_t &reg(uint32_t offset) noexcept { return m_regs[(offset & 0x7FEu) >> 1u]; }
         [[nodiscard]] uint16_t reg(uint32_t offset) const noexcept { return m_regs[(offset & 0x7FEu) >> 1u]; }
 
+        [[nodiscard]] uint8_t busOf(uint32_t core, uint32_t voice) const;
+        void refreshBuses();
         void keyOn(uint32_t core, uint32_t voice);
         void keyOff(uint32_t core, uint32_t voice);
         int32_t runVoice(uint32_t core, uint32_t voice);
@@ -160,6 +178,8 @@ namespace kamite::audio
         std::array<uint16_t, 0x400> m_regs{};
         std::vector<uint16_t> m_ram;
         std::array<std::array<Voice, kVoices>, kCores> m_voices{};
+        // per voice, set at its key-on: 1 = Gene's voice bank (the Voices slider), 0 = the other sound effects (Effects)
+        std::array<std::array<uint8_t, kVoices>, kCores> m_bus{};
         std::array<uint32_t, kCores> m_endx{};
         std::array<uint32_t, kCores> m_transferAddress{};
         uint64_t m_cycle = 0u;

@@ -7,11 +7,13 @@
 #include "kamite/audio/iop_guest.h"
 #include "kamite/audio/iop_report.h"
 #include "kamite/audio/snd_layout.h"
+#include "kamite/audio/spu2.h"
 
 #include "ps2x/iop/iop_native.h"
 
 #include <algorithm>
 #include <array>
+#include <atomic>
 #include <cctype>
 #include <cstdint>
 #include <cstdio>
@@ -648,6 +650,25 @@ namespace kamite::audio::snd_native
             std::vector<Spu2Access> spu2;  // the native's SPU2 accesses
         };
         std::mutex &g_mutex = iop_report::lock();
+        // The module as the natives last saw it: for the SPU2's key-ons (voiceOwner)
+        std::atomic<const uint8_t *> g_ram{nullptr};
+        std::atomic<uint32_t> g_ramSize{0u}, g_base{0u};
+
+        // The slot behind SPU2 voice (core, voice): slot core * 24 + voice (its +0xA / +0xC fields), as the pass left it.
+        audio::VoiceOwner voiceOwner(uint32_t core, uint32_t voice)
+        {
+            const uint8_t *ram = g_ram.load(std::memory_order_acquire);
+            const uint32_t size = g_ramSize.load(std::memory_order_relaxed), base = g_base.load(std::memory_order_relaxed);
+            const uint32_t slot = base + L::kSlots + (core * 24u + voice) * L::kSlotSize;
+            if (!ram || base == 0u || core > 1u || voice >= 24u || slot > size - L::kSlotSize)
+                return {};
+            auto rd = [&](uint32_t offset, uint32_t bytes) {
+                uint32_t v = 0u;
+                std::memcpy(&v, ram + slot + offset, bytes);
+                return v;
+            };
+            return {true, rd(V::id, 4u), rd(V::kind, 1u), static_cast<int16_t>(rd(V::bank, 2u)), rd(V::rate, 4u)};
+        }
         Journal g_journal;
         std::array<Pending, kSites> g_pending;
         std::vector<int32_t> g_pageIndex;
@@ -710,6 +731,12 @@ namespace kamite::audio::snd_native
             std::lock_guard<std::mutex> guard(g_mutex);
             ++site.stats.calls;
             g_journal.attach(call.ram, call.ramSize);
+            if (call.moduleBase <= call.ramSize - L::kImageSize)
+            {
+                g_ramSize.store(call.ramSize, std::memory_order_relaxed);
+                g_base.store(call.moduleBase, std::memory_order_relaxed);
+                g_ram.store(call.ram, std::memory_order_release);
+            }
             Pending &pending = g_pending[which];
             const bool shadow = site.mode == Mode::Shadow;
             if (shadow)
@@ -1056,6 +1083,7 @@ namespace kamite::audio::snd_native
         if (compared)
             ps2x::iop::setSpu2Observer(&observeSpu2);
         ps2x::iop::registerNativeModule(std::move(module));
+        audio::setVoiceOwnerLookup(&voiceOwner); // Gene's voice on the Voices slider; the port's lines on the game's voices
         std::fprintf(stderr, "[native-audio] snddrv's worker pass + fno 0 / 3 / 6: %s (KAMITE_NATIVE_AUDIO_SE=%s)\n", modeName(mode),
                      text.empty() ? "unset" : text.c_str());
     }

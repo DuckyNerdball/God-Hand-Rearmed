@@ -42,7 +42,8 @@
 // enemies'): Voices. NOT at the entry: the setters keep the asked volume on the node (+0x14 per channel), and a 0 kept
 // there stopped the music for good (K, Nov 13: Music at 0 %, then up again, stayed silent). At the entry each node's
 // asked volume is only noted, so a volume change re-applies at once (reapplyStreamVolumes). Sound effects are the SPU2's voices, not
-// streams: their volume is the SPU2 model's voice gain (kamite::audio::setVoiceGain). Movies use Sofdec's own ADXT handles.
+// streams: their volume is the SPU2 model's voice gain (kamite::audio::setVoiceGain), Gene's voice bank its Voices gain
+// (setVoicesGain, K Dec 14). Movies use Sofdec's own ADXT handles.
 // KAMITE_TRACE=GAME logs the first calls (node, vtable, category, volume) to check the match.
 //
 // RouletteNoOrbs: R1 opens the roulette from Gene's action chooser (func_00123938 0x123B2C: cCoreSave_getGodItem, the
@@ -1721,6 +1722,7 @@ namespace kamite
         g_voicesGain.store(gainOf(voices), std::memory_order_relaxed);
         g_effectsGain.store(gainOf(effects), std::memory_order_relaxed);
         kamite::audio::setVoiceGain(gainOf(effects));
+        kamite::audio::setVoicesGain(gainOf(voices)); // Gene's voice bank (K, Dec 14)
     }
 
     float effectsGain() { return g_effectsGain.load(std::memory_order_relaxed); }
