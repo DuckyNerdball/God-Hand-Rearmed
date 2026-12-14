@@ -1354,7 +1354,10 @@ void ps2_host_display::openHostWindow(const char *title, bool forLauncher)
         }
         if (launcher)
             ps2x::host::SetWindowPosition(static_cast<int>(origin.x) + 32, static_cast<int>(origin.y) + 32); // the launcher's monitor
-        showWhenShaped = true;
+        // a hidden run (--headless: Replay-Cases, the picture dump) keeps it hidden, as raylib's FLAG_WINDOW_HIDDEN keeps raylib's
+        // (kamite/host_window.cpp; K, Dec 14: the replays showed the SDL window)
+        const char *hidden = std::getenv("KAMITE_HEADLESS");
+        showWhenShaped = !(hidden && *hidden == '1');
         s_appliedSize.clear();
     }
 #if defined(_WIN32)
