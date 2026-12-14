@@ -16,6 +16,7 @@
 //                                                    (its native goes under the wrapper: native.cpp kUnderHooks)
 //     hold                                           an enemy dispatcher: the step hold's records seeded (seedHold)
 //     kind                                           an enemy kind's handler: run inside its kind's dispatch (batch E)
+//     motionset                                      SetMotion's share noted for the object now and then (motion_step)
 // The options run (KAMITE_FUZZ_OPTIONS) also puts the Modern camera's enemy view on, with the free camera's yaw drawn
 // for every call (kamite::enemy_view).
 // values: hex numbers and ranges (0 1 5..9), floats (f0.5, f-1..1), @self @a @b @s @gene, @a+10 ..., one drawn evenly.
@@ -27,6 +28,7 @@
 #include "kamite/function_hooks.h"
 #include "kamite/game/countdown_notes.h"
 #include "kamite/game/halved_rate.h"
+#include "kamite/game/motion_step.h"
 #include "kamite/game/frame_rate.h"
 #include "kamite/game/guest_call.h"
 #include "kamite/game/step_hold.h"
@@ -109,6 +111,9 @@ namespace kamite::native_fuzz
             // `kind`: an enemy kind's handler, run inside its update's dispatch (the step hold's stacks name it, so its
             // fall-through stores note the state they leave: step_hold.cpp kindFellThrough)
             bool kind = false;
+            // `motionset`: SetMotion's share noted for the object before a half now and then (halved_rate.h motionShared: in
+            // this update, in the one before, none), so a SetMotionStep native's kept share runs (item 2, Dec 14)
+            bool motionSet = false;
             std::unordered_map<uint32_t, Callee> callees;
         };
 
@@ -208,6 +213,11 @@ namespace kamite::native_fuzz
                 if (k == "kind" && !out.empty())
                 {
                     out.back().kind = true;
+                    continue;
+                }
+                if (k == "motionset" && !out.empty())
+                {
+                    out.back().motionSet = true;
                     continue;
                 }
                 if (k == "ra" && !out.empty())
@@ -515,6 +525,7 @@ namespace kamite::native_fuzz
             cd::state() = cd::State{};
             kamite::game::rate::toggle::state() = {};
             kamite::game::rate::halved::state().perUpdate.clear();
+            kamite::game::rate::halved::motionSharedClear();
             mash_assist::forgetPresses();
             if (g_options)
                 kamite::enemy_view::setForTests(true, rnd() % 4u != 0u, rndFloat(-3.2f, 3.2f));
@@ -538,6 +549,9 @@ namespace kamite::native_fuzz
                 write(counterAt(), even + static_cast<uint32_t>(half) - 1u, 4);
                 hold::frameStart(g_ram);
                 write(counterAt(), even + static_cast<uint32_t>(half), 4);
+                if (spec.motionSet)
+                    if (const uint32_t pick = rnd() % 3u; pick != 0u)
+                        kamite::game::rate::halved::motionShared(kSelf, even + static_cast<uint32_t>(half) + 1u - pick);
                 if (spec.kind)
                 {
                     hold::State &st = hold::state();

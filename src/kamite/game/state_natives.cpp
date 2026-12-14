@@ -52,6 +52,7 @@ namespace kamite::game
         void registerHitsFNatives();     // enemies/cEm00_hits_f.cpp: the hit reactions' handlers left (mode 1) and 0x24A0B0
         void registerKindsNatives();     // enemies/cEm00_kinds.cpp: enemy kinds' own code (class updates, swings, 0x2873B8)
     }
+    void registerMotionStepNatives(); // motion_step.cpp: SetMotionStep (item 2)
     namespace events
     {
         void registerArenaNatives(); // events/arena.cpp: the coliseum, the arena's waves, the dog race
@@ -60,6 +61,7 @@ namespace kamite::game
 
     void registerStateNatives()
     {
+        registerMotionStepNatives();
         gene::registerMashNatives();
         gene::registerMashMoreNatives();
         objects::registerOmTickNatives();

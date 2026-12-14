@@ -7935,3 +7935,12 @@ address = "0x001CC880"
 hook = "km_fps60_launch_fall"
 flag = "fps60"
 replace = true
+
+# 60 FPS: enemy handlers' own SetMotionStep calls with a step made of the halved rate (+0x5A8 or GetSpeedRate) are
+# doubled like the manager's at 0x290584 (Nov 3, T1's Azel pummel at half speed); and SetMotion's share is kept when the
+# object's SetMotion ran earlier in the update (item 2, Dec 14). frame_patches.cpp motionStepRate, the rule and its sites in
+# src/kamite/game/motion_step.h: the reference of SetMotionStep's native (game/motion_step.cpp).
+[[patches.hooks]]
+address = "0x00158288"
+hook = "km_fps60_motion_step_rate"
+flag = "fps60"

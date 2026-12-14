@@ -36,6 +36,7 @@
 #include "kamite/game/countdown_notes.h"
 #include "kamite/game/frame_rate.h"
 #include "kamite/game/halved_rate.h"
+#include "kamite/game/motion_step.h"
 #include "kamite/game/guest_call.h" // guest::siteOf: a native's call shows its original site to the caller tests
 #include "kamite/game/enemies/enemy_steps.h"
 #include "kamite/game/step_hold.h"
@@ -1427,81 +1428,20 @@ namespace kamite
             ctx->f[13] = step;
         }
 
-        // SetMotionStep (0x158288) from enemy handlers with a step made of the enemy's own rate (+0x5A8, 0.5 at 60) or
-        // cEmManage_GetSpeedRate (also 0.5): moveMotion already halves every advance at 60, so these motions ran at
-        // half the PS2's speed (Nov 3, T1's "Azel pummel logic": phase 90 func_002383D0, SetMotionStep(rate x 2) at
-        // 0x2385BC, 2 motion frames per 30 FPS frame at 30, 1 at 60). The manager's own call for every enemy is
-        // doubled at 0x290584; these are the handlers' own calls (census of the 57 callers: Gene's pass his rate,
-        // which stays the 30 FPS value; the mode 1 grab reactions 0x25C1FC.. copy Gene's; objects not checked).
-        constexpr uint32_t kMotionStepRateSites[] = {
-            0x22C984u, 0x22D3E0u, 0x2385A4u, 0x2385BCu, 0x2452A4u, 0x278B48u, // the enemy's +0x5A8 x a factor
-        };
-        // Nov 8 (T1's Demon Shannon case, room 0x602): cEmManage_GetSpeedRate is the halved rate for every caller, so
-        // these are doubled whether or not the object is in cEmManage's list. Shannon's familiar (kind 0x263, update
-        // func_0027BB78) is not in the list: it takes its owner's (+0x1580) +0x5A8, else GetSpeedRate, and its motion
-        // ran at a quarter of the PS2's speed (motion frames 15 a second at 60), so its volley's fire window (seq bit 0,
-        // a shot every 6 / rate frames) lasted twice as long: twice the projectiles. 0x280900 / 0x282BD8 (the sync states
-        // func_002808D8 / 00282BB0) are gone from the list: they copy Gene's +0x5A8, which is the 30 FPS value.
-        constexpr uint32_t kMotionStepGetSpeedRateSites[] = {0x27E0ECu, 0x27F1F0u, 0x2819A8u};
-        constexpr uint32_t kMotionStepOwnerRateSite = 0x27BBCCu, kMotionStepOwnerOffset = 0x1580u;
-        // Objects (Nov 6, T1's "Conchita and possibly whip ladies broken whip physics"): the weapons cOmWeapon (the whip
-        // ladies' whips: object em +0x6F0, state 6) set their motion step from cEmManage_GetSpeedRate (0.5 at 60) or
-        // copy their holder's +0x5A8: the whip's motion ran at +0x444 0.5 at 60 (1.0 at 30), so it unfolded and folded
-        // back slowly. x2 where the rate is the halved kind: GetSpeedRate always; a holder's rate only when the holder is
-        // an enemy (Gene's rate stays the 30 FPS value). Holder offset 0 = GetSpeedRate only.
-        struct MotionStepObjectSite
-        {
-            uint32_t site, holder;
-        };
-        constexpr MotionStepObjectSite kMotionStepObjectSites[] = {
-            {0x1C80C0u, 0x644u}, // func_001C8020: the holder's +0x5A8 (always a holder)
-            {0x1CB060u, 0x600u}, // func_001CB030: the holder's (+0x600) +0x5A8, else GetSpeedRate
-            {0x1CB430u, 0x600u}, // func_001CB400: same
-            {0x1CB84Cu, 0u},     // func_001CB828 / 001CB8C0 / 001CB990 / 001CEF28: GetSpeedRate
-            {0x1CB8E4u, 0u},
-            {0x1CB9B4u, 0u},
-            {0x1CEF58u, 0u},
-            // Nov 7 (K's case 2026-11-07_15-41-10, r601: the rolling boulders at half speed, motion frames 15 a second
-            // at 60 against 30): the census of every other object caller of SetMotionStep, GetSpeedRate in f12.
-            {0x1A5570u, 0u}, // func_001A5540: cOm50 (the boulder) state 0
-            {0x1AA1F8u, 0u}, // func_001AA188: GetSpeedRate x GameWork +0x7A14
-            {0x1AF0C0u, 0u}, // func_001AF098
-            {0x1B8380u, 0u}, // func_001B8338
-        };
+        // SetMotionStep (0x158288)'s 60 FPS rule, the reference of its native (game/motion_step.h: the step's x k at the sites
+        // whose step is made of the halved rate, and SetMotion's share kept in the update that set the motion).
         void motionStepRate(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) // at SetMotionStep's entry
         {
-            const uint32_t site = game::guest::siteOf(GPR_U32(ctx, 31)) - 8u;
-            if (std::binary_search(std::begin(kMotionStepRateSites), std::end(kMotionStepRateSites), site) &&
-                inEnemyList(rdram, GPR_U32(ctx, 4)))
-            {
+            const uint32_t self = GPR_U32(ctx, 4), site = game::guest::siteOf(GPR_U32(ctx, 31)) - 8u;
+            const auto read = [rdram](uint32_t address) {
+                uint32_t value = 0;
+                std::memcpy(&value, &ram8(rdram, address), sizeof(value));
+                return value;
+            };
+            if (game::motion_step::timesK(read, self, site))
                 ctx->f[12] *= updatesF();
-                return;
-            }
-            if (std::find(std::begin(kMotionStepGetSpeedRateSites), std::end(kMotionStepGetSpeedRateSites), site) !=
-                std::end(kMotionStepGetSpeedRateSites))
-            {
-                ctx->f[12] *= updatesF();
-                return;
-            }
-            if (site == kMotionStepOwnerRateSite)
-            {
-                uint32_t owner = 0;
-                std::memcpy(&owner, &ram8(rdram, GPR_U32(ctx, 4) + kMotionStepOwnerOffset), sizeof(owner));
-                if (owner == 0u || inEnemyList(rdram, owner))
-                    ctx->f[12] *= updatesF();
-                return;
-            }
-            for (const MotionStepObjectSite &s : kMotionStepObjectSites)
-            {
-                if (s.site != site)
-                    continue;
-                uint32_t holder = 0;
-                if (s.holder != 0u)
-                    std::memcpy(&holder, &ram8(rdram, GPR_U32(ctx, 4) + s.holder), sizeof(holder));
-                if (holder == 0u ? s.site != 0x1C80C0u : inEnemyList(rdram, holder))
-                    ctx->f[12] *= updatesF();
-                return;
-            }
+            if (game::rate::halved::motionSharedIn(self, gameFrames(rdram)))
+                ctx->f[12] *= static_cast<float>(game::rate::subStep(rdram) + 1u);
         }
 
         // The body push (Nov 3, T1's lunge cases: Gene's running attack no longer went through Azel at 60, the Elite
@@ -2619,7 +2559,14 @@ namespace kamite
         void motionFirstRate(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
             if (game::rate::halved::halvedRate(rdram, GPR_U32(ctx, 4)))
-                ctx->f[12] *= updatesF() * static_cast<float>(game::rate::subStep(rdram) + 1u);
+            {
+                const uint32_t sub = game::rate::subStep(rdram);
+                ctx->f[12] *= updatesF() * static_cast<float>(sub + 1u);
+                // Item 2 (Dec 14): a SetMotionStep of the object later in this update keeps the share (motionStepRate,
+                // game/motion_step.cpp), as cEm66's 0x27E0EC after its owner's hit reaction set its motion.
+                if (sub != 0u)
+                    game::rate::halved::motionShared(GPR_U32(ctx, 4), gameFrames(rdram));
+            }
         }
         // cSndSeVoice_Play (0x2CE8BC: the owner's rate < 1.0) / _Update (0x2CDB68: < 0.5) lower a slow owner's voice: the
         // 30 FPS rate for the listed enemies and the objects whose rate is the per-update one (the familiar's, the claw's,

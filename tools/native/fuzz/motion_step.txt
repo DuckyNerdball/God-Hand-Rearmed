@@ -1,0 +1,17 @@
+#native src/kamite/game/motion_step.cpp kamite::game::registerMotionStepNatives
+# SetMotionStep (src/kamite/game/motion_step.cpp, item 2): the step's x k by call site (game/motion_step.h) and SetMotion's
+# share kept (motionset). The callers' sites as ra (the jal + 8): the halved-rate sites, the GetSpeedRate ones, the owner's,
+# the objects' (holder or not), and others (no rule).
+fn SetMotionStep 0x158288 em
+motionset
+ra 22C98C 22D3E8 2385AC 2385C4 2452AC 278B50 27E0F4 27F1F8 2819B0 27BBD4 1C80C8 1CB068 1CB438 1CB854 1CB8EC 1CB9BC 1CEF60 1A5578 1AA200 1AF0C8 1B8388 100008 120384 25C204
+f 434:2 0 4 5 FFFF FFFB 1 6
+f 444 f0 f1 f-1 f0.5
+F 1580 @a 0 @self
+F 644 @a 0 @b
+F 600 @b 0 @a
+g 5869F0:4 @s @s+10 0
+g s+4:4 0 @s+10
+g s+8:4 @self @a @b 0
+g s+14:4 0
+g s+18:4 @a @b @self
