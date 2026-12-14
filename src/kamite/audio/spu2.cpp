@@ -3,6 +3,7 @@
 #include "runtime/ps2_save_state.h"
 
 #include <cstring>
+#include <mutex>
 #include <string>
 #include <cstdlib>
 #include <cstdio>
@@ -32,6 +33,32 @@ namespace kamite::audio
     void setVoiceGain(float gain) { g_voiceGain.store(std::clamp(gain, 0.0f, 1.0f), std::memory_order_relaxed); }
     void setVoicesGain(float gain) { g_voicesGain.store(std::clamp(gain, 0.0f, 1.0f), std::memory_order_relaxed); }
     void setVoiceOwnerLookup(VoiceOwnerLookup lookup) { g_ownerLookup.store(lookup, std::memory_order_relaxed); }
+
+    namespace
+    {
+        // bindPortLine's lines waiting for their call's key-on, by handle (oldest first; a call the game refused or never
+        // keyed on drops out after kBoundMax newer ones)
+        constexpr size_t kBoundMax = 32u;
+        std::mutex g_portMutex;
+        std::vector<std::pair<uint32_t, PortLine>> g_bound;
+        std::atomic<bool> g_anyBound{false}; // keyOn's fast path: no lock until the port binds a line
+        std::atomic<PortLineResolver> g_portResolver{nullptr};
+        constexpr uint32_t kPortFade = 96u; // a cut line's fade: 2 ms
+    }
+
+    void bindPortLine(uint32_t handle, PortLine line)
+    {
+        if (handle == 0u)
+            return;
+        std::lock_guard<std::mutex> lock(g_portMutex);
+        std::erase_if(g_bound, [&](const auto &bound) { return bound.first == handle; });
+        if (g_bound.size() >= kBoundMax)
+            g_bound.erase(g_bound.begin());
+        g_bound.emplace_back(handle, std::move(line));
+        g_anyBound.store(true, std::memory_order_release);
+    }
+
+    void setPortLineResolver(PortLineResolver resolver) { g_portResolver.store(resolver, std::memory_order_relaxed); }
 
     namespace
     {
@@ -206,6 +233,8 @@ namespace kamite::audio
         for (auto &core : m_voices)
             core.fill(Voice{});
         m_bus = {};
+        m_port = {};
+        m_tails.clear();
         m_endx.fill(0u);
         m_transferAddress.fill(0u);
         m_adma = {};
@@ -684,6 +713,27 @@ namespace kamite::audio
             if (rightWetMask & (1u << index))
                 wet[1] += right;
         }
+        // the port's lines whose voice ended first (runVoice), at the voice's last settings
+        for (PortTail &tail : m_tails)
+        {
+            if (tail.core != core)
+                continue;
+            const int32_t sample = scale(portSample(tail.line, tail.pitch), tail.envelope >> 16);
+            if (sample == 0)
+                continue;
+            const int32_t left = scale(sample, volume(tail.volumeLeft)), right = scale(sample, volume(tail.volumeRight));
+            auto &dry = dryBus[tail.bus];
+            auto &wet = wetBus[tail.bus];
+            dry[0] += (tail.routes & 1u) ? left : 0;
+            dry[1] += (tail.routes & 2u) ? right : 0;
+            wet[0] += (tail.routes & 4u) ? left : 0;
+            wet[1] += (tail.routes & 8u) ? right : 0;
+        }
+        if (!m_tails.empty())
+            std::erase_if(m_tails, [&](const PortTail &tail) {
+                return tail.core == core && (!tail.line.pcm || (tail.line.cut && tail.line.fade == 0u) ||
+                                             tail.line.position >= static_cast<double>(tail.line.pcm->size()));
+            });
         // The player's volumes (the port's in-game OPTIONS): [Sound] EffectsVolume on the sound effects, VoicesVolume on
         // Gene's voice (K, Dec 14).
         const std::array<float, 2> gains{g_voiceGain.load(std::memory_order_relaxed), g_voicesGain.load(std::memory_order_relaxed)};
@@ -874,11 +924,72 @@ namespace kamite::audio
         return out;
     }
 
-    uint8_t Spu2::busOf(uint32_t core, uint32_t index) const
+    namespace
     {
-        const VoiceOwnerLookup lookup = g_ownerLookup.load(std::memory_order_relaxed);
-        const VoiceOwner owner = lookup ? lookup(core, index) : VoiceOwner{};
-        return owner.known && owner.kind == 1u && owner.bank == kGeneVoiceBank ? kVoicesBus : kEffectsBus;
+        VoiceOwner ownerOf(uint32_t core, uint32_t index)
+        {
+            const VoiceOwnerLookup lookup = g_ownerLookup.load(std::memory_order_relaxed);
+            return lookup ? lookup(core, index) : VoiceOwner{};
+        }
+        uint8_t busFor(const VoiceOwner &owner)
+        {
+            return owner.known && owner.kind == 1u && owner.bank == kGeneVoiceBank ? kVoicesBus : kEffectsBus;
+        }
+    }
+
+    uint8_t Spu2::busOf(uint32_t core, uint32_t index) const { return busFor(ownerOf(core, index)); }
+
+    // A key-on: the voice's earlier line ends (the game took the voice); a line bound to this call's handle takes it and
+    // cuts its group's earlier line.
+    void Spu2::attachPortLine(uint32_t core, uint32_t index, const VoiceOwner &owner)
+    {
+        m_port[core][index] = {};
+        if (!owner.known || !g_anyBound.load(std::memory_order_acquire))
+            return;
+        PortLine line;
+        {
+            std::lock_guard<std::mutex> lock(g_portMutex);
+            auto it = std::find_if(g_bound.begin(), g_bound.end(), [&](const auto &bound) { return bound.first == owner.id; });
+            if (it == g_bound.end())
+                return;
+            line = std::move(it->second);
+            g_bound.erase(it);
+        }
+        auto cut = [&](PortVoice &other) {
+            if (other.active && other.group == line.group && !other.cut)
+                other.cut = true, other.fade = kPortFade;
+        };
+        for (auto &voices : m_port)
+            for (PortVoice &other : voices)
+                cut(other);
+        for (PortTail &tail : m_tails)
+            cut(tail.line);
+        m_port[core][index] = PortVoice{std::move(line.pcm), line.key, line.group, true, 0.0, owner.rate, false, 0u};
+    }
+
+    // The line's next 48 kHz sample at the voice's pitch (cubic Hermite between its samples); 0 once it is played out or cut.
+    int32_t Spu2::portSample(PortVoice &line, int32_t pitch)
+    {
+        const std::vector<int16_t> *pcm = line.pcm.get();
+        if (!line.active || !pcm || (line.cut && line.fade == 0u) || line.position >= static_cast<double>(pcm->size()))
+            return 0;
+        const auto at = [&](int64_t i) -> float { return i >= 0 && i < static_cast<int64_t>(pcm->size()) ? (*pcm)[static_cast<size_t>(i)] : 0.0f; };
+        const int64_t i = static_cast<int64_t>(line.position);
+        const float t = static_cast<float>(line.position - static_cast<double>(i));
+        const float y0 = at(i - 1), y1 = at(i), y2 = at(i + 1), y3 = at(i + 2);
+        const float c1 = 0.5f * (y2 - y0), c2 = y0 - 2.5f * y1 + 2.0f * y2 - 0.5f * y3, c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2);
+        float value = ((c3 * t + c2) * t + c1) * t + y1;
+        if (line.cut)
+            value *= static_cast<float>(line.fade--) / static_cast<float>(kPortFade);
+        const double natural = line.rate ? static_cast<double>(line.rate) * kPitchStep / 48000.0 : static_cast<double>(kPitchStep);
+        line.position += static_cast<double>(pitch) / natural;
+        return saturate(static_cast<int32_t>(std::lround(value)));
+    }
+
+    // A line still playing (not played out, not cut)
+    bool Spu2::portLive(const PortVoice &line)
+    {
+        return line.active && line.pcm && !line.cut && line.position < static_cast<double>(line.pcm->size());
     }
 
     // The voices sounding as a state without the buses (version 1, an IOP-era section) loads: from the driver's slots now
@@ -903,7 +1014,9 @@ namespace kamite::audio
         voice.manualLoop = false;
         voice.envelope = 0;
         voice.phase = kPhaseAttack;
-        m_bus[core][index] = busOf(core, index);
+        const VoiceOwner owner = ownerOf(core, index);
+        m_bus[core][index] = busFor(owner);
+        attachPortLine(core, index, owner);
         m_decoders[core][index] = {};
         m_interpolation[core][index] = {};
         m_endx[core] &= ~(1u << index);
@@ -931,13 +1044,35 @@ namespace kamite::audio
             return 0;
         const uint16_t adsr1 = reg(params + kParamAdsr1 * 2u);
         const uint16_t adsr2 = reg(params + kParamAdsr2 * 2u);
+        const bool sounding = voice.phase != kPhaseOff && voice.phase != kPhaseRelease; // not keyed off
         if (voice.phase != kPhaseOff)
             stepEnvelope(voice, adsr1, adsr2);
+        const int32_t envelope = voice.envelope;
         voice.counter += pitch;
         while (voice.counter > 0)
         {
             stepAddress(core, index);
             voice.counter -= kPitchStep;
+        }
+        if (PortVoice &port = m_port[core][index]; port.active)
+        {
+            // The port's line in place of the game's sample (the voice's own state runs on above, untouched).
+            if (voice.phase == kPhaseOff)
+            {
+                // ended on its own (not released): the rest of the line plays on at the voice's last settings (K, Dec 14)
+                if (sounding && portLive(port))
+                {
+                    const uint32_t base = core * kCoreStride, params = base + index * 0x10u, bit = 1u << index;
+                    const auto mask = [&](uint32_t low) { return (reg(base + low) | (static_cast<uint32_t>(reg(base + low + 2u)) << 16u)) & bit; };
+                    const uint8_t routes = static_cast<uint8_t>((mask(0x188u) ? 1u : 0u) | (mask(0x190u) ? 2u : 0u) | (mask(0x18Cu) ? 4u : 0u) |
+                                                                (mask(0x194u) ? 8u : 0u));
+                    m_tails.push_back({std::move(port), core, reg(params), reg(params + 2u), pitch, envelope, routes, m_bus[core][index]});
+                }
+                port = {};
+                return 0;
+            }
+            const int32_t sample = portSample(port, pitch);
+            return voice.envelope == 0 ? 0 : scale(sample, voice.envelope >> 16);
         }
         if (voice.phase == kPhaseOff || voice.envelope == 0)
             return 0;
@@ -1206,7 +1341,7 @@ namespace kamite::audio
 
     namespace
     {
-        constexpr uint32_t kStateVersion = 2u; // 2 (Dec 14): + the voices' buses
+        constexpr uint32_t kStateVersion = 3u; // 2 (Dec 14): + the voices' buses; 3: + the port's lines
 
         template <typename Ar, typename Adma, typename Staged, typename Reverb>
         void serializeCore(Ar &ar, Adma &adma, Staged &staged, Reverb &reverb)
@@ -1242,6 +1377,43 @@ namespace kamite::audio
         ps2x::state::fields(out, m_limiter.delay, m_limiter.envelope, m_limiter.minimum, m_limiter.minimumSum, m_limiter.release,
                             m_limiter.position, active);
         ps2x::state::fields(out, m_bus);
+        serializePort(out);
+    }
+
+    // The port's lines: what plays and where (the PCM itself again from the resolver at a load; one it can't give
+    // stays silent to its voice's end, so the game's sample is never heard in its place).
+    template <typename Ar>
+    void Spu2::serializePort(Ar &ar)
+    {
+        auto line = [&](PortVoice &p) {
+            uint8_t active = p.active ? 1u : 0u, cut = p.cut ? 1u : 0u;
+            ps2x::state::fields(ar, active, p.key, p.group, p.position, p.rate, cut, p.fade);
+            if constexpr (Ar::kLoading)
+            {
+                p.active = active != 0u;
+                p.cut = cut != 0u;
+                const PortLineResolver resolver = g_portResolver.load(std::memory_order_relaxed);
+                p.pcm = p.active && resolver ? resolver(p.key) : nullptr;
+            }
+        };
+        for (auto &voices : m_port)
+            for (PortVoice &p : voices)
+                line(p);
+        uint64_t tails = m_tails.size();
+        ps2x::state::field(ar, tails);
+        if constexpr (Ar::kLoading)
+        {
+            if (tails > 64u)
+                throw ps2x::state::Error("kamite.spu2: bad port tail count");
+            m_tails.assign(static_cast<size_t>(tails), PortTail{});
+        }
+        for (PortTail &tail : m_tails)
+        {
+            line(tail.line);
+            ps2x::state::fields(ar, tail.core, tail.volumeLeft, tail.volumeRight, tail.pitch, tail.envelope, tail.routes, tail.bus);
+        }
+        if constexpr (Ar::kLoading)
+            std::erase_if(m_tails, [](const PortTail &tail) { return !tail.line.pcm || tail.core >= kCores; });
     }
 
     void Spu2::loadState(ps2x::state::Reader &in)
@@ -1268,6 +1440,10 @@ namespace kamite::audio
             ps2x::state::fields(in, m_bus);
         else
             refreshBuses();
+        m_port = {};
+        m_tails.clear();
+        if (version >= 3u)
+            serializePort(in);
     }
 
     Spu2 &spu2()

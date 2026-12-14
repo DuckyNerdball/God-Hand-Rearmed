@@ -13,6 +13,7 @@
 #include <array>
 #include <cstdint>
 #include <functional>
+#include <memory>
 #include <span>
 #include <vector>
 
@@ -37,6 +38,25 @@ namespace kamite::audio
     };
     using VoiceOwnerLookup = VoiceOwner (*)(uint32_t core, uint32_t voice);
     void setVoiceOwnerLookup(VoiceOwnerLookup lookup);
+
+    // The port's own lines on the game's voices (native audio step 4's first sources; K, Dec 14): a line bound to a
+    // cSnd_SeCall handle is what that call's SPU2 voice sounds like from its key-on on. The voice itself runs on
+    // underneath, silent (its address, end flags and envelope stay the game's), and lends the line its envelope, volumes,
+    // pitch (against the sample's own rate), routing and bus. A game key-off ends the line with the voice's release; a
+    // voice that ends on its own first leaves the rest of the line playing at its last volumes, routing and pitch. A new
+    // line of a group cuts the group's earlier one (2 ms fade). The PCM: 48 kHz mono, at the loudness of the sample it
+    // stands in for.
+    struct PortLine
+    {
+        std::shared_ptr<const std::vector<int16_t>> pcm;
+        uint32_t key = 0u;  // the resolver's key, for save states
+        uint8_t group = 0u; // lines of one group cut each other
+    };
+    // Any thread; before the call's voice order reaches the sound driver (the same EE frame).
+    void bindPortLine(uint32_t handle, PortLine line);
+    // A saved line's PCM again (nullptr: the line stays silent to its end, never the game's sample).
+    using PortLineResolver = std::shared_ptr<const std::vector<int16_t>> (*)(uint32_t key);
+    void setPortLineResolver(PortLineResolver resolver);
 
     // Native audio step 2 part 3 (audio-map.md "Grilled (K, Dec 11): step 2" Q5-Q7): headroom = the cores' sums stay 32-bit
     // through MVOL (the PS2 clamps each core's sum before MVOL; the reverb's work area stays 16-bit) and a transparent
@@ -180,6 +200,35 @@ namespace kamite::audio
         std::array<std::array<Voice, kVoices>, kCores> m_voices{};
         // per voice, set at its key-on: 1 = Gene's voice bank (the Voices slider), 0 = the other sound effects (Effects)
         std::array<std::array<uint8_t, kVoices>, kCores> m_bus{};
+
+        // The port's lines (bindPortLine): one per voice it stands in for, and the tails of those whose voice ended first.
+        struct PortVoice
+        {
+            std::shared_ptr<const std::vector<int16_t>> pcm;
+            uint32_t key = 0u;
+            uint8_t group = 0u;
+            bool active = false;
+            double position = 0.0;
+            uint32_t rate = 0u; // the stood-in sample's rate: pitch 0x1000 x rate / 48000 plays the line at its own speed
+            bool cut = false;   // a later line of its group started: fading out, then silent
+            uint32_t fade = 0u; // a cut line's samples left of its fade
+        };
+        struct PortTail
+        {
+            PortVoice line;
+            uint32_t core = 0u;
+            uint16_t volumeLeft = 0u, volumeRight = 0u; // raw VOLL / VOLR
+            int32_t pitch = 0;
+            int32_t envelope = 0;
+            uint8_t routes = 0u; // bits: dry left, dry right, wet left, wet right
+            uint8_t bus = 0u;
+        };
+        std::array<std::array<PortVoice, kVoices>, kCores> m_port{};
+        std::vector<PortTail> m_tails;
+        [[nodiscard]] int32_t portSample(PortVoice &line, int32_t pitch);
+        [[nodiscard]] static bool portLive(const PortVoice &line);
+        void attachPortLine(uint32_t core, uint32_t voice, const VoiceOwner &owner);
+        template <typename Ar> void serializePort(Ar &ar);
         std::array<uint32_t, kCores> m_endx{};
         std::array<uint32_t, kCores> m_transferAddress{};
         uint64_t m_cycle = 0u;

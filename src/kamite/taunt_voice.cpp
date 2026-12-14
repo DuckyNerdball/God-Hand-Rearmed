@@ -3,32 +3,32 @@
 #include "kamite/disc_files.h"
 #include "kamite/function_hooks.h"
 #include "kamite/game_layout.h"
-#include "kamite/game_options.h"
 #include "kamite/log.h"
 #include "kamite/olivia_voice.h"
 #include "kamite/ses_bank.h"
 #include "ps2_runtime.h"
 #include "ps2_runtime_macros.h"
-
-#include "raylib.h"
+#include "runtime/ee_scheduler.h"
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <map>
-#include <mutex>
-#include <random>
 #include <vector>
 
 namespace kamite::taunt_voice
 {
     namespace
     {
-        constexpr uint32_t kSeCall = 0x002CBA48u;     // cSnd_SeCall(snd, bank, id, obj, part, t1..t3)
+        constexpr uint32_t kSeCall = 0x002CBA48u;     // cSnd_SeCall(snd, bank, id, obj, part, t1..t3): the handle, 0 = refused
+        constexpr uint32_t kSoundManager = 0x005FEE00u;
         constexpr uint32_t kMoveMotion = 0x00157C18u; // moveMotion(obj): every object, every frame
         constexpr uint32_t kPack = 0x304u, kMotion = 0x428u, kClock = 0x430u;
         constexpr uint32_t kThreatening = 139u, kLoser = 551u;
         constexpr int kThreatId = 230, kLoserId = 218, kFirstVoiceId = 200; // bank 3 record = id - 200
+        // the Gene record whose voice carries each of her taunts (volume, envelope, placement): Threat, Loser, her third
+        // (no line of his: Threatening's, K Dec 14)
+        constexpr uint32_t kTauntCarrier[3] = {kThreatId, kLoserId, kThreatId};
         // Gene's taunt lines' records: Threatening's three takes and Loser's one.
         constexpr int kGeneIds[] = {218, 230, 231, 232};
 
@@ -53,54 +53,36 @@ namespace kamite::taunt_voice
             return o ? pack + o : 0u;
         }
 
-        struct GeneLine
-        {
-            ses_bank::Sound bank;
-            Sound sound{};
-            bool loaded = false;
-        };
-        std::mutex g_lock;
-        std::map<int, GeneLine> g_gene; // by id
-        GeneLine *g_genePlaying = nullptr;
-        std::minstd_rand g_rng{std::random_device{}()};
         float g_geneLevel = 0.0f;
-        // Every live record of Gene's voice (ids 200-267): its loudness (active RMS x volume; a random group's: its takes'
-        // mean, under its first id) and the first id of its group (record +0x21: id plays as id + irand % (n + 1)).
+        // Every live record of Gene's voice (ids 200-267): its loudness (active RMS; a random group's: its takes' mean,
+        // under its first id) and the first id of its group (record +0x21: id plays as id + irand % (n + 1)).
         std::map<int, float> g_voiceLevel;
         std::map<int, int> g_voiceBase;
         Her g_her;
         GuestFunction g_seCallInner = nullptr;
+        bool g_portCall = false; // the port's own call at her taunt's start (herTauntStart): straight through
 
-        // Gene's line for a taunt's call: the id or, as the game's record says, one of the next randomCount ids.
-        bool playGene(int id)
+        // cSnd_SeCall from the port (the EE thread, inside the player's update): the handle, 0 = refused
+        uint32_t seCall(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t id, uint32_t obj)
         {
-            std::lock_guard<std::mutex> lock(g_lock);
-            auto base = g_gene.find(id);
-            if (base == g_gene.end() || !IsAudioDeviceReady())
-                return false;
-            const int pick = id + static_cast<int>(g_rng() % static_cast<unsigned>(base->second.bank.randomCount + 1));
-            auto it = g_gene.find(pick);
-            GeneLine &line = it != g_gene.end() ? it->second : base->second;
-            if (!line.loaded)
-            {
-                Wave wave{};
-                wave.frameCount = static_cast<unsigned int>(line.bank.pcm.size());
-                wave.sampleRate = static_cast<unsigned int>(line.bank.rate);
-                wave.sampleSize = 16;
-                wave.channels = 1;
-                wave.data = line.bank.pcm.data();
-                line.sound = LoadSoundFromWave(wave); // copies the samples
-                line.loaded = line.sound.frameCount > 0u;
-                if (!line.loaded)
-                    return false;
-            }
-            if (g_genePlaying && g_genePlaying->loaded)
-                StopAudioStream(g_genePlaying->sound.stream);
-            // Not PlaySound (winmm's takes the name in GHR.exe: style_sfx.cpp); raylib's PlaySound is this.
-            SetSoundVolume(line.sound, line.bank.volume * kamite::voicesGain());
-            PlayAudioStream(line.sound.stream);
-            g_genePlaying = &line;
-            return true;
+            if (!runtime || !runtime->hasFunction(kSeCall))
+                return 0u;
+            PS2Runtime::RecompiledFunction fn = runtime->lookupFunction(kSeCall);
+            if (!fn)
+                return 0u;
+            const R5900Context saved = *ctx;
+            const uint32_t args[8] = {kSoundManager, 0u, id, obj, 0u, 0u, 0u, 0u};
+            for (int i = 0; i < 8; ++i)
+                SET_GPR_U32(ctx, 4 + i, args[i]);
+            ctx->pc = kSeCall; // a hooked function finds its hook by the pc
+            g_portCall = true;
+            runtime->eeScheduler().beginHostCall();
+            fn(rdram, ctx, runtime);
+            runtime->eeScheduler().endHostCall();
+            g_portCall = false;
+            const uint32_t handle = GPR_U32(ctx, 2);
+            *ctx = saved;
+            return handle;
         }
 
         // Olivia's taunt in play: its motion and clock, and whether her line started with it.
@@ -114,38 +96,41 @@ namespace kamite::taunt_voice
         void seCallWrapped(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
             const uint32_t id = GPR_U32(ctx, 6), obj = GPR_U32(ctx, 7), ra = GPR_U32(ctx, 31);
-            if (obj != 0u && obj == playerObj(rdram) && inRam(obj, kClock + 4u) &&
-                ((id >= static_cast<uint32_t>(kThreatId) && id <= static_cast<uint32_t>(kThreatId) + 2u) || id == static_cast<uint32_t>(kLoserId)))
+            if (g_portCall || !g_her.state || obj == 0u || obj != playerObj(rdram) || id < 200u || id > 267u || !inRam(obj, kClock + 4u))
             {
-                const uint32_t pack = rd32(rdram, obj + kPack), motion = rd32(rdram, obj + kMotion);
+                g_seCallInner(rdram, ctx, runtime);
+                return;
+            }
+            // Playing as Olivia. A taunt's line of Gene's: refused while hers plays (she started it on the taunt's first
+            // frame, herTauntStart); without one of hers, his plays as the game's.
+            const uint32_t pack = rd32(rdram, obj + kPack), motion = rd32(rdram, obj + kMotion);
+            if ((id >= static_cast<uint32_t>(kThreatId) && id <= static_cast<uint32_t>(kThreatId) + 2u) || id == static_cast<uint32_t>(kLoserId))
+            {
                 const bool taunt = motion != 0u && (id == static_cast<uint32_t>(kLoserId) ? motion == packEntry(rdram, pack, kLoser)
                                                                                            : motion == packEntry(rdram, pack, kThreatening));
-                // Hers started with the taunt (herTauntStart); without one of hers, Gene's plays through the port.
-                if (taunt && ((g_her.state && g_herPlay.line && g_herPlay.motion == motion) || playGene(static_cast<int>(id))))
+                if (taunt)
                 {
-                    SET_GPR_U32(ctx, 2, 0u);
-                    ctx->pc = ra;
+                    if (g_herPlay.line && g_herPlay.motion == motion)
+                    {
+                        SET_GPR_U32(ctx, 2, 0u);
+                        ctx->pc = ra;
+                        return;
+                    }
+                    g_seCallInner(rdram, ctx, runtime);
                     return;
                 }
             }
-            // Playing as Olivia: the rest of Gene's voice (K's Sounds mapping) answered by hers, at his line's loudness.
-            if (g_her.state && obj != 0u && obj == playerObj(rdram) && id >= 200u && id <= 267u)
-            {
-                auto base = g_voiceBase.find(static_cast<int>(id));
-                const int first = base != g_voiceBase.end() ? base->second : static_cast<int>(id);
-                auto level = g_voiceLevel.find(first);
-                if (olivia_voice::playVoice(first, level != g_voiceLevel.end() ? level->second : 0.0f))
-                {
-                    SET_GPR_U32(ctx, 2, 0u);
-                    ctx->pc = ra;
-                    return;
-                }
-            }
+            // The rest of Gene's voice (K's Sounds mapping): the game's call goes ahead, hers rides its voice.
+            auto base = g_voiceBase.find(static_cast<int>(id));
+            const int first = base != g_voiceBase.end() ? base->second : static_cast<int>(id);
             g_seCallInner(rdram, ctx, runtime);
+            const uint32_t handle = GPR_U32(ctx, 2);
+            if (handle != 0u && olivia_voice::hasVoice(first))
+                olivia_voice::bindVoice(handle, first, voiceLevel(first));
         }
 
         // moveMotion's entry, playing as Olivia: her line starts on a taunt's first frame (K: right after the press).
-        void herTauntStart(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        void herTauntStart(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
             const uint32_t obj = GPR_U32(ctx, 4);
             if (obj == 0u || obj != playerObj(rdram) || !inRam(obj, kClock + 4u))
@@ -164,7 +149,16 @@ namespace kamite::taunt_voice
             float clock;
             std::memcpy(&clock, rdram + ((obj + kClock) & PS2_RAM_MASK), 4);
             if (g_herPlay.motion != motion || clock < g_herPlay.clock)
-                g_herPlay = {motion, clock, olivia_voice::playTaunt(taunt, g_her.state(rdram, obj))}; // a new play of it
+            {
+                // a new play of it: her line on a voice of the game's own call for the taunt's id, made now (K: right
+                // after the press); with a line of hers, Gene's call later in the taunt is refused even if this one was
+                const int state = g_her.state(rdram, obj);
+                const bool line = olivia_voice::hasTaunt(taunt, state);
+                if (line)
+                    if (const uint32_t handle = seCall(rdram, ctx, runtime, kTauntCarrier[taunt], obj))
+                        olivia_voice::bindTaunt(handle, taunt, state);
+                g_herPlay = {motion, clock, line};
+            }
             else
                 g_herPlay.clock = clock;
         }
@@ -193,27 +187,27 @@ namespace kamite::taunt_voice
 
     float geneLevel() { return g_geneLevel; }
 
+    float voiceLevel(int id)
+    {
+        auto it = g_voiceLevel.find(id);
+        return it != g_voiceLevel.end() ? it->second : 0.0f;
+    }
+
     void setHer(const Her &her) { g_her = her; }
 
     void install(PS2Runtime &)
     {
+        if (g_her.state == nullptr)
+            return; // Gene: the game's own voice, nothing to wrap
+        olivia_voice::install();
         std::vector<uint8_t> ses;
         const auto file = disc_files::find("se/pl00.ses");
-        double level = 0.0;
-        if (file && disc_files::read(*file, ses))
-            for (const int id : kGeneIds)
-            {
-                GeneLine line;
-                if (!ses_bank::decode(ses, id - kFirstVoiceId, line.bank))
-                    continue;
-                std::vector<float> x(line.bank.pcm.size());
-                std::transform(line.bank.pcm.begin(), line.bank.pcm.end(), x.begin(), [](int16_t v) { return v / 32768.0f; });
-                level += activeRms(x.data(), x.size(), line.bank.rate) * line.bank.volume;
-                g_gene.emplace(id, std::move(line));
-            }
-        if (!g_gene.empty())
-            g_geneLevel = static_cast<float>(level / static_cast<double>(g_gene.size()));
-        // Gene's whole voice's loudness, for her lines in its place.
+        if (!file || !disc_files::read(*file, ses))
+            ses.clear();
+        // Gene's whole voice's loudness, for her lines in its place: per id (a random group's: its takes' mean) and his
+        // taunt takes' mean, for her taunt lines.
+        double taunts = 0.0;
+        int tauntTakes = 0;
         std::map<int, std::pair<double, int>> sum;
         for (int id = 200; id <= 267 && !ses.empty(); ++id)
         {
@@ -229,29 +223,33 @@ namespace kamite::taunt_voice
                     continue;
                 std::vector<float> x(take.pcm.size());
                 std::transform(take.pcm.begin(), take.pcm.end(), x.begin(), [](int16_t v) { return v / 32768.0f; });
+                const float level = activeRms(x.data(), x.size(), take.rate);
                 auto &acc = sum[id];
-                acc.first += activeRms(x.data(), x.size(), take.rate) * take.volume;
+                acc.first += level;
                 ++acc.second;
+                if (std::find(std::begin(kGeneIds), std::end(kGeneIds), id + k) != std::end(kGeneIds))
+                    taunts += level, ++tauntTakes;
             }
         }
         for (const auto &[id, acc] : sum)
             if (acc.second > 0)
                 g_voiceLevel[id] = static_cast<float>(acc.first / acc.second);
-        const int voices = g_her.state != nullptr ? olivia_voice::loadVoices() : 0;
-        const bool her = g_her.state != nullptr && (olivia_voice::load() > 0 || voices > 0);
-        KM_INFO(Boot, "taunt voice: " << g_gene.size() << " of " << std::size(kGeneIds) << " of Gene's taunt lines from se/pl00.ses (level "
-                                       << g_geneLevel << "), " << g_voiceLevel.size() << " voice ids measured"
-                                       << (her ? "; Olivia's lines start with her taunts" : "") << (voices > 0 ? "; her voice in place of his" : ""));
-        if (g_gene.empty() && !her)
+        if (tauntTakes > 0)
+            g_geneLevel = static_cast<float>(taunts / tauntTakes);
+        const int voices = olivia_voice::loadVoices(), lines = olivia_voice::load();
+        KM_INFO(Boot, "taunt voice: " << tauntTakes << " of " << std::size(kGeneIds) << " of Gene's taunt takes (level " << g_geneLevel << "), "
+                                       << g_voiceLevel.size() << " voice ids measured from se/pl00.ses; Olivia: " << lines << " taunt lines, "
+                                       << voices << " voice ids, on the game's voices");
+        if (lines <= 0 && voices <= 0)
             return;
-        if (!(g_seCallInner = FunctionHooks::instance().replaceBehindObservers(kSeCall, "cSnd_SeCall (taunt lines at the Voices volume)",
+        if (!(g_seCallInner = FunctionHooks::instance().replaceBehindObservers(kSeCall, "cSnd_SeCall (Olivia's voice on the game's)",
                                                                               &seCallWrapped, ReplacementStatus::Native,
-                                                                              "the taunts' lines played by the port at the Voices volume")))
+                                                                              "Olivia's lines bound to the game's voice calls")))
         {
-            KM_WARN(Boot, "taunt voice: cSnd_SeCall could not be wrapped: the game's taunt lines stay");
+            KM_WARN(Boot, "taunt voice: cSnd_SeCall could not be wrapped: Gene's voice stays");
             return;
         }
-        if (her)
+        if (lines > 0)
             FunctionHooks::instance().observeEntry(kMoveMotion, "taunt_voice_her", &herTauntStart);
     }
 }

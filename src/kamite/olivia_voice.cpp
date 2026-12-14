@@ -1,5 +1,5 @@
 #include "kamite/olivia_voice.h"
-#include "kamite/game_options.h"
+#include "kamite/audio/spu2.h"
 #include "kamite/log.h"
 #include "kamite/paths.h"
 #include "kamite/taunt_voice.h"
@@ -11,6 +11,8 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <memory>
+#include <numbers>
 #include <sstream>
 #include <mutex>
 #include <random>
@@ -24,19 +26,22 @@ namespace kamite::olivia_voice
         struct Line
         {
             std::string path;
-            Sound sound{};
-            bool tried = false, loaded = false;
+            std::shared_ptr<const std::vector<int16_t>> pcm; // shaped, 48 kHz mono
+            bool tried = false;
         };
         std::mutex g_lock;
         bool g_scanned = false;
         std::vector<Line> g_lines[3][3];
         int g_last[3][3] = {{-1, -1, -1}, {-1, -1, -1}, {-1, -1, -1}};
-        Line *g_playing = nullptr;
+        // her lines' groups on the SPU2 (a new line cuts the group's last): her combat lines, her taunts
+        constexpr uint8_t kLineGroup = 1u, kTauntGroup = 2u;
+        // a line's save-state key: kind | taunt / id | state | file index
+        constexpr uint32_t kTauntKey = 0x01000000u, kVoiceKey = 0x02000000u;
         std::minstd_rand g_rng{std::random_device{}()};
 
-        // Gene's taunt lines' loudness when the disc's bank wasn't read: what taunt_voice measures on the NTSC-U disc
-        // (ids 218 / 230 / 231 / 232: active RMS 0.316 / 0.290 / 0.355 / 0.344 x record volume 1 / 0.945 / 0.945 / 1).
-        constexpr float kGeneLevelFallback = 0.317f;
+        // Gene's taunt takes' loudness when the disc's bank wasn't read: what taunt_voice measures on the NTSC-U disc
+        // (ids 218 / 230 / 231 / 232: active RMS 0.316 / 0.290 / 0.355 / 0.344; the game applies the record's volume).
+        constexpr float kGeneLevelFallback = 0.326f;
         constexpr float kCeiling = 0.95f;                 // the limiter's: Gene's lines peak at full scale
         constexpr float kAttack = 0.005f, kRelease = 0.08f; // s
 
@@ -96,13 +101,49 @@ namespace kamite::olivia_voice
             x.swap(y);
         }
 
-        // A line read and shaped once (lock held); false when it can't be played.
-        bool ready(Line &line, float target)
+        // x at rate -> 48 kHz (the SPU2's rate): windowed sinc (Kaiser, beta 8, 32 zero crossings a side), cut off at 0.95 x
+        // the lower Nyquist. Once per line.
+        std::vector<float> to48k(const std::vector<float> &x, int rate)
+        {
+            if (rate == 48000 || rate <= 0 || x.empty())
+                return x;
+            constexpr int kZeros = 32;
+            constexpr double kBeta = 8.0;
+            const double step = static_cast<double>(rate) / 48000.0, cutoff = 0.95 * std::min(1.0, 48000.0 / rate);
+            const double halfWidth = kZeros / cutoff; // input samples each side
+            const auto bessel0 = [](double v) {
+                double sum = 1.0, term = 1.0;
+                for (int k = 1; k < 32; ++k)
+                    term *= (v / (2.0 * k)) * (v / (2.0 * k)), sum += term;
+                return sum;
+            };
+            const double norm = bessel0(kBeta);
+            const size_t n = static_cast<size_t>(static_cast<double>(x.size()) / step);
+            std::vector<float> y(n);
+            for (size_t j = 0; j < n; ++j)
+            {
+                const double centre = static_cast<double>(j) * step;
+                const int64_t first = static_cast<int64_t>(std::ceil(centre - halfWidth)), last = static_cast<int64_t>(std::floor(centre + halfWidth));
+                double acc = 0.0;
+                for (int64_t i = std::max<int64_t>(first, 0); i <= std::min<int64_t>(last, static_cast<int64_t>(x.size()) - 1); ++i)
+                {
+                    const double d = static_cast<double>(i) - centre, u = d / halfWidth;
+                    const double arg = std::numbers::pi * cutoff * d;
+                    const double sinc = d == 0.0 ? 1.0 : std::sin(arg) / arg;
+                    acc += x[static_cast<size_t>(i)] * cutoff * sinc * bessel0(kBeta * std::sqrt(std::max(0.0, 1.0 - u * u))) / norm;
+                }
+                y[j] = static_cast<float>(acc);
+            }
+            return y;
+        }
+
+        // A line read, shaped to target and resampled to 48 kHz 16-bit once (lock held); nullptr when it can't be read.
+        std::shared_ptr<const std::vector<int16_t>> ready(Line &line, float target)
         {
             if (!line.tried)
             {
                 line.tried = true;
-                Wave wave = LoadWave(line.path.c_str());
+                Wave wave = LoadWave(line.path.c_str()); // decoding only: no audio device needed
                 if (wave.frameCount == 0)
                     KM_WARN(Game, "olivia voice: can't read " << line.path);
                 else
@@ -111,22 +152,33 @@ namespace kamite::olivia_voice
                     const float *data = static_cast<const float *>(wave.data);
                     std::vector<float> x(data, data + wave.frameCount);
                     shape(x, static_cast<int>(wave.sampleRate), target);
-                    Wave shaped = wave;
-                    shaped.frameCount = static_cast<unsigned int>(x.size());
-                    shaped.data = x.data();
-                    line.sound = LoadSoundFromWave(shaped); // copies the samples
-                    line.loaded = line.sound.frameCount > 0u;
+                    const std::vector<float> y = to48k(x, static_cast<int>(wave.sampleRate));
+                    auto pcm = std::make_shared<std::vector<int16_t>>(y.size());
+                    std::transform(y.begin(), y.end(), pcm->begin(), [](float v) {
+                        return static_cast<int16_t>(std::clamp(std::lround(v * 32767.0f), -32768L, 32767L));
+                    });
+                    if (!pcm->empty())
+                        line.pcm = std::move(pcm);
                 }
                 UnloadWave(wave);
             }
-            return line.loaded;
+            return line.pcm;
+        }
+
+        // one of list's lines at random, never the last one again (last: its index, updated)
+        int pick(size_t size, int &last)
+        {
+            int i = static_cast<int>(g_rng() % size);
+            if (size > 1 && i == last)
+                i = (i + 1 + static_cast<int>(g_rng() % (size - 1))) % static_cast<int>(size);
+            last = i;
+            return i;
         }
 
         // Her lines for Gene's other voice ids: id -> files (voices.txt), the last one each played, the line playing.
         std::map<int, std::vector<Line>> g_voices;
         std::map<int, int> g_voiceLast;
         bool g_voicesRead = false;
-        Line *g_voicePlaying = nullptr;
 
         int readVoicesLocked()
         {
@@ -200,28 +252,27 @@ namespace kamite::olivia_voice
         return c;
     }
 
-    bool playTaunt(int taunt, int state)
+    bool hasTaunt(int taunt, int state)
     {
         std::lock_guard<std::mutex> lock(g_lock);
         scanLocked();
-        if (taunt < 0 || taunt > 2 || state < 0 || state > 2 || !IsAudioDeviceReady())
+        return taunt >= 0 && taunt <= 2 && state >= 0 && state <= 2 && !g_lines[taunt][state].empty();
+    }
+
+    bool bindTaunt(uint32_t handle, int taunt, int state)
+    {
+        std::lock_guard<std::mutex> lock(g_lock);
+        scanLocked();
+        if (taunt < 0 || taunt > 2 || state < 0 || state > 2 || g_lines[taunt][state].empty())
             return false;
         std::vector<Line> &list = g_lines[taunt][state];
-        if (list.empty())
+        const int i = pick(list.size(), g_last[taunt][state]);
+        Line &line = list[static_cast<size_t>(i)];
+        auto pcm = ready(line, taunt_voice::geneLevel() > 0.0f ? taunt_voice::geneLevel() : kGeneLevelFallback);
+        if (!pcm)
             return false;
-        int i = static_cast<int>(g_rng() % list.size());
-        if (list.size() > 1 && i == g_last[taunt][state])
-            i = (i + 1 + static_cast<int>(g_rng() % (list.size() - 1))) % static_cast<int>(list.size());
-        g_last[taunt][state] = i;
-        Line &line = list[i];
-        if (!ready(line, taunt_voice::geneLevel() > 0.0f ? taunt_voice::geneLevel() : kGeneLevelFallback))
-            return false;
-        if (g_playing && g_playing->loaded)
-            StopAudioStream(g_playing->sound.stream); // a new taunt line cuts the last
-        // Not PlaySound (winmm's takes the name in GHR.exe: style_sfx.cpp); raylib's PlaySound is this.
-        SetSoundVolume(line.sound, kamite::voicesGain()); // the Voices slider (K, Dec 2)
-        PlayAudioStream(line.sound.stream);
-        g_playing = &line;
+        const uint32_t key = kTauntKey | static_cast<uint32_t>(taunt) << 16 | static_cast<uint32_t>(state) << 8 | static_cast<uint32_t>(i);
+        audio::bindPortLine(handle, {std::move(pcm), key, kTauntGroup}); // a new taunt line cuts her last
         KM_INFO(Game, "olivia voice: " << std::filesystem::path(line.path).filename().string());
         return true;
     }
@@ -243,30 +294,52 @@ namespace kamite::olivia_voice
         return g_voices.count(id) != 0u;
     }
 
-    bool playVoice(int id, float level)
+    bool bindVoice(uint32_t handle, int id, float level)
     {
         std::lock_guard<std::mutex> lock(g_lock);
         readVoicesLocked();
         auto it = g_voices.find(id);
-        if (it == g_voices.end() || !IsAudioDeviceReady())
+        if (it == g_voices.end())
             return false;
         std::vector<Line> &list = it->second;
-        int i = static_cast<int>(g_rng() % list.size());
-        int &last = g_voiceLast.emplace(id, -1).first->second;
-        if (list.size() > 1 && i == last)
-            i = (i + 1 + static_cast<int>(g_rng() % (list.size() - 1))) % static_cast<int>(list.size());
-        last = i;
+        const int i = pick(list.size(), g_voiceLast.emplace(id, -1).first->second);
         Line &line = list[static_cast<size_t>(i)];
         const bool first = !line.tried;
-        if (!ready(line, level > 0.0f ? level : kGeneLevelFallback))
+        auto pcm = ready(line, level > 0.0f ? level : kGeneLevelFallback);
+        if (!pcm)
             return false;
         if (first)
             KM_INFO(Game, "olivia voice: id " << id << " -> " << std::filesystem::path(line.path).filename().string() << " (level " << level << ")");
-        if (g_voicePlaying && g_voicePlaying->loaded)
-            StopAudioStream(g_voicePlaying->sound.stream); // one voice: a new yell cuts the last, as one throat
-        SetSoundVolume(line.sound, kamite::voicesGain());
-        PlayAudioStream(line.sound.stream);
-        g_voicePlaying = &line;
+        const uint32_t key = kVoiceKey | static_cast<uint32_t>(id) << 8 | static_cast<uint32_t>(i);
+        audio::bindPortLine(handle, {std::move(pcm), key, kLineGroup}); // one voice: a new yell cuts the last, as one throat
         return true;
+    }
+
+    void install()
+    {
+        // a saved line again: the same file, shaped to the same loudness (the same PCM: shaping is deterministic)
+        audio::setPortLineResolver([](uint32_t key) -> std::shared_ptr<const std::vector<int16_t>> {
+            std::lock_guard<std::mutex> lock(g_lock);
+            const uint32_t index = key & 0xFFu;
+            if ((key & 0xFF000000u) == kTauntKey)
+            {
+                scanLocked();
+                const uint32_t taunt = (key >> 16) & 0xFFu, state = (key >> 8) & 0xFFu;
+                if (taunt > 2u || state > 2u || index >= g_lines[taunt][state].size())
+                    return nullptr;
+                return ready(g_lines[taunt][state][index], taunt_voice::geneLevel() > 0.0f ? taunt_voice::geneLevel() : kGeneLevelFallback);
+            }
+            if ((key & 0xFF000000u) == kVoiceKey)
+            {
+                readVoicesLocked();
+                const int id = static_cast<int>((key >> 8) & 0xFFFFu);
+                auto it = g_voices.find(id);
+                if (it == g_voices.end() || index >= it->second.size())
+                    return nullptr;
+                const float level = taunt_voice::voiceLevel(id);
+                return ready(it->second[index], level > 0.0f ? level : kGeneLevelFallback);
+            }
+            return nullptr;
+        });
     }
 }

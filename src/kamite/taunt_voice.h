@@ -5,15 +5,15 @@
 
 class PS2Runtime;
 
-// The taunts' voice lines through the port, at the Voices volume (K, Dec 2; the game plays them as bank sounds on the
-// SPU2, which follow Sound Effects). Gene's two taunts call their line from their SEQ (cSnd_SeCall 0x2CBA48 (snd, bank,
-// id, obj, ...) from Motion_seq_ctr): Threatening (pl00 entry 139) id 230 at frame 24, 230-232 at random (the record's
-// random count); Loser (551) id 218 at frame 19 (218 is also his motions 539 / 547-549: only while a taunt plays).
-// Those are decoded from the player's disc at boot (se/pl00.ses, bank 3, record = id - 200; never shipped) and played
-// by raylib at the record's volume x Voices; the game's call returns 0 (no handle, as a refused sound). Playing as
-// Olivia (setHer), her own lines (olivia_voice) start with the taunt instead and Gene's calls during it are refused,
-// and the rest of his voice (ids 200-267 for the player) is answered by hers where K mapped one (olivia_voice::playVoice),
-// shaped to the loudness of his line for that id (measured from the same bank at boot).
+// Playable Olivia's voice on the game's own voice path (K, Dec 14; the SPU2 model plays Gene's voice bank on the Voices
+// slider). Gene's two taunts call their line from their SEQ (cSnd_SeCall 0x2CBA48 (snd, bank, id, obj, ...) from
+// Motion_seq_ctr): Threatening (pl00 entry 139) id 230 at frame 24, 230-232 at random (the record's random count); Loser
+// (551) id 218 at frame 19 (218 is also his motions 539 / 547-549: only while a taunt plays). Gene's play as the game's.
+// Playing as Olivia (setHer): her taunt line (olivia_voice) starts on the taunt's first frame, on a voice of the game's
+// own call made then for the taunt's id (her third taunt: Threatening's 230), and Gene's call during it is refused; the
+// rest of his voice (ids 200-267 for the player) is answered by hers where K mapped one: the game's call goes ahead and
+// hers is bound to its handle (olivia_voice::bindVoice), shaped to the loudness of his takes for that id (the bank's
+// samples, decoded from the player's disc at boot: se/pl00.ses, bank 3, record = id - 200; never shipped).
 namespace kamite::taunt_voice
 {
     // main.cpp, after the disc's files are open (and after olivia_player::install, which calls setHer).
@@ -27,9 +27,11 @@ namespace kamite::taunt_voice
     };
     void setHer(const Her &her);
 
-    // The loudness her lines are brought to: Gene's taunt lines' active RMS x their record volume, averaged (0 before
-    // install or when the disc's bank wasn't read; olivia_voice then uses its own fallback).
+    // The loudness her lines are brought to (0 before install or when the disc's bank wasn't read; olivia_voice then uses
+    // its own fallback): Gene's taunt takes' active RMS, averaged; his takes of a voice id (a random group's first) the same.
+    // The samples' own loudness: the game applies the record's volume on the voice, to his and hers alike.
     float geneLevel();
+    float voiceLevel(int id);
     // RMS over the 20 ms windows louder than a tenth of the loudest one (the speech, not its pauses), samples -1..1.
     float activeRms(const float *x, size_t n, int rate);
 }
