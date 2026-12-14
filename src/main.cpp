@@ -889,6 +889,16 @@ namespace kamite
 
 int main(int argc, char *argv[])
 {
+#if defined(_WIN32)
+    // A Windows-subsystem program (no console window of its own: src/CMakeLists.txt). Started from a console, it writes there
+    // (--help, a dev's run) unless its output was redirected (a script's file or pipe: the inherited handles stay).
+    if (!GetStdHandle(STD_OUTPUT_HANDLE) && AttachConsole(ATTACH_PARENT_PROCESS))
+    {
+        std::FILE *ignored = nullptr;
+        freopen_s(&ignored, "CONOUT$", "w", stdout);
+        freopen_s(&ignored, "CONOUT$", "w", stderr);
+    }
+#endif
 #if defined(__linux__)
     // Every thread's stack as on Windows, where GHR.exe links with /STACK:16777216 (src/CMakeLists.txt) and every new
     // thread takes that size: guest code runs on the runtime's GameThread (ps2_runtime.cpp), and its deep call chains

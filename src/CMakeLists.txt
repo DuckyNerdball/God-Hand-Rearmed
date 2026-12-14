@@ -559,9 +559,13 @@ if(MSVC)
     # (runtime/ps2xRuntime/cmake/ReleaseMode.cmake, CMakeLists.txt:609-611), so the link does code generation for the
     # runtime objects only. The generated game code never gets /GL (above), so it is not part of that step.
     target_link_options(kamite PRIVATE /FORCE:MULTIPLE /STACK:16777216 $<$<CONFIG:RelWithDebInfo>:/LTCG>)
+    # No console window (the swap's step 4 D3; K: more premium and self-contained): a Windows-subsystem program keeping main()
+    # as its entry. Its output goes to the log file (GHR.ini LogFile); from a console, main.cpp attaches to it (--help)
+    target_link_options(kamite PRIVATE /SUBSYSTEM:WINDOWS /ENTRY:mainCRTStartup)
     target_link_libraries(kamite PRIVATE dbghelp winmm)
 elseif(MINGW)
     target_link_libraries(kamite PRIVATE dbghelp wevtapi synchronization winmm)
+    target_link_options(kamite PRIVATE -mwindows)
 endif()
 
 # The new renderer (KAMITE_GPU, the SDL_GPU swap's step 3: src/kamite/render/gpu): its shaders are built by the top-level
