@@ -7,6 +7,7 @@
 #include "raylib.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -17,6 +18,7 @@
 #include <mutex>
 #include <random>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace kamite::olivia_voice
@@ -27,7 +29,7 @@ namespace kamite::olivia_voice
         {
             std::string path;
             std::shared_ptr<const std::vector<int16_t>> pcm; // shaped, 48 kHz mono
-            bool tried = false;
+            bool tried = false, logged = false;
         };
         std::mutex g_lock;
         bool g_scanned = false;
@@ -102,12 +104,12 @@ namespace kamite::olivia_voice
         }
 
         // x at rate -> 48 kHz (the SPU2's rate): windowed sinc (Kaiser, beta 8, 32 zero crossings a side), cut off at 0.95 x
-        // the lower Nyquist. Once per line.
+        // the lower Nyquist; the kernel tabulated once per line (kSteps points an input sample, linear between them).
         std::vector<float> to48k(const std::vector<float> &x, int rate)
         {
             if (rate == 48000 || rate <= 0 || x.empty())
                 return x;
-            constexpr int kZeros = 32;
+            constexpr int kZeros = 32, kSteps = 512;
             constexpr double kBeta = 8.0;
             const double step = static_cast<double>(rate) / 48000.0, cutoff = 0.95 * std::min(1.0, 48000.0 / rate);
             const double halfWidth = kZeros / cutoff; // input samples each side
@@ -118,49 +120,67 @@ namespace kamite::olivia_voice
                 return sum;
             };
             const double norm = bessel0(kBeta);
+            std::vector<float> kernel(static_cast<size_t>(halfWidth * kSteps) + 2u);
+            for (size_t k = 0; k < kernel.size(); ++k)
+            {
+                const double d = static_cast<double>(k) / kSteps, u = std::min(1.0, d / halfWidth);
+                const double arg = std::numbers::pi * cutoff * d;
+                kernel[k] = static_cast<float>(cutoff * (d == 0.0 ? 1.0 : std::sin(arg) / arg) * bessel0(kBeta * std::sqrt(1.0 - u * u)) / norm);
+            }
             const size_t n = static_cast<size_t>(static_cast<double>(x.size()) / step);
             std::vector<float> y(n);
             for (size_t j = 0; j < n; ++j)
             {
                 const double centre = static_cast<double>(j) * step;
-                const int64_t first = static_cast<int64_t>(std::ceil(centre - halfWidth)), last = static_cast<int64_t>(std::floor(centre + halfWidth));
-                double acc = 0.0;
-                for (int64_t i = std::max<int64_t>(first, 0); i <= std::min<int64_t>(last, static_cast<int64_t>(x.size()) - 1); ++i)
+                const int64_t first = std::max<int64_t>(static_cast<int64_t>(std::ceil(centre - halfWidth)), 0);
+                const int64_t last = std::min<int64_t>(static_cast<int64_t>(std::floor(centre + halfWidth)), static_cast<int64_t>(x.size()) - 1);
+                float acc = 0.0f;
+                for (int64_t i = first; i <= last; ++i)
                 {
-                    const double d = static_cast<double>(i) - centre, u = d / halfWidth;
-                    const double arg = std::numbers::pi * cutoff * d;
-                    const double sinc = d == 0.0 ? 1.0 : std::sin(arg) / arg;
-                    acc += x[static_cast<size_t>(i)] * cutoff * sinc * bessel0(kBeta * std::sqrt(std::max(0.0, 1.0 - u * u))) / norm;
+                    const double at = std::abs(static_cast<double>(i) - centre) * kSteps;
+                    const size_t k = static_cast<size_t>(at);
+                    const float t = static_cast<float>(at - static_cast<double>(k));
+                    if (k + 1u < kernel.size())
+                        acc += x[static_cast<size_t>(i)] * (kernel[k] + (kernel[k + 1u] - kernel[k]) * t);
                 }
-                y[j] = static_cast<float>(acc);
+                y[j] = acc;
             }
             return y;
         }
 
-        // A line read, shaped to target and resampled to 48 kHz 16-bit once (lock held); nullptr when it can't be read.
+        // A file read, shaped to target and resampled to 48 kHz 16-bit (no lock: the preload thread or ready); nullptr when
+        // it can't be read.
+        std::shared_ptr<const std::vector<int16_t>> decode(const std::string &path, float target)
+        {
+            std::shared_ptr<std::vector<int16_t>> pcm;
+            Wave wave = LoadWave(path.c_str()); // decoding only: no audio device needed
+            if (wave.frameCount == 0)
+                KM_WARN(Game, "olivia voice: can't read " << path);
+            else
+            {
+                WaveFormat(&wave, static_cast<int>(wave.sampleRate), 32, 1); // mono float
+                const float *data = static_cast<const float *>(wave.data);
+                std::vector<float> x(data, data + wave.frameCount);
+                shape(x, static_cast<int>(wave.sampleRate), target);
+                const std::vector<float> y = to48k(x, static_cast<int>(wave.sampleRate));
+                pcm = std::make_shared<std::vector<int16_t>>(y.size());
+                std::transform(y.begin(), y.end(), pcm->begin(), [](float v) {
+                    return static_cast<int16_t>(std::clamp(std::lround(v * 32767.0f), -32768L, 32767L));
+                });
+                if (pcm->empty())
+                    pcm.reset();
+            }
+            UnloadWave(wave);
+            return pcm;
+        }
+
+        // A line's PCM (lock held): the preload's, else read now (in the game's call: the stutter preload avoids).
         std::shared_ptr<const std::vector<int16_t>> ready(Line &line, float target)
         {
             if (!line.tried)
             {
                 line.tried = true;
-                Wave wave = LoadWave(line.path.c_str()); // decoding only: no audio device needed
-                if (wave.frameCount == 0)
-                    KM_WARN(Game, "olivia voice: can't read " << line.path);
-                else
-                {
-                    WaveFormat(&wave, static_cast<int>(wave.sampleRate), 32, 1); // mono float
-                    const float *data = static_cast<const float *>(wave.data);
-                    std::vector<float> x(data, data + wave.frameCount);
-                    shape(x, static_cast<int>(wave.sampleRate), target);
-                    const std::vector<float> y = to48k(x, static_cast<int>(wave.sampleRate));
-                    auto pcm = std::make_shared<std::vector<int16_t>>(y.size());
-                    std::transform(y.begin(), y.end(), pcm->begin(), [](float v) {
-                        return static_cast<int16_t>(std::clamp(std::lround(v * 32767.0f), -32768L, 32767L));
-                    });
-                    if (!pcm->empty())
-                        line.pcm = std::move(pcm);
-                }
-                UnloadWave(wave);
+                line.pcm = decode(line.path, target);
             }
             return line.pcm;
         }
@@ -304,7 +324,8 @@ namespace kamite::olivia_voice
         std::vector<Line> &list = it->second;
         const int i = pick(list.size(), g_voiceLast.emplace(id, -1).first->second);
         Line &line = list[static_cast<size_t>(i)];
-        const bool first = !line.tried;
+        const bool first = !line.logged;
+        line.logged = true;
         auto pcm = ready(line, level > 0.0f ? level : kGeneLevelFallback);
         if (!pcm)
             return false;
@@ -340,6 +361,57 @@ namespace kamite::olivia_voice
                 return ready(it->second[index], level > 0.0f ? level : kGeneLevelFallback);
             }
             return nullptr;
+        });
+    }
+
+    namespace
+    {
+        std::jthread g_preload; // after the lines (destroyed first: asked to stop, joined)
+    }
+
+    void preload()
+    {
+        // Every line read, shaped and resampled now, off the game's thread: in the game's call (the first time a line
+        // played) that took tens of ms, a stutter (K, Dec 14). A line asked for before its turn is read there, as before.
+        std::vector<std::pair<Line *, float>> work;
+        {
+            std::lock_guard<std::mutex> lock(g_lock);
+            scanLocked();
+            readVoicesLocked();
+            const float taunt = taunt_voice::geneLevel() > 0.0f ? taunt_voice::geneLevel() : kGeneLevelFallback;
+            for (auto &states : g_lines)
+                for (auto &list : states)
+                    for (Line &line : list)
+                        work.emplace_back(&line, taunt);
+            for (auto &[id, list] : g_voices)
+            {
+                const float level = taunt_voice::voiceLevel(id) > 0.0f ? taunt_voice::voiceLevel(id) : kGeneLevelFallback;
+                for (Line &line : list)
+                    work.emplace_back(&line, level);
+            }
+        }
+        if (work.empty() || g_preload.joinable())
+            return;
+        g_preload = std::jthread([work = std::move(work)](std::stop_token stop) {
+            const auto start = std::chrono::steady_clock::now();
+            int done = 0;
+            for (const auto &[line, target] : work)
+            {
+                if (stop.stop_requested())
+                    return;
+                {
+                    std::lock_guard<std::mutex> lock(g_lock);
+                    if (line->tried)
+                        continue;
+                }
+                auto pcm = decode(line->path, target); // the lines never move after the scan: the pointer stays good
+                std::lock_guard<std::mutex> lock(g_lock);
+                if (!line->tried)
+                    line->tried = true, line->pcm = std::move(pcm), ++done;
+            }
+            KM_INFO(Game, "olivia voice: " << done << " of " << work.size() << " lines ready in "
+                                           << std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now() - start).count()
+                                           << " ms (in the background)");
         });
     }
 }

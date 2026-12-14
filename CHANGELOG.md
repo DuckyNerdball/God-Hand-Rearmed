@@ -4,6 +4,7 @@ Newest first, one line per change; the code comments say how.
 
 ## December 14, 2026
 
+- Olivia's voice lines no longer make the game stutter the first time each one plays.
 - Olivia's voice lines and taunts play through the game's own sound path, at Gene's volume (they were louder), placement and pitch; Gene's taunt lines are the game's own sound again.
 - Gene's voice follows the Voices slider instead of Sound Effects.
 - Internal: the new renderer opens on the Graphics API option's choice, Direct3D 12 by default on Windows, Vulkan if that can't start; Options lists Direct3D 12 (the current renderer still draws it on Vulkan). Every test replay now draws the new renderer too and its pictures are the ones compared.

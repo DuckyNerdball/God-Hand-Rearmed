@@ -251,5 +251,6 @@ namespace kamite::taunt_voice
         }
         if (lines > 0)
             FunctionHooks::instance().observeEntry(kMoveMotion, "taunt_voice_her", &herTauntStart);
+        olivia_voice::preload();
     }
 }

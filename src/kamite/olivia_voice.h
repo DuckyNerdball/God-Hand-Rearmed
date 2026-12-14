@@ -30,4 +30,7 @@ namespace kamite::olivia_voice
 
     // The SPU2's resolver for her lines in a save state (main.cpp, before a state can load).
     void install();
+    // Every line read on a thread of its own, once Gene's levels are known (taunt_voice::install), so none is read in the
+    // game's call the first time it plays.
+    void preload();
 }
