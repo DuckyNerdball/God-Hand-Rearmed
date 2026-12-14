@@ -615,7 +615,7 @@ namespace
             // The swap's step 5 (K, Dec 14): a GHR.ini from before the new renderer went live says GraphicsAPI=vulkan, the line
             // it shipped with (nobody chose it): once, it becomes the platform's default (Direct3D 12 on Windows). The
             // GraphicsAPISwapped line addMissing adds below marks it done, so a later choice of Vulkan stays.
-            if (loaded && ini.find("video", "graphicsapiswapped") < 0 && ini.get("video", "graphicsapi") == "vulkan")
+            if (loaded && ini.get("video", "graphicsapiswapped", "missing") == "missing" && ini.get("video", "graphicsapi") == "vulkan")
             {
                 ini.set("video", "graphicsapi", "");
                 notes.push_back("GraphicsAPI: vulkan -> the default (the new renderer: Direct3D 12 on Windows), once");
