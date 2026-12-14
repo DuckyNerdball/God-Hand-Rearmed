@@ -171,7 +171,8 @@ if(KAMITE_BUILD_TESTS)
         add_executable(gs_pcsx2_backend_test
             runtime/ps2xRuntime/test/gs_pcsx2_backend_test.cpp runtime/ps2xRuntime/src/lib/gs/gs_pcsx2_backend.cpp
             runtime/ps2xRuntime/src/lib/gs/gs_shader_notice_draw.cpp
-            runtime/ps2xRuntime/src/lib/gs/gs_frame_list.cpp) # the option tap (frame::option, the swap's step 3)
+            runtime/ps2xRuntime/src/lib/gs/gs_frame_list.cpp # the option tap (frame::option, the swap's step 3)
+            runtime/ps2xRuntime/src/lib/ps2_host.cpp) # the host layer (its raylib half here; the swap's step 4 D)
         target_include_directories(gs_pcsx2_backend_test PRIVATE runtime/ps2xRuntime/include)
         find_package(X11 REQUIRED)
         find_package(Threads REQUIRED)
