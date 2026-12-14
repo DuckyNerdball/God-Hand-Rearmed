@@ -62,6 +62,7 @@
 #include "kamite/style_presets.h"
 #include "runtime/ps2_display_options.h"
 #include "kamite/widescreen.h"
+#include "ps2_host.h"
 #include "ps2_runtime_macros.h"
 #include "ps2x/iop/iop_pad.h"
 #include "runtime/ee_scheduler.h"
@@ -1289,10 +1290,13 @@ namespace kamite::options_screen
             if (!api)
                 return;
             const std::string wanted = settings::value(g_ini, *api);
-            const char *wantedName = wanted == "vulkan" ? "Vulkan" : "DX11";
+            const char *wantedName = wanted == "vulkan" ? "Vulkan" : wanted == "d3d12" ? "Direct3D 12" : "DX11";
             if (result > 0)
             {
                 KM_INFO(Game, "options screen: graphics API " << (result == 2 ? "already " : "now ") << wantedName);
+                // the new renderer (KAMITE_NEW_RENDERER=1) keeps its device until the next start (the step 4 grill, Q5)
+                if (ps2x::host::sdl())
+                    ps2x::menu::notify(std::string(wantedName) + " from the next start.", 4.0f);
                 return;
             }
             if (result < 0)
@@ -1300,7 +1304,7 @@ namespace kamite::options_screen
                 KM_WARN(Game, "options screen: the graphics API switch to " << wantedName << " failed and nothing is drawn");
                 return;
             }
-            const std::string running = wanted == "vulkan" ? "dx11" : "vulkan";
+            const std::string running = wanted != "dx11" ? "dx11" : "vulkan"; // d3d12: the GS's Vulkan (the swap's step 4 E)
             g_ini.set(api->section, api->key, running);
             if (!g_ini.save())
                 KM_WARN(Game, "options screen: could not write GHR.ini");

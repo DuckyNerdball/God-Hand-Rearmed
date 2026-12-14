@@ -125,6 +125,13 @@ jobs:
           $p = Start-Process -FilePath "build/port/bin/GHR.exe" -ArgumentList "--gpu-pipelines", "direct3d12" -Wait -PassThru -NoNewWindow -RedirectStandardError gpu_pipelines.txt
           Get-Content gpu_pipelines.txt
           if ($p.ExitCode -ne 0) { Write-Error "GHR.exe --gpu-pipelines direct3d12 exited $($p.ExitCode)"; exit 1 }
+          # Step 4 E's probe (strip-list.md: goes with KAMITE_GPU_DXBC): the same DXBC compiled without IEEE strictness
+          $env:KAMITE_GPU_DXBC = "relaxed"
+          $p = Start-Process -FilePath "build/port/bin/GHR.exe" -ArgumentList "--gpu-pipelines", "direct3d12" -Wait -PassThru -NoNewWindow -RedirectStandardError gpu_pipelines_relaxed.txt
+          Remove-Item Env:KAMITE_GPU_DXBC
+          Get-Content gpu_pipelines_relaxed.txt
+          if ($p.ExitCode -ne 0) { Write-Error "GHR.exe --gpu-pipelines direct3d12 (relaxed DXBC) exited $($p.ExitCode)"; exit 1 }
+          if (-not (Select-String -Path gpu_pipelines_relaxed.txt -SimpleMatch "without IEEE strictness")) { Write-Error "no relaxed DXBC in this build"; exit 1 }
       - name: Package (the release zip, through the same packer as Linux)
         shell: pwsh
         run: |

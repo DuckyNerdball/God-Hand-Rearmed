@@ -46,13 +46,17 @@ namespace kamite::settings
         constexpr Choice kMenuLayouts[] = {{"4:3", "4:3: as on the PS2, with side bars", "4:3"},
                                            {"stretch", "Stretched to the screen", "STRETCHED"}};
 #if defined(_WIN32)
-        constexpr Choice kGraphicsApis[] = {{"vulkan", "Vulkan", "VULKAN"}, {"dx11", "Direct3D 11", "DX11"}};
-        constexpr const char *kGraphicsApiHelp = "Default: Vulkan | Fallback: DX11";
+        // d3d12 (the swap's step 4 E; K, Dec 12): the new renderer's default, Vulkan its fallback; PCSX2's GS has no Direct3D 12
+        // and draws d3d12 on Vulkan until step 5. dx11: the GS's Direct3D 11 (goes at step 5; the new renderer takes it as d3d12).
+        constexpr Choice kGraphicsApis[] = {{"d3d12", "Direct3D 12", "D3D12"}, {"vulkan", "Vulkan", "VULKAN"}, {"dx11", "Direct3D 11", "DX11"}};
+        constexpr const char *kGraphicsApiHelp = "Default: Direct3D 12 | Fallback: Vulkan";
+        constexpr const char *kGraphicsApiDefault = "d3d12";
 #else
         // Direct3D 11 is Windows only: Linux renders with Vulkan (a GHR.ini copied from Windows that says dx11 gets
         // Vulkan too).
         constexpr Choice kGraphicsApis[] = {{"vulkan", "Vulkan", "VULKAN"}};
         constexpr const char *kGraphicsApiHelp = "Vulkan: the renderer on Linux";
+        constexpr const char *kGraphicsApiDefault = "vulkan";
 #endif
         constexpr Choice kResolutions[] = {{"1", "1x  native (512x448)", "1X"}, {"2", "2x  1024x896", "2X"},
                                            {"3", "3x  1536x1344", "3X"},        {"4", "4x  2048x1792", "4X"},
@@ -333,7 +337,7 @@ namespace kamite::settings
 
         // ---- Graphics (K, Nov 15: its own tab; claude/graphics-options.md) ---------------------------------------
         live(onLeave(gameNote(choice(Tab::Graphics, "Renderer", "Graphics API", kGraphicsApiHelp, "Video",
-                                     "GraphicsAPI", "vulkan", kGraphicsApis),
+                                     "GraphicsAPI", kGraphicsApiDefault, kGraphicsApis),
                               kOnLeaveNote))),
         live(onLeave(gameNote(choice(Tab::Graphics, "Renderer", "Internal Resolution",
                                      "1x: 448p | 2x: 896p | 3x: 1344p | 4x: 1792p", "Video", "InternalResolution", "3",

@@ -102,7 +102,7 @@ namespace
     // Direct3D 11 is Windows only: on Linux every graphics API name is Vulkan (a GHR.ini from Windows may say dx11).
     bool IsVulkanName(const std::string &name)
     {
-        if (name == "vulkan" || name == "vk")
+        if (name == "vulkan" || name == "vk" || name == "d3d12") // d3d12: the Windows default (the swap's step 4 E), Vulkan here
             return true;
         std::fprintf(stderr, "[pcsx2-gs] graphics API \"%s\" is Windows only; Vulkan is used\n", name.c_str());
         return false;
@@ -381,7 +381,8 @@ namespace
             if (key == "api")
             {
 #ifdef _WIN32
-                g_graphicsApi = (text == "vulkan" || text == "vk") ? GSRendererType::VK : GSRendererType::DX11;
+                // d3d12 (the new renderer's Windows default, the swap's step 4 E): this GS has no Direct3D 12, it draws on Vulkan
+                g_graphicsApi = (text == "vulkan" || text == "vk" || text == "d3d12") ? GSRendererType::VK : GSRendererType::DX11;
 #else
                 IsVulkanName(lower(text));
                 g_graphicsApi = GSRendererType::VK;
@@ -599,7 +600,7 @@ namespace
         IsVulkanName(name);
         return 2;
 #endif
-        const GSRendererType want = (name == "vulkan" || name == "vk") ? GSRendererType::VK : GSRendererType::DX11;
+        const GSRendererType want = (name == "vulkan" || name == "vk" || name == "d3d12") ? GSRendererType::VK : GSRendererType::DX11;
         const RenderAPI wantApi = want == GSRendererType::VK ? RenderAPI::Vulkan : RenderAPI::D3D11;
         if (g_gs_device->GetRenderAPI() == wantApi)
             return 2; // already running (the new window is not used)

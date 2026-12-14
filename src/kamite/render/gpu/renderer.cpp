@@ -27,6 +27,7 @@
 #include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cctype>
 #include <condition_variable>
 #include <cstdint>
 #include <cstdlib>
@@ -65,6 +66,26 @@ namespace kamite::gpu
 				if (!b.dxbc)
 					return f;
 			return f | SDL_GPU_SHADERFORMAT_DXBC;
+		}
+
+		// step 4 E: the SDL_GPU drivers to try, in order. KAMITE_GPU_DRIVER (dev: the replays' check, the picture dump, CI's pipeline
+		// check) alone, as asked; otherwise [Video] GraphicsAPI (PS2X_PCSX2_API): on Windows Direct3D 12 (d3d12, the default; dx11,
+		// the GS's Direct3D 11, too) or Vulkan (vulkan), the other one the fallback when the first doesn't open (K, Dec 12: D3D12 is
+		// Windows' default unless step 5's AB shows it more than 5% slower); elsewhere Vulkan alone
+		std::vector<std::string> DriverOrder()
+		{
+			if (const char* d = std::getenv("KAMITE_GPU_DRIVER"); d && *d)
+				return {d};
+#if defined(_WIN32)
+			std::string api = std::getenv("PS2X_PCSX2_API") ? std::getenv("PS2X_PCSX2_API") : "";
+			for (char& c : api)
+				c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+			if (api == "vulkan" || api == "vk")
+				return {"vulkan", "direct3d12"};
+			return {"direct3d12", "vulkan"};
+#else
+			return {"vulkan"};
+#endif
 		}
 
 		// ---- the GS's pcg digest (native_diff.glsl PIC_HASH) ----
@@ -218,12 +239,15 @@ namespace kamite::gpu
 			const std::string& FirstError() const { return m_firstError; }
 			// step 4 D: play under KAMITE_NEW_RENDERER=1: no digests, every shown picture handed to the host thread (PublishShown)
 			bool m_play = false;
+			// step 4 E: the SDL_GPU driver to open (DriverOrder()'s names); empty = DriverOrder()'s first
+			std::string m_driver;
 			SDL_GPUDevice* Device() const { return m_dev; }
 
 		private:
 			// device
 			SDL_GPUDevice* m_dev = nullptr;
 			SDL_GPUCommandBuffer* m_cmd = nullptr;
+			bool m_relaxedDxbc = false; // step 4 E's probe: KAMITE_GPU_DXBC=relaxed (dev, strip-list.md)
 			SDL_GPUShader* m_drawVS = nullptr;
 			SDL_GPUShader* m_drawFS[2] = {};
 			bool MakeDrawPipeline(const DrawKey& k, SDL_GPUShader* vs = nullptr, SDL_GPUShader* fs = nullptr, SDL_GPUGraphicsPipeline** out = nullptr);
@@ -453,8 +477,10 @@ namespace kamite::gpu
 			}
 			SDL_GPUShaderCreateInfo ci = {};
 			const bool dxbc = m_shaderFormat == SDL_GPU_SHADERFORMAT_DXBC;
-			ci.code_size = dxbc ? b->dxbc_size : b->size;
-			ci.code = dxbc ? b->dxbc : b->data;
+			// step 4 E's probe (dev, strip-list.md): KAMITE_GPU_DXBC=relaxed: the DXBC compiled without IEEE strictness
+			const bool relaxed = dxbc && m_relaxedDxbc && b->dxbc_relaxed;
+			ci.code_size = relaxed ? b->dxbc_relaxed_size : dxbc ? b->dxbc_size : b->size;
+			ci.code = relaxed ? b->dxbc_relaxed : dxbc ? b->dxbc : b->data;
 			ci.entrypoint = "main";
 			ci.format = m_shaderFormat;
 			ci.stage = stage;
@@ -3644,15 +3670,16 @@ namespace kamite::gpu
 				Error(std::string("SDL video: ") + SDL_GetError());
 				return false;
 			}
-			// KAMITE_GPU_DRIVER: vulkan (default) or direct3d12 (the swap's step 3 part 3: its shaders are gpu_shaders.h's DXBC, built on
-			// Windows only), the names SDL_GPU gives its drivers
-			const char* driver = std::getenv("KAMITE_GPU_DRIVER");
-			if (driver && std::strcmp(driver, "direct3d12") == 0 && !(BuiltShaderFormats() & SDL_GPU_SHADERFORMAT_DXBC))
+			// vulkan or direct3d12 (the swap's step 3 part 3: its shaders are gpu_shaders.h's DXBC, built on Windows only), the names
+			// SDL_GPU gives its drivers: DriverOrder()
+			if (m_driver.empty())
+				m_driver = DriverOrder().front();
+			if (m_driver == "direct3d12" && !(BuiltShaderFormats() & SDL_GPU_SHADERFORMAT_DXBC))
 			{
 				Error("this build has no DXBC shaders for direct3d12 (gpu_shaderc's D3D12 step failed or isn't on this system: the build log)");
 				return false;
 			}
-			m_dev = SDL_CreateGPUDevice(BuiltShaderFormats(), false, driver && *driver ? driver : "vulkan");
+			m_dev = SDL_CreateGPUDevice(BuiltShaderFormats(), false, m_driver.c_str());
 			if (!m_dev)
 			{
 				Error(std::string("SDL_GPU device: ") + SDL_GetError());
@@ -3660,6 +3687,12 @@ namespace kamite::gpu
 			}
 			const SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(m_dev) & BuiltShaderFormats();
 			m_shaderFormat = (formats & SDL_GPU_SHADERFORMAT_SPIRV) ? SDL_GPU_SHADERFORMAT_SPIRV : SDL_GPU_SHADERFORMAT_DXBC;
+			if (const char* dx = std::getenv("KAMITE_GPU_DXBC"); dx && std::strcmp(dx, "relaxed") == 0 && m_shaderFormat == SDL_GPU_SHADERFORMAT_DXBC)
+			{
+				m_relaxedDxbc = kShaderBlobs[0].dxbc_relaxed != nullptr;
+				std::fprintf(stderr, "[gpu] KAMITE_GPU_DXBC=relaxed: %s\n",
+					m_relaxedDxbc ? "the DXBC compiled without IEEE strictness (step 4 E's probe)" : "this build has no relaxed DXBC: the strict one");
+			}
 			if (!(formats & m_shaderFormat))
 			{
 				Error(std::string("no shaders built for ") + SDL_GetGPUDeviceDriver(m_dev));
@@ -4074,13 +4107,25 @@ namespace kamite::gpu
 					std::lock_guard<std::mutex> lock(s.settings_m);
 					set = s.settings;
 				}
-				s.renderer = std::make_unique<Renderer>();
-				s.renderer->m_play = true;
-				s.open_ok = s.renderer->Open(set, "");
+				// step 4 E: GraphicsAPI's driver, the other one when it doesn't open (DriverOrder)
+				std::string why;
+				for (const std::string& driver : DriverOrder())
+				{
+					s.renderer = std::make_unique<Renderer>();
+					s.renderer->m_play = true;
+					s.renderer->m_driver = driver;
+					s.open_ok = s.renderer->Open(set, "");
+					if (s.open_ok)
+						break;
+					why += (why.empty() ? "" : "; ") + driver + ": " + s.renderer->FirstError();
+					std::fprintf(stderr, "[gpu] the new renderer can't open on %s (%s)\n", driver.c_str(), s.renderer->FirstError().c_str());
+					s.renderer->Close(nullptr);
+				}
 				if (!s.open_ok)
-					return fail("device: " + s.renderer->FirstError());
+					return fail("device: " + why);
 				s.thread = std::thread(Run);
-				std::fprintf(stderr, "[gpu] the new renderer draws and presents (KAMITE_NEW_RENDERER=1)\n");
+				std::fprintf(stderr, "[gpu] the new renderer draws and presents on %s (KAMITE_NEW_RENDERER=1)\n",
+					SDL_GetGPUDeviceDriver(s.renderer->Device()));
 			}
 			SDL_GPUDevice* dev = s.renderer->Device();
 			if (!claimed)
