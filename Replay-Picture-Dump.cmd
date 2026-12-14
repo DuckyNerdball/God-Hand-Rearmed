@@ -23,6 +23,10 @@ del /q cases\picdump\*.* cases\picdump\run1\*.* 2>nul
 set "PIX30="
 set "PIX60="
 if exist cases\gpupixel.txt for /f "usebackq eol=# tokens=1,2 delims==" %%a in ("cases\gpupixel.txt") do set "PIX%%a=%%b"
+rem Run 1's and run 2's drivers (Direct3D 12, Vulkan), unless a wrapper sets PD_DRIVER1 / PD_DRIVER2 (step 5:
+rem Replay-Picture-Dump-GLES.cmd runs 1 on OpenGL ES, ANGLE when its DLLs are next to GHR.exe).
+if not defined PD_DRIVER1 set "PD_DRIVER1=direct3d12"
+if not defined PD_DRIVER2 set "PD_DRIVER2=vulkan"
 set "KAMITE_PIC_DUMP=cases\picdump.txt"
 set "KAMITE_GPU_DUMP="
 if exist cases\gpudump.txt for /f "usebackq delims=" %%g in ("cases\gpudump.txt") do set "KAMITE_GPU_DUMP=%%g"
@@ -33,7 +37,7 @@ for /f "usebackq eol=# tokens=1 delims=:" %%l in ("cases\picdump.txt") do (
     if not exist "cases\picdump\!CASE!" if exist "cases\!CASE!" (
         copy /y "cases\!CASE!" "cases\picdump\!CASE!" >nul
         for %%n in (1 2) do (
-            if defined KAMITE_GPU_DUMP if %%n==2 (set "KAMITE_GPU_DRIVER=vulkan") else (set "KAMITE_GPU_DRIVER=direct3d12")
+            if defined KAMITE_GPU_DUMP if %%n==2 (set "KAMITE_GPU_DRIVER=!PD_DRIVER2!") else (set "KAMITE_GPU_DRIVER=!PD_DRIVER1!")
             set "KAMITE_LOG_FILE=%~dp0cases\picdump\run%%n.log"
             for %%r in (0 1) do (
                 if %%r==0 (set "RATE=30") else (set "RATE=60")
