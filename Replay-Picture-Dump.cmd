@@ -22,7 +22,8 @@ if not exist cases\picdump\run1 mkdir cases\picdump\run1
 if not exist cases\picdump\run3 mkdir cases\picdump\run3
 del /q cases\picdump\*.* cases\picdump\run1\*.* cases\picdump\run3\*.* 2>nul
 set "DUMPRUNS=1 2"
-if exist cases\gpudxbc.txt set "DUMPRUNS=1 2 3"
+rem run 3 before run 2: run 2 (Vulkan) leaves its files where the next run writes, so it goes last (Dec 14: run 3 overwrote them)
+if exist cases\gpudxbc.txt set "DUMPRUNS=1 3 2"
 set "PIX30="
 set "PIX60="
 if exist cases\gpupixel.txt for /f "usebackq eol=# tokens=1,2 delims==" %%a in ("cases\gpupixel.txt") do set "PIX%%a=%%b"
