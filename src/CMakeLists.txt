@@ -598,6 +598,18 @@ if(KAMITE_GPU)
         target_sources(kamite PRIVATE kamite/render/gpu/gpu_gles.cpp)
         target_compile_definitions(kamite PRIVATE KAMITE_GLES=1)
         set_source_files_properties(kamite/render/gpu/gpu_gles.cpp PROPERTIES INCLUDE_DIRECTORIES "${CMAKE_SOURCE_DIR}/thirdparty/khronos")
+        # Windows: ANGLE (OpenGL ES on Direct3D 11) next to GHR.exe, from tools/win/angle.ps1's folder (CI builds it, cached);
+        # without it OpenGL ES is the driver's own (gpu_gles.cpp AnglePresent). The zip ships what is there (tools/package.py)
+        set(KAMITE_ANGLE_DIR "" CACHE PATH "Windows: a folder with ANGLE's libEGL.dll, libGLESv2.dll and LICENSE-ANGLE.txt (tools/win/angle.ps1)")
+        if(WIN32 AND KAMITE_ANGLE_DIR)
+            foreach(f libEGL.dll libGLESv2.dll LICENSE-ANGLE.txt)
+                if(NOT EXISTS "${KAMITE_ANGLE_DIR}/${f}")
+                    message(FATAL_ERROR "KAMITE_ANGLE_DIR: ${KAMITE_ANGLE_DIR}/${f} is missing")
+                endif()
+                add_custom_command(TARGET kamite POST_BUILD COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                    "${KAMITE_ANGLE_DIR}/${f}" "$<TARGET_FILE_DIR:kamite>/${f}" VERBATIM)
+            endforeach()
+        endif()
     endif()
     # The swap's step 4 D2: the overlays on the new renderer's window (kamite/render/ui): one Dear ImGui (GHR's, the
     # launcher's and F12's) on SDL_GPU through ImGui's own SDL3 / SDLGPU3 backends; overlay_ui.cpp is the source pcsx2gs

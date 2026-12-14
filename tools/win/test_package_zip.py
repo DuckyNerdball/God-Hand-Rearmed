@@ -264,6 +264,21 @@ class Zip(unittest.TestCase):
         self.assertEqual(names, ["GHR.exe", "SDL3.dll", "pcsx2gs.dll", "recomplauncher.json", "resources",
                                  "shaderc_shared.dll"])
 
+    def test_angle_ships_with_its_licence(self):
+        bin_dir = fake_bin(self.tmp / "bin")
+        for dll in ("libEGL.dll", "libGLESv2.dll"):
+            (bin_dir / dll).write_bytes(make_pe(("KERNEL32.dll",)))
+        with self.assertRaises(package.PackageError):  # no licence beside them
+            package.program_files_windows(bin_dir)
+        (bin_dir / "LICENSE-ANGLE.txt").write_text("ANGLE")
+        names = sorted(p.name for p in package.program_files_windows(bin_dir))
+        self.assertIn("libEGL.dll", names)
+        self.assertIn("libGLESv2.dll", names)
+        self.assertIn("LICENSE-ANGLE.txt", names)
+        (bin_dir / "libEGL.dll").unlink()  # half of ANGLE
+        with self.assertRaises(package.PackageError):
+            package.program_files_windows(bin_dir)
+
     def test_overlay_dll_is_refused(self):
         bin_dir = fake_bin(self.tmp / "bin")
         (bin_dir / "dxgi.dll").write_bytes(make_pe(("KERNEL32.dll",)))  # ReShade, say

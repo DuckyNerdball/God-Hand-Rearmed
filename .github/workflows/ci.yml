@@ -95,8 +95,21 @@ jobs:
           python-version: "3.12"
       - name: Stand-in game code
         run: python -I tools/linux/stub_game_code.py generated
+      # ANGLE (OpenGL ES on Direct3D 11) for the new renderer's OpenGL ES fallback (the swap's step 5; tools/win/angle.ps1,
+      # ~18 min): kept in the cache under the script's and the triplet's hash, built only when they change (or it expired)
+      - name: ANGLE (cached)
+        id: angle
+        uses: actions/cache@v4
+        with:
+          path: angle
+          key: angle-windows-${{ hashFiles('tools/win/angle.ps1', 'tools/win/vcpkg-triplets/**') }}
+      - name: ANGLE
+        if: steps.angle.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: ./tools/win/angle.ps1
       - name: Configure (MSVC, Ninja, release build, tests)
-        run: python -I build.py configure -DKAMITE_RELEASE=ON -DKAMITE_BUILD_TESTS=ON
+        shell: pwsh
+        run: python -I build.py configure -DKAMITE_RELEASE=ON -DKAMITE_BUILD_TESTS=ON "-DKAMITE_ANGLE_DIR=$env:GITHUB_WORKSPACE/angle"
       - name: Build GHR.exe
         run: python -I build.py build
       - name: Build and run the unit tests
@@ -125,6 +138,19 @@ jobs:
           $p = Start-Process -FilePath "build/port/bin/GHR.exe" -ArgumentList "--gpu-pipelines", "direct3d12" -Wait -PassThru -NoNewWindow -RedirectStandardError gpu_pipelines.txt
           Get-Content gpu_pipelines.txt
           if ($p.ExitCode -ne 0) { Write-Error "GHR.exe --gpu-pipelines direct3d12 exited $($p.ExitCode)"; exit 1 }
+      - name: The new renderer on OpenGL ES (every pipeline from the GLSL ES shaders, on ANGLE over the software adapter)
+        # The swap's step 5 (the tech deck's swap-plan.md "Step 5: GLES built"): the same check on ANGLE (libEGL.dll /
+        # libGLESv2.dll next to GHR.exe, Direct3D 11 on WARP): every GLSL ES 3.00 program compiled and linked by ANGLE's own
+        # translator, the uniform blocks and samplers found by name, as a player's PC without Vulkan / Direct3D 12 would.
+        shell: pwsh
+        run: |
+          foreach ($f in "libEGL.dll", "libGLESv2.dll", "LICENSE-ANGLE.txt") {
+            if (-not (Test-Path "build/port/bin/$f")) { Write-Error "missing: build/port/bin/$f"; exit 1 }
+          }
+          $p = Start-Process -FilePath "build/port/bin/GHR.exe" -ArgumentList "--gpu-pipelines", "gles" -Wait -PassThru -NoNewWindow -RedirectStandardError gpu_pipelines_gles.txt
+          Get-Content gpu_pipelines_gles.txt
+          if ($p.ExitCode -ne 0) { Write-Error "GHR.exe --gpu-pipelines gles exited $($p.ExitCode)"; exit 1 }
+          if (-not (Select-String -Path gpu_pipelines_gles.txt -Pattern "ANGLE" -Quiet)) { Write-Error "OpenGL ES did not run on ANGLE"; exit 1 }
       - name: Package (the release zip, through the same packer as Linux)
         shell: pwsh
         run: |
@@ -141,6 +167,14 @@ jobs:
           foreach ($f in "GHR.ini", "controls.ini", "GHR.pdb", "logs") {
             if (Test-Path "unpacked/God Hand Rearmed/$f") { Write-Error "the zip ships $f"; exit 1 }
           }
+          foreach ($f in "libEGL.dll", "libGLESv2.dll", "LICENSE-ANGLE.txt") {
+            if (-not (Test-Path "unpacked/God Hand Rearmed/$f")) { Write-Error "the zip lacks $f (ANGLE)"; exit 1 }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: angle-windows # ANGLE's DLLs + licence alone: for a developer's own build (next to GHR.exe)
+          path: angle/*
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         with:
           name: windows-stub

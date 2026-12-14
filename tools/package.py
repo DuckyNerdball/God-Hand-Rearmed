@@ -691,7 +691,11 @@ def _pe_imports(name: str, data: bytes):
 
 
 # DLLs GHR opens at run time (LoadLibrary), so no import table names them: shipped when the build made them.
-RUNTIME_LOADED = ("pcsx2gs.dll", "shaderc_shared.dll")
+# ANGLE (OpenGL ES on Direct3D 11, the new renderer's last fallback: tools/win/angle.ps1) is loaded by SDL when OpenGL ES is
+# used; shipped with its licence (ANGLE_LICENSE) when the build has it.
+RUNTIME_LOADED = ("pcsx2gs.dll", "shaderc_shared.dll", "libegl.dll", "libglesv2.dll")
+ANGLE_DLLS = ("libegl.dll", "libglesv2.dll")
+ANGLE_LICENSE = "LICENSE-ANGLE.txt"
 # Windows' own DLLs that graphics and input overlays replace by sitting beside the program (ReShade, DXVK, Special K,
 # input remappers). One in the bin folder is a developer's tool, never part of the game.
 PROXY_DLLS = {"d3d8.dll", "d3d9.dll", "d3d10.dll", "d3d10core.dll", "d3d11.dll", "d3d12.dll", "dxgi.dll", "ddraw.dll",
@@ -725,7 +729,15 @@ def program_files_windows(bin_dir: Path) -> list[Path]:
                 wanted.add(name)
                 queue.append(beside[name])
     dlls = sorted((beside[n] for n in wanted), key=lambda p: p.name.lower())
-    return [exe, *dlls, bin_dir / "recomplauncher.json", bin_dir / "resources"]
+    angle = [n for n in ANGLE_DLLS if n in wanted]
+    if angle and len(angle) != len(ANGLE_DLLS):
+        raise PackageError(f"{bin_dir}: ANGLE is half there ({', '.join(angle)}): both libEGL.dll and libGLESv2.dll, or neither")
+    extra = []
+    if angle:
+        if not (bin_dir / ANGLE_LICENSE).is_file():
+            raise PackageError(f"{bin_dir / ANGLE_LICENSE} is missing: ANGLE's DLLs ship with their licence (tools/win/angle.ps1)")
+        extra.append(bin_dir / ANGLE_LICENSE)
+    return [exe, *dlls, *extra, bin_dir / "recomplauncher.json", bin_dir / "resources"]
 
 
 def check_windows(files: list[Path]) -> tuple[list[str], list[str]]:
