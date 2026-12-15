@@ -43,6 +43,12 @@ namespace kamite::gpu::gles
 	// The present's last step on the host thread, after the picture is in the window (the overlays' ImGui on OpenGL): set by
 	// host_ui; it draws into the window's own frame buffer, its bottom row first (GL's).
 	void SetOverlayHook(void (*hook)(int w, int h));
+	// Every GL call of the device's two threads goes through one lock (each SDL_GPU entry point here takes it): ANGLE as vcpkg
+	// builds it has no share-context lock ("the client needs to use gl calls in a threadsafe way"), and two threads at once on
+	// its one Direct3D 11 context crashed NVIDIA's driver in play (Dec 15). GL calls made outside these functions (the
+	// overlays' ImGui) hold it with Lock / Unlock.
+	void Lock();
+	void Unlock();
 } // namespace kamite::gpu::gles
 
 SDL_GPUDevice* kamite_gl_CreateGPUDevice(SDL_GPUShaderFormat formats, bool debug, const char* name);

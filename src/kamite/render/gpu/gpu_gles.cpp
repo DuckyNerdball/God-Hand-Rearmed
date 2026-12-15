@@ -28,6 +28,20 @@
 #include <tuple>
 #include <vector>
 
+namespace
+{
+	std::recursive_mutex& GlMutex()
+	{
+		static std::recursive_mutex m;
+		return m;
+	}
+	using GlLock = std::lock_guard<std::recursive_mutex>;
+	struct GlLockHere : GlLock
+	{
+		GlLockHere() : GlLock(GlMutex()) {}
+	};
+} // namespace
+
 #ifndef GL_TEXTURE_MAX_ANISOTROPY_EXT
 #define GL_TEXTURE_MAX_ANISOTROPY_EXT 0x84FE
 #define GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT 0x84FF
@@ -1023,12 +1037,15 @@ namespace kamite::gpu::gles
 	bool HasClipControl() { return g_device && g_device->clip_control; }
 	const char* Description() { return g_device ? g_device->description.c_str() : ""; }
 	void SetOverlayHook(void (*hook)(int w, int h)) { g_overlay = hook; }
+	void Lock() { GlMutex().lock(); }
+	void Unlock() { GlMutex().unlock(); }
 } // namespace kamite::gpu::gles
 
 SDL_GPUDevice* kamite_gl_CreateGPUDevice(SDL_GPUShaderFormat formats, bool debug, const char* name)
 {
 	if (!name || (std::strcmp(name, kamite::gpu::gles::kDriver) != 0 && std::strcmp(name, "gles") != 0))
 		return SDL_CreateGPUDevice(formats, debug, name);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (g_device)
 	{
 		SDL_SetError("OpenGL ES: a device is open already");
@@ -1125,6 +1142,7 @@ void kamite_gl_DestroyGPUDevice(SDL_GPUDevice* device)
 {
 	if (!device || device != g_device)
 		return SDL_DestroyGPUDevice(device);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (device->swap)
 		FreeTexture(device, device->swap);
 	SDL_GL_MakeCurrent(device->window, nullptr);
@@ -1144,6 +1162,7 @@ const char* kamite_gl_GetGPUDeviceDriver(SDL_GPUDevice* device)
 {
 	if (device != g_device || !g_device)
 		return SDL_GetGPUDeviceDriver(device);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	return kamite::gpu::gles::kDriver;
 }
 
@@ -1151,6 +1170,7 @@ SDL_GPUShaderFormat kamite_gl_GetGPUShaderFormats(SDL_GPUDevice* device)
 {
 	if (device != g_device || !g_device)
 		return SDL_GetGPUShaderFormats(device);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	return SDL_GPU_SHADERFORMAT_PRIVATE;
 }
 
@@ -1159,6 +1179,7 @@ bool kamite_gl_GPUTextureSupportsFormat(SDL_GPUDevice* device, SDL_GPUTextureFor
 {
 	if (device != g_device || !g_device)
 		return SDL_GPUTextureSupportsFormat(device, format, type, usage);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	TexFormat f;
 	if (!TexFormatOf(format, &f) || type != SDL_GPU_TEXTURETYPE_2D)
 		return false;
@@ -1179,6 +1200,7 @@ SDL_GPUShader* kamite_gl_CreateGPUShader(SDL_GPUDevice* device, const SDL_GPUSha
 {
 	if (device != g_device || !g_device)
 		return SDL_CreateGPUShader(device, info);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!info || info->format != SDL_GPU_SHADERFORMAT_PRIVATE)
 	{
 		SDL_SetError("OpenGL ES shaders must be GLSL ES 3.00 (SDL_GPU_SHADERFORMAT_PRIVATE)");
@@ -1225,6 +1247,7 @@ void kamite_gl_ReleaseGPUShader(SDL_GPUDevice* device, SDL_GPUShader* shader)
 {
 	if (device != g_device || !g_device)
 		return SDL_ReleaseGPUShader(device, shader);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!shader)
 		return;
 	(void)C(device);
@@ -1278,6 +1301,7 @@ SDL_GPUGraphicsPipeline* kamite_gl_CreateGPUGraphicsPipeline(SDL_GPUDevice* devi
 {
 	if (device != g_device || !g_device)
 		return SDL_CreateGPUGraphicsPipeline(device, info);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!info || !info->vertex_shader || !info->fragment_shader)
 		return nullptr;
 	(void)C(device);
@@ -1368,6 +1392,7 @@ void kamite_gl_ReleaseGPUGraphicsPipeline(SDL_GPUDevice* device, SDL_GPUGraphics
 {
 	if (device != g_device || !g_device)
 		return SDL_ReleaseGPUGraphicsPipeline(device, pipeline);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	delete pipeline; // programs are kept with the device (shared by pipelines)
 }
 
@@ -1375,6 +1400,7 @@ SDL_GPUSampler* kamite_gl_CreateGPUSampler(SDL_GPUDevice* device, const SDL_GPUS
 {
 	if (device != g_device || !g_device)
 		return SDL_CreateGPUSampler(device, info);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!info)
 		return nullptr;
 	(void)C(device);
@@ -1406,6 +1432,7 @@ void kamite_gl_ReleaseGPUSampler(SDL_GPUDevice* device, SDL_GPUSampler* sampler)
 {
 	if (device != g_device || !g_device)
 		return SDL_ReleaseGPUSampler(device, sampler);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!sampler)
 		return;
 	(void)C(device);
@@ -1469,6 +1496,7 @@ SDL_GPUTexture* kamite_gl_CreateGPUTexture(SDL_GPUDevice* device, const SDL_GPUT
 {
 	if (device != g_device || !g_device)
 		return SDL_CreateGPUTexture(device, info);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	return NewTexture(device, info);
 }
 
@@ -1476,6 +1504,7 @@ void kamite_gl_ReleaseGPUTexture(SDL_GPUDevice* device, SDL_GPUTexture* texture)
 {
 	if (device != g_device || !g_device)
 		return SDL_ReleaseGPUTexture(device, texture);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (texture && texture != device->swap)
 		FreeTexture(device, texture);
 }
@@ -1484,6 +1513,7 @@ SDL_GPUBuffer* kamite_gl_CreateGPUBuffer(SDL_GPUDevice* device, const SDL_GPUBuf
 {
 	if (device != g_device || !g_device)
 		return SDL_CreateGPUBuffer(device, info);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!info || info->size == 0)
 		return nullptr;
 	(void)C(device);
@@ -1501,6 +1531,7 @@ void kamite_gl_ReleaseGPUBuffer(SDL_GPUDevice* device, SDL_GPUBuffer* buffer)
 {
 	if (device != g_device || !g_device)
 		return SDL_ReleaseGPUBuffer(device, buffer);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!buffer)
 		return;
 	(void)C(device);
@@ -1512,6 +1543,7 @@ SDL_GPUTransferBuffer* kamite_gl_CreateGPUTransferBuffer(SDL_GPUDevice* device, 
 {
 	if (device != g_device || !g_device)
 		return SDL_CreateGPUTransferBuffer(device, info);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!info)
 		return nullptr;
 	auto* t = new SDL_GPUTransferBuffer();
@@ -1523,6 +1555,7 @@ void kamite_gl_ReleaseGPUTransferBuffer(SDL_GPUDevice* device, SDL_GPUTransferBu
 {
 	if (device != g_device || !g_device)
 		return SDL_ReleaseGPUTransferBuffer(device, transfer_buffer);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	delete transfer_buffer;
 }
 
@@ -1530,6 +1563,7 @@ void* kamite_gl_MapGPUTransferBuffer(SDL_GPUDevice* device, SDL_GPUTransferBuffe
 {
 	if (device != g_device || !g_device)
 		return SDL_MapGPUTransferBuffer(device, t, cycle);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	return t ? t->data.data() : nullptr; // copies run at once: a download is there when its pass ends
 }
 
@@ -1537,6 +1571,7 @@ void kamite_gl_UnmapGPUTransferBuffer(SDL_GPUDevice* device, SDL_GPUTransferBuff
 {
 	if (device != g_device || !g_device)
 		return SDL_UnmapGPUTransferBuffer(device, transfer_buffer);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------
@@ -1547,6 +1582,7 @@ SDL_GPUCommandBuffer* kamite_gl_AcquireGPUCommandBuffer(SDL_GPUDevice* device)
 {
 	if (device != g_device || !g_device)
 		return SDL_AcquireGPUCommandBuffer(device);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	Ctx& c = C(device);
 	{
 		// the other context's work submitted so far comes first (one queue): a GPU-side wait
@@ -1614,6 +1650,7 @@ bool kamite_gl_SubmitGPUCommandBuffer(SDL_GPUCommandBuffer* cmd)
 {
 	if (!g_device || !cmd || cmd->dev != g_device)
 		return SDL_SubmitGPUCommandBuffer(cmd);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	glDeleteSync(Submit(cmd));
 	return true;
 }
@@ -1622,6 +1659,7 @@ SDL_GPUFence* kamite_gl_SubmitGPUCommandBufferAndAcquireFence(SDL_GPUCommandBuff
 {
 	if (!g_device || !cmd || cmd->dev != g_device)
 		return SDL_SubmitGPUCommandBufferAndAcquireFence(cmd);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	auto* f = new SDL_GPUFence();
 	f->sync = Submit(cmd);
 	return f;
@@ -1631,6 +1669,7 @@ bool kamite_gl_CancelGPUCommandBuffer(SDL_GPUCommandBuffer* cmd)
 {
 	if (!g_device || !cmd || cmd->dev != g_device)
 		return SDL_CancelGPUCommandBuffer(cmd);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	delete cmd; // copy passes already ran (as on SDL_GPU, a cancel after one is the caller's mistake); a recorded pass is dropped
 	return true;
 }
@@ -1639,6 +1678,7 @@ bool kamite_gl_QueryGPUFence(SDL_GPUDevice* device, SDL_GPUFence* fence)
 {
 	if (device != g_device || !g_device)
 		return SDL_QueryGPUFence(device, fence);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!fence || !fence->sync)
 		return true;
 	(void)C(device);
@@ -1650,6 +1690,7 @@ bool kamite_gl_WaitForGPUFences(SDL_GPUDevice* device, bool wait_all, SDL_GPUFen
 {
 	if (device != g_device || !g_device)
 		return SDL_WaitForGPUFences(device, wait_all, fences, num_fences);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	(void)C(device);
 	for (Uint32 i = 0; i < num_fences; i++)
 	{
@@ -1673,6 +1714,7 @@ void kamite_gl_ReleaseGPUFence(SDL_GPUDevice* device, SDL_GPUFence* fence)
 {
 	if (device != g_device || !g_device)
 		return SDL_ReleaseGPUFence(device, fence);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!fence)
 		return;
 	(void)C(device);
@@ -1689,6 +1731,7 @@ SDL_GPUCopyPass* kamite_gl_BeginGPUCopyPass(SDL_GPUCommandBuffer* cmd)
 {
 	if (!g_device || !cmd || cmd->dev != g_device)
 		return SDL_BeginGPUCopyPass(cmd);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	return &cmd->copy;
 }
 
@@ -1696,12 +1739,14 @@ void kamite_gl_EndGPUCopyPass(SDL_GPUCopyPass* copy_pass)
 {
 	if (!g_device || !copy_pass || copy_pass->cmd->dev != g_device)
 		return SDL_EndGPUCopyPass(copy_pass);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 }
 
 void kamite_gl_UploadToGPUBuffer(SDL_GPUCopyPass* copy, const SDL_GPUTransferBufferLocation* src, const SDL_GPUBufferRegion* dst, bool cycle)
 {
 	if (!g_device || !copy || copy->cmd->dev != g_device)
 		return SDL_UploadToGPUBuffer(copy, src, dst, cycle);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!src || !dst || !src->transfer_buffer || !dst->buffer)
 		return;
 	SDL_GPUBuffer* b = dst->buffer;
@@ -1721,6 +1766,7 @@ void kamite_gl_UploadToGPUTexture(SDL_GPUCopyPass* copy, const SDL_GPUTextureTra
 {
 	if (!g_device || !copy || copy->cmd->dev != g_device)
 		return SDL_UploadToGPUTexture(copy, src, dst, cycle);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!src || !dst || !src->transfer_buffer || !dst->texture || dst->texture->fmt.depth)
 		return;
 	SDL_GPUTexture* t = dst->texture;
@@ -1745,6 +1791,7 @@ void kamite_gl_DownloadFromGPUTexture(SDL_GPUCopyPass* copy, const SDL_GPUTextur
 {
 	if (!g_device || !copy || copy->cmd->dev != g_device)
 		return SDL_DownloadFromGPUTexture(copy, src, dst);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!src || !dst || !src->texture || !dst->transfer_buffer)
 		return;
 	SDL_GPUTexture* t = src->texture;
@@ -1790,6 +1837,7 @@ void kamite_gl_CopyGPUTextureToTexture(SDL_GPUCopyPass* copy, const SDL_GPUTextu
 {
 	if (!g_device || !copy || copy->cmd->dev != g_device)
 		return SDL_CopyGPUTextureToTexture(copy, src, dst, w, h, d, cycle);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!src || !dst || !src->texture || !dst->texture || src->texture->fmt.depth || dst->texture->fmt.depth)
 		return;
 	Ctx& c = C(copy->cmd->dev);
@@ -1807,6 +1855,7 @@ void kamite_gl_BlitGPUTexture(SDL_GPUCommandBuffer* cmd, const SDL_GPUBlitInfo* 
 {
 	if (!g_device || !cmd || cmd->dev != g_device)
 		return SDL_BlitGPUTexture(cmd, info);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!info || !info->source.texture || !info->destination.texture)
 		return;
 	const SDL_GPUBlitRegion &src = info->source, &dst = info->destination;
@@ -1834,6 +1883,7 @@ SDL_GPURenderPass* kamite_gl_BeginGPURenderPass(SDL_GPUCommandBuffer* cmd, const
 {
 	if (!g_device || !cmd || cmd->dev != g_device)
 		return SDL_BeginGPURenderPass(cmd, colors, num_colors, depth);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	SDL_GPURenderPass& p = cmd->pass;
 	p.open = true;
 	p.has_color = num_colors > 0 && colors && colors[0].texture;
@@ -1861,6 +1911,7 @@ void kamite_gl_EndGPURenderPass(SDL_GPURenderPass* pass)
 {
 	if (!g_device || !pass || pass->cmd->dev != g_device)
 		return SDL_EndGPURenderPass(pass);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!pass->open)
 		return;
 	RunPass(pass);
@@ -1872,6 +1923,7 @@ void kamite_gl_BindGPUGraphicsPipeline(SDL_GPURenderPass* pass, SDL_GPUGraphicsP
 {
 	if (!g_device || !pass || pass->cmd->dev != g_device)
 		return SDL_BindGPUGraphicsPipeline(pass, pipeline);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	pass->pipe = pipeline;
 }
 
@@ -1879,6 +1931,7 @@ void kamite_gl_BindGPUVertexBuffers(SDL_GPURenderPass* pass, Uint32 first_slot, 
 {
 	if (!g_device || !pass || pass->cmd->dev != g_device)
 		return SDL_BindGPUVertexBuffers(pass, first_slot, b, n);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!b || n == 0 || first_slot != 0) // one vertex buffer (slot 0)
 		return;
 	pass->vb = b[0].buffer ? b[0].buffer->buf : 0;
@@ -1889,6 +1942,7 @@ void kamite_gl_BindGPUIndexBuffer(SDL_GPURenderPass* pass, const SDL_GPUBufferBi
 {
 	if (!g_device || !pass || pass->cmd->dev != g_device)
 		return SDL_BindGPUIndexBuffer(pass, b, size);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!b)
 		return;
 	pass->ib = b->buffer ? b->buffer->buf : 0;
@@ -1900,6 +1954,7 @@ void kamite_gl_BindGPUFragmentSamplers(SDL_GPURenderPass* pass, Uint32 first_slo
 {
 	if (!g_device || !pass || pass->cmd->dev != g_device)
 		return SDL_BindGPUFragmentSamplers(pass, first_slot, b, n);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!b)
 		return;
 	SDL_GPUDevice* dev = pass->cmd->dev;
@@ -1917,6 +1972,7 @@ void kamite_gl_PushGPUVertexUniformData(SDL_GPUCommandBuffer* cmd, Uint32 slot, 
 {
 	if (!g_device || !cmd || cmd->dev != g_device)
 		return SDL_PushGPUVertexUniformData(cmd, slot, data, length);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	PushUniform(cmd, 0, slot, data, length);
 }
 
@@ -1924,6 +1980,7 @@ void kamite_gl_PushGPUFragmentUniformData(SDL_GPUCommandBuffer* cmd, Uint32 slot
 {
 	if (!g_device || !cmd || cmd->dev != g_device)
 		return SDL_PushGPUFragmentUniformData(cmd, slot, data, length);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	PushUniform(cmd, 1, slot, data, length);
 }
 
@@ -1931,6 +1988,7 @@ void kamite_gl_SetGPUViewport(SDL_GPURenderPass* pass, const SDL_GPUViewport* v)
 {
 	if (!g_device || !pass || pass->cmd->dev != g_device)
 		return SDL_SetGPUViewport(pass, v);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!pass->open || !v)
 		return;
 	pass->vp[0] = GLint(std::lround(v->x)), pass->vp[1] = GLint(std::lround(v->y));
@@ -1942,6 +2000,7 @@ void kamite_gl_SetGPUScissor(SDL_GPURenderPass* pass, const SDL_Rect* r)
 {
 	if (!g_device || !pass || pass->cmd->dev != g_device)
 		return SDL_SetGPUScissor(pass, r);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!pass->open || !r)
 		return;
 	pass->sc[0] = r->x, pass->sc[1] = r->y, pass->sc[2] = std::max(0, r->w), pass->sc[3] = std::max(0, r->h);
@@ -1951,6 +2010,7 @@ void kamite_gl_SetGPUBlendConstants(SDL_GPURenderPass* pass, SDL_FColor c)
 {
 	if (!g_device || !pass || pass->cmd->dev != g_device)
 		return SDL_SetGPUBlendConstants(pass, c);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	pass->blend_const[0] = c.r, pass->blend_const[1] = c.g, pass->blend_const[2] = c.b, pass->blend_const[3] = c.a;
 }
 
@@ -1989,6 +2049,7 @@ void kamite_gl_DrawGPUIndexedPrimitives(SDL_GPURenderPass* pass, Uint32 num_indi
 {
 	if (!g_device || !pass || pass->cmd->dev != g_device)
 		return SDL_DrawGPUIndexedPrimitives(pass, num_indices, num_instances, first_index, vertex_offset, first_instance);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!pass->open || !pass->pipe || (!pass->vb && !pass->pipe->attrs.empty()) || !pass->ib || num_indices == 0)
 		return;
 	DrawRec d = Record(pass);
@@ -2004,6 +2065,7 @@ void kamite_gl_DrawGPUPrimitives(SDL_GPURenderPass* pass, Uint32 num_vertices, U
 {
 	if (!g_device || !pass || pass->cmd->dev != g_device)
 		return SDL_DrawGPUPrimitives(pass, num_vertices, num_instances, first_vertex, first_instance);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (!pass->open || !pass->pipe || (!pass->vb && !pass->pipe->attrs.empty()) || num_vertices == 0)
 		return;
 	DrawRec d = Record(pass);
@@ -2022,6 +2084,7 @@ bool kamite_gl_ClaimWindowForGPUDevice(SDL_GPUDevice* device, SDL_Window* window
 {
 	if (device != g_device || !g_device)
 		return SDL_ClaimWindowForGPUDevice(device, window);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (window != device->window)
 		return SDL_SetError("OpenGL ES: the device draws for another window");
 	device->claimed = true;
@@ -2032,6 +2095,7 @@ bool kamite_gl_WindowSupportsGPUPresentMode(SDL_GPUDevice* device, SDL_Window* w
 {
 	if (device != g_device || !g_device)
 		return SDL_WindowSupportsGPUPresentMode(device, window, mode);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	return mode == SDL_GPU_PRESENTMODE_VSYNC || mode == SDL_GPU_PRESENTMODE_IMMEDIATE; // swap interval 1 / 0; no mailbox in GL
 }
 
@@ -2040,6 +2104,7 @@ bool kamite_gl_SetGPUSwapchainParameters(SDL_GPUDevice* device, SDL_Window* wind
 {
 	if (device != g_device || !g_device)
 		return SDL_SetGPUSwapchainParameters(device, window, composition, mode);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	if (composition != SDL_GPU_SWAPCHAINCOMPOSITION_SDR || mode == SDL_GPU_PRESENTMODE_MAILBOX)
 		return SDL_SetError("OpenGL ES: SDR, vsync or immediate only");
 	(void)C(device); // the presenting thread's context
@@ -2051,6 +2116,7 @@ SDL_GPUTextureFormat kamite_gl_GetGPUSwapchainTextureFormat(SDL_GPUDevice* devic
 {
 	if (device != g_device || !g_device)
 		return SDL_GetGPUSwapchainTextureFormat(device, window);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	return SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
 }
 
@@ -2058,6 +2124,7 @@ bool kamite_gl_WaitAndAcquireGPUSwapchainTexture(SDL_GPUCommandBuffer* cmd, SDL_
 {
 	if (!g_device || !cmd || cmd->dev != g_device)
 		return SDL_WaitAndAcquireGPUSwapchainTexture(cmd, window, tex, w, h);
+	const GlLockHere gl_lock; // one thread in GL at a time (gpu_gles.h Lock)
 	SDL_GPUDevice* dev = cmd->dev;
 	*tex = nullptr;
 	int pw = 0, ph = 0;

@@ -203,7 +203,10 @@ namespace kamite::host_ui
 			// taken from it (imgui_gl.cpp), its shaders GLSL ES 3.00, drawn at the present (gles::SetOverlayHook)
 			g_gl = true;
 			ImGui_ImplSDL3_InitForOpenGL(win, SDL_GL_GetCurrentContext());
-			if (!kamite::imgui_gl::Load() || !ImGui_ImplOpenGL3_Init("#version 300 es") || !ImGui_ImplOpenGL3_CreateDeviceObjects())
+			kamite::gpu::gles::Lock(); // GL calls outside the device's functions (gpu_gles.h)
+			const bool glOk = kamite::imgui_gl::Load() && ImGui_ImplOpenGL3_Init("#version 300 es") && ImGui_ImplOpenGL3_CreateDeviceObjects();
+			kamite::gpu::gles::Unlock();
+			if (!glOk)
 			{
 				std::fprintf(stderr, "[ui] the overlays' ImGui could not start on OpenGL ES: no overlays\n");
 				ImGui_ImplSDL3_Shutdown();
@@ -274,7 +277,11 @@ namespace kamite::host_ui
 			overlay_ui::ApplyInput(); // the menu's input (ps2_game_menu.cpp), as pcsx2gs takes it
 #if KAMITE_GLES
 		if (g_gl)
+		{
+			kamite::gpu::gles::Lock();
 			ImGui_ImplOpenGL3_NewFrame();
+			kamite::gpu::gles::Unlock();
+		}
 #endif
 		ImGui::NewFrame();
 		overlay_ui::Render();
