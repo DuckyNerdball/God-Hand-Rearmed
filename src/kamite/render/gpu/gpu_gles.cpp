@@ -35,10 +35,30 @@ namespace
 		static std::recursive_mutex m;
 		return m;
 	}
+	// ANGLE on Direct3D 11 keeps one state cache for all the contexts of a display (Renderer11's StateManager11: the applied
+	// frame buffer, vertex array, program, ...), updated from the calling context's dirty bits and reset only when a context is
+	// made current (Context::makeCurrent: every bit dirty, StateManager11::onMakeCurrent; ANGLE d9fc4a3). Our two contexts stay
+	// current on their two threads, so without this one context's calls ran against the other's applied state (the suspect for
+	// play's flat black pause-screen overlap on ANGLE, Dec 15; replays use one context). eglMakeCurrent skips a context already current (egl_stubs.cpp) and so does
+	// SDL_GL_MakeCurrent (SDL 3.4 SDL_video.c), so the context goes through none. Under GlMutex; null until a context is current.
+	SDL_GLContext g_last_gl = nullptr; // the context whose GL calls came last
+	void TakeTurn()
+	{
+		SDL_GLContext cur = SDL_GL_GetCurrentContext();
+		if (!cur || cur == g_last_gl)
+			return;
+		if (g_last_gl)
+		{
+			SDL_Window* on = SDL_GL_GetCurrentWindow();
+			if (!SDL_GL_MakeCurrent(on, nullptr) || !SDL_GL_MakeCurrent(on, cur))
+				std::fprintf(stderr, "[gpu] OpenGL ES: a thread's context can't be made current again: %s\n", SDL_GetError());
+		}
+		g_last_gl = cur;
+	}
 	using GlLock = std::lock_guard<std::recursive_mutex>;
 	struct GlLockHere : GlLock
 	{
-		GlLockHere() : GlLock(GlMutex()) {}
+		GlLockHere() : GlLock(GlMutex()) { TakeTurn(); }
 	};
 } // namespace
 
@@ -459,6 +479,7 @@ namespace
 					if (dev->clip_control)
 						glClipControlEXT(GL_LOWER_LEFT_EXT, GL_ZERO_TO_ONE_EXT);
 					t_ctx = &c;
+					g_last_gl = c.gl; // made current just now (TakeTurn)
 					break;
 				}
 			if (GlDebug() && t_ctx)
@@ -1037,7 +1058,11 @@ namespace kamite::gpu::gles
 	bool HasClipControl() { return g_device && g_device->clip_control; }
 	const char* Description() { return g_device ? g_device->description.c_str() : ""; }
 	void SetOverlayHook(void (*hook)(int w, int h)) { g_overlay = hook; }
-	void Lock() { GlMutex().lock(); }
+	void Lock()
+	{
+		GlMutex().lock();
+		TakeTurn();
+	}
 	void Unlock() { GlMutex().unlock(); }
 } // namespace kamite::gpu::gles
 
@@ -1156,6 +1181,7 @@ void kamite_gl_DestroyGPUDevice(SDL_GPUDevice* device)
 	delete device;
 	g_device = nullptr;
 	t_ctx = nullptr, t_generation = 0;
+	g_last_gl = nullptr;
 }
 
 const char* kamite_gl_GetGPUDeviceDriver(SDL_GPUDevice* device)

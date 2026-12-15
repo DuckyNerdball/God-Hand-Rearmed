@@ -45,8 +45,9 @@ namespace kamite::gpu::gles
 	void SetOverlayHook(void (*hook)(int w, int h));
 	// Every GL call of the device's two threads goes through one lock (each SDL_GPU entry point here takes it): ANGLE as vcpkg
 	// builds it has no share-context lock ("the client needs to use gl calls in a threadsafe way"), and two threads at once on
-	// its one Direct3D 11 context crashed NVIDIA's driver in play (Dec 15). GL calls made outside these functions (the
-	// overlays' ImGui) hold it with Lock / Unlock.
+	// its one Direct3D 11 context crashed NVIDIA's driver in play (Dec 15). Taking it after the other thread's calls makes this
+	// thread's context current again (ANGLE's Direct3D 11 state is one cache for both contexts: gpu_gles.cpp TakeTurn). GL calls
+	// made outside these functions (the overlays' ImGui) hold it with Lock / Unlock.
 	void Lock();
 	void Unlock();
 } // namespace kamite::gpu::gles
