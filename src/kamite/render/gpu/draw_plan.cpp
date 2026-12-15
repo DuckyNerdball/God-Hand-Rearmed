@@ -1357,13 +1357,30 @@ namespace kamite::gpu
 		// 1201 with As over 128 (EmulateBlending, BLEND_HW1): no primitive overlap: the barrier's sw blend; else the plain HW1
 		// blend (its factor As clamped at 1 as the GS's dual-source one)
 		const bool mul_over = alpha_max > 128 && !no_rt && prim.ABE() && alpha.A() == 1 && alpha.B() == 2 && alpha.C() == 0 && alpha.D() == 1;
-		// 1200 with As constant over 128 (EmulateBlending: C becomes Af = As, 1220, BLEND_HW4): no primitive overlap: the barrier's sw
-		// blend Cs + Cd Af; else the plain HW blend ONE / CONST_COLOR, Af clamped at 1 by the fixed function (Cs + Cd). Not when
-		// EmulateBlending would have zeroed Cs (D becomes 0: 1202) first: a colour-less vertex under MODULATE, no fog colour
+		// 1200, (Cd - 0) As + Cs (the town's and the arena's neon), as EmulateBlending (Basic) takes it on a device with texture barriers:
+		// a constant As becomes Af (C 2: 1220, BLEND_HW4). Af 0: (Cs - Cs) Af + Cs = Cs, no blend; Af 128: the accumulation blend,
+		// Cs in the shader and ONE / ONE (B_PLUS); Af or a varying As over 128 with no primitive overlap: the barrier's sw blend
+		// trunc(Cd As + Cs) (B_ADDO); otherwise the HW blend ONE / CONST_COLOR (Af) or ONE / SRC1_COLOR (As), its factor clamped at 1
+		// by the fixed function: Af over 128 overlapping = Cs + Cd (B_PLUS), the rest Cs + Cd min(As, 1) in the shader with Cd from a
+		// copy, rounded by the target as the fixed function's (B_ADDC). Not when EmulateBlending would have zeroed Cs first (D becomes
+		// 0: 1202, a gap): a colour-less vertex under MODULATE, no fog colour
 		const bool cs_kept = (prim.TME() && tex0.TFX() == TFX_DECAL) || (prim.FGE() && (static_cast<u32>(st.fogcol) & 0xFFFFFFu) != 0u) ||
 							 t.cmax[0] > 0 || t.cmax[1] > 0 || t.cmax[2] > 0 || (prim.TME() && tex0.TFX() != TFX_MODULATE && t.cmax[3] > 0);
-		const bool add_over = alpha_max > 128 && alpha_min == alpha_max && !no_rt && prim.ABE() && alpha.A() == 1 && alpha.B() == 2 &&
-							  alpha.C() == 0 && alpha.D() == 0 && cs_kept;
+		const bool add_cd = !no_rt && prim.ABE() && alpha.A() == 1 && alpha.B() == 2 && alpha.C() == 0 && alpha.D() == 0 && cs_kept;
+		Blend add_blend = B_NONE;
+		if (add_cd)
+		{
+			const bool constant = alpha_min == alpha_max;
+			if (constant && alpha_max == 0)
+				add_blend = B_NONE;
+			else if (constant && alpha_max == 128)
+				add_blend = B_PLUS;
+			else if (alpha_max > 128)
+				add_blend = NoOverlap(q) ? B_ADDO : constant ? B_PLUS : B_ADDC;
+			else
+				add_blend = B_ADDC;
+		}
+		const bool add_over = add_cd && alpha_max > 128;
 		if (alpha_max > 128 && !over && !mul_over && !add_over && !(alpha.A() != 0 && alpha.B() == 0) &&
 			!(prim.ABE() && alpha.A() == 0 && alpha.B() == 2 && alpha.C() == 0 && alpha.D() == 1))
 			return gap(G_ALPHA_OVER);
@@ -1377,8 +1394,8 @@ namespace kamite::gpu
 				blend = B_ADD;
 			else if (a.A() == 1 && a.B() == 2 && a.C() == 0 && a.D() == 1)
 				blend = mul_over && NoOverlap(q) ? B_MULO : B_MUL;
-			else if (add_over)
-				blend = NoOverlap(q) ? B_ADDO : B_PLUS;
+			else if (add_cd)
+				blend = add_blend;
 			else if (a.A() == 2 && a.B() == 1 && a.C() == 0 && a.D() == 1)
 				blend = B_DARK;
 			else if (a.A() == 1 && a.B() == 0 && a.C() == 0 && a.D() == 1)
@@ -1647,7 +1664,7 @@ namespace kamite::gpu
 		plan.ds = TargetRef{zbuf.Block(), frame.FBW(), zbuf.PSM()};
 		plan.rt_w = rtw, plan.rt_h = rth;
 		std::memcpy(plan.scissor, scissor, sizeof(scissor));
-		if (blend == B_OVER || blend == B_BACK || blend == B_MULO || blend == B_ADDO)
+		if (blend == B_OVER || blend == B_BACK || blend == B_MULO || blend == B_ADDO || blend == B_ADDC)
 			std::memcpy(plan.read, rect, sizeof(rect));
 		plan.unscale_rt = unscale && !no_rt;
 		std::memcpy(plan.unscale_valid, unscale_valid, sizeof(unscale_valid));

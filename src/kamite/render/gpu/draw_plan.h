@@ -65,7 +65,9 @@ namespace kamite::gpu
 		B_MULO,  // 1201 with As over 128 and no primitive overlap: in the shader, Cd from a copy (the GS's barrier sw blend)
 		B_PLUS,  // 1220 with FIX 128: Cd + Cs (the show packet's rows above and below; renderer.cpp ShowFromMemory); also 1200 with a
 		         // constant As over 128 where primitives overlap: the GS's 1220 HW4, its CONST_COLOR factor clamped to 1
-		B_ADDO,  // 1200 with a constant As over 128 and no primitive overlap: in the shader, Cs + Cd As, Cd from a copy (the barrier's sw blend)
+		B_ADDO,  // 1200 with As over 128 and no primitive overlap: in the shader, trunc(Cs + Cd As), Cd from a copy (the barrier's sw blend)
+		B_ADDC,  // 1200 the GS blends in the fixed function (ONE / CONST_COLOR or SRC1_COLOR): Cs + Cd min(As, 1) in the shader, Cd from a
+		         // copy, the sum rounded by the target as the fixed function's
 	};
 
 	// One pass of a draw: what its pipeline and shader switches differ in (the closed key is made from it).
