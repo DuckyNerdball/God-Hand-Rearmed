@@ -21,9 +21,12 @@ a build is accepted; without it the previous build's .prev files and fingerprint
               the speed runs: Replay-Cases.cmd) wherever the reference has it too; a frame counts only where the GS's own
               picture is the same in both runs of both builds (ours = the GS's: "gpu" below; a Twice draws ours on D3D12 in
               run 1, on Vulkan in run 2), or, without the GS's, where ours is. "pic(GS)": the GS's (pic.bin, rung 5's live
-              grill), where the reference has none of ours; "gspic": the GS's beside ours, shown only when it moved
+              grill), where the reference has none of ours; "gspic": the GS's beside ours, shown only when it moved.
+              Without the GS in the batch (stage A): "pic(Vulkan)" / "pic(D3D12)", each run against the reference's run on
+              the same API, a frame counting where the reference's GS picture was the same in both its runs (K, Q13)
   promote     --promote takes the new renderer's pictures (gpupic*.bin) only from a Twice (run 1's file there) and only
-              where its Vulkan run equals the GS's ("gpu ... | Vulkan ="); it lists the others. D3D12 is read for big moves
+              where its Vulkan run equals the GS's ("gpu ... | Vulkan ="); it lists the others. A batch without the GS (the
+              swap's step 5 item 4, stage A on: pic.bin missing) gives both runs' pictures, each its API's reference. D3D12 is read for big moves
               only until step 5 (K, Dec 14: its 1-2 pixel class, swap-plan.md "Step 4 E")
   runs        this build's run 1 = run 2 (ram, csv, chain, gs, pic); only with RUNS=2
   gpu         the new renderer's pictures against the GS's of the same run (gpupic.bin, the SDL_GPU swap's step 3: the Twice
@@ -327,7 +330,15 @@ def main():
                         kept.add(os.path.basename(p))
                 # step 4 E: ours from a Twice only (run 1's file there), where its Vulkan run (run 2) equals the GS's
                 base = os.path.join(CASES, f"{case}.{rate}")
-                if os.path.exists(base + ".gpupic.bin") or os.path.exists(base + ".gpupic.run1.bin"):
+                # stage A (no GS in the batch, K's Q13): both runs' pictures from a Twice, each its API's reference
+                if not os.path.exists(base + ".pic.bin") and os.path.exists(base + ".gpupic.bin"):
+                    if os.path.exists(base + ".gpupic.run1.bin"):
+                        for suffix in ("gpupic.bin", "gpupic.run1.bin"):
+                            shutil.copy2(base + "." + suffix, REF)
+                            kept.add(f"{case}.{rate}.{suffix}")
+                    else:
+                        not_ours.append(f"{case} {rate}: not a Twice (no run 1)")
+                elif os.path.exists(base + ".gpupic.bin") or os.path.exists(base + ".gpupic.run1.bin"):
                     scratch = [0, 0, 0]
                     both = (gpu_verdict(base + ".pic.run1.bin", base + ".gpupic.run1.bin", scratch),
                             gpu_verdict(base + ".pic.bin", base + ".gpupic.bin", scratch))
@@ -425,8 +436,17 @@ def main():
                     gs_pic = pic_verdict(base + ".pic.bin", base + ".pic.run1.bin", rbase + ".pic.bin", rbase + ".pic.run1.bin")
                 else:
                     gs_pic = pic_verdict(base + ".pic.bin", base + ".pic.run1.bin", base + ".pic.prev.bin", "")
+            # the swap's step 5 item 4, stage A (no GS in this batch): ours against the reference's ours of the same API (K, Q13: run
+            # 2 Vulkan, run 1 of a Twice Direct3D 12), a frame counting where the reference's GS picture was the same in its two runs
+            if not os.path.exists(base + ".pic.bin") and os.path.exists(base + ".gpupic.bin") and os.path.exists(rbase + ".gpupic.bin"):
+                stable = ((rbase + ".pic.bin", rbase + ".pic.run1.bin", rbase + ".pic.bin", rbase + ".pic.run1.bin")
+                          if os.path.exists(rbase + ".pic.bin") else None)
+                out.append(pic_verdict(base + ".gpupic.bin", "", rbase + ".gpupic.bin", "", label="pic(Vulkan)", stable=stable))
+                if os.path.exists(base + ".gpupic.run1.bin") and os.path.exists(rbase + ".gpupic.run1.bin"):
+                    out.append(pic_verdict(base + ".gpupic.run1.bin", "", rbase + ".gpupic.run1.bin", "", label="pic(D3D12)",
+                                           stable=stable))
             # step 4 E: ours is the picture wherever both this batch and the reference have it
-            if os.path.exists(base + ".gpupic.bin") and os.path.exists(rbase + ".gpupic.bin"):
+            elif os.path.exists(base + ".gpupic.bin") and os.path.exists(rbase + ".gpupic.bin"):
                 stable = ((base + ".pic.bin", base + ".pic.run1.bin", rbase + ".pic.bin", rbase + ".pic.run1.bin")
                           if os.path.exists(base + ".pic.bin") and os.path.exists(rbase + ".pic.bin") else None)
                 out.append(pic_verdict(base + ".gpupic.bin", base + ".gpupic.run1.bin", rbase + ".gpupic.bin",
@@ -436,10 +456,11 @@ def main():
             elif gs_pic:
                 out.append(gs_pic.replace("pic", "pic(GS)", 1))
             if os.path.exists(base + ".gpupic.bin") or os.path.exists(base + ".gpupic.run1.bin"):
-                # the Twice: run 1 Direct3D 12 (its files .run1), run 2 Vulkan
+                # the Twice: run 1 Direct3D 12 (its files .run1), run 2 Vulkan; no GS beside (stage A): no "gpu" line
                 d3d = gpu_verdict(base + ".pic.run1.bin", base + ".gpupic.run1.bin", gpu_totals["D3D12"])
                 vk = gpu_verdict(base + ".pic.bin", base + ".gpupic.bin", gpu_totals["Vulkan"])
-                out.append(f"gpu D3D12 {d3d} | Vulkan {vk}")
+                if os.path.exists(base + ".pic.bin"):
+                    out.append(f"gpu D3D12 {d3d} | Vulkan {vk}")
                 if os.path.exists(base + ".gpupostpic.bin") or os.path.exists(base + ".gpupostpic.run1.bin"):
                     d3d = gpu_verdict(base + ".postpic.run1.bin", base + ".gpupostpic.run1.bin", post_totals["D3D12"])
                     vk = gpu_verdict(base + ".postpic.bin", base + ".gpupostpic.bin", post_totals["Vulkan"])
@@ -460,7 +481,8 @@ def main():
             if v:
                 out.append("snap " + ("=" if v.startswith("same") else v.split("(")[0].replace("DIFFERS from the previous build in ", "!= ").strip()))
             line = "  ".join(out)
-            if any(o.startswith(("ram !=", "csv !=", "chain !=", "gs !=", "pic !=", "pic(GS) !=", "gspic !=")) for o in out):
+            if any(o.startswith(("ram !=", "csv !=", "chain !=", "gs !=", "pic !=", "pic(GS) !=", "gspic !=", "pic(Vulkan) !=",
+                                 "pic(D3D12) !=")) for o in out):
                 moved += 1
             print(f"{case[:48]:48} {rate}  {line}")
     print()
