@@ -286,6 +286,8 @@ struct SDL_GPUTexture
 	TexFormat fmt;
 	GLuint tex = 0;
 	Uint64 serial = 0; // never reused (frame buffers are keyed by it: GL may hand a deleted texture's name out again)
+	// a depth texture's stand-ins at other sizes (RunPass: a pass whose colour target has another size; the device's mutex)
+	std::vector<SDL_GPUTexture*> twins;
 };
 
 struct SDL_GPUBuffer
@@ -633,7 +635,8 @@ namespace
 		cur = int(on);
 	}
 
-	void Replay(SDL_GPUDevice* dev, Ctx& c, const std::vector<DrawRec>& draws, GLsizei w, GLsizei h)
+	// area (when not null): the pass's drawable rectangle, every scissor clipped to it (RunPass's depth twin)
+	void Replay(SDL_GPUDevice* dev, Ctx& c, const std::vector<DrawRec>& draws, GLsizei w, GLsizei h, const GLint* area = nullptr)
 	{
 		ReplayState s;
 		glBindVertexArray(c.vao);
@@ -742,12 +745,21 @@ namespace
 				glDepthRangef(d.vp_depth[0], d.vp_depth[1]);
 				s.vp_depth[0] = d.vp_depth[0], s.vp_depth[1] = d.vp_depth[1];
 			}
-			SetCap(GL_SCISSOR_TEST, d.sc[2] >= 0, s.scissor);
-			if (d.sc[2] >= 0 && (d.sc[0] != s.sc[0] || d.sc[1] != s.sc[1] || d.sc[2] != s.sc[2] || d.sc[3] != s.sc[3]))
+			GLint sc[4] = {d.sc[0], d.sc[1], d.sc[2], d.sc[3]};
+			if (area)
 			{
-				glScissor(d.sc[0], d.sc[1], d.sc[2], d.sc[3]);
+				if (sc[2] < 0)
+					sc[0] = 0, sc[1] = 0, sc[2] = area[0], sc[3] = area[1];
+				const GLint x0 = std::max(sc[0], 0), y0 = std::max(sc[1], 0);
+				const GLint x1 = std::min(sc[0] + sc[2], area[0]), y1 = std::min(sc[1] + sc[3], area[1]);
+				sc[0] = x0, sc[1] = y0, sc[2] = std::max(0, x1 - x0), sc[3] = std::max(0, y1 - y0);
+			}
+			SetCap(GL_SCISSOR_TEST, sc[2] >= 0, s.scissor);
+			if (sc[2] >= 0 && (sc[0] != s.sc[0] || sc[1] != s.sc[1] || sc[2] != s.sc[2] || sc[3] != s.sc[3]))
+			{
+				glScissor(sc[0], sc[1], sc[2], sc[3]);
 				for (int i = 0; i < 4; ++i)
-					s.sc[i] = d.sc[i];
+					s.sc[i] = sc[i];
 			}
 			const GLsizei instances = GLsizei(std::max<Uint32>(1, d.instances));
 			if (!d.indexed)
@@ -807,6 +819,48 @@ namespace
 		}
 	}
 
+	// A depth texture copied to / from its twin (the scratch frame buffers, depth only; the rectangle at the origin)
+	void BlitDepth(Ctx& c, const SDL_GPUTexture* from, const SDL_GPUTexture* to, GLint w, GLint h)
+	{
+		glDisable(GL_SCISSOR_TEST);
+		glDepthMask(GL_TRUE);
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, c.scratch_read);
+		glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0);
+		glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, from->tex, 0);
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, c.scratch_draw);
+		glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, 0, 0);
+		glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, to->tex, 0);
+		glBlitFramebuffer(0, 0, w, h, 0, 0, w, h, GL_DEPTH_BUFFER_BIT, GL_NEAREST);
+		// the scratch frame buffers' other users attach a colour only: no depth left behind
+		glFramebufferTexture2D(GL_READ_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
+		glFramebufferTexture2D(GL_DRAW_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
+		glBindFramebuffer(GL_READ_FRAMEBUFFER, 0);
+		glBindFramebuffer(GL_DRAW_FRAMEBUFFER, 0);
+		CheckGl("a depth twin's copy");
+	}
+
+	SDL_GPUTexture* NewTexture(SDL_GPUDevice* dev, const SDL_GPUTextureCreateInfo* info);
+
+	// The depth texture's twin at the colour target's size, made at its first use
+	SDL_GPUTexture* DepthTwin(SDL_GPUDevice* dev, SDL_GPUTexture* depth, Uint32 w, Uint32 h)
+	{
+		{
+			std::lock_guard<std::mutex> lock(dev->m);
+			for (SDL_GPUTexture* t : depth->twins)
+				if (t->info.width == w && t->info.height == h)
+					return t;
+		}
+		SDL_GPUTextureCreateInfo info = depth->info;
+		info.width = w, info.height = h, info.num_levels = 1;
+		SDL_GPUTexture* t = NewTexture(dev, &info);
+		if (t)
+		{
+			std::lock_guard<std::mutex> lock(dev->m);
+			depth->twins.push_back(t);
+		}
+		return t;
+	}
+
 	void RunPass(SDL_GPURenderPass* pass)
 	{
 		SDL_GPUCommandBuffer* cmd = pass->cmd;
@@ -820,9 +874,32 @@ namespace
 			return;
 		const GLsizei w = GLsizei(std::max<Uint32>(1, sized->info.width >> mip));
 		const GLsizei h = GLsizei(std::max<Uint32>(1, sized->info.height >> mip));
-		const GLuint fbo = PassFbo(c, ct, mip, dt);
+		// A colour target and a depth texture of different sizes (the GS's frame buffer wider than its depth buffer: 640 / 512):
+		// GL draws to their overlap, as SDL_GPU does, but ANGLE's Direct3D 11 needs equal sizes (FramebufferD3D::checkStatus:
+		// GL_FRAMEBUFFER_UNSUPPORTED, every draw of the pass lost; K's PC, Dec 15). So the pass draws into a twin of the depth at
+		// the colour's size, the overlap copied in (load) and out (store), every clear and scissor kept to the overlap. Every
+		// driver takes this path, so the cloud's Mesa proves it.
+		SDL_GPUTexture* depth = dt;
+		GLint area[2] = {w, h};
+		if (ct && dt && (Uint32(w) != dt->info.width || Uint32(h) != dt->info.height))
+		{
+			area[0] = std::min<GLint>(w, GLint(dt->info.width)), area[1] = std::min<GLint>(h, GLint(dt->info.height));
+			depth = DepthTwin(dev, dt, Uint32(w), Uint32(h));
+			if (!depth)
+				depth = dt; // no twin: the overlap as GL has it (not on ANGLE)
+			else if (pass->depth.load_op == SDL_GPU_LOADOP_LOAD)
+				BlitDepth(c, dt, depth, area[0], area[1]);
+		}
+		const bool twin = depth != dt;
+		const GLuint fbo = PassFbo(c, ct, mip, depth);
 		glViewport(0, 0, w, h);
-		glDisable(GL_SCISSOR_TEST);
+		if (twin)
+		{
+			glEnable(GL_SCISSOR_TEST);
+			glScissor(0, 0, area[0], area[1]);
+		}
+		else
+			glDisable(GL_SCISSOR_TEST);
 		if (ct && pass->color.load_op == SDL_GPU_LOADOP_CLEAR)
 			ClearColor(ct, pass->color.clear_color);
 		if (dt && pass->depth.load_op == SDL_GPU_LOADOP_CLEAR)
@@ -835,7 +912,7 @@ namespace
 			glBindBuffer(GL_UNIFORM_BUFFER, c.ubo);
 			glBufferData(GL_UNIFORM_BUFFER, GLsizeiptr(std::max<size_t>(cmd->arena.size(), 16)), cmd->arena.empty() ? nullptr : cmd->arena.data(),
 				GL_STREAM_DRAW);
-			Replay(dev, c, pass->draws, w, h);
+			Replay(dev, c, pass->draws, w, h, twin ? area : nullptr);
 		}
 		GLenum discard[2];
 		GLsizei nd = 0;
@@ -848,6 +925,8 @@ namespace
 		(void)fbo;
 		RestoreDefaults();
 		glBindFramebuffer(GL_FRAMEBUFFER, 0);
+		if (twin && pass->depth.store_op == SDL_GPU_STOREOP_STORE)
+			BlitDepth(c, depth, dt, area[0], area[1]);
 		CheckGl("a render pass");
 	}
 
@@ -891,8 +970,11 @@ namespace
 		if (!a)
 			return nullptr;
 		int n = 0;
-		if (ext && std::strstr(ext, "EGL_ANGLE_experimental_present_path"))
+		// dev (strip-list.md): KAMITE_GLES_FAST_PRESENT=0 keeps ANGLE's usual present (bisecting a play crash on K's PC, Dec 15)
+		const char* fast = std::getenv("KAMITE_GLES_FAST_PRESENT");
+		if (ext && std::strstr(ext, "EGL_ANGLE_experimental_present_path") && !(fast && *fast == '0'))
 			a[n++] = kPresentPath, a[n++] = kPresentPathFast;
+		std::fprintf(stderr, "[gpu] OpenGL ES: ANGLE's window surface, %s\n", n ? "the fast present path" : "the usual present (copy)");
 		a[n] = kNone;
 		return a;
 	}
@@ -1368,6 +1450,9 @@ namespace
 
 	void FreeTexture(SDL_GPUDevice* dev, SDL_GPUTexture* t)
 	{
+		for (SDL_GPUTexture* twin : t->twins)
+			FreeTexture(dev, twin);
+		t->twins.clear();
 		Ctx& c = C(dev);
 		{
 			std::lock_guard<std::mutex> lock(dev->m);
