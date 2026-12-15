@@ -296,10 +296,11 @@ namespace kamite::settings
                          "Whether the camera bobs with Gene.", "Video",
                          "SteadyIdleCamera", false),
                   "F2 > Camera switches it while playing.")),
-        live(note(toggle(Tab::Controls, "Camera", "See Through",
-                         "Instead of removing walls, the camera sees\nthrough them around Gene & enemies.",
-                         "Video", "SeeThrough", false), // off by default until the native renderer is done (K, Dec 4)
-                  "F2 > Camera sizes it while playing.")),
+        // hidden (the swap's step 5 item 4, K's Q10, Dec 15): PCSX2's GS drew it; back once See Through is native
+        live(hidden(note(toggle(Tab::Controls, "Camera", "See Through",
+                                "Instead of removing walls, the camera sees\nthrough them around Gene & enemies.",
+                                "Video", "SeeThrough", false), // off by default until the native renderer is done (K, Dec 4)
+                         "F2 > Camera sizes it while playing."))),
         // The free camera's up / down, stick and mouse alike (F2 > Controls' Invert up/down; brawl mode's dodges keep the
         // stick as it is). Listed under Modern only (K, Nov 21).
         live(freeCamera(toggle(Tab::Controls, "Camera", "Invert Camera Y-Axis",
