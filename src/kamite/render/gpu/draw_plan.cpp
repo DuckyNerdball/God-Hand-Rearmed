@@ -1134,18 +1134,27 @@ namespace kamite::gpu
 		// no_ds (GSRendererHW::Draw): no depth target is looked up or made; EmulateZbuffer: ZTST_ALWAYS, no write, no floor / clamp;
 		// ApplyPreciseDepth: off (m_conf.ds null)
 		TargetBook no_ds_book{};
+		if (!no_ds && zbuf.Block() != m_bookPage[1])
+			m_limits |= LIM_DEPTH_PAGE;
 		TargetBook& ds = no_ds ? no_ds_book : Book(zbuf.Block(), true);
 		if (!no_ds && Psm(zbuf.PSM()).fmt != 2)
 			return gap(G_DEPTH);
 		const int tw_unscaled = static_cast<int>(std::max<u32>(frame.FBW(), 1u) * 64u);
 		if (!no_ds && !ds.exists)
 			Made(ds, tw_unscaled, 448);
+		if (no_rt && !no_ds && (mr[2] > ds.uw || mr[3] > ds.uh))
+			m_limits |= LIM_TARGET_CLIP;
 		TargetBook* rtp = nullptr;
 		if (!no_rt)
 		{
-			rtp = &Book(frame.Block(), false);
+			const u32 page = frame.Block();
+			if (page != m_bookPage[0] && page != m_bookPage[2] && m_bookPage[3] != 0xFFFFFFFFu && m_bookPage[3] != page && m_books[3].exists)
+				m_limits |= LIM_OTHER_BOOK;
+			rtp = &Book(page, false);
 			if (!rtp->exists)
 				Made(*rtp, tw_unscaled, 448);
+			if (mr[2] > rtp->uw || mr[3] > rtp->uh)
+				m_limits |= LIM_TARGET_CLIP;
 			mr[2] = std::min(mr[2], rtp->uw), mr[3] = std::min(mr[3], rtp->uh);
 		}
 		if (d.cc.TEST.DATE())

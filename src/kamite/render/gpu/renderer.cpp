@@ -246,7 +246,60 @@ namespace kamite::gpu
 			u32 psm = 0, bw = 0;
 			bool known = false;
 			int dirty[4] = {0, 0, 0, 0};
+			// the gap-closure map's tripwires: the unscaled rectangle ever drawn or loaded into it (an upload or move over it makes it
+			// stale: PCSX2 invalidates it, this model doesn't)
+			int ever[4] = {0, 0, 0, 0};
 		};
+
+		// Ways the renderer leaves a draw out (render.txt "gpu left out"; replay_verdict.py fails a case on any) and ways it draws
+		// from a model PCSX2's texture cache doesn't share ("gpu outside the model": the same). The gap-closure map has each.
+		enum Left : u8
+		{
+			LEFT_INDEXED,     // a K_DRAW with indices (none since step 3)
+			LEFT_OWN_OUTSIDE, // a screen op's own packet: a group outside OwnPacket's model
+			LEFT_SCREEN,      // a screen op that couldn't run (a target missing)
+			LEFT_MOVIE,       // a movie part of a shape Movie doesn't take
+			LEFT_READ,        // a read back not answered
+			LEFT_COUNT
+		};
+		inline constexpr const char* kLeftNames[LEFT_COUNT] = {"draws with indices", "screen ops' packets outside the model",
+			"screen ops skipped", "movie parts malformed", "read backs not answered"};
+		enum Outside : u8
+		{
+			OUT_TEX_TARGET,    // a texture over a target's pages drawn since its last write back (PCSX2 samples the target)
+			OUT_UPLOAD_TARGET, // an upload over a target (PCSX2 invalidates it)
+			OUT_MOVE_TARGET,   // a local move touching a target
+			OUT_DEPTH_PAGE,    // a depth page other than the one depth book's
+			OUT_OTHER_BOOK,    // a second offscreen page sharing the "other" book
+			OUT_TARGET_CLIP,   // a draw past its target's model size, clipped
+			OUT_JOINED,        // two draws the GS would join across a vsync, drawn as two
+			OUT_COUNT
+		};
+		inline constexpr const char* kOutsideNames[OUT_COUNT] = {"textures over a drawn target", "uploads over a target",
+			"local moves over a target", "depth pages other than the book's", "offscreen pages sharing a book",
+			"draws past the target's model size", "draws the GS would join across a vsync"};
+
+		// The blocks a w x h rectangle at x, y of a buffer covers, page granular at the end (overlap tests only)
+		bool BlockSpan(u32 bp, u32 bw, u32 psm, int x, int y, int w, int h, u32& b0, u32& b1)
+		{
+			if (w <= 0 || h <= 0)
+				return false;
+			u32 p = psm;
+			if (p == 0x30u || p == 0x31u) // Z32 / Z24: CT32's pages
+				p = kamite::tex::PSM_CT32;
+			else if (p == 0x32u)
+				p = kamite::tex::PSM_CT16;
+			else if (p == 0x3Au)
+				p = kamite::tex::PSM_CT16S;
+			bw = std::max(bw, 1u);
+			const u32 first = kamite::tex::BlockOf(bp, bw, p, static_cast<u32>(x), static_cast<u32>(y));
+			const u32 last = kamite::tex::BlockOf(bp, bw, p, static_cast<u32>(x + w - 1), static_cast<u32>(y + h - 1));
+			if (first >= kamite::tex::kBlocks || last >= kamite::tex::kBlocks)
+				return false;
+			b0 = first & ~31u;
+			b1 = last < b0 ? kamite::tex::kBlocks - 1u : (last | 31u); // a wrap: to the end
+			return true;
+		}
 
 		struct CachedTexture
 		{
@@ -490,6 +543,12 @@ namespace kamite::gpu
 				ps2x::gs::frame::State st;
 			};
 			std::vector<GapSeen> m_gapSeen[G_COUNT]; // the first draws of each gap (render.txt "gpu gap")
+			u64 m_left[LEFT_COUNT] = {};
+			u64 m_outside[OUT_COUNT] = {};
+			void LeftOut(Left k, const char* what);
+			void OutsideModel(Outside k, const char* what);
+			// a buffer rectangle's blocks against every target (ever: anything it holds; else what's drawn since its write back)
+			bool OverTarget(u32 bp, u32 bw, u32 psm, int x, int y, int w, int h, bool ever);
 			std::string m_firstError;
 
 			// helpers
@@ -1020,6 +1079,7 @@ namespace kamite::gpu
 				t.w = w, t.h = h, t.uw = uw, t.uh = uh, t.depth = depth;
 				ClearTarget(t.tex, depth, 0u, 0.0f);
 				t.dirty[0] = t.dirty[1] = t.dirty[2] = t.dirty[3] = 0; // made, not drawn (stage A's write back)
+				t.ever[0] = t.ever[1] = t.ever[2] = t.ever[3] = 0;
 				if (!t.known) // until a draw says (Draw): the formats the game's targets have (the picture CT32, the depth Z16S)
 					t.psm = depth ? 0x3Au : 0x00u, t.bw = static_cast<u32>((uw + 63) / 64);
 			}
@@ -1200,6 +1260,7 @@ namespace kamite::gpu
 		// correct (rt_alpha_scale). 1x: the texels as they are
 		void Renderer::LoadTarget(Target& t, int w, int h, const u32* texels, bool correct)
 		{
+			t.ever[0] = t.ever[1] = 0, t.ever[2] = w, t.ever[3] = h; // GS memory's content: an upload over it makes it stale
 			SDL_GPUTextureCreateInfo ci = {};
 			ci.type = SDL_GPU_TEXTURETYPE_2D;
 			ci.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
@@ -1582,6 +1643,18 @@ namespace kamite::gpu
 			m_writing = false;
 			const u32 dpsm = static_cast<u32>((blit >> 56) & 0x3Fu);
 			const int w = static_cast<int>(reg & 0xFFFu), h = static_cast<int>((reg >> 32) & 0xFFFu);
+			if ((dir == 0u || dir == 2u) && w > 0 && h > 0)
+			{
+				const u32 dbp = static_cast<u32>((blit >> 32) & 0x3FFFu), dbw = static_cast<u32>((blit >> 48) & 0x3Fu);
+				const int dx = static_cast<int>((pos >> 32) & 0x7FFu), dy = static_cast<int>((pos >> 48) & 0x7FFu);
+				char what[96];
+				std::snprintf(what, sizeof(what), "bitbltbuf %llx trxpos %llx", static_cast<unsigned long long>(blit), static_cast<unsigned long long>(pos));
+				if (OverTarget(dbp, dbw, dpsm, dx, dy, w, h, true))
+					OutsideModel(dir == 0u ? OUT_UPLOAD_TARGET : OUT_MOVE_TARGET, what);
+				else if (dir == 2u && OverTarget(static_cast<u32>(blit & 0x3FFFu), static_cast<u32>((blit >> 16) & 0x3Fu), static_cast<u32>((blit >> 24) & 0x3Fu),
+										 static_cast<int>(pos & 0x7FFu), static_cast<int>((pos >> 16) & 0x7FFu), w, h, false))
+					OutsideModel(OUT_MOVE_TARGET, what);
+			}
 			if (dir == 0u)
 			{
 				const int bytes = static_cast<int>((static_cast<int64_t>(w) * h * kamite::tex::PsmOf(dpsm).trbpp + 7) >> 3);
@@ -1636,6 +1709,7 @@ namespace kamite::gpu
 				if (tmp)
 					SDL_ReleaseGPUTexture(m_dev, tmp);
 				++m_n.reads_unanswered;
+				LeftOut(LEFT_READ, "a depth read back: no texture / transfer buffer");
 				m_readOut.emplace_back(seq, std::vector<u8>());
 				return;
 			}
@@ -1793,6 +1867,7 @@ namespace kamite::gpu
 			if (w <= 0 || h <= 0 || !known)
 			{
 				++m_n.reads_unanswered;
+				LeftOut(LEFT_READ, "a read back of a format the memory doesn't know");
 				m_readOut.emplace_back(seq, std::vector<u8>());
 				if (m_readKinds.insert(spsm | 0x800u).second)
 					std::fprintf(stderr, "[gpu] read back not answered: PSM 0x%x, %dx%d\n", spsm, w, h);
@@ -1835,6 +1910,7 @@ namespace kamite::gpu
 				{
 					Target& t = e.second;
 					t.dirty[0] = t.dirty[1] = 0, t.dirty[2] = t.uw, t.dirty[3] = t.uh;
+					t.ever[0] = t.ever[1] = 0, t.ever[2] = t.uw, t.ever[3] = t.uh;
 				}
 		}
 
@@ -1927,6 +2003,13 @@ namespace kamite::gpu
 					t.psm = ref.psm, t.bw = ref.tbw, t.known = true;
 					if (r[2] <= r[0] || r[3] <= r[1])
 						return;
+					if (t.ever[2] <= t.ever[0] || t.ever[3] <= t.ever[1])
+						std::copy(r, r + 4, t.ever);
+					else
+					{
+						t.ever[0] = std::min(t.ever[0], r[0]), t.ever[1] = std::min(t.ever[1], r[1]);
+						t.ever[2] = std::max(t.ever[2], r[2]), t.ever[3] = std::max(t.ever[3], r[3]);
+					}
 					if (t.dirty[2] <= t.dirty[0] || t.dirty[3] <= t.dirty[1])
 						std::copy(r, r + 4, t.dirty);
 					else
@@ -2438,7 +2521,10 @@ namespace kamite::gpu
 			{
 				Target* picture = FindTarget(0x70u * 32u, false);
 				if (!picture)
+				{
+					LeftOut(LEFT_SCREEN, "a show's own packet with no picture target");
 					return;
+				}
 				Target& shown = made(0u, false);
 				const int w = static_cast<int>(512.0f * scale), h = static_cast<int>(448.0f * scale);
 				if (op.value == 0x80)
@@ -2634,6 +2720,7 @@ namespace kamite::gpu
 				if (pr.Type() != 6)
 				{
 					++m_n.own_outside;
+					LeftOut(LEFT_OWN_OUTSIDE, "a screen op's own packet: not sprites");
 					continue;
 				}
 				// GSState::VertexKick's culling of a sprite (compat/NativeFrame.cpp Culled; AA1 not in the packets)
@@ -2682,6 +2769,7 @@ namespace kamite::gpu
 					Bits(test, 14, 1) || (pr.ABE() && !plus) || wms > 1 || wmt > 1 || pr.FGE() || pr.AA1() || Bits(zbuf, 24, 4) != 0xA)
 				{
 					++m_n.own_outside;
+					LeftOut(LEFT_OWN_OUTSIDE, "a screen op's own packet: sprites outside OwnPacket's model");
 					continue;
 				}
 				const u32 tw = Bits(tex0, 26, 4), th = Bits(tex0, 30, 4);
@@ -2689,6 +2777,7 @@ namespace kamite::gpu
 				if (!info.known)
 				{
 					++m_n.own_outside;
+					LeftOut(LEFT_OWN_OUTSIDE, "a screen op's own packet: a texture not supported");
 					continue;
 				}
 				TargetBook& sb = m_planner.Book(0u, false);
@@ -2818,6 +2907,7 @@ namespace kamite::gpu
 			if (!picture || (pair && !other))
 			{
 				++m_n.screens_skipped[kind];
+				LeftOut(LEFT_SCREEN, "an effect op with a target missing");
 				return;
 			}
 			SDL_GPUTexture* const rt = picture->tex;
@@ -3000,6 +3090,7 @@ namespace kamite::gpu
 					if (!depth || op.count == 0)
 					{
 						++m_n.screens_skipped[kind];
+						LeftOut(LEFT_SCREEN, "a fan op with no depth target or no fans");
 						return;
 					}
 					SDL_GPUTexture* from = last_picture ? other->tex : small_copy(pc);
@@ -3035,7 +3126,10 @@ namespace kamite::gpu
 		{
 			const u32 w = op.value & 0xFFFFu, h = op.value >> 16, first = op.count & 0xFFFFu, columns = op.count >> 16;
 			if (w == 0 || h == 0 || (w & 15) != 0 || w > 1024 || h > 1024 || (first + columns) * 16 > w || size < static_cast<size_t>(columns) * h * 64)
+			{
+				LeftOut(LEFT_MOVIE, "a movie part of a shape Movie doesn't take");
 				return;
+			}
 			m_movieContent.resize(static_cast<size_t>(w) * h);
 			for (u32 c = 0; c < columns; c++)
 				for (u32 y = 0; y < h; y++, pixels += 64)
@@ -3047,6 +3141,7 @@ namespace kamite::gpu
 			if (!picture || !depth)
 			{
 				++m_n.screens_skipped[kScreenMovie & 15u];
+				LeftOut(LEFT_SCREEN, "a movie frame with a target missing");
 				return;
 			}
 			if (m_movie && (m_movieW != static_cast<int>(w) || m_movieH != static_cast<int>(h)))
@@ -3092,7 +3187,10 @@ namespace kamite::gpu
 			NativeScreenOp op;
 			std::memcpy(&op, data, std::min<size_t>(bytes, sizeof(op)));
 			if (bytes < 16)
+			{
+				LeftOut(LEFT_SCREEN, "a screen op shorter than its head");
 				return;
+			}
 			// show, clear, fill: the GS's registers their own packet starts from, at the end (gs_frame_list.h ScreenRegs)
 			m_screenRegs = {};
 			if (bytes >= sizeof(NativeScreenOp) + sizeof(m_screenRegs))
@@ -3713,9 +3811,65 @@ namespace kamite::gpu
 			}
 		}
 
+		void Renderer::LeftOut(Left k, const char* what)
+		{
+			if (m_left[k]++ == 0) // in play too: nothing else draws it now (the gap-closure map)
+				std::fprintf(stderr, "[gpu] left out (the first of its kind, render.txt \"gpu left out\"): %s at frame %u: %s\n", kLeftNames[k], m_frame, what);
+		}
+
+		void Renderer::OutsideModel(Outside k, const char* what)
+		{
+			if (m_outside[k]++ == 0)
+				std::fprintf(stderr, "[gpu] outside the model (the first of its kind, render.txt \"gpu outside the model\"): %s at frame %u: %s\n",
+					kOutsideNames[k], m_frame, what);
+		}
+
+		bool Renderer::OverTarget(u32 bp, u32 bw, u32 psm, int x, int y, int w, int h, bool ever)
+		{
+			u32 a0, a1;
+			if (!BlockSpan(bp, bw, psm, x, y, w, h, a0, a1))
+				return false;
+			for (const auto& e : m_targets)
+			{
+				const Target& t = e.second;
+				const int* r = ever ? t.ever : t.dirty;
+				if (!t.tex || r[2] <= r[0] || r[3] <= r[1])
+					continue;
+				u32 b0, b1;
+				if (BlockSpan(e.first.first, t.bw ? t.bw : static_cast<u32>((t.uw + 63) / 64), t.psm, r[0], r[1], r[2] - r[0], r[3] - r[1], b0, b1) &&
+					a0 <= b1 && b0 <= a1)
+					return true;
+			}
+			return false;
+		}
+
 		void Renderer::MakeDraw(const State& st, u8 programs)
 		{
 			const Gap gap = m_planner.Make(st, m_kicks.data(), static_cast<u32>(m_kicks.size()), programs, &Renderer::TexQuery, this, m_plan);
+			if (const u32 lim = m_planner.TakeLimits())
+			{
+				char what[160];
+				std::snprintf(what, sizeof(what), "frame %llx zbuf %llx", static_cast<unsigned long long>(st.frame), static_cast<unsigned long long>(st.zbuf));
+				if (lim & Planner::LIM_DEPTH_PAGE)
+					OutsideModel(OUT_DEPTH_PAGE, what);
+				if (lim & Planner::LIM_OTHER_BOOK)
+					OutsideModel(OUT_OTHER_BOOK, what);
+				if (lim & Planner::LIM_TARGET_CLIP)
+					OutsideModel(OUT_TARGET_CLIP, what);
+			}
+			// a texture the draw samples over a target's pages drawn since its last write back: PCSX2 samples the target, this
+			// model GS memory (the planner looks a TME draw's texture up before it knows it's used: only drawn ones count)
+			if (gap == G_NONE && m_plan.textured)
+			{
+				const u64 t0 = m_plan.tex0;
+				if (OverTarget(Bits(t0, 0, 14), Bits(t0, 14, 6), Bits(t0, 20, 6), 0, 0, 1 << std::min(Bits(t0, 26, 4), 10u),
+						1 << std::min(Bits(t0, 30, 4), 10u), false))
+				{
+					char what[96];
+					std::snprintf(what, sizeof(what), "tex0 %llx", static_cast<unsigned long long>(t0));
+					OutsideModel(OUT_TEX_TARGET, what);
+				}
+			}
 			if (gap == G_NONE)
 			{
 				if (m_play && m_cls == 2u && !m_plan.no_ds) // the hitbox lines' mapping (pcsx2gs: GSRendererHW's SetSceneOffset)
@@ -3796,11 +3950,17 @@ namespace kamite::gpu
 						++m_n.draws;
 						(void)cls;
 						if (ni != 0)
-							break; // step 2's list (no kicks): not drawn
+						{
+							LeftOut(LEFT_INDEXED, "a draw with indices (step 2's list)");
+							break;
+						}
 						if (m_held)
 						{
 							if (st.sameDraw(m_heldState))
+							{
 								++m_n.vsync_merged; // the GS would have joined them (one draw): outside the model
+								OutsideModel(OUT_JOINED, "two draws the GS joins across a vsync");
+							}
 							DrawHeld();
 						}
 						m_kicks.resize(nv);
@@ -4083,6 +4243,25 @@ namespace kamite::gpu
 					static_cast<unsigned long long>(m_n.resets),
 					m_n.vsyncs ? static_cast<double>(m_n.ns_work) / 1e6 / static_cast<double>(m_n.vsyncs) : 0.0);
 				std::fputs(m_planner.Report().c_str(), report);
+				{
+					// the gap-closure map's tripwires: replay_verdict.py fails a case on either total
+					u64 gaps = 0;
+					for (u32 g = G_CLASS; g < G_COUNT; g++)
+						gaps += m_planner.Gaps(static_cast<Gap>(g));
+					u64 left = gaps, outside = 0;
+					for (u64 v : m_left)
+						left += v;
+					for (u64 v : m_outside)
+						outside += v;
+					std::fprintf(report, "gpu left out (0 expected): %llu (planner gaps %llu", static_cast<unsigned long long>(left),
+						static_cast<unsigned long long>(gaps));
+					for (u32 k = 0; k < LEFT_COUNT; k++)
+						std::fprintf(report, ", %s %llu", kLeftNames[k], static_cast<unsigned long long>(m_left[k]));
+					std::fprintf(report, ")\ngpu outside the model (0 expected): %llu (", static_cast<unsigned long long>(outside));
+					for (u32 k = 0; k < OUT_COUNT; k++)
+						std::fprintf(report, "%s%s %llu", k ? ", " : "", kOutsideNames[k], static_cast<unsigned long long>(m_outside[k]));
+					std::fputs(")\n", report);
+				}
 				std::fprintf(report, "gpu read backs (step 4, A): %llu records, answered %llu, left to the GS %llu (not a Z16S depth target), depth over 16 bits %llu\n",
 					static_cast<unsigned long long>(m_n.reads), static_cast<unsigned long long>(m_n.reads_answered),
 					static_cast<unsigned long long>(m_n.reads_unanswered), static_cast<unsigned long long>(m_n.reads_over16));

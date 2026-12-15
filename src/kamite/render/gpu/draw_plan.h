@@ -226,6 +226,22 @@ namespace kamite::gpu
 		}
 		TargetBook& Book(u32 tbp0, bool depth);
 		u64 Sn() const { return m_sn; }
+		u64 Gaps(Gap g) const { return m_gaps[g]; }
+		// Where Make met a limit of this target model that PCSX2's texture cache doesn't have (the gap-closure map, section D): a
+		// depth page other than the one depth book's, a second offscreen page sharing the "other" book, a draw reaching past the
+		// target's model size (clipped). The renderer takes them after each Make (render.txt "gpu outside the model").
+		enum Limit : u32
+		{
+			LIM_DEPTH_PAGE = 1u,
+			LIM_OTHER_BOOK = 2u,
+			LIM_TARGET_CLIP = 4u,
+		};
+		u32 TakeLimits()
+		{
+			const u32 l = m_limits;
+			m_limits = 0;
+			return l;
+		}
 
 		std::string Report() const;
 
@@ -253,5 +269,6 @@ namespace kamite::gpu
 		u64 m_passes[3] = {};
 		u64 m_precise[8] = {};
 		bool m_accurate_stq = false; // GSVertexTrace's float-overflow flag: once on, on for good
+		u32 m_limits = 0; // TakeLimits
 	};
 } // namespace kamite::gpu
