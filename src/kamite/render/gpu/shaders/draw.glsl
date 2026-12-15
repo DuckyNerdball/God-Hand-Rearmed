@@ -63,7 +63,7 @@ layout(set = 3, binding = 0, std140) uniform DrawPS
 	uint u_Tfx;     // 0 MODULATE, 3 HIGHLIGHT2, 4 no texture; + 8: TCC 0 (the vertex alpha)
 	uint u_Atst;    // 0 none, 1 discard what fails, 2 discard what passes
 	uint u_BlendS;  // the blend's shader part: 0 none, 1 0101, 2 0201, 3 1201, 4 2101, 5 0101 As over 128, 6 1001, 7 2001,
-	                // 8 1201 As over 128 (no primitive overlap)
+	                // 8 1201 As over 128 (no primitive overlap), 9 1200 a constant As over 128 (no primitive overlap)
 	uint u_Flags;   // 1 IIP, 2 PERSP_COLOR, 4 ZFLOOR, 8 ZCLAMP, 16 RTA, 32 FOG, 64 LOD, 128 FST (ST is the UV's, not divided by Q)
 };
 #define Af u_Af
@@ -289,6 +289,12 @@ void main()
 		// (Cd - 0) As + Cd: tfx.glsl's SW_BLEND trunc((A - B) C + D), Cd from the copy
 		const vec3 Cd = floor(texelFetch(Under, ivec2(gl_FragCoord.xy), 0).rgb * 255.0f + 0.5f);
 		C.rgb = clamp(floor(Cd * trunc(C.a) / 128.0f) + Cd, vec3(0.0f), vec3(255.0f));
+	}
+	else if (BlendS == 9u)
+	{
+		// (Cd - 0) Af + Cs, Af the draw's constant As: tfx.glsl's SW_BLEND trunc((A - B) C + D), Cd from the copy
+		const vec3 Cd = floor(texelFetch(Under, ivec2(gl_FragCoord.xy), 0).rgb * 255.0f + 0.5f);
+		C.rgb = clamp(trunc(Cd * (trunc(C.a) / 128.0f) + C.rgb), vec3(0.0f), vec3(255.0f));
 	}
 
 	o_col0.rgb = C.rgb / 255.0f;

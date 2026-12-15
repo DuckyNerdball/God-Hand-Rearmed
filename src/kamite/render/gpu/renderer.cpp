@@ -287,7 +287,7 @@ namespace kamite::gpu
 		{
 			u64 records = 0, draws = 0, drawn = 0, passes = 0, segments = 0, under_parts = 0, screens[16] = {}, screens_skipped[16] = {};
 			u64 vsyncs = 0, pictures = 0, no_picture = 0, transfers = 0, images = 0, palettes = 0, resets = 0, memories = 0;
-			u64 textures_made = 0, texture_bytes = 0, unsupported_textures = 0, merge_other = 0, pipelines_late = 0, unscales = 0, corrections = 0, from_memory = 0, fallbacks = 0;
+			u64 textures_made = 0, texture_bytes = 0, unsupported_textures = 0, merge_other = 0, pipelines_late = 0, unscales = 0, unscales_left = 0, corrections = 0, from_memory = 0, fallbacks = 0;
 			u64 own_memory_clears = 0, own_memory_draws = 0, own_culled = 0, own_outside = 0; // OwnPacket's memory clears, ShowFromMemory
 			u64 reads = 0, reads_answered = 0, reads_unanswered = 0, reads_over16 = 0; // step 4, A: the depth read back (ReadBack)
 			u64 vsync_ended = 0, vsync_kept = 0, vsync_outside = 0, vsync_merged = 0; // draws a vsync ended: kept past it as the GS (VsyncKeeps)
@@ -1898,7 +1898,7 @@ namespace kamite::gpu
 			ps.af = static_cast<float>(plan.af);
 			ps.tfx = plan.tfx;
 			ps.atst = pass.atst;
-			static constexpr u32 kShaderBlend[10] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 0}; // B_PLUS: the fixed function's ONE / ONE alone
+			static constexpr u32 kShaderBlend[11] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 9}; // B_PLUS: the fixed function's ONE / ONE alone
 			ps.blend = pass.color ? kShaderBlend[pass.blend] : 0u;
 			const bool rta = pass.color && plan.rta;
 			ps.flags = (plan.iip ? 1u : 0u) | (plan.persp ? 2u : 0u) | (plan.zfloor ? 4u : 0u) | (plan.zclamp ? 8u : 0u) | (rta ? 16u : 0u) |
@@ -3727,6 +3727,12 @@ namespace kamite::gpu
 			}
 			else
 			{
+				if (m_plan.unscale_rt) // the planner unscaled the target's book before it left the draw out
+				{
+					++m_n.unscales_left;
+					const TargetBook& rtb = m_planner.Book(m_plan.rt.tbp0, false);
+					UnscaleRTAlpha(TargetAt(m_plan.rt.tbp0, false, rtb.uw, rtb.uh), m_plan.unscale_valid);
+				}
 				if (Traced())
 				{
 					// the kicks' pixel bounds (XY less XYOFFSET, in pixels): where to put a pixel trace
@@ -3744,6 +3750,10 @@ namespace kamite::gpu
 							std::fprintf(stderr, "[gpu]   kick %.4f,%.4f rgba %08x flags %02x\n", (static_cast<int>(k.x) - static_cast<int>(st.xyoffset & 0xFFFFu)) / 16.0,
 								(static_cast<int>(k.y) - static_cast<int>((st.xyoffset >> 32) & 0xFFFFu)) / 16.0, k.rgba, k.pad[0]);
 				}
+				if (gap != G_NOTHING && m_gapSeen[gap].empty()) // in play too (the GS no longer draws what this renderer leaves out)
+					std::fprintf(stderr, "[gpu] a draw left out (the first of its kind, render.txt \"gpu gap\"): %s at frame %u: frame %llx alpha %llx "
+										 "test %llx tex0 %llx\n", kGapNames[gap], m_frame, static_cast<unsigned long long>(st.frame),
+						static_cast<unsigned long long>(st.alpha), static_cast<unsigned long long>(st.test), static_cast<unsigned long long>(st.tex0));
 				if (gap != G_NOTHING && m_gapSeen[gap].size() < 3)
 					m_gapSeen[gap].push_back({m_frame, programs, st});
 			}
@@ -4052,7 +4062,7 @@ namespace kamite::gpu
 			{
 				std::fprintf(report, "gpu (step 3): %s; %llu records, %llu draws (drawn %llu, %llu passes, %llu segments, B_OVER / B_BACK parts %llu), "
 									 "vsyncs %llu (pictures %llu, none %llu, both circuits %llu, frame buffers read from memory %llu); screen ops' own packets %llu (memory clears %llu, draws from memory %llu, culled %llu, outside the model %llu); textures: names reused %llu / hashed %llu, cache hits %llu, made %llu (%.1f MB uploaded), aged out %llu, held %zu, not supported %llu; "
-									 "pipelines built at start in %.0f ms, after it %llu; unscales %llu, corrections %llu; transfers %llu, images %llu, palettes %llu, "
+									 "pipelines built at start in %.0f ms, after it %llu; unscales %llu (for draws left out %llu), corrections %llu; transfers %llu, images %llu, palettes %llu, "
 									 "memory loads %llu, resets %llu; %.2f ms a frame on its thread\n",
 					m_firstError.empty() ? "ok" : m_firstError.c_str(), static_cast<unsigned long long>(m_n.records),
 					static_cast<unsigned long long>(m_n.draws), static_cast<unsigned long long>(m_n.drawn),
@@ -4067,7 +4077,7 @@ namespace kamite::gpu
 					static_cast<unsigned long long>(m_n.textures_made), static_cast<double>(m_n.texture_bytes) / 1048576.0,
 					static_cast<unsigned long long>(m_texturesAged), m_textures.size(), static_cast<unsigned long long>(m_n.unsupported_textures),
 					m_n.ms_start,
-					static_cast<unsigned long long>(m_n.pipelines_late), static_cast<unsigned long long>(m_n.unscales), static_cast<unsigned long long>(m_n.corrections),
+					static_cast<unsigned long long>(m_n.pipelines_late), static_cast<unsigned long long>(m_n.unscales), static_cast<unsigned long long>(m_n.unscales_left), static_cast<unsigned long long>(m_n.corrections),
 					static_cast<unsigned long long>(m_n.transfers), static_cast<unsigned long long>(m_n.images),
 					static_cast<unsigned long long>(m_n.palettes), static_cast<unsigned long long>(m_n.memories),
 					static_cast<unsigned long long>(m_n.resets),
