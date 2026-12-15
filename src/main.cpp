@@ -727,6 +727,11 @@ namespace
             rotateLog(fs::path(path));
         if (!std::freopen(path, "a", stdout))
             return;
+        // GHR.exe starts without a console (no stderr descriptor: _fileno gives -2), so _dup2 had nothing to replace and every
+        // stderr line ("[window]", "[gpu]", "[ui]", the crash reporter's "[crash]" stack) was lost in play: give stderr a
+        // descriptor first (Dec 15: an OpenGL ES crash on K's PC left no stack)
+        if (_fileno(stderr) < 0)
+            (void)std::freopen("NUL", "w", stderr);
         _dup2(_fileno(stdout), _fileno(stderr));
         std::setvbuf(stderr, nullptr, _IONBF, 0);
         const std::time_t now = std::time(nullptr);
