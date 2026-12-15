@@ -431,12 +431,10 @@ namespace
 		}();
 		return on;
 	}
-	// GL's errors: the first 32 always logged (a player's log names them), every one with KAMITE_GL_DEBUG=1
 	void CheckGl(const char* where)
 	{
-		static std::atomic<int> said{0};
-		for (GLenum e = glGetError(); e != GL_NO_ERROR; e = glGetError())
-			if (GlDebug() || said.fetch_add(1) < 32)
+		if (GlDebug())
+			for (GLenum e = glGetError(); e != GL_NO_ERROR; e = glGetError())
 				std::fprintf(stderr, "[gpu] OpenGL ES error 0x%x in %s\n", e, where);
 	}
 
@@ -1005,9 +1003,7 @@ namespace
 		if (!a)
 			return nullptr;
 		int n = 0;
-		// dev (strip-list.md): KAMITE_GLES_FAST_PRESENT=0 keeps ANGLE's usual present (bisecting a play crash on K's PC, Dec 15)
-		const char* fast = std::getenv("KAMITE_GLES_FAST_PRESENT");
-		if (ext && std::strstr(ext, "EGL_ANGLE_experimental_present_path") && !(fast && *fast == '0'))
+		if (ext && std::strstr(ext, "EGL_ANGLE_experimental_present_path"))
 			a[n++] = kPresentPath, a[n++] = kPresentPathFast;
 		std::fprintf(stderr, "[gpu] OpenGL ES: ANGLE's window surface, %s\n", n ? "the fast present path" : "the usual present (copy)");
 		a[n] = kNone;
