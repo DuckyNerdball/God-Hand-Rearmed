@@ -19,6 +19,13 @@ public:
     // Main thread: true when PS2X_GS_RENDERER asks for it and pcsx2gs.dll loads (libpcsx2gs.so on Linux, where an
     // X11 display must also be there: the GS presents into an X11 window).
     static bool Requested();
+    // The swap's step 5 item 4, stage A (the tech deck's swap-plan.md "Item 4 grill"): the new renderer alone, the GS not loaded
+    // (Requested() false while the new renderer's window is wanted: KAMITE_NEW_RENDERER=0 loads the GS again). Main thread first.
+    static bool OursAlone();
+    // Ours alone (gs_list_backend.cpp): the settings the GS opened with handed to the renderer, once, at the first command; the
+    // native-draw flag (gsPcsx2NativeOn) taken at each vsync, as the GS's was.
+    static void SettleOurs();
+    static void OursVSync();
     // Main thread, before the game window is made: on Linux, makes GLFW use X11 (Xwayland under a Wayland session)
     // when the PCSX2 GS is wanted and an X11 display exists. Nothing elsewhere.
     static void BeforeHostWindow();

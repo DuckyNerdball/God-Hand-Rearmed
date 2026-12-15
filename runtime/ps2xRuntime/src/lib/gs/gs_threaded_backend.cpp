@@ -1,6 +1,7 @@
 #include "runtime/gs/gs_threaded_backend.h"
 #include "runtime/gs/gs_cpu_backend.h"
 #include "runtime/gs/gs_gpu_backend.h"
+#include "runtime/gs/gs_list_backend.h"
 #include "runtime/gs/gs_pcsx2_backend.h"
 #include "runtime/gs/gs_shared_present.h"
 #include "ThreadPriority.h"
@@ -160,6 +161,10 @@ std::unique_ptr<GSRasterBackend> GSThreadedBackend::MakeDefault()
     const bool useGpu = (gpu && *gpu) ? *gpu != '0' : s_gpuByDefault.load();
     if (GSPcsx2Backend::Requested())
         return std::make_unique<GSThreadedBackend>(std::make_unique<GSPcsx2Backend>());
+    // the swap's step 5 item 4, stage A (the tech deck's swap-plan.md "Item 4 grill"): the new renderer alone, PCSX2's GS not
+    // loaded: the front end's frame list is its whole input (gs_list_backend.h), no GS thread
+    if (GSPcsx2Backend::OursAlone())
+        return std::make_unique<GSListBackend>();
     if (useGpu)
         return std::make_unique<GSThreadedBackend>(std::make_unique<GSGpuBackend>());
     if (!enabled)
@@ -488,7 +493,10 @@ void GSThreadedBackend::LoadClut(const GSTex0Reg &tex0, const GSTexClutReg &texc
     Enqueue(Op::LoadClut, &args, sizeof(args));
 }
 
-void GSThreadedBackend::BeginTransfer(const GSTransferCommand &command)
+// The cache's rules for a transfer just begun (BeginTransfer): 1 = served from the cache (the bytes of the last read with
+// its key; a refresh for `inner` queued), 0 = a cached kind read now (its bytes captured as they are consumed), -1 = not a
+// cached kind. The swap's step 5 item 4, stage A: the new renderer's own back end (gs_list_backend.cpp) keeps the same rules.
+int ps2xGsReadbackBegin(const GSTransferCommand &command, GSRasterBackend *inner)
 {
     const int mode = asyncReadbackMode();
     const GSBitBltBuf &b = command.bitbltbuf;
@@ -501,31 +509,76 @@ void GSThreadedBackend::BeginTransfer(const GSTransferCommand &command)
     if (mode != 0 && tiny && (mode == 2 || isDepthFormat(b.spsm)))
     {
         const ReadbackKey key{b.sbp, b.sbw, b.spsm, static_cast<uint16_t>(command.trxreg.rrw), static_cast<uint16_t>(command.trxreg.rrh)};
-        bool hit = false;
+        std::lock_guard<std::mutex> lock(g_readback.mutex);
+        const auto it = g_readback.cache.find(key);
+        if (it != g_readback.cache.end())
         {
-            std::lock_guard<std::mutex> lock(g_readback.mutex);
-            const auto it = g_readback.cache.find(key);
-            hit = it != g_readback.cache.end();
-            if (hit)
+            g_readback.serve = it->second;
+            g_readback.servePos = 0u;
+            g_readback.serving = true;
+            g_readback.capturing = false;
+            if (inner)
             {
-                g_readback.serve = it->second;
-                g_readback.servePos = 0u;
-                g_readback.serving = true;
-                g_readback.capturing = false;
                 g_readback.refresh.emplace_back(key, command);
-                g_readback.inner = m_inner.get();
-                ++g_readback.hits;
+                g_readback.inner = inner;
             }
-            else
-            {
-                g_readback.serving = false;
-                g_readback.capturing = true;
-                g_readback.captureKey = key;
-                g_readback.captureExpected = static_cast<size_t>(command.trxreg.rrw) * command.trxreg.rrh * bpp / 8u;
-                g_readback.capture.clear();
-                ++g_readback.misses;
-            }
+            ++g_readback.hits;
+            return 1;
         }
+        g_readback.serving = false;
+        g_readback.capturing = true;
+        g_readback.captureKey = key;
+        g_readback.captureExpected = static_cast<size_t>(command.trxreg.rrw) * command.trxreg.rrh * bpp / 8u;
+        g_readback.capture.clear();
+        ++g_readback.misses;
+        return 0;
+    }
+    if (command.direction == 1u || command.direction == 2u)
+    {
+        std::lock_guard<std::mutex> lock(g_readback.mutex);
+        g_readback.serving = false;
+        g_readback.capturing = false;
+    }
+    return -1;
+}
+
+// A read being served from the cache: its next bytes (count, true); false = not serving.
+bool ps2xGsReadbackServe(uint8_t *dst, uint32_t maxBytes, uint32_t &count)
+{
+    std::lock_guard<std::mutex> lock(g_readback.mutex);
+    if (!g_readback.serving)
+        return false;
+    const size_t n = std::min<size_t>(maxBytes, g_readback.serve.size() - g_readback.servePos);
+    if (dst && n)
+        std::memcpy(dst, g_readback.serve.data() + g_readback.servePos, n);
+    g_readback.servePos += n;
+    if (g_readback.servePos >= g_readback.serve.size())
+        g_readback.serving = false;
+    count = static_cast<uint32_t>(n);
+    return true;
+}
+
+// The bytes a read handed the EE: captured into the cache while a cached kind is read for the first time.
+void ps2xGsReadbackCaptured(const uint8_t *data, uint32_t bytes)
+{
+    std::lock_guard<std::mutex> lock(g_readback.mutex);
+    if (g_readback.capturing && data && bytes)
+    {
+        g_readback.capture.insert(g_readback.capture.end(), data, data + bytes);
+        if (g_readback.capture.size() >= g_readback.captureExpected)
+        {
+            g_readback.capture.resize(g_readback.captureExpected);
+            g_readback.cache[g_readback.captureKey] = g_readback.capture;
+            g_readback.capturing = false;
+        }
+    }
+}
+
+void GSThreadedBackend::BeginTransfer(const GSTransferCommand &command)
+{
+    const int cached = ps2xGsReadbackBegin(command, m_inner.get());
+    {
+        const bool hit = cached == 1;
         if (hit)
         {
             // The GS thread reads the new block when it gets there, in order with the draws before it.
@@ -582,12 +635,6 @@ void GSThreadedBackend::BeginTransfer(const GSTransferCommand &command)
             Enqueue(Op::Call, &pointer, sizeof(pointer));
             return;
         }
-    }
-    else if (command.direction == 1u || command.direction == 2u)
-    {
-        std::lock_guard<std::mutex> lock(g_readback.mutex);
-        g_readback.serving = false;
-        g_readback.capturing = false;
     }
     Enqueue(Op::BeginTransfer, &command, sizeof(command));
 }
@@ -696,32 +743,12 @@ void ps2xGsResetAsyncReadback()
 
 uint32_t GSThreadedBackend::ConsumeLocalToHostBytes(uint8_t *dst, uint32_t maxBytes)
 {
-    {
-        std::lock_guard<std::mutex> lock(g_readback.mutex);
-        if (g_readback.serving)
-        {
-            const size_t count = std::min<size_t>(maxBytes, g_readback.serve.size() - g_readback.servePos);
-            if (dst && count)
-                std::memcpy(dst, g_readback.serve.data() + g_readback.servePos, count);
-            g_readback.servePos += count;
-            if (g_readback.servePos >= g_readback.serve.size())
-                g_readback.serving = false;
-            return static_cast<uint32_t>(count);
-        }
-    }
+    uint32_t served = 0u;
+    if (ps2xGsReadbackServe(dst, maxBytes, served))
+        return served;
     uint32_t result = 0u;
     RunOnWorker([&] { result = m_inner->ConsumeLocalToHostBytes(dst, maxBytes); });
-    std::lock_guard<std::mutex> lock(g_readback.mutex);
-    if (g_readback.capturing && dst && result)
-    {
-        g_readback.capture.insert(g_readback.capture.end(), dst, dst + result);
-        if (g_readback.capture.size() >= g_readback.captureExpected)
-        {
-            g_readback.capture.resize(g_readback.captureExpected);
-            g_readback.cache[g_readback.captureKey] = g_readback.capture;
-            g_readback.capturing = false;
-        }
-    }
+    ps2xGsReadbackCaptured(dst, result);
     return result;
 }
 

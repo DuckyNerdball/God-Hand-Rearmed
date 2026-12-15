@@ -275,9 +275,10 @@ namespace ps2_host_display
             worstPresentMs = static_cast<double>(worstGameFrameUs.exchange(0, std::memory_order_relaxed)) / 1000.0;
             const double fields = static_cast<double>(field - startFields) / seconds;
             // With PCSX2's GS the screen is its presents on the GS thread, not this loop's.
-            if (GSPcsx2Backend::Active())
+            if (GSPcsx2Backend::Active() || ps2x::host::sdl())
             {
-                const uint64_t gsPresents = GSPcsx2Backend::Presents();
+                // the new renderer alone (the swap's step 5 item 4, stage A): its presenter's count
+                const uint64_t gsPresents = GSPcsx2Backend::Active() ? GSPcsx2Backend::Presents() : ps2x::host::Presented();
                 presents = static_cast<uint32_t>(gsPresents - startGsPresents);
                 startGsPresents = gsPresents;
             }
@@ -3646,9 +3647,11 @@ void PS2Runtime::run()
         // PCSX2's GS presents into its child window on the GS thread; this loop then only keeps the window, the input
         // and the pacing.
         const bool pcsx2Gs = GSPcsx2Backend::Active();
-        if (pcsx2Gs)
+        // the new renderer's window (alone since the swap's step 5 item 4, stage A): the OSD goes to its overlays, no raylib frame
+        if (pcsx2Gs || ps2x::host::sdl())
         {
-            GSPcsx2Backend::HostTick();
+            if (pcsx2Gs)
+                GSPcsx2Backend::HostTick();
             // The overlays fpsOverlay.draw() and the save-state message draw with raylib below would be hidden under
             // the GS window: the GS draws them (same texts, same places).
             std::string top;

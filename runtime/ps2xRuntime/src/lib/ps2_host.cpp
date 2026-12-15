@@ -35,6 +35,12 @@ namespace ps2x::host
     void SetDeviceEvents(DeviceEventFn fn) { g_deviceEvents.store(fn, std::memory_order_release); }
     void SetPresenter(PresentFn fn) { g_presenter.store(fn, std::memory_order_release); }
     PresentFn Presenter() { return g_presenter.load(std::memory_order_acquire); }
+    namespace
+    {
+        std::atomic<uint64_t> g_presented{0u};
+    }
+    void NotePresented() { g_presented.fetch_add(1u, std::memory_order_relaxed); }
+    uint64_t Presented() { return g_presented.load(std::memory_order_relaxed); }
 
 #if defined(PS2X_HAS_SDL_VIDEO)
     namespace

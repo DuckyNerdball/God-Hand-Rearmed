@@ -95,6 +95,13 @@ namespace kamite::tex
 		void WriteZ16S(u32 bp, u32 bw, u32 x, u32 y, u16 v);
 		u16 ReadZ16S(u32 bp, u32 bw, u32 x, u32 y) const;
 		const u8* Block(u32 b) const { return m_vm.get() + static_cast<std::size_t>(b & (kBlocks - 1)) * 256; }
+		// The swap's step 5 item 4, stage A (the new renderer alone): a pixel as GS memory holds it in any format a transfer or a
+		// target uses, the Z formats too (PCSX2's swizzle32Z / 16Z / 16SZ: the CT layout with the block number ^ 0x18). Raw: the
+		// colour word / halfword (CT24 / Z24: 24 bits), the index (T8 / T4 / the high-bit formats). No stamp (PCSX2's WritePixelNN
+		// through a target's offset tells no texture). known: false for a format no transfer can name.
+		u32 Pixel(u32 psm, u32 bp, u32 bw, u32 x, u32 y, bool* known = nullptr) const;
+		// mask: the bits of the format's value written (PCSX2's write_mask for 32-bit formats; CT24 / Z24 never touch bits 24-31)
+		void SetPixel(u32 psm, u32 bp, u32 bw, u32 x, u32 y, u32 v, u32 mask = 0xFFFFFFFFu);
 
 		// A stamp per block, raised by every write that changes its bytes (a cached texture is stale once any block it
 		// reads moved; the same bytes sent again leave it, so the names stay).

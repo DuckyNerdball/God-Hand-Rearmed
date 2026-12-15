@@ -229,7 +229,7 @@ namespace ps2x::menu
     void hostTick()
     {
 #if defined(PS2X_HAS_GAME_MENU)
-        if (!enabled() || !GSPcsx2Backend::Active())
+        if (!enabled() || (!GSPcsx2Backend::Active() && !ps2x::host::sdl())) // the GS's window or the new renderer's (stage A)
             return;
         const bool capturing = isOpen() && g_captureState.load(std::memory_order_relaxed) == 1;
         if (!capturing && ps2x::hotkeys::pressed(ps2x::hotkeys::Action::Menu))

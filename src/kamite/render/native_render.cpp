@@ -24,6 +24,8 @@ namespace kamite::render::native_render
 {
     namespace
     {
+        // The native draws' receiver: PCSX2's GS, or (the swap's step 5 item 4, stage A) the new renderer alone, the GS not loaded
+        bool drawsOn() { return GSPcsx2Backend::Requested() || GSPcsx2Backend::OursAlone(); }
         bool g_shadow = false; // the diff (dev builds)
         bool g_live = false;   // the checked classes drawn natively (rung5-map.md "Live grilled" Q10)
 #if !defined(KAMITE_RELEASE)
@@ -45,40 +47,48 @@ namespace kamite::render::native_render
 #if !defined(KAMITE_RELEASE)
         g_shadow = mode == "shadow";
 #endif
+        // the new renderer alone (the swap's step 5 item 4, stage A): no GS to draw what isn't native, so native it is
+        if (GSPcsx2Backend::OursAlone() && !g_live)
+        {
+            std::fprintf(stderr, "[native] render: KAMITE_NATIVE_RENDER=%s / PS2X_PCSX2_API=%s need PCSX2's GS (KAMITE_NEW_RENDERER=0): live\n",
+                         mode.c_str(), api ? api : "");
+            g_live = true;
+            g_shadow = false;
+        }
         ps2x::vu1hooks::setNativeDrawTransport(g_shadow || g_live);
-        if ((g_shadow || g_live) && GSPcsx2Backend::Requested())
+        if ((g_shadow || g_live) && drawsOn())
             GSPcsx2Backend::SetOption("native_render", g_shadow ? "shadow" : "live");
         // Step 6 (rung5-map.md "6a map", "6b built"; K's AB of af69ba8 proved it, Dec 6): the side packets go alone and the
         // GS side applies each record itself
-        ps2x::vu1hooks::setNativeDrawOmit(g_live && GSPcsx2Backend::Requested());
+        ps2x::vu1hooks::setNativeDrawOmit(g_live && drawsOn());
         // The swap's step 2 (the tech deck's swap-plan.md "Step 2 built"): the AOT's PATH1 packets read into records too,
         // so the GS draws none itself. Off until the native draw of the batches it hands over matches the GS's (the
         // crates in Conchita / Demon Shannon: 1 off in a few pixels); KAMITE_NATIVE_READ=1 turns it on (dev)
         const char *read = std::getenv("KAMITE_NATIVE_READ");
         ps2x::vu1hooks::setNativeDrawRead(g_live && read && *read == '1');
-        native::effect_draws::enable((g_shadow || g_live) && GSPcsx2Backend::Requested(), g_live); // the effects rung
+        native::effect_draws::enable((g_shadow || g_live) && drawsOn(), g_live); // the effects rung
         (void)devReplay; // the same in play and dev replays
 #if KAMITE_HAS_GPU
         // (step 5: play's default, release builds too; KAMITE_NEW_RENDERER=0 the GS's) The swap's step 4 D (the tech deck's swap-plan.md "Step 4 D"): KAMITE_NEW_RENDERER=1 (GHR.ini [Runtime], hidden, dev
         // builds) plays on the new renderer in its SDL window, PCSX2's GS drawing beside it unseen (Ctrl + Shift + G shows it):
         // the frame list built in play (without the GS's check), our read backs live, no digests
-        if (!devReplay && ps2x::host::sdl() && g_live && GSPcsx2Backend::Requested())
+        if (!devReplay && ps2x::host::sdl() && g_live && drawsOn())
         {
             ps2x::gs::frame::enable(true);
             kamite::gpu::BeginPlay();
         }
-        else if (devReplay && ps2x::host::sdl())
+        else if (devReplay && ps2x::host::sdl() && GSPcsx2Backend::Requested())
             GSPcsx2Backend::SetShownOverNewRenderer(true); // a dev replay keeps its own checks: the GS's picture in the window
 #endif
         // the 2D / HUD rung (K's runs of 621c5a2, eccd961 and 5df29e4 proved it, Dec 7)
-        if ((g_shadow || g_live) && GSPcsx2Backend::Requested())
+        if ((g_shadow || g_live) && drawsOn())
             GSPcsx2Backend::SetOption("native_quads", "1");
         native::hud_draws::enable(ps2xGsGifContinuationEnabled());
         native::screen_draws::enable(g_live); // the screen-copies rung (the tech deck's claude/copies-map.md)
         // The swap's step 1 (the tech deck's claude/swap-plan.md "Step 1's speed"): the live draws' textures from the port's
         // own cache wherever live draws are (K, Dec 9, after his AB of bc3e58c: no measurable cost); its timers only where a
         // render.txt is written (report())
-        if (g_live && GSPcsx2Backend::Requested())
+        if (g_live && drawsOn())
             GSPcsx2Backend::SetOption("native_textures", "2");
         if (!mode.empty() || g_live)
             std::fprintf(stderr, "[native] render: %s (KAMITE_NATIVE_RENDER=%s)\n",
@@ -87,7 +97,7 @@ namespace kamite::render::native_render
         // The characters' depth-only pass (rung5-map.md "Characters C2"; a GHR.ini [Runtime] line to bisect a picture):
         // KAMITE_NATIVE_NO_RT=0 hands every live draw with no colour target back to the GS
         const char *noRt = std::getenv("KAMITE_NATIVE_NO_RT");
-        if (g_live && noRt && *noRt == '0' && GSPcsx2Backend::Requested())
+        if (g_live && noRt && *noRt == '0' && drawsOn())
         {
             GSPcsx2Backend::SetOption("native_no_rt", "0");
             std::fprintf(stderr, "[native] no colour target: to the GS (KAMITE_NATIVE_NO_RT=0)\n");
@@ -105,7 +115,7 @@ namespace kamite::render::native_render
             // The live grill's picture digest (rung5-map.md "Live grilled" Q5 (c)): every frame's output hashed in a
             // replay, written as <case>.<rate>.pic.bin (end()); GS-only replays too (K, Dec 4: =0 is batching's picture
             // reference and its GS-thread baseline, paying the same digest)
-            if (GSPcsx2Backend::Requested())
+            if (drawsOn())
             {
                 GSPcsx2Backend::SetOption("native_picture", "1");
                 // live's per-draw dev checks: dev replays only (K, Dec 4); play never pays them. KAMITE_NATIVE_CHECKS=0:
@@ -117,7 +127,8 @@ namespace kamite::render::native_render
                 // GS front end and checked against every primitive the GS draws (render.txt "frame list"); dev replays
                 // with live's checks only. KAMITE_FRAME_LIST=0 turns it off.
                 const char *frameList = std::getenv("KAMITE_FRAME_LIST");
-                const bool frameOn = g_live && !checks_off && !(frameList && *frameList == '0');
+                // the new renderer alone (stage A): the list is its whole input, so it is on whatever the checks
+                const bool frameOn = GSPcsx2Backend::OursAlone() || (g_live && !checks_off && !(frameList && *frameList == '0'));
                 GSPcsx2Backend::SetOption("frame_check", frameOn ? "1" : "0");
                 ps2x::gs::frame::enable(frameOn);
                 std::fprintf(stderr, "[native] frame list: %s\n", frameOn ? "built + checked" : "off");

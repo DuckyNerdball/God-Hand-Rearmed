@@ -464,6 +464,7 @@ add_library(ps2_runtime STATIC
     src/lib/gs/gs_cpu_backend.cpp
     src/lib/gs/gs_recording.cpp
     src/lib/gs/gs_threaded_backend.cpp
+    src/lib/gs/gs_list_backend.cpp
     src/lib/gs/gs_pcsx2_backend.cpp
     src/lib/gs/gs_shader_notice_draw.cpp
     src/lib/ipu/ps2_ipu.c

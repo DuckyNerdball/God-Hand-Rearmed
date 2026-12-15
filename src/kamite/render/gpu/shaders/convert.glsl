@@ -114,6 +114,8 @@ void main()
 	vec4 value = texture(Source, v_tex);
 #if defined(RTA_CORRECTION)
 	OUTPUT = vec4(value.rgb, value.a / (128.25f / 255.0f));
+#elif defined(RTA_DECORRECTION)
+	OUTPUT = vec4(value.rgb, value.a * (128.25f / 255.0f)); // stage A: GSTextureCache::Read's RTA_DECORRECTION (a target written back)
 #else
 	OUTPUT = value; // ps_copy
 #endif

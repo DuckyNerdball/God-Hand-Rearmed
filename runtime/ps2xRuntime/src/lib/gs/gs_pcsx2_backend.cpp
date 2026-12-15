@@ -40,6 +40,186 @@
 #endif
 #endif
 
+// ---- the new renderer alone (the swap's step 5 item 4, stage A; the tech deck's swap-plan.md "Item 4 grill") ----
+// PCSX2's GS built but not loaded: this façade's settings, aspect and native-draw flag go to the new renderer alone. Stage B
+// renames / moves the façade.
+namespace
+{
+    std::atomic<int> g_aspectMode{-1}; // ps2x::gs::aspectMode
+    std::atomic<bool> g_oursNative{false};   // "native_render" set (live / shadow): native draws are drawn
+    std::atomic<bool> g_oursNativeNow{false}; // ... as of the last vsync (the GS's pcsx2gs_native_on, read at each vsync)
+
+    int oursEnvInt(const char *name, int fallback)
+    {
+        const char *value = std::getenv(name);
+        return (value && *value) ? std::atoi(value) : fallback;
+    }
+
+    std::string oursUtf8(const std::filesystem::path &path)
+    {
+        const std::u8string text = path.u8string();
+        return std::string(reinterpret_cast<const char *>(text.data()), text.size());
+    }
+
+    // The settings the renderer takes (src/kamite/render/gpu/renderer.cpp OptionTap); others were the GS's own
+    bool oursKey(const char *key)
+    {
+        static constexpr const char *kKeys[] = {"scale", "crunchy", "trilinear", "anisotropy", "texture_filtering", "precise_depth",
+                                                "perspective_shading", "dof", "fxaa", "brightness_percent", "native_scaling", "aspect",
+                                                "present_filter", "texture_dir", "texture_extra", "texture_first", "texture_sync",
+                                                "texture_precache", "texture_add", "texture_reload"};
+        for (const char *k : kKeys)
+            if (std::strcmp(key, k) == 0)
+                return true;
+        return false;
+    }
+
+    // SetOption with no GS: the renderer takes it at the same vsync the GS would have (the list's K_OPTION) or, for a key the
+    // list doesn't carry, through the option tap. True: the renderer has it.
+    bool oursSetOption(const char *key, const char *value)
+    {
+        if (!key || !value)
+            return false;
+        if (std::strcmp(key, "native_render") == 0)
+            g_oursNative.store(std::strcmp(value, "0") != 0 && std::strcmp(value, "off") != 0, std::memory_order_relaxed);
+        if (ps2x::gs::frame::liveOption(key, value))
+            return true;
+        ps2x::gs::frame::option(key, value);
+        return GSPcsx2Backend::OursAlone() && oursKey(key);
+    }
+
+    void oursSetScale(float scale)
+    {
+        const std::string text = std::to_string(scale);
+        if (!ps2x::gs::frame::liveOption("scale", text.c_str()))
+            ps2x::gs::frame::option("scale", text.c_str());
+    }
+
+    bool oursNativeOn() { return g_oursNativeNow.load(std::memory_order_relaxed); }
+}
+
+int ps2x::gs::aspectMode()
+{
+    const int mode = g_aspectMode.load(std::memory_order_relaxed);
+    return mode >= 0 ? mode : oursEnvInt("PS2X_PCSX2_STRETCH", 0) != 0 ? 2 : 0; // the open's (Bridge.cpp Open: stretch, else 4:3)
+}
+
+// The settings PCSX2's GS opens with (EnsureOpen), from the environment (GHR.ini): "key=value;..." (pcsx2gs_api.h's options).
+// The swap's step 5 item 4, stage A: also what the new renderer alone settles with (GSPcsx2Backend::SettleOurs).
+static std::string gsOpenOptions()
+{
+    std::error_code ec;
+    // Image options (pcsx2gs_api.h): PS2X_PCSX2_<KEY> -> key=value. FXAA is on unless PS2X_PCSX2_FXAA=0.
+    static constexpr struct
+    {
+        const char *variable;
+        const char *key;
+        const char *fallback;
+    } kOptions[] = {
+        {"PS2X_PCSX2_API", "api", nullptr},                           // vulkan (default) / dx11
+        {"PS2X_PCSX2_DXGI_PRESENT", "dxgi_present", nullptr},         // 0: Vulkan presents its own way (not through DXGI)
+        {"PS2X_PCSX2_FXAA", "fxaa", "1"},
+        {"PS2X_PCSX2_TEXTURE_FILTERING", "texture_filtering", nullptr},
+        {"PS2X_PCSX2_CRUNCHY", "crunchy", nullptr},                   // Texture Filtering: 0 the PS2's, 1 3D, 2 3D + UI unfiltered
+        {"PS2X_PCSX2_TRILINEAR", "trilinear", nullptr},
+        {"PS2X_PCSX2_ANISOTROPY", "anisotropy", "16"},             // GRAPHICS > Anisotropic Filtering (16x default)
+        {"PS2X_PCSX2_CAS", "cas", nullptr},
+        {"PS2X_PCSX2_CAS_SHARPNESS", "cas_sharpness", nullptr},
+        {"PS2X_PCSX2_SHADEBOOST", "shadeboost", nullptr},
+        {"PS2X_PCSX2_BRIGHTNESS", "brightness", nullptr},
+        {"PS2X_PCSX2_CONTRAST", "contrast", nullptr},
+        {"PS2X_PCSX2_SATURATION", "saturation", nullptr},
+        {"PS2X_PCSX2_GAMMA", "gamma", nullptr},
+        {"PS2X_PCSX2_BRIGHTNESS_PERCENT", "brightness_percent", nullptr}, // Brightness: 100 = unchanged
+        {"PS2X_PCSX2_TV_SHADER", "tv_shader", nullptr},
+        {"PS2X_PCSX2_PRESENT_FILTER", "present_filter", nullptr},
+        {"PS2X_PCSX2_DITHERING", "dithering", nullptr},
+        {"PS2X_PCSX2_BLENDING", "blending", nullptr},
+        {"PS2X_PCSX2_TEXTURE_PRECACHE", "texture_precache", nullptr},
+        {"PS2X_PCSX2_TEXTURE_SYNC", "texture_sync", nullptr}, // dev: 1 = replacements loaded on the GS thread at first use
+        {"PS2X_PCSX2_ASPECT", "aspect", nullptr},
+        {"PS2X_PCSX2_NATIVE_SCALING", "native_scaling", "upscaled"},  // post effects: upscaled (default, Nov 13) / ps2 (PCSX2's fix) / off
+        {"PS2X_PCSX2_HALF_PIXEL_OFFSET", "half_pixel_offset", nullptr}, // dev: 0..5, the game's fix is 2
+        // Performance experiments (Oct 26, the casino): the GS thread's cost per draw and per texture upload.
+        {"PS2X_PCSX2_GPU_PALETTE", "gpu_palette", nullptr},                   // 1: 4/8-bit textures converted on the GPU
+        {"PS2X_PCSX2_TEXTURE_PRELOADING", "texture_preloading", nullptr},     // 0 none, 1 partial, 2 full (the default)
+        {"PS2X_PCSX2_PARTIAL_INVALIDATION", "partial_invalidation", nullptr}, // 0: PCSX2's "disable partial invalidation" hack
+    };
+    std::string options;
+    for (const auto &option : kOptions)
+    {
+        const char *value = std::getenv(option.variable);
+        if (!value || !*value)
+            value = option.fallback;
+        // the new renderer's OpenGL ES (the swap's step 5) is not the GS's: it draws Vulkan beside it, Direct3D 11 when Vulkan
+        // can't start (as on a PC where only OpenGL ES opens: the automatic fallback)
+        if (value && std::strcmp(option.key, "api") == 0 && (std::strcmp(value, "gles") == 0 || std::strcmp(value, "opengles") == 0))
+            value = "vulkan";
+        if (value)
+            options += std::string(option.key) + "=" + value + ";";
+    }
+    // HD textures (PS2X_PCSX2_TEXTURES=0 turns them off): a PCSX2 replacement pack from PS2X_PCSX2_TEXTURE_DIR (the
+    // folder holding replacements/). The game layer (kamite hd_textures.cpp) finds its packs itself (mods, the Texture
+    // Pack Folder) and hands them over as PS2X_PCSX2_TEXTURE_FIRST, so it can switch them while running.
+    if (oursEnvInt("PS2X_PCSX2_TEXTURES", 1) != 0)
+    {
+        const char *textureDir = std::getenv("PS2X_PCSX2_TEXTURE_DIR");
+        if (textureDir && *textureDir)
+        {
+            const std::filesystem::path folder(reinterpret_cast<const char8_t *>(textureDir));
+            if (std::filesystem::is_directory(folder / "replacements", ec))
+                options += "texture_dir=" + oursUtf8(folder) + ";";
+            else
+                std::fprintf(stderr, "[gs] PS2X_PCSX2_TEXTURE_DIR: no replacements folder in %s\n", oursUtf8(folder).c_str());
+        }
+    }
+    // PS2X_PCSX2_TEXTURE_EXTRA: more replacement folders ('|' between), e.g. a character mod's own textures (kamite
+    // sets it for [Mods] Character); used with or without a texture pack.
+    if (const char *extra = std::getenv("PS2X_PCSX2_TEXTURE_EXTRA"); extra && *extra)
+        options += std::string("texture_extra=") + extra + ";";
+    // PS2X_PCSX2_TEXTURE_FIRST: folders searched before the texture pack ('|' between, the winner first): the texture
+    // folders of the enabled mods, then the Texture Pack Folder (kamite hd_textures.cpp); switched live with the
+    // "texture_first" option (SetOption).
+    if (const char *first = std::getenv("PS2X_PCSX2_TEXTURE_FIRST"); first && *first)
+        options += std::string("texture_first=") + first + ";";
+    return options;
+}
+
+// The swap's step 3: the settings the GS opens with, for the new renderer (beside it, or alone: stage A)
+static void gsSettleRenderer(float scale, const std::string &options)
+{
+    ps2x::gs::frame::option("scale", std::to_string(scale).c_str());
+    for (size_t at = 0; at < options.size();)
+    {
+        const size_t end = options.find(';', at), eq = options.find('=', at);
+        if (end == std::string::npos)
+            break;
+        if (eq != std::string::npos && eq < end)
+            ps2x::gs::frame::option(options.substr(at, eq - at).c_str(), options.substr(eq + 1, end - eq - 1).c_str());
+        at = end + 1;
+    }
+    ps2x::gs::frame::option("settled", "1"); // every setting given: the new renderer draws the records that waited for them
+}
+
+bool GSPcsx2Backend::OursAlone()
+{
+    static const bool alone = !Requested() && ps2x::host::sdl();
+    return alone;
+}
+
+void GSPcsx2Backend::SettleOurs()
+{
+    const float scale = static_cast<float>(std::clamp(oursEnvInt("PS2X_GS_SCALE", 1), 1, 8));
+    const std::string options = gsOpenOptions();
+    gsSettleRenderer(scale, options);
+    std::fprintf(stderr, "[gs] the new renderer alone: settings given (scale %.0f)\n", static_cast<double>(scale));
+}
+
+void GSPcsx2Backend::OursVSync()
+{
+    g_oursNativeNow.store(g_oursNative.load(std::memory_order_relaxed), std::memory_order_relaxed);
+}
+
 #if PS2X_HAS_PCSX2_GS
 static_assert(sizeof(GSVSyncRegs) == sizeof(Pcsx2GsPrivRegs), "GSVSyncRegs must match Pcsx2GsPrivRegs");
 
@@ -504,6 +684,13 @@ bool GSPcsx2Backend::Requested()
 {
     static const bool requested = []
     {
+        // the swap's step 5 item 4, stage A (the tech deck's swap-plan.md "Item 4 grill"): the new renderer stands alone, the
+        // GS built but not loaded; KAMITE_NEW_RENDERER=0 (GHR.ini [Runtime], hidden) brings it back for this one checkpoint
+        if (ps2x::host::sdl())
+        {
+            std::fprintf(stderr, "[gs] PCSX2's GS not loaded: the new renderer alone (KAMITE_NEW_RENDERER=0 loads it)\n");
+            return false;
+        }
 #if defined(_WIN32)
         // The default since PROGRESS §85; PS2X_GS_RENDERER=nativo (config.ini Renderizador=nativo) keeps the port's GS.
         const char *value = std::getenv("PS2X_GS_RENDERER");
@@ -898,6 +1085,8 @@ void GSPcsx2Backend::SetOsd(const char *top, uint32_t topRgba, float topAlpha, c
 
 bool GSPcsx2Backend::SetOption(const char *key, const char *value)
 {
+    if (!g_setOption)
+        return oursSetOption(key, value); // stage A: the new renderer alone
     // the swap's step 4 B: while the frame list is built, a setting the GS applies at its next vsync goes into the stream
     // (gs_frame_list.h liveOption), so pcsx2gs and the new renderer apply it at the same vsync
     if (g_setOption && ps2x::gs::frame::liveOption(key, value))
@@ -913,6 +1102,8 @@ void GSPcsx2Backend::SetScale(float scale)
 {
     if (scale < 1.0f)
         return;
+    if (!g_setOption)
+        return oursSetScale(scale); // stage A: the new renderer alone
     // the swap's step 4 C: while the frame list is built, the scale goes into the stream (K_OPTION) and pcsx2gs applies it at
     // that vsync (Bridge.cpp Vsync, before the GRAPHICS options), as the new renderer does
     if (g_setOption && ps2x::gs::frame::liveOption("scale", std::to_string(scale).c_str()))
@@ -1089,92 +1280,9 @@ bool GSPcsx2Backend::EnsureOpen()
     params.cache = cache.c_str();
     params.vsync = static_cast<uint32_t>(std::clamp(envInt("PS2X_PCSX2_VSYNC", 2), 0, 2)); // mailbox: no tearing, no wait
     params.stretch = envInt("PS2X_PCSX2_STRETCH", 0) != 0 ? 1u : 0u;
-    // Image options (pcsx2gs_api.h): PS2X_PCSX2_<KEY> -> key=value. FXAA is on unless PS2X_PCSX2_FXAA=0.
-    static constexpr struct
-    {
-        const char *variable;
-        const char *key;
-        const char *fallback;
-    } kOptions[] = {
-        {"PS2X_PCSX2_API", "api", nullptr},                           // vulkan (default) / dx11
-        {"PS2X_PCSX2_DXGI_PRESENT", "dxgi_present", nullptr},         // 0: Vulkan presents its own way (not through DXGI)
-        {"PS2X_PCSX2_FXAA", "fxaa", "1"},
-        {"PS2X_PCSX2_TEXTURE_FILTERING", "texture_filtering", nullptr},
-        {"PS2X_PCSX2_CRUNCHY", "crunchy", nullptr},                   // Texture Filtering: 0 the PS2's, 1 3D, 2 3D + UI unfiltered
-        {"PS2X_PCSX2_TRILINEAR", "trilinear", nullptr},
-        {"PS2X_PCSX2_ANISOTROPY", "anisotropy", "16"},             // GRAPHICS > Anisotropic Filtering (16x default)
-        {"PS2X_PCSX2_CAS", "cas", nullptr},
-        {"PS2X_PCSX2_CAS_SHARPNESS", "cas_sharpness", nullptr},
-        {"PS2X_PCSX2_SHADEBOOST", "shadeboost", nullptr},
-        {"PS2X_PCSX2_BRIGHTNESS", "brightness", nullptr},
-        {"PS2X_PCSX2_CONTRAST", "contrast", nullptr},
-        {"PS2X_PCSX2_SATURATION", "saturation", nullptr},
-        {"PS2X_PCSX2_GAMMA", "gamma", nullptr},
-        {"PS2X_PCSX2_BRIGHTNESS_PERCENT", "brightness_percent", nullptr}, // Brightness: 100 = unchanged
-        {"PS2X_PCSX2_TV_SHADER", "tv_shader", nullptr},
-        {"PS2X_PCSX2_PRESENT_FILTER", "present_filter", nullptr},
-        {"PS2X_PCSX2_DITHERING", "dithering", nullptr},
-        {"PS2X_PCSX2_BLENDING", "blending", nullptr},
-        {"PS2X_PCSX2_TEXTURE_PRECACHE", "texture_precache", nullptr},
-        {"PS2X_PCSX2_TEXTURE_SYNC", "texture_sync", nullptr}, // dev: 1 = replacements loaded on the GS thread at first use
-        {"PS2X_PCSX2_ASPECT", "aspect", nullptr},
-        {"PS2X_PCSX2_NATIVE_SCALING", "native_scaling", "upscaled"},  // post effects: upscaled (default, Nov 13) / ps2 (PCSX2's fix) / off
-        {"PS2X_PCSX2_HALF_PIXEL_OFFSET", "half_pixel_offset", nullptr}, // dev: 0..5, the game's fix is 2
-        // Performance experiments (Oct 26, the casino): the GS thread's cost per draw and per texture upload.
-        {"PS2X_PCSX2_GPU_PALETTE", "gpu_palette", nullptr},                   // 1: 4/8-bit textures converted on the GPU
-        {"PS2X_PCSX2_TEXTURE_PRELOADING", "texture_preloading", nullptr},     // 0 none, 1 partial, 2 full (the default)
-        {"PS2X_PCSX2_PARTIAL_INVALIDATION", "partial_invalidation", nullptr}, // 0: PCSX2's "disable partial invalidation" hack
-    };
-    std::string options;
-    for (const auto &option : kOptions)
-    {
-        const char *value = std::getenv(option.variable);
-        if (!value || !*value)
-            value = option.fallback;
-        // the new renderer's OpenGL ES (the swap's step 5) is not the GS's: it draws Vulkan beside it, Direct3D 11 when Vulkan
-        // can't start (as on a PC where only OpenGL ES opens: the automatic fallback)
-        if (value && std::strcmp(option.key, "api") == 0 && (std::strcmp(value, "gles") == 0 || std::strcmp(value, "opengles") == 0))
-            value = "vulkan";
-        if (value)
-            options += std::string(option.key) + "=" + value + ";";
-    }
-    // HD textures (PS2X_PCSX2_TEXTURES=0 turns them off): a PCSX2 replacement pack from PS2X_PCSX2_TEXTURE_DIR (the
-    // folder holding replacements/). The game layer (kamite hd_textures.cpp) finds its packs itself (mods, the Texture
-    // Pack Folder) and hands them over as PS2X_PCSX2_TEXTURE_FIRST, so it can switch them while running.
-    if (envInt("PS2X_PCSX2_TEXTURES", 1) != 0)
-    {
-        const char *textureDir = std::getenv("PS2X_PCSX2_TEXTURE_DIR");
-        if (textureDir && *textureDir)
-        {
-            const std::filesystem::path folder(reinterpret_cast<const char8_t *>(textureDir));
-            if (std::filesystem::is_directory(folder / "replacements", ec))
-                options += "texture_dir=" + utf8(folder) + ";";
-            else
-                std::fprintf(stderr, "[gs] PS2X_PCSX2_TEXTURE_DIR: no replacements folder in %s\n", utf8(folder).c_str());
-        }
-    }
-    // PS2X_PCSX2_TEXTURE_EXTRA: more replacement folders ('|' between), e.g. a character mod's own textures (kamite
-    // sets it for [Mods] Character); used with or without a texture pack.
-    if (const char *extra = std::getenv("PS2X_PCSX2_TEXTURE_EXTRA"); extra && *extra)
-        options += std::string("texture_extra=") + extra + ";";
-    // PS2X_PCSX2_TEXTURE_FIRST: folders searched before the texture pack ('|' between, the winner first): the texture
-    // folders of the enabled mods, then the Texture Pack Folder (kamite hd_textures.cpp); switched live with the
-    // "texture_first" option (SetOption).
-    if (const char *first = std::getenv("PS2X_PCSX2_TEXTURE_FIRST"); first && *first)
-        options += std::string("texture_first=") + first + ";";
+    std::string options = gsOpenOptions();
     params.options = options.c_str();
-    // the swap's step 3: the settings the GS opens with, for the new renderer beside it
-    ps2x::gs::frame::option("scale", std::to_string(params.scale).c_str());
-    for (size_t at = 0; at < options.size();)
-    {
-        const size_t end = options.find(';', at), eq = options.find('=', at);
-        if (end == std::string::npos)
-            break;
-        if (eq != std::string::npos && eq < end)
-            ps2x::gs::frame::option(options.substr(at, eq - at).c_str(), options.substr(eq + 1, end - eq - 1).c_str());
-        at = end + 1;
-    }
-    ps2x::gs::frame::option("settled", "1"); // every setting given: the new renderer draws the records that waited for them
+    gsSettleRenderer(params.scale, options); // the swap's step 3: the settings the GS opens with, for the new renderer beside it
     noticeBegin(cacheDir);
     m_open = g_api->open(&params) != 0;
     m_failed = !m_open;
@@ -1248,7 +1356,7 @@ void GSPcsx2Backend::NativeDrawEnd()
         g_nativeDrawEnd();
 }
 
-bool gsPcsx2NativeOn() { return g_nativeOnNow.load(std::memory_order_relaxed); }
+bool gsPcsx2NativeOn() { return g_api ? g_nativeOnNow.load(std::memory_order_relaxed) : oursNativeOn(); }
 uint32_t gsPcsx2NativeReport(char *dst, uint32_t size) { return g_nativeReport ? g_nativeReport(dst, size) : 0u; }
 uint32_t gsPcsx2NativeEvidence(const char *base) { return g_nativeEvidence ? g_nativeEvidence(base) : 0u; }
 uint32_t gsPcsx2NativePictures(const char *base) { return g_nativePictures ? g_nativePictures(base) : 0u; }
@@ -1453,11 +1561,6 @@ void GSPcsx2Backend::VSync(const GSVSyncRegs &regs)
     }
 }
 
-namespace
-{
-    std::atomic<int> g_aspectMode{-1}; // ps2x::gs::aspectMode
-}
-
 void ps2x::gs::setAspect(Aspect aspect)
 {
     const uint32_t mode = aspect == Aspect::Force4_3 ? 3u : aspect == Aspect::Stretch ? 2u : aspect == Aspect::R16_9 ? 1u : 0u;
@@ -1466,16 +1569,13 @@ void ps2x::gs::setAspect(Aspect aspect)
         g_setAspect(mode);
 }
 
-int ps2x::gs::aspectMode()
-{
-    const int mode = g_aspectMode.load(std::memory_order_relaxed);
-    return mode >= 0 ? mode : envInt("PS2X_PCSX2_STRETCH", 0) != 0 ? 2 : 0; // the open's (Bridge.cpp Open: stretch, else 4:3)
-}
-
 #else // no pcsx2gs_api.h: the built-in GS only
 
-void ps2x::gs::setAspect(Aspect) {}
-int ps2x::gs::aspectMode() { return 0; }
+void ps2x::gs::setAspect(Aspect aspect)
+{
+    const uint32_t mode = aspect == Aspect::Force4_3 ? 3u : aspect == Aspect::Stretch ? 2u : aspect == Aspect::R16_9 ? 1u : 0u;
+    g_aspectMode.store(static_cast<int>(mode), std::memory_order_relaxed);
+}
 // F10 (ps2_runtime.cpp): the GIF dump is the PCSX2 renderer's; the built-in GS has none.
 void ps2xRequestGifDump(uint32_t, const char *) {}
 
@@ -1486,8 +1586,12 @@ void GSPcsx2Backend::HostTick() {}
 bool GSPcsx2Backend::Active() { return false; }
 void GSPcsx2Backend::SetOsd(const char *, uint32_t, float, const char *) {}
 void GSPcsx2Backend::SetMenu(void *, void *) {}
-bool GSPcsx2Backend::SetOption(const char *, const char *) { return false; }
-void GSPcsx2Backend::SetScale(float) {}
+bool GSPcsx2Backend::SetOption(const char *key, const char *value) { return oursSetOption(key, value); }
+void GSPcsx2Backend::SetScale(float scale)
+{
+    if (scale >= 1.0f)
+        oursSetScale(scale);
+}
 bool GSPcsx2Backend::SetGraphicsApi(const char *) { return false; }
 bool GSPcsx2Backend::GraphicsApiBusy() { return false; }
 int GSPcsx2Backend::GraphicsApiResult() { return 1; }
@@ -1515,7 +1619,7 @@ void GSPcsx2Backend::Reset() {}
 void GSPcsx2Backend::GsReset() {}
 void GSPcsx2Backend::NativeDrawBegin(const NativeDraw &) {}
 void GSPcsx2Backend::NativeDrawEnd() {}
-bool gsPcsx2NativeOn() { return false; }
+bool gsPcsx2NativeOn() { return oursNativeOn(); }
 uint32_t gsPcsx2NativeReport(char *, uint32_t) { return 0u; }
 uint32_t gsPcsx2NativeEvidence(const char *) { return 0u; }
 uint32_t gsPcsx2NativePictures(const char *) { return 0u; }

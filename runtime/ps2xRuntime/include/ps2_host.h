@@ -87,6 +87,9 @@ namespace ps2x::host
     using PresentFn = void (*)();
     void SetPresenter(PresentFn fn);
     PresentFn Presenter();
+    // The presenter counts the pictures it put on screen (the F3 counter's "Screen"; the swap's step 5 item 4, stage A)
+    void NotePresented();
+    uint64_t Presented();
     // The swap's step 5 (OpenGL ES, option C): called by OpenSdlWindow after SDL's video starts, before the window is made;
     // returns the SDL_WindowFlags to add (SDL_WINDOW_OPENGL when the window must take OpenGL ES, 0 for today's window)
     using WindowPrepFn = uint64_t (*)();
