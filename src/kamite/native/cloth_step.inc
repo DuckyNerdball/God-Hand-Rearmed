@@ -5,7 +5,7 @@
 // frames the original's bytes (C4; ChkLine's tree below its own 0x180 as its checked native leaves it). The callees:
 // the generated ones (the leaves, the twister, 0x15AF30's tree, 0x1067B8, 0x107C68), K1's natives on the context
 // (0x107360 and 0x106218 with the generated ones as their exact fallback when they decline; Adjust_theta, capVu0Sin,
-// strcmp), and ChkLine, run by stepFloor before the first write and replayed at its jal.
+// strcmp), and ChkLine's native, run in place at its jal as the original runs it (all or nothing).
 //
 // Everything that could stop the run midway is ruled out before the first write (stepCheck): every byte the step and
 // its callees reach is plain RAM (the recompiled code's slow paths never run), no write overlaps a byte that later
@@ -28,96 +28,12 @@ constexpr uint32_t kMtState = 0x754250u, kMtBytes = 624u * 4u, kMtIndex = 0x3C3D
 constexpr uint32_t kStepWind = 0x4615F0u, kStepVolumeList = 0x461600u;
 static_assert(kStepWindow == 0x760u, "the step's 0x210 and ChkLine's 0x550 below it");
 
-// ChkLine's run (step 3, the floor path): found by stepFloor's pre-pass on an overlay before the first write, replayed
-// in place at its jal (its writes: outPoint in the step's frame and its scroll D_005CAE50's fields; its own frame, v0,
-// its charges).
-struct StepBlock
-{
-    uint32_t at;
-    uint8_t b[16];
-};
-struct StepChk
-{
-    bool ran = false, ok = true;
-    uint32_t v0 = 0, low = 0, calls = 0, loops = 0;
-    uint64_t owed = 0;
-    collision::ChkFrame frame;
-    uint32_t args[10] = {}; // a0-a3, t0-t3, sp, ra at the jal: the replay's run must reach it with the same
-    std::vector<StepBlock> writes; // the 16-byte blocks ChkLine changed, as it left them
-};
-
-// An overlay over an env for the pre-pass: every write goes to a copy of its 16-byte block (filled from the env first),
-// every read sees those copies; nothing reaches the env. A write across two blocks, or a read across a written one,
-// marks it stray (none of the step's or ChkLine's accesses does: they are aligned).
-template <class Env>
-struct StepOverlay
-{
-    static constexpr bool kOverlay = true;
-    Env &env;
-    std::vector<StepBlock> blocks;
-    uint8_t junk[16] = {};
-    bool atEnd = true, stray = false;
-    uint32_t calls = 0, loops = 0;
-    uint64_t owed = 0;
-    explicit StepOverlay(Env &e) : env(e) { blocks.reserve(128); }
-    StepBlock *find(uint32_t a16)
-    {
-        for (StepBlock &b : blocks)
-            if (b.at == a16)
-                return &b;
-        return nullptr;
-    }
-    uint8_t *at(uint32_t o, uint32_t n) // a write (GridMem's keep, the head's stores)
-    {
-        const uint32_t a16 = o & ~0xFu;
-        if (((o + n - 1u) & ~0xFu) != a16)
-        {
-            stray = true;
-            return junk;
-        }
-        StepBlock *b = find(a16);
-        if (!b)
-        {
-            blocks.push_back(StepBlock{a16, {}});
-            b = &blocks.back();
-            std::memcpy(b->b, env.at(a16, 16u), 16);
-        }
-        return b->b + (o - a16);
-    }
-    const uint8_t *read(uint32_t o, uint32_t n)
-    {
-        const uint32_t a16 = o & ~0xFu, last = (o + n - 1u) & ~0xFu;
-        if (last != a16)
-        {
-            for (uint32_t x = a16; x <= last; x += 16u)
-                if (find(x))
-                {
-                    stray = true;
-                    return junk;
-                }
-            return env.at(o, n);
-        }
-        if (StepBlock *b = find(a16))
-            return b->b + (o - a16);
-        return env.at(o, n);
-    }
-    static constexpr bool kNotDue = false; // (kChargeAtEnd: a charge never comes due here)
-    bool call()
-    {
-        ++calls;
-        return kNotDue;
-    }
-    bool checkpoint(uint32_t cycles)
-    {
-        if (cycles == 32u)
-            ++loops;
-        else
-            owed += cycles;
-        return kNotDue;
-    }
-};
-template <class E>
-constexpr bool kStepOverlay = requires { E::kOverlay; };
+// ChkLine (step 3, the floor path) runs once, in place, at its jal (0x10417C), as in the original. Up to there the step
+// writes only its own 0x210 frame (the prologue's saves and its locals: every store of the head is sp-relative) and calls
+// nothing else, and ChkLine's native is all or nothing (GridMem: its writes go back on its own decline, its frame is
+// written after it accepts); so a ChkLine decline declines the step: stepNative puts the frame's bytes and the context
+// back and the recompiled step runs instead (runNative discards the charges). Its writes: outPoint in the step's frame,
+// its scroll D_005CAE50's fields, its own frame below the step's (chkLineWriteFrame, as its native leaves it).
 
 // The step's machine: its guest memory (plain RAM, proven by stepCheck: the mask only), its charges (kChargeAtEnd),
 // its pace (the fps60 hooks' inputs, cloth_pace.h) and ChkLine's run.
@@ -127,7 +43,7 @@ struct StepCpu
     Env &env;
     R5900Context *ctx;
     cloth_pace::Pace pace;
-    StepChk *chk;
+    bool chkDeclined = false; // ChkLine's native declined at the jal: the generated body has returned
     bool broken = false; // s.fault(): a decline or an exception the original can't have here (stepCheck rules them out)
 #if defined(KAMITE_STEP_AUDIT)
     bool (*audit)(uint32_t offset, uint32_t size, bool write) = nullptr;
@@ -140,10 +56,7 @@ struct StepCpu
         if (audit && !audit(o, n, false))
             broken = true;
 #endif
-        if constexpr (kStepOverlay<Env>)
-            return env.read(o, n);
-        else
-            return env.at(o, n);
+        return env.at(o, n);
     }
     uint8_t *wr(uint32_t a, uint32_t n)
     {
@@ -286,60 +199,20 @@ struct StepCpu
         ctx->pc = e::u32(ctx, e::ra);
     }
 
-    // jal ChkLine (0x10417C): the pre-pass runs it on the overlay (ctx a copy), the step's run replays that run here
-    void chkLine()
+    // jal ChkLine (0x10417C): its native in place (chkLineNative's run and frame); false: it declined, nothing of its own
+    // written, and the generated body returns at once (stepNative declines the step)
+    bool chkLine()
     {
-        if constexpr (kStepOverlay<Env>)
+        uint32_t low;
+        collision::ChkFrame frame;
+        if (!collision::chkLineRun(env, ctx, frame, low))
         {
-            const std::vector<StepBlock> before = env.blocks;
-            for (int k = 0; k < 8; ++k)
-                chk->args[k] = e::u32(ctx, 4 + k);
-            chk->args[8] = e::u32(ctx, e::sp), chk->args[9] = e::u32(ctx, e::ra);
-            env.calls = env.loops = 0, env.owed = 0;
-            R5900Context c = *ctx;
-            if (!collision::chkLineRun(env, &c, chk->frame, chk->low))
-            {
-                chk->ok = false;
-                return;
-            }
-            chk->v0 = e::u32(&c, e::v0);
-            chk->calls = env.calls, chk->loops = env.loops, chk->owed = env.owed;
-            for (const StepBlock &b : env.blocks) // the blocks ChkLine changed (new ones: against the env's bytes)
-            {
-                const uint8_t *was = env.env.at(b.at, 16u);
-                for (const StepBlock &old : before)
-                    if (old.at == b.at)
-                        was = old.b;
-                if (std::memcmp(was, b.b, 16) != 0)
-                    chk->writes.push_back(b);
-            }
-            chk->ran = true;
-            e::setS32(ctx, e::v0, chk->v0);
+            chkDeclined = true;
+            return false;
         }
-        else
-        {
-            bool same = chk != nullptr && chk->ran;
-            for (int k = 0; same && k < 8; ++k)
-                same = chk->args[k] == e::u32(ctx, 4 + k);
-            if (!same || chk->args[8] != e::u32(ctx, e::sp) || chk->args[9] != e::u32(ctx, e::ra))
-            {
-                fault();
-                return;
-            }
-            // its writes (outPoint in the step's frame, its scroll's fields), then its own frame as its native leaves it
-            for (const StepBlock &b : chk->writes)
-                std::memcpy(wr(b.at, 16u), b.b, 16);
-            collision::chkLineWriteFrame(env.at(chk->low, collision::kChkLineWindow) +
-                                             (collision::kChkLineWindow - collision::kChkLineFrame),
-                                         ctx, chk->frame);
-            e::setS32(ctx, e::v0, chk->v0);
-            for (uint32_t k = 0; k < chk->calls; ++k)
-                env.call();
-            for (uint32_t k = 0; k < chk->loops; ++k)
-                env.checkpoint(32u);
-            if (chk->owed)
-                env.checkpoint(static_cast<uint32_t>(chk->owed));
-        }
+        collision::chkLineWriteFrame(env.at(low, collision::kChkLineWindow) + (collision::kChkLineWindow - collision::kChkLineFrame),
+                                     ctx, frame);
+        return true;
     }
 };
 
@@ -644,21 +517,6 @@ bool stepCheck(Env &env, const R5900Context *ctx, StepInventory &inv)
     return !written(inv.listHead) && !written(inv.mti);
 }
 
-// stepFloor: the head on the overlay, ChkLine on it (its decline declines the step: nothing is written yet)
-template <class Env>
-bool stepFloor(Env &env, const R5900Context *ctx, cloth_pace::Pace pace, StepChk &chk)
-{
-    StepOverlay<Env> ov(env);
-    R5900Context c = *ctx;
-    StepCpu<StepOverlay<Env>> h{ov, &c, pace, &chk};
-    gen_104010_head(h);
-    if (!chk.ok) // ChkLine's own checks
-        return false;
-    if (h.broken || ov.stray) // an access across a written block (none: the step's and ChkLine's are aligned)
-        return false;
-    return true; // (a head that leaves before the jal: no ChkLine, nothing to replay)
-}
-
 #if defined(KAMITE_STEP_AUDIT)
 // The sandbox's audit build: every guest access of the generated body inside stepCheck's inventory (a miss: reported)
 inline bool stepAudit(uint32_t o, uint32_t n, bool write)
@@ -700,14 +558,26 @@ bool stepNative(Env &env, R5900Context *ctx)
     if (!stepCheck(env, ctx, inv))
         return false;
     const cloth_pace::Pace pace = cloth_pace::current();
-    StepChk chk;
-    if (inv.floor && !stepFloor(env, ctx, pace, chk))
-        return false;
-    StepCpu<Env> s{env, ctx, pace, &chk};
+    // the floor path: what a ChkLine decline puts back (the step's frame below the entry sp: stepCheck's window; the context)
+    const uint32_t frameLow = (e::u32(ctx, e::sp) & PS2_RAM_MASK) - kStepFrame;
+    alignas(16) uint8_t frameBytes[kStepFrame];
+    R5900Context entry;
+    if (inv.floor)
+    {
+        std::memcpy(frameBytes, env.at(frameLow, kStepFrame), kStepFrame);
+        std::memcpy(static_cast<void *>(&entry), ctx, sizeof(R5900Context));
+    }
+    StepCpu<Env> s{env, ctx, pace};
 #if defined(KAMITE_STEP_AUDIT)
     s.audit = &stepAudit;
 #endif
     gen_104010(s);
+    if (s.chkDeclined)
+    {
+        std::memcpy(env.at(frameLow, kStepFrame), frameBytes, kStepFrame);
+        std::memcpy(static_cast<void *>(ctx), &entry, sizeof(R5900Context));
+        return false;
+    }
     ctx->in_delay_slot = false;
     return true;
 }
