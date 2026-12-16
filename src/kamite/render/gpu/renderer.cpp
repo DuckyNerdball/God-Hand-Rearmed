@@ -4,6 +4,7 @@
 // picture hashed as pcsx2gs's PIC_HASH (native_diff.glsl) into <base>.gpupic.bin, the same records as <base>.pic.bin.
 #include "kamite/render/gpu/gpu.h"
 
+#include "kamite/render/gpu/buffers.h"
 #include "kamite/render/gpu/census_table.h"
 #include "kamite/render/gpu/draw_plan.h"
 #include "kamite/render/gpu/present_rect.h"
@@ -250,6 +251,7 @@ namespace kamite::gpu
 			// the gap-closure map's tripwires: the unscaled rectangle ever drawn or loaded into it (an upload or move over it makes it
 			// stale: PCSX2 invalidates it, this model doesn't)
 			int ever[4] = {0, 0, 0, 0};
+			u64 gen = 0; // every write bumps it (made, drawn, a screen op, a copy, an upload): a view of it is copied again when it moved
 		};
 
 		// Ways the renderer leaves a draw out (render.txt "gpu left out"; replay_verdict.py fails a case on any) and ways it draws
@@ -471,6 +473,19 @@ namespace kamite::gpu
 			u64 m_namesReused = 0, m_namesHashed = 0, m_textureHits = 0, m_texturesAged = 0;
 			std::vector<CachedTexture*> m_uploads;
 			CachedTexture* m_lastTex = nullptr;
+			// God Hand's buffers read as textures (buffers.h kViews, the planner's): a copy of the buffer's target region, made again
+			// only when the target was written since (Target::gen)
+			struct View
+			{
+				CachedTexture ct;
+				SDL_GPUTexture* from_tex = nullptr;
+				u64 gen = ~0ull;
+			};
+			std::map<u64, View> m_views;
+			bool m_lastView = false; // the last TextureFor was served by a view (the tripwire's "textures over a drawn target" skips it)
+			u64 m_viewsMade = 0, m_viewCopies = 0, m_viewReads = 0;
+			u64 m_genNext = 0; // Target::gen's source (one count for every target: a remade target never repeats a gen)
+			void ReleaseViews();
 			// the textures the GS replaces and this renderer drew without a replacement (K, Dec 12: such pictures are counted apart;
 			// since step 4 B this renderer draws the replacements itself, so only a missing one counts: 0 expected): the last frame a
 			// draw named one; per picture: one was named within its frame or the
@@ -1083,6 +1098,7 @@ namespace kamite::gpu
 				t.tex = SDL_CreateGPUTexture(m_dev, &ci);
 				t.w = w, t.h = h, t.uw = uw, t.uh = uh, t.depth = depth;
 				ClearTarget(t.tex, depth, 0u, 0.0f);
+				t.gen = ++m_genNext;
 				t.dirty[0] = t.dirty[1] = t.dirty[2] = t.dirty[3] = 0; // made, not drawn (stage A's write back)
 				t.ever[0] = t.ever[1] = t.ever[2] = t.ever[3] = 0;
 				if (!t.known) // until a draw says (Draw): the formats the game's targets have (the picture CT32, the depth Z16S)
@@ -1150,6 +1166,9 @@ namespace kamite::gpu
 
 		void Renderer::UploadTexels(SDL_GPUTexture* tex, int x, int y, int w, int h, const u32* texels)
 		{
+			for (auto& e : m_targets) // a target loaded from memory: its views copy again
+				if (e.second.tex == tex)
+					e.second.gen = ++m_genNext;
 			Flush();
 			Cmd();
 			const u32 bytes = static_cast<u32>(w) * static_cast<u32>(h) * 4u;
@@ -1309,6 +1328,57 @@ namespace kamite::gpu
 		{
 			Planner::TexInfo info;
 			m_lastTex = nullptr;
+			m_lastView = false;
+			// God Hand's buffer read as a texture (buffers.h kViews): the buffer's target as the GS holds it, not GS memory (which
+			// lags it until a write back). No target (after a reset: the GS reads memory too): memory as below.
+			if (const kamite::gpu::buffers::View* v = kamite::gpu::buffers::PlannerView(tex0))
+			{
+				Target* t = FindTarget(v->buffer * 32u, false);
+				const int uw = 1 << std::min(Bits(tex0, 26, 4), 10u), uh = 1 << std::min(Bits(tex0, 30, 4), 10u);
+				const int sw = static_cast<int>(std::ceil(static_cast<float>(uw) * m_set.scale)), sh = static_cast<int>(std::ceil(static_cast<float>(uh) * m_set.scale));
+				if (t && t->tex && v->psm == kamite::gpu::buffers::kCT32 && uw <= t->uw && uh <= t->uh && sw <= t->w && sh <= t->h)
+				{
+					View& view = m_views[tex0 & 0x00000003FFFFFFFFull];
+					if (view.ct.tex && (view.ct.tw != static_cast<u32>(sw) || view.ct.th != static_cast<u32>(sh)))
+					{
+						Flush();
+						SDL_ReleaseGPUTexture(m_dev, view.ct.tex);
+						view.ct.tex = nullptr;
+					}
+					if (!view.ct.tex)
+					{
+						SDL_GPUTextureCreateInfo ci = {};
+						ci.type = SDL_GPU_TEXTURETYPE_2D;
+						ci.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM; // the targets' own format: the copy is the target's texels
+						ci.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
+						ci.width = static_cast<u32>(sw), ci.height = static_cast<u32>(sh);
+						ci.layer_count_or_depth = 1, ci.num_levels = 1;
+						view.ct.tex = SDL_CreateGPUTexture(m_dev, &ci);
+						view.ct.tw = static_cast<u32>(sw), view.ct.th = static_cast<u32>(sh);
+						view.ct.w = uw, view.ct.h = uh;
+						view.gen = ~0ull;
+						++m_viewsMade;
+					}
+					if (view.ct.tex && (view.gen != t->gen || view.from_tex != t->tex))
+					{
+						CopyRect(t->tex, view.ct.tex, 0, 0, sw, sh, 0, 0); // flushes first: the draws queued before see the old copy
+						view.gen = t->gen, view.from_tex = t->tex;
+						++m_viewCopies;
+					}
+					if (view.ct.tex)
+					{
+						++m_viewReads;
+						view.ct.used = m_frame;
+						// the target's stored alpha is not the texel's (RT alpha scaling): the views kept are TCC 0 (buffers.h)
+						info.known = true;
+						info.alpha_min = 0, info.alpha_max = 255;
+						info.w = uw, info.h = uh;
+						m_lastTex = &view.ct;
+						m_lastView = true;
+						return info;
+					}
+				}
+			}
 			kamite::tex::Desc d;
 			d.tex0 = tex0;
 			d.texa = texa;
@@ -1559,6 +1629,17 @@ namespace kamite::gpu
 			m_textures.clear();
 			m_lastTex = nullptr;
 			m_genMips.clear();
+			ReleaseViews();
+		}
+
+		void Renderer::ReleaseViews()
+		{
+			Flush();
+			for (auto& v : m_views)
+				if (v.second.ct.tex)
+					SDL_ReleaseGPUTexture(m_dev, v.second.ct.tex);
+			m_views.clear();
+			m_lastView = false;
 		}
 
 		void Renderer::OpenTextures(const std::vector<std::pair<std::string, std::string>>& options, const std::vector<std::string>& adds)
@@ -1914,6 +1995,7 @@ namespace kamite::gpu
 				if (e.second.tex == tex)
 				{
 					Target& t = e.second;
+					t.gen = ++m_genNext;
 					t.dirty[0] = t.dirty[1] = 0, t.dirty[2] = t.uw, t.dirty[3] = t.uh;
 					t.ever[0] = t.ever[1] = 0, t.ever[2] = t.uw, t.ever[3] = t.uh;
 				}
@@ -2005,6 +2087,7 @@ namespace kamite::gpu
 					static_cast<int>(std::ceil(static_cast<float>(plan.scissor[2]) / sc)),
 					static_cast<int>(std::ceil(static_cast<float>(plan.scissor[3]) / sc))};
 				const auto wrote = [&](Target& t, const TargetRef& ref) {
+					t.gen = ++m_genNext;
 					t.psm = ref.psm, t.bw = ref.tbw, t.known = true;
 					if (r[2] <= r[0] || r[3] <= r[1])
 						return;
@@ -3898,7 +3981,7 @@ namespace kamite::gpu
 			}
 			// a texture the draw samples over a target's pages drawn since its last write back: PCSX2 samples the target, this
 			// model GS memory (the planner looks a TME draw's texture up before it knows it's used: only drawn ones count)
-			if (gap == G_NONE && m_plan.textured)
+			if (gap == G_NONE && m_plan.textured && !m_lastView)
 			{
 				const u64 t0 = m_plan.tex0;
 				if (OverTarget(Bits(t0, 0, 14), Bits(t0, 14, 6), Bits(t0, 20, 6), 0, 0, 1 << std::min(Bits(t0, 26, 4), 10u),
@@ -4113,6 +4196,7 @@ namespace kamite::gpu
 						m_textures.clear();
 						m_slots.clear();
 						m_lastTex = nullptr;
+						ReleaseViews();
 						break;
 					}
 					default:
@@ -4305,6 +4389,8 @@ namespace kamite::gpu
 					for (size_t k = 0; k < m_censusSeen.size(); k++)
 						std::fprintf(report, "%s%s %llu", k ? ", " : "", m_censusSeen[k].first.c_str(), static_cast<unsigned long long>(m_censusSeen[k].second));
 					std::fputs(")\n", report);
+					std::fprintf(report, "gpu God Hand's buffers read as textures (buffers.h): reads %llu, copies %llu, views made %llu\n",
+						static_cast<unsigned long long>(m_viewReads), static_cast<unsigned long long>(m_viewCopies), static_cast<unsigned long long>(m_viewsMade));
 				}
 				std::fprintf(report, "gpu read backs (step 4, A): %llu records, answered %llu, left to the GS %llu (not a Z16S depth target), depth over 16 bits %llu\n",
 					static_cast<unsigned long long>(m_n.reads), static_cast<unsigned long long>(m_n.reads_answered),
