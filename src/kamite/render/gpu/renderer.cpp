@@ -4,6 +4,7 @@
 // picture hashed as pcsx2gs's PIC_HASH (native_diff.glsl) into <base>.gpupic.bin, the same records as <base>.pic.bin.
 #include "kamite/render/gpu/gpu.h"
 
+#include "kamite/render/gpu/census_table.h"
 #include "kamite/render/gpu/draw_plan.h"
 #include "kamite/render/gpu/present_rect.h"
 #include "kamite/render/textures/gs_clut.h"
@@ -545,7 +546,11 @@ namespace kamite::gpu
 			std::vector<GapSeen> m_gapSeen[G_COUNT]; // the first draws of each gap (render.txt "gpu gap")
 			u64 m_left[LEFT_COUNT] = {};
 			u64 m_outside[OUT_COUNT] = {};
+			// the family table's tripwire (census_table.h): draws outside it, and the first few fields / values with their counts
+			u64 m_census = 0;
+			std::vector<std::pair<std::string, u64>> m_censusSeen;
 			void LeftOut(Left k, const char* what);
+			void OutsideCensus(const ps2x::gs::frame::State& st, u32 types, int programs); // the family table (census_table.h); programs -1: a screen op's own packet
 			void OutsideModel(Outside k, const char* what);
 			// a buffer rectangle's blocks against every target (ever: anything it holds; else what's drawn since its write back)
 			bool OverTarget(u32 bp, u32 bw, u32 psm, int x, int y, int w, int h, bool ever);
@@ -2719,6 +2724,7 @@ namespace kamite::gpu
 				const u64 tex0 = g.reg[0x06 + c], tex1 = g.reg[0x14 + c], clamp = g.reg[0x08 + c], xyoffset = g.reg[0x18 + c], scissor = g.reg[0x40 + c];
 				if (pr.Type() != 6)
 				{
+					OutsideCensus(census::FromRegs(g.prim, g.reg), 1u << pr.Type(), -1);
 					++m_n.own_outside;
 					LeftOut(LEFT_OWN_OUTSIDE, "a screen op's own packet: not sprites");
 					continue;
@@ -2759,7 +2765,8 @@ namespace kamite::gpu
 						kept.push_back({g.kicks[k], g.kicks[k + 1]});
 				}
 				if (kept.empty())
-					continue;
+					continue; // the GS draws nothing: no family runs (census_table.h is checked on drawn sprites only)
+				OutsideCensus(census::FromRegs(g.prim, g.reg), 1u << pr.Type(), -1);
 				// The model: textured sprites of UVs into the shown picture (page 0, 8 wide, CT32) from a CT32 texture, the depth
 				// test ALWAYS, no alpha test, no blend or 1220 with FIX 128, REPEAT / CLAMP. Anything else is counted, not drawn.
 				const u32 wms = Bits(clamp, 0, 2), wmt = Bits(clamp, 2, 2);
@@ -3817,6 +3824,29 @@ namespace kamite::gpu
 				std::fprintf(stderr, "[gpu] left out (the first of its kind, render.txt \"gpu left out\"): %s at frame %u: %s\n", kLeftNames[k], m_frame, what);
 		}
 
+		void Renderer::OutsideCensus(const ps2x::gs::frame::State& st, u32 types, int programs)
+		{
+			char what[96];
+			if (!census::Outside(st, types, what, sizeof(what)))
+				return;
+			++m_census; // still drawn as today (K, Dec 16): the tripwire counts, it doesn't filter
+			for (auto& e : m_censusSeen)
+				if (e.first == what)
+				{
+					++e.second;
+					return;
+				}
+			if (m_censusSeen.size() >= 16)
+				return;
+			m_censusSeen.emplace_back(what, 1u);
+			// in play too: each new field and value once (the census miss to trace in code: the gap-closure map)
+			std::fprintf(stderr, "[gpu] outside the census (render.txt \"gpu outside the census\"): %s at frame %u (programs %d, -1 a screen op's own packet): prim %llx frame %llx zbuf %llx test %llx "
+								 "alpha %llx tex0 %llx tex1 %llx clamp %llx texa %llx\n", what, m_frame, programs, static_cast<unsigned long long>(st.prim),
+				static_cast<unsigned long long>(st.frame), static_cast<unsigned long long>(st.zbuf), static_cast<unsigned long long>(st.test),
+				static_cast<unsigned long long>(st.alpha), static_cast<unsigned long long>(st.tex0), static_cast<unsigned long long>(st.tex1),
+				static_cast<unsigned long long>(st.clamp), static_cast<unsigned long long>(st.texa));
+		}
+
 		void Renderer::OutsideModel(Outside k, const char* what)
 		{
 			if (m_outside[k]++ == 0)
@@ -3846,6 +3876,15 @@ namespace kamite::gpu
 		void Renderer::MakeDraw(const State& st, u8 programs)
 		{
 			const Gap gap = m_planner.Make(st, m_kicks.data(), static_cast<u32>(m_kicks.size()), programs, &Renderer::TexQuery, this, m_plan);
+			// the family table (census_table.h): every draw but those FlushPrim drops before any family runs (Plan::culled: its queue
+			// kept nothing, or ZTST NEVER); the planner's later "nothing" exits judge by the state, so those are checked
+			if (!m_plan.culled)
+			{
+				u32 types = 0;
+				for (const Vertex& k : m_kicks)
+					types |= 1u << ((k.pad[0] >> ps2x::gs::frame::kKickTypeShift) & 7u);
+				OutsideCensus(st, types, programs);
+			}
 			if (const u32 lim = m_planner.TakeLimits())
 			{
 				char what[160];
@@ -4260,6 +4299,11 @@ namespace kamite::gpu
 					std::fprintf(report, ")\ngpu outside the model (0 expected): %llu (", static_cast<unsigned long long>(outside));
 					for (u32 k = 0; k < OUT_COUNT; k++)
 						std::fprintf(report, "%s%s %llu", k ? ", " : "", kOutsideNames[k], static_cast<unsigned long long>(m_outside[k]));
+					std::fputs(")\n", report);
+					// the family table (census_table.h): draws holding a value the census never found in code
+					std::fprintf(report, "gpu outside the census (0 expected): %llu (", static_cast<unsigned long long>(m_census));
+					for (size_t k = 0; k < m_censusSeen.size(); k++)
+						std::fprintf(report, "%s%s %llu", k ? ", " : "", m_censusSeen[k].first.c_str(), static_cast<unsigned long long>(m_censusSeen[k].second));
 					std::fputs(")\n", report);
 				}
 				std::fprintf(report, "gpu read backs (step 4, A): %llu records, answered %llu, left to the GS %llu (not a Z16S depth target), depth over 16 bits %llu\n",

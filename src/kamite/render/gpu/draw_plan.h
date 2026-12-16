@@ -119,6 +119,7 @@ namespace kamite::gpu
 		int rt_w = 0, rt_h = 0;
 		int scissor[4] = {};
 		int read[4] = {}; // empty: none
+		bool culled = false;     // FlushPrim drops it before any family runs: its queue kept nothing, or ZTST NEVER (the census tripwire skips it)
 		bool unscale_rt = false; // the target's stored alpha unscaled first (PCSX2's Target::UnscaleRTAlpha)
 		int unscale_valid[4] = {}; // its valid rectangle then (unscaled)
 	};

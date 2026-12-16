@@ -42,7 +42,8 @@ a build is accepted; without it the previous build's .prev files and fingerprint
   LEFT OUT / OUTSIDE THE MODEL (per API)  render.txt's tripwires (the tech deck's claude/gap-closure-map.md): draws the new
               renderer left out (planner gaps but "nothing", screen ops / movie parts / read backs it couldn't take) or drew from a
               model PCSX2's texture cache doesn't share (textures over a drawn target, uploads / moves over a target, depth pages,
-              shared books, clipped draws, draws the GS joins across a vsync). Any of them fails the case: a FAILED block at the end
+              shared books, clipped draws, draws the GS joins across a vsync). OUTSIDE THE CENSUS: draws holding a value the family
+              table (src/kamite/render/gpu/census_table.h) doesn't have, still drawn. Any of them fails the case: a FAILED block at the end
 Then the draw list's totals (this batch's *.drawlist.txt, live or shadow: src/kamite/native/draw_list.h), the natives' shadow
 totals (this batch's *.native.txt and *.iopnative.txt: a build that shadows nothing called writes none, and the
 older ones left in cases/ say nothing about it) and the commit (this batch's *.stacks.txt headers, written by every dev
@@ -155,16 +156,20 @@ def gpu_report(path):
     return (ok, float(m.group(1)), int(m.group(2)), float(m.group(3))) if m else (ok, 0.0, 0, 0.0)
 
 
+TRIP_TAGS = {"left": "LEFT OUT", "outside": "OUTSIDE THE MODEL", "census": "OUTSIDE THE CENSUS"}
+
+
 def lost_report(path):
-    """render.txt's two tripwire lines (the gap-closure map, tech deck claude/gap-closure-map.md): {"left": (n, detail),
-    "outside": (n, detail)}; any n > 0 fails the case. None: no such lines (a build before them)."""
+    """render.txt's tripwire lines (the gap-closure map, tech deck claude/gap-closure-map.md): {"left": (n, detail),
+    "outside": (n, detail), "census": (n, detail)}; any n > 0 fails the case. None: no such lines (a build before them)."""
     try:
         with open(path, encoding="utf-8", errors="replace") as f:
             lines = f.readlines()
     except OSError:
         return None
     out = {}
-    for key, head in (("left", "gpu left out (0 expected): "), ("outside", "gpu outside the model (0 expected): ")):
+    for key, head in (("left", "gpu left out (0 expected): "), ("outside", "gpu outside the model (0 expected): "),
+                      ("census", "gpu outside the census (0 expected): ")):
         line = next((l for l in lines if l.startswith(head)), None)
         if line:
             rest = line[len(head):].strip()
@@ -505,12 +510,12 @@ def main():
                 out.append("snap " + ("=" if v.startswith("same") else v.split("(")[0].replace("DIFFERS from the previous build in ", "!= ").strip()))
             for api, rpt in (("D3D12", base + ".render.run1.txt"), ("Vulkan", base + ".render.txt")):
                 lr = lost_report(rpt)
-                for kind in ("left", "outside"):
+                for kind in ("left", "outside", "census"):
                     if lr and kind in lr and lr[kind][0]:
-                        out.append(f"{'LEFT OUT' if kind == 'left' else 'OUTSIDE THE MODEL'}({api}) {lr[kind][0]}")
+                        out.append(f"{TRIP_TAGS[kind]}({api}) {lr[kind][0]}")
                         lost_cases.append((case, rate, api, kind, lr[kind][0], lr[kind][1]))
             line = "  ".join(out)
-            if any(o.startswith(("LEFT OUT", "OUTSIDE THE MODEL", "ram !=", "csv !=", "chain !=", "gs !=", "pic !=", "pic(GS) !=", "gspic !=", "pic(Vulkan) !=",
+            if any(o.startswith(("LEFT OUT", "OUTSIDE THE MODEL", "OUTSIDE THE CENSUS", "ram !=", "csv !=", "chain !=", "gs !=", "pic !=", "pic(GS) !=", "gspic !=", "pic(Vulkan) !=",
                                  "pic(D3D12) !=")) for o in out):
                 moved += 1
             print(f"{case[:48]:48} {rate}  {line}")
@@ -646,9 +651,9 @@ def main():
         print(f"  ({stale_natives} older .native.txt left out: an earlier batch's)")
     print()
     if lost_cases:
-        print("FAILED: the new renderer left draws out or drew outside its model (the gap-closure map; 0 expected):")
+        print("FAILED: the new renderer left draws out, drew outside its model or met a draw outside the census (the gap-closure map; 0 expected):")
         for case, rate, api, kind, n, detail in lost_cases:
-            print(f"  {case[:48]:48} {rate} {api:6} {'left out' if kind == 'left' else 'outside the model'} {n}: "
+            print(f"  {case[:48]:48} {rate} {api:6} {TRIP_TAGS[kind].lower()} {n}: "
                   + ", ".join(p for p in detail.split(", ") if not p.endswith(" 0")))
         print()
     print(f"{moved} case/rate lines with ram, csv, chain, gs or pic != the reference (pic: or the previous replay, without one)")

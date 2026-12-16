@@ -987,10 +987,16 @@ namespace kamite::gpu
 		if (!BuildQueue(kicks, nkicks, xo, yo, cull, nativeres, q))
 			return gap(G_PRIM);
 		if (q.idx.empty())
+		{
+			plan.culled = true; // the census tripwire skips it (renderer MakeDraw)
 			return gap(G_NOTHING); // the GS's queue kept nothing: FlushPrim draws (and counts) nothing
+		}
 		++m_sn; // IncDraw
 		if (test.ZTE() && test.ZTST() == ZTST_NEVER) // FlushPrim skips the draw
+		{
+			plan.culled = true;
 			return gap(G_NOTHING);
+		}
 		Trace t{};
 		TraceUpdate(q, prim, tex0, tex1, test, st.xyoffset, m_set.texture_filtering, t);
 		// FlushPrim's texel rounding of flat-depth STQ draws (the trace's lower texture bound moves with it)
