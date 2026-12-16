@@ -766,6 +766,288 @@ namespace kamite::game::gene
             }
         };
 
+        // pl00_stepChargePunch (cod/0010d3a8.c): a combo's charged punch: step 0 picks the next combo move (ComboObj_startNext, kept in
+        // +0x5E8, the one before in +0x5EC), its glow and the lunge (the gap x 0.15); while the button is held (D_007474A0 & 0xD0) the
+        // charge +0x15C4 drains (0.025, or 0.1 for 0x55 / 0x6E..0x71) at that speed rate and the power +0x15C0 grows by 0.05; at 1.1 the
+        // sound, at release past 2.5 the charged effect; move 0x63 slides on (+0x1598, x 0.9 a frame); the hit level follows the power.
+        template <class Env>
+        struct ChargePunch10D3A8 : Lunge<Env>
+        {
+            GS_USING;
+            using L = Lunge<Env>;
+            using L::stopNear;
+            static constexpr uint32_t kFrame = 0x40u;
+            static constexpr uint32_t kMove = 0x5E8u, kPrevMove = 0x5ECu, kSlide = 0x1598u;
+            static constexpr uint32_t kComboStartNext = 0x126918u; // ComboObj_startNext(self): the next combo move
+            static constexpr uint32_t kAddHeat = 0x2A9978u;        // cHeatSys_AddHeatGage(&D_005CB000, force, f12 heat)
+            static constexpr uint32_t kHeatSys = 0x5CB000u;
+            static constexpr uint32_t kMoveTicks = 0x3BC7D0u;      // D_003BC7D0[move][5]: the hit level by combo tick
+            explicit ChargePunch10D3A8(Env &e, R5900Context *c) : L(e, c, kFrame) {}
+            // 0x55, 0x6E..0x71: the long charge
+            static bool longCharge(uint32_t move) { return move == 0x55u || (move >= 0x6Eu && move < 0x72u); }
+            void killPlayerEffect(uint32_t raPlayer, uint32_t raKill)
+            {
+                call(kGetPlayer, raPlayer, {});
+                call(kKillEffect, raKill, {Arg{ee::u64(this->ctx, ee::v0)}, word(2u), word(2u)});
+            }
+            void initRender(uint32_t kind, uint32_t ra) { call(kInitRender, ra, {s(), word(0u), word(kind), word(2u), word(2u), word(0u)}); }
+            void start()
+            {
+                catchTarget(0x10D458u, 0u);
+                const uint32_t enemy = U32(0x640u);
+                F32(0x1588u) = 0.0f;
+                if (enemy != 0u)
+                {
+                    float d = fsub(this->distanceTo(enemy, kMagnitudeXZ, 0x10D47Cu, 0x10D488u), bitsToFloat(0x3F99999Au));
+                    const float most = U16(0x5E0u) == 0u && U8(0x61Fu) != 0u ? 1.0f : 0.5f;
+                    if (flt(most, d))
+                        d = most;
+                    if (flt(0.0f, d))
+                        F32(0x1588u) = fmul(d, bitsToFloat(0x3E19999Au));
+                }
+                U32(kPrevMove) = U32(kMove);
+                if (U16(0x5E0u) == 0u)
+                    U32(kPrevMove) = 0x72u;
+                const uint32_t next = call(kComboStartNext, 0x10D524u, {s()});
+                obj().stepArg() = uint8_t{0};
+                U32(kMove) = next;
+                if (next == 0x2Du)
+                {
+                    obj().stepArg() = uint8_t{1};
+                    obj().hitFlash() = 5.0f;
+                    F32(0x1588u) = 0.0f;
+                }
+                F32(0x15C0u) = 1.0f;
+                I32(0x15B8u) = 1;
+                I16(0x5F0u) = int16_t{0xA};
+                F32(0x15C4u) = 0.0f;
+                I32(0x15B0u) = 1;
+                I32(0x15B4u) = 0;
+                I16(0x568u) = int16_t{999};
+                I16(0x56Au) = int16_t{0};
+                const uint32_t move = U32(kMove);
+                if (longCharge(move))
+                    initRender(0x26u, 0x10D5D8u);
+                else if (move == 0x44u)
+                {
+                    I16(0x56Au) = int16_t{999};
+                    initRender(0x43u, 0x10D5FCu);
+                }
+                F32(kSlide) = 0.5f;
+                this->nextStepInto(); // [fr] km_fps60_step_ft_s1_v0
+            }
+            void charge() // the button held: the charge drains at its speed rate, the power grows
+            {
+                if (I32(0x15B4u) == 0)
+                {
+                    I32(0x15B4u) = 1;
+                    const uint32_t move = U32(kMove);
+                    if (move == 0x2Eu || move == 0x63u)
+                        initRender(0x26u, 0x10D7FCu);
+                    else if (move == 0x44u)
+                        initRender(0x26u, 0x10D820u);
+                }
+                if ((this->template mem<uint32_t>(0x7474A0u) & 0xD0u) != 0u)
+                {
+                    const uint32_t move = U32(kMove);
+                    const bool fast = move == 0x44u || longCharge(move);
+                    const float rate = fast ? bitsToFloat(0x3DCCCCCDu) : bitsToFloat(0x3CCCCCCDu); // 0.1 / 0.025
+                    const float drain = longCharge(move) ? rate : bitsToFloat(0x3CCCCCCDu);
+                    const float drained = this->subParity(F32(0x15C4u), drain); // [fr] km_fps60_charge_sub_f0 (0x44) / _f1
+                    obj().speedRate() = rate;
+                    F32(0x5DCu) = rate;
+                    F32(0x15C4u) = drained;
+                    call(kSetMotionStep, 0x10D8ECu, {s()}, {obj().speedRate()});
+                    const float left = F32(0x15C4u);
+                    float power = this->addParity(F32(0x15C0u), bitsToFloat(0x3D4CCCCDu)); // [fr] km_fps60_charge_add_f2f1
+                    F32(0x15C0u) = power;
+                    if (fle(left, 0.0f))
+                    {
+                        power = fadd(power, 1.0f);
+                        F32(0x15C0u) = power;
+                    }
+                    if (fle(bitsToFloat(0x3F8CCCCDu), F32(0x15C0u)) && I32(0x15B8u) != 0)
+                    {
+                        I32(0x15B8u) = 0;
+                        U32(0x1620u) = call(kSeCall, 0x10D984u, {word(kSound), word(0u), word(0x11Bu), s(), word(0u), word(0u), word(0u), word(0u)});
+                    }
+                }
+                else
+                {
+                    F32(0x15C4u) = 0.0f;
+                    I32(0x15B0u) = 0;
+                }
+                if (fle(F32(0x15C4u), 0.0f))
+                    I32(0x15B0u) = 0;
+            }
+            void release() // the charge is out: the charged effect past 2.5, the charge sound stopped
+            {
+                if ((obj().seqFlags() & 3u) != 0u)
+                    killPlayerEffect(0x10D9CCu, 0x10D9DCu);
+                if (I32(0x15B4u) == 0)
+                    return;
+                const float power = F32(0x15C0u);
+                I32(0x15B4u) = 0;
+                if (fle(2.5f, power))
+                {
+                    // the jump table 0x41BC30 over moves 0x2E..0x71: 0x71 its own effect, these six the common one, the rest none
+                    const uint32_t move = U32(kMove);
+                    if (move == 0x71u)
+                    {
+                        killPlayerEffect(0x10DA7Cu, 0x10DA8Cu);
+                        setEffect(0x65u, 0x10DAACu);
+                    }
+                    else if (move == 0x2Eu || move == 0x55u || move == 0x63u || move == 0x6Eu || move == 0x6Fu || move == 0x70u)
+                    {
+                        killPlayerEffect(0x10DA3Cu, 0x10DA4Cu);
+                        setEffect(0x27u, 0x10DA6Cu);
+                    }
+                }
+                call(kSeStop, 0x10DABCu, {word(kSound), word(U32(0x1620u))});
+                U32(0x1620u) = 0u;
+            }
+            void step()
+            {
+                if ((obj().seqFlags() & 1u) != 0u)
+                    I16(0x56Au) = int16_t{0};
+                if (this->guardLoad(I16(0x56Au), 1, 0x56Au) != 0) // [fr] km_fps60_cd_guard_s1_56a
+                {
+                    this->countDown(I16(0x56Au)); // [fr] km_fps60_countdown_v1
+                    orFlag(kFlags, 0x800u);
+                }
+                if (U32(kMove) == 0x44u)
+                    call(kFaceMotion, 0x10D65Cu, {s()});
+                if (I16(0x568u) != 0)
+                {
+                    this->countDown(I16(0x568u)); // [fr] km_fps60_countdown
+                    call(kLookSpeed, 0x10D684u, {s()}, {bitsToFloat(0x3E490FDBu)});
+                }
+                if (U32(0x640u) != 0u)
+                    I8(0x648u) = int8_t{0x14};
+                F32(0x5DCu) = 1.0f;
+                obj().speedRate() = 1.0f;
+                if ((obj().seqFlags() & 0x80u) != 0u && I32(0x15B0u) != 0)
+                {
+                    const uint32_t move = U32(kMove);
+                    if ((move == 0x2Eu || move == 0x44u || move == 0x63u) && fle(F32(0x15C4u), 0.0f))
+                        F32(0x15C4u) = 1.0f;
+                    else if (longCharge(move) && fle(F32(0x15C4u), 0.0f))
+                        F32(0x15C4u) = 4.0f;
+                }
+                if (flt(0.0f, F32(0x15C4u)) && I32(0x15B0u) != 0)
+                    charge();
+                else
+                    release();
+                if (moveMotion(0x10DAC8u) != 0u)
+                {
+                    clearCam(0x10DADCu, 1u, 0u);
+                    clearBytes();
+                }
+                // the lunge: z += +0x1588, it x= 0.9; move 0x63 slides on by +0x1598 while SEQ bit 0x200 is set
+                const float v = F32(0x1588u), z = F32(0x338u), damp = bitsToFloat(0x3F666666u);
+                const float nextZ = this->lungeAdd(z, v, damp); // [fr] km_fps60_lunge_add_f2f1f0
+                const float nextV = this->rootMul(v, damp);     // [fr] km_fps60_mul_root_f0f0f3
+                F32(0x338u) = nextZ;
+                F32(0x1588u) = nextV;
+                if (U32(kMove) == 0x63u && (obj().seqFlags() & 0x200u) != 0u)
+                {
+                    const float k = F32(kSlide);
+                    const float nextK = this->rootMul(k, damp);     // [fr] km_fps60_mul_root_f1f0f3
+                    const float slid = this->lungeAdd(nextZ, k, damp); // [fr] km_fps60_lunge_add_f0f2f0
+                    F32(kSlide) = nextK;
+                    F32(0x338u) = slid;
+                }
+                const uint32_t enemy = U32(0x640u);
+                if (enemy != 0u && obj().stepArg() == 0u)
+                    stopNear(enemy, 0x10DB70u, 0x10DB7Cu, bitsToFloat(0x3F9AE148u));
+                call(kNullRotation, 0x10DBB8u, {s()}, {1.0f});
+                if (obj().stepArg() != 0u)
+                    call(kNullSpeed, 0x10DBD4u, {s()}, {1.5f});
+                else
+                    call(kNullSpeed, 0x10DBE4u, {s()}, {1.0f});
+            }
+            void run()
+            {
+                if (obj().hp() <= 0)
+                    obj().hp() = int16_t{1};
+                if (call(kIsPlaying, 0x10D3DCu, {s(), word(0u)}) != 0u && U32(kMove) == 0x5Du)
+                {
+                    sound(0x35u, 0x10D418u);
+                    call(kAddHeat, 0x10D430u, {word(kHeatSys), word(0u)}, {16.0f});
+                }
+                switch (obj().step())
+                {
+                case 0:
+                    start();
+                    step();
+                    break;
+                case 1:
+                    step();
+                    break;
+                default:
+                    break;
+                }
+                if ((obj().seqFlags() & 0x10u) != 0u)
+                {
+                    if (I16(0x5F0u) != 0)
+                        this->countDown(I16(0x5F0u)); // [fr] km_fps60_countdown
+                    else
+                        clearCombo();
+                }
+                F32(0x1610u) = F32(0x15C0u);
+                const uint32_t move = U32(kMove);
+                if (move == 0x2Eu || move == 0x63u)
+                {
+                    if (fle(2.5f, F32(0x15C0u)))
+                    {
+                        call(kSetFieldsA, 0x10DCA0u, {s(), word(U32(0x1668u)), word(U32(0x1660u)), word(0xDu), word(0u), word(0x123u)});
+                        call(kSetFieldsB, 0x10DCBCu, {s(), word(U32(0x166Cu)), word(U32(0x1664u)), word(0xDu), word(0u), word(0x123u)});
+                    }
+                }
+                else if (longCharge(move))
+                {
+                    call(kSetFieldsA, 0x10DCDCu, {s(), word(U32(0x1668u)), word(0xAu), word(0xAu), word(0u), word(0x123u)});
+                    call(kSetFieldsB, 0x10DCF8u, {s(), word(U32(0x166Cu)), word(0xAu), word(0xAu), word(0u), word(0x123u)});
+                    if (flt(F32(0x1610u), 1.5f))
+                    {
+                        call(kSetFieldsA, 0x10DD30u, {s(), word(U32(0x1668u)), word(0xAu), word(8u), word(0u), word(0xAu)});
+                        call(kSetFieldsB, 0x10DD4Cu, {s(), word(U32(0x166Cu)), word(0xAu), word(8u), word(0u), word(0xAu)});
+                    }
+                    if (flt(2.5f, F32(0x1610u)))
+                    {
+                        call(kSetFieldsA, 0x10DD84u, {s(), word(U32(0x1668u)), word(0xAu), word(9u), word(0u), word(0x123u)});
+                        call(kSetFieldsB, 0x10DDA0u, {s(), word(U32(0x166Cu)), word(0xAu), word(9u), word(0u), word(0x123u)});
+                    }
+                }
+                call(kTail, 0x10DDA8u, {s()});
+                // the combo's stage +0x5E6 / tick +0x5E4: past the hit window the hit level steps on (D_003BC7D0[move][tick], at most 4)
+                if ((obj().seqFlags() & 3u) != 0u)
+                    U16(0x5E6u) = uint16_t{1};
+                else
+                {
+                    if (U16(0x5E6u) != 0u)
+                    {
+                        const uint16_t tick = static_cast<uint16_t>(U16(0x5E4u) + 1u);
+                        U16(0x5E4u) = tick;
+                        if (tick >= 5u)
+                            U16(0x5E4u) = uint16_t{4};
+                        const uint32_t row = U32(kMove) * 0x14u + static_cast<uint32_t>(U16(0x5E4u)) * 4u;
+                        const uint32_t level = rdU32(kMoveTicks + row);
+                        U32(0x1668u) = level;
+                        U32(0x166Cu) = level;
+                    }
+                    U16(0x5E6u) = uint16_t{0};
+                }
+                if (heat(1u, 0x10DE2Cu) != 0u)
+                {
+                    clearCam(0x10DE40u, 1u, 0u);
+                    return;
+                }
+                if (I16(0x1618u) != 0)
+                    U8(0x1603u) = uint8_t{2};
+            }
+        };
+
         // func_0010E5B8 (cod/0010e5b8.c): the charged punch: the same lunge (the gap x 0.15), then while the button is held (D_007474A0 & 0xD0) the
         // charge +0x15C4 drains 0.025 a frame at that speed rate and the power +0x15C0 grows by 0.05; at 1.1 the sound, past 2.5 the stronger hit.
         template <class Env>
@@ -1774,6 +2056,12 @@ namespace kamite::game::gene
         {
             add<&plain<RealEnv, S>, &plain<ShadowEnv, S>>(name, address, size);
         }
+        // Shadowed (checked false): compared beside the recompiled function in replays until K turns it on.
+        template <template <class> class S>
+        void addShadowed(const char *name, uint32_t address, uint32_t size)
+        {
+            kamite::native::registerFunction(handlerNative(name, address, size, "gene_states", false, &guest::onFiber<&plain<RealEnv, S>>, &plain<ShadowEnv, S>));
+        }
     }
 
     // Family "gene_states" (KAMITE_NATIVE_GENE_STATES=0 / KAMITE_NATIVE_OFF=gene_states: the recompiled functions with their hooks).
@@ -1783,6 +2071,7 @@ namespace kamite::game::gene
         addPlain<Crouch10B9C0>("func_0010B9C0", 0x10B9C0u, 0x300u);
         addPlain<Down10CD38>("func_0010CD38", 0x10CD38u, 0x3A8u);
         addPlain<Counted10D0E0>("pl00_stepCountedAttack", 0x10D0E0u, 0x2C8u);
+        addShadowed<ChargePunch10D3A8>("pl00_stepChargePunch", 0x10D3A8u, 0xAC8u); // Native loose ends chat 5: shadowed until K's OK
         addPlain<Charged10DE70>("func_0010DE70", 0x10DE70u, 0x3C0u);
         addPlain<Lunge10E230>("func_0010E230", 0x10E230u, 0x388u);
         addPlain<Charge10E5B8>("func_0010E5B8", 0x10E5B8u, 0x640u);

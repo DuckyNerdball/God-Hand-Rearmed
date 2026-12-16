@@ -2253,6 +2253,142 @@ namespace kamite::game::objects
                 h.setState(1, 0, 0, 0);
         }
 
+        // cOmAttacker_moveCharge (cod/001af230.c): an object that waits for the player to step close (|dy| < 1.5, xz under 5 m), rolls
+        // its wait (0 / 150 / 300 frames: +0x980, +0x984), then swings its sub-object (+0x990, a cOmSub; damage on, effect 0x4A, sound
+        // 0x106, turned to the player), waits out +0x608 (30 frames) and the motion, and cools down 600 frames (phase 1).
+        template <class Env>
+        void attackerCharge(Om<Env> &h)
+        {
+            constexpr uint32_t kInitMove = 0x1C6898u;   // cOmSub_initMove1_pos(sub, self, 0, 0x50, &dir, f12 0.2, f13 0)
+            constexpr uint32_t kVibration = 0x1C7D50u;  // cOmSub_setVibration(sub, 0, 5, f12 0, f13 2, f14 4)
+            constexpr uint32_t kSubMove = 0x1C3F38u;    // cOmSub_move(sub): nonzero while it runs
+            constexpr uint32_t kCollActive = 0x1FD668u; // cDamageUnit_SetDamageCollActive(unit, 1)
+            constexpr uint32_t kTurnDest = 0x2DA038u;   // Turn_dest(from, to, f12 yaw, f13 limit): f0
+            constexpr uint32_t kRand01 = 0x31D000u;     // fRand0_1(): f0 in 0 .. 1
+            constexpr uint32_t kPlay = 0x2A8578u;       // func_002A8578(self, start, 0, 0, 0, 0, f12 0)
+            constexpr uint32_t kMoveMotion = 0x157C18u; // moveMotion(self)
+            constexpr uint32_t kSeStop = 0x2CBBA0u;     // cSnd_SeStop(&D_005FEE00, handle)
+            constexpr uint32_t kRoll = 0x980u, kWait = 0x984u, kTimer = 0x608u, kSub = 0x990u, kSe = 0xAF4u;
+            const __m128 xyz = _mm_castsi128_ps(_mm_set_epi32(0, -1, -1, -1));
+            // fr (sp+0) = my position - the player's (vsub.xyz: my w); vf4 / vf5 left as the original leaves them
+            h.virtualCall(h.self, 0x10u, 0x1AF25Cu); // getPos
+            const kamite::native::Vec4 mine = ee::read128(h.env, h.ram(ee::u32(h.ctx, ee::v0) & ~15u, 16u));
+            ee::setVf(h.ctx, 4, mine);
+            ee::write128(h.env, h.frame.spRam, mine);
+            const uint32_t player = h.call(kGetPlayer, 0x1AF26Cu, {});
+            h.virtualCall(player, 0x10u, 0x1AF280u); // the player's getPos
+            const uint32_t theirs = ee::u32(h.ctx, ee::v0) & ~15u;
+            const __m128 a = h.loadVec(h.localAddress(0u));
+            h.storeVec(h.localAddress(0u), PS2_VBLEND(a, PS2_VSUB(a, h.loadVec(theirs)), xyz));
+            ee::setVf(h.ctx, 4, ee::read128(h.env, h.frame.spRam));
+            ee::setVf(h.ctx, 5, ee::read128(h.env, h.ram(theirs, 16u)));
+            switch (h.obj().step())
+            {
+            case 0:
+                h.obj().stepArg() = uint8_t{0};
+                h.stepInto(1u); // [fr] km_fps60_step_ft_s1_v0
+                [[fallthrough]];
+            case 1:
+            {
+                const float ay = bitsToFloat(floatToBits(h.locf(4u)) & 0x7FFFFFFFu); // abs.s
+                if (!flt(ay, 1.5f))
+                    break;
+                const float x = h.locf(0u), z = h.locf(8u);
+                if (!flt(fadd(fmul(x, x), fmul(z, z)), 25.0f))
+                    return;
+                if (h.s32(kRoll) == 0)
+                {
+                    h.call(kRand01, 0x1AF324u, {});
+                    const float r = h.f0();
+                    h.s32(kRoll) = fle(r, bitsToFloat(0x3EA8F5C3u)) ? 1 : fle(r, bitsToFloat(0x3F28F5C3u)) ? 2 : 3;
+                    const int32_t roll = h.s32(kRoll);
+                    if (roll == 2)
+                        h.s16(kWait) = int16_t{0x96};
+                    else if (roll == 3)
+                        h.s16(kWait) = int16_t{0x12C};
+                    else if (roll >= 0 && roll < 3)
+                        h.s16(kWait) = int16_t{0};
+                }
+                h.obj().stepArg() = uint8_t{0};
+                h.obj().step() = uint8_t{2};
+                break;
+            }
+            case 2:
+                if (h.s16(kWait) <= 0)
+                {
+                    const uint32_t dir = h.localAddress(0x10u);
+                    h.loc32(0x10u) = 0u;
+                    h.locf(0x14u) = bitsToFloat(0x4019999Au); // 2.4
+                    h.locf(0x18u) = 0.0f;
+                    h.locf(0x1Cu) = 1.0f;
+                    h.call(kInitMove, 0x1AF418u, {word(h.self + kSub), h.s(), word(0u), word(0x50u), word(dir)}, {bitsToFloat(0x3E4CCCCDu), 0.0f});
+                    h.call(kVibration, 0x1AF43Cu, {word(h.self + kSub), word(0u), word(5u)}, {0.0f, 2.0f, 4.0f});
+                    const uint32_t unit = h.u32(0x600u);
+                    if (unit != 0u)
+                        h.call(kCollActive, 0x1AF450u, {word(unit), word(1u)});
+                    h.call(kSetEffect, 0x1AF470u, {word(0u), word(0x4Au), h.s(), word(0u), word(0xFFFFFFFFu), word(0xFFFFFFFFu)});
+                    h.u32(0x250u) = h.u32(0x250u) & 0xFFFFFFFDu;
+                    h.s16(kTimer) = int16_t{0x1E};
+                    h.u32(0x5B8u) = h.u32(0x5B8u) & ~0x2000u;
+                    const uint32_t from = h.u32(0xF0u);
+                    h.u8(0xAF0u) = uint8_t{1};
+                    const uint32_t target = h.call(kGetPlayer, 0x1AF4ACu, {});
+                    h.call(kTurnDest, 0x1AF4C8u, {word(from), word(h.at32(target + 0xF0u))}, {h.flt32(0x104u), bitsToFloat(0x40490FDBu)});
+                    const float yaw = fadd(h.flt32(0x104u), h.f0());
+                    h.flt32(0x104u) = yaw;
+                    h.call(kAdjustTheta, 0x1AF4DCu, {}, {yaw});
+                    h.flt32(0x104u) = h.f0();
+                    h.u32(kSe) = h.call(kSeCall, 0x1AF508u, {word(kSound), word(0u), word(0x106u), h.s(), word(0u), word(0u), word(0u), word(0u)});
+                    h.virtualCall(h.self, 0x11u, 0x1AF520u); // getScale
+                    const float scaleZ = h.memf(ee::u32(h.ctx, ee::v0) + 8u);
+                    h.obj().stepArg() = uint8_t{0};
+                    h.obj().step() = uint8_t{3};
+                    h.flt32(0x988u) = scaleZ;
+                }
+                else
+                {
+                    h.call(kLengthSq, 0x1AF540u, {word(h.localAddress(0u))});
+                    if (fle(25.0f, h.f0()))
+                    {
+                        h.obj().stepArg() = uint8_t{0};
+                        h.obj().step() = uint8_t{1};
+                    }
+                }
+                h.countDown(h.s16(kWait)); // [fr] km_fps60_countdown_self
+                break;
+            case 3:
+                if (h.s16(kTimer) > 0)
+                {
+                    h.countDown(h.s16(kTimer)); // [fr] km_fps60_countdown
+                    if (h.s16(kTimer) == 0)
+                    {
+                        const uint32_t res = h.u32(0x304u);
+                        h.call(kPlay, 0x1AF5B8u, {h.s(), word(h.at32(res + 0xCu) + res), word(0u), word(0u), word(0u), word(0u)}, {0.0f});
+                    }
+                }
+                else
+                    h.call(kMoveMotion, 0x1AF5C8u, {h.s()});
+                if (h.call(kSubMove, 0x1AF5D0u, {word(h.self + kSub)}) != 0u)
+                    return;
+                if (h.u32(kSe) != 0u)
+                {
+                    h.call(kSeStop, 0x1AF5ECu, {word(kSound), word(h.u32(kSe))});
+                    h.u32(kSe) = 0u;
+                }
+                h.obj().stepArg() = uint8_t{0};
+                h.obj().step() = uint8_t{4};
+                break;
+            case 4:
+                h.s16(kWait) = int16_t{0x258};
+                h.obj().phase() = uint8_t{1};
+                h.obj().stepArg() = uint8_t{0};
+                h.obj().step() = uint8_t{0};
+                break;
+            default:
+                break;
+            }
+        }
+
         constexpr Function kTopple{"func_00178980", 0x178980u, 0x78u, 0u, 0x604u}, kFade{"func_00172570", 0x172570u, 0x2E0u, 0x60u, 0xD96u},
             kShake{"func_00186398", 0x186398u, 0x200u, 0x60u, 0xE20u}, kGate{"func_001A7A28", 0x1A7A28u, 0x478u, 0xD0u, 0x62Au},
             kBall{"func_001B3548", 0x1B3548u, 0x80u, 0u, 0x2F6u}, kLid{"func_001BF2F0", 0x1BF2F0u, 0x138u, 0u, 0x604u},
@@ -2271,7 +2407,8 @@ namespace kamite::game::objects
             kShot{"func_001B6A30", 0x1B6A30u, 0x3E0u, 0xD0u, 0x630u},
             kChest{"func_001BEBA0", 0x1BEBA0u, 0x748u, 0xD0u, 0x610u},
             kWeapon{"func_001C9AF0", 0x1C9AF0u, 0x550u, 0xB0u, 0x678u},
-            kThrownWeapon{"func_001CA238", 0x1CA238u, 0x390u, 0xE0u, 0x664u};
+            kThrownWeapon{"func_001CA238", 0x1CA238u, 0x390u, 0xE0u, 0x664u},
+            kAttacker{"cOmAttacker_moveCharge", 0x1AF230u, 0x400u, 0x60u, 0xAF8u};
 
         template <class Env, const Function &F, void (*Body)(Om<Env> &)>
         bool onObject(Env &env, R5900Context *ctx)
@@ -2312,6 +2449,13 @@ namespace kamite::game::objects
             kamite::native::registerFunction(handlerNative(F.name, F.address, F.size, "om_states", true, &guest::onFiber<&onObject<RealEnv, F, Real>>,
                                                            &onObject<ShadowEnv, F, Shadow>));
         }
+        // Shadowed (checked false): compared beside the recompiled function in replays until K turns it on.
+        template <const Function &F, void (*Real)(Om<RealEnv> &), void (*Shadow)(Om<ShadowEnv> &)>
+        void addShadowed()
+        {
+            kamite::native::registerFunction(handlerNative(F.name, F.address, F.size, "om_states", false, &guest::onFiber<&onObject<RealEnv, F, Real>>,
+                                                           &onObject<ShadowEnv, F, Shadow>));
+        }
         template <const Function &F, void (*Real)(Om<RealEnv> &), void (*Shadow)(Om<ShadowEnv> &)>
         void addLeaf()
         {
@@ -2327,6 +2471,7 @@ namespace kamite::game::objects
     void registerOmMoreNatives()
     {
         addLeaf<kTopple, &topple<RealEnv>, &topple<ShadowEnv>>();
+        addShadowed<kAttacker, &attackerCharge<RealEnv>, &attackerCharge<ShadowEnv>>(); // Native loose ends chat 5: shadowed until K's OK
         add<kFade, &fadeByDistance<RealEnv>, &fadeByDistance<ShadowEnv>>();
         add<kShake, &shakePart<RealEnv>, &shakePart<ShadowEnv>>();
         add<kGate, &gate<RealEnv>, &gate<ShadowEnv>>();
