@@ -51,6 +51,7 @@ namespace kamite::game::effects
 
 #include <array>
 #include <map>
+#include <set>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
@@ -1084,6 +1085,71 @@ namespace
         setU32(p + 4u, g_rng() % 3u == 0u ? 0x40u : g_rng() % 2u ? 0x400u : static_cast<uint32_t>(g_rng() % 0x1000u));
         setU32(p + 8u, g_rng() % 8u == 0u ? static_cast<uint32_t>(g_rng()) : static_cast<uint32_t>(g_rng() % 0x80000u));
     }
+    // Native loose ends chat 3 (Dec 16): KM_TM=<file>, the disc's TM3 blocks for func_00151FA0 (the kit's scripts/tm_pool.py:
+    // 'TMB1', u32 count, then u32 size + the block's bytes padded to 4; never committed, game data). A block is kept when
+    // every byte the TM loader reads (the header, the table, each picture header to +0x20) and its +0x18 TEX0 stores fit
+    // the free window kTmWindow..kTmWindowEnd of the builder case's first MB (compared RAM); the rest is counted and named
+    // as left out. With the pool given, the TM builder setups use a real block three times in four.
+    constexpr uint32_t kTmWindow = 0x1000u, kTmWindowEnd = 0x40000u; // below the order tables (0x40000) the case writes
+    struct TmPool
+    {
+        std::vector<std::vector<uint8_t>> blocks;
+        std::vector<uint32_t> reach; // each block's last byte read + 1, from the block
+        size_t leftOut = 0;
+    };
+    long g_tmRealSetups = 0, g_tmRealDeclined = 0, g_tmRealCompared = 0;
+    bool g_tmReal = false;
+    size_t g_tmPick = 0;
+    std::set<size_t> g_tmBlocksCompared; // the blocks compared on a whole run at least once
+    const TmPool &tmPool()
+    {
+        static const TmPool pool = [] {
+            TmPool out;
+            const char *path = std::getenv("KM_TM");
+            std::FILE *f = path ? std::fopen(path, "rb") : nullptr;
+            if (!f)
+                return out;
+            char tag[4];
+            uint32_t count = 0;
+            if (std::fread(tag, 1, 4, f) != 4 || std::memcmp(tag, "TMB1", 4) != 0 || std::fread(&count, 4, 1, f) != 1)
+            {
+                std::fclose(f);
+                return out;
+            }
+            for (uint32_t i = 0; i < count; ++i)
+            {
+                uint32_t size = 0;
+                if (std::fread(&size, 4, 1, f) != 1)
+                    break;
+                std::vector<uint8_t> b((size + 3u) & ~3u);
+                if (std::fread(b.data(), 1, b.size(), f) != b.size())
+                    break;
+                b.resize(size);
+                auto u32 = [&b](uint32_t at) {
+                    uint32_t v = 0;
+                    if (at + 4u <= b.size())
+                        std::memcpy(&v, b.data() + at, 4);
+                    return v;
+                };
+                const uint32_t pictures = u32(4u);
+                uint32_t reach = 0x10u + 4u * (pictures & 0xFFu);
+                for (uint32_t k = 0; k < (pictures & 0xFFu); ++k)
+                    reach = std::max(reach, u32(0x10u + 4u * k) + 0x10u + 0x20u);
+                if (pictures == 0u || pictures > 0xFFu || reach > kTmWindowEnd - kTmWindow || reach > size)
+                {
+                    ++out.leftOut;
+                    continue;
+                }
+                out.blocks.push_back(std::move(b));
+                out.reach.push_back(reach);
+            }
+            std::fclose(f);
+            std::printf("KM_TM: %zu blocks, %zu left out (a picture header past the sandbox's window)\n", out.blocks.size(),
+                        out.leftOut);
+            return out;
+        }();
+        return pool;
+    }
     // A texture file of class `kind` at f (0 TIM2, 1 TIM3, 2 the game's pack, 3 TM), as func_00151630 classifies them.
     void textureFile(int kind, uint32_t f)
     {
@@ -1550,8 +1616,25 @@ namespace
         {
             const int kind = fn.address == 0x151990u ? 0 : fn.address == 0x151CC0u ? 1 : fn.address == 0x151688u ? 2 : 3;
             const uint32_t w = 0x80000u + 0x40u * static_cast<uint32_t>(g_rng() % 16u);
-            const uint32_t f = textureFileAt();
-            textureFile(kind, f);
+            uint32_t f = textureFileAt();
+            const TmPool &tm = tmPool();
+            static const bool tmAll = std::getenv("KM_TM_ALL") != nullptr; // every TM setup on a real block (the plants' check)
+            g_tmReal = kind == 3 && !tm.blocks.empty() && (tmAll || g_rng() % 4u != 0u);
+            if (g_tmReal) // a disc TM3 block in the window, 16-aligned as on the disc, its bytes up to the window's end
+            {
+                const size_t pick = g_tmPick = static_cast<size_t>(g_rng() % tm.blocks.size());
+                const std::vector<uint8_t> &b = tm.blocks[pick];
+                const uint32_t room = (kTmWindowEnd - kTmWindow - tm.reach[pick]) >> 4;
+                f = kTmWindow + 0x10u * static_cast<uint32_t>(g_rng() % (room + 1u));
+                const uint32_t n = std::min<uint32_t>(static_cast<uint32_t>(b.size()), kTmWindowEnd - f);
+                for (uint32_t i = 0; i < n; ++i)
+                    setByte(f + i, b[i]);
+                ++g_tmRealSetups;
+                if (call.dueAt && g_rng() % 4u != 0u)
+                    call.dueAt = 0; // mostly whole runs: a real block's pictures are many checkpoints (the loop's back edge)
+            }
+            else
+                textureFile(kind, f);
             textureManager(w);
             const uint32_t pa = w + 0x3DC60u + 0xCu * static_cast<uint32_t>(g_rng() % 3u);
             setGpr(ctx, 4, w | seg);
@@ -9824,6 +9907,8 @@ namespace
                 }
                 if (!wild)
                     ++declinedOrdinary;
+                if (fn.address == 0x151FA0u && g_tmReal)
+                    ++g_tmRealDeclined;
                 {
                     uint32_t frameSize;
                     if (clothFrame(fn.address, frameSize) >= 2 && g_clothReal && g_clothPlants == 0u &&
@@ -9855,6 +9940,8 @@ namespace
                 copyRam(g_ramB, g_ramA);
                 continue;
             }
+            if (fn.address == 0x151FA0u && g_tmReal && original.ctx.pc == 0x00123450u)
+                ++g_tmRealCompared, g_tmBlocksCompared.insert(g_tmPick);
             if (!sameOutcomeFor(fn, call, original, native))
             {
                 char text[160];
@@ -9911,6 +9998,11 @@ namespace
                 }
                 g_clothRealSetups = 0, g_clothUnexplained = 0, g_clothProbeTally.clear();
             }
+            if (fn.address == 0x151FA0u && g_tmRealSetups)
+                std::printf("%-20s   KM_TM: %ld setups on the disc's TM3 blocks, %ld of them declined, %ld compared on a whole run "
+                            "(%zu of the %zu blocks)\n", "", g_tmRealSetups, g_tmRealDeclined, g_tmRealCompared,
+                            g_tmBlocksCompared.size(), tmPool().blocks.size());
+            g_tmRealSetups = 0, g_tmRealDeclined = 0, g_tmRealCompared = 0, g_tmBlocksCompared.clear();
             if (std::getenv("KM_CHK_FRAME"))
                 std::printf("%-20s   frames compared (KM_CHK_FRAME) %ld; F - 0x10 same %ld, differs %ld\n", "", g_frameChecked,
                             g_frameThunk[0], g_frameThunk[1]);
