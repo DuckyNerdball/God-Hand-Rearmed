@@ -2,6 +2,10 @@
 
 Newest first, one line per change; the code comments say how.
 
+## December 16, 2026
+
+- Internal: the motion's kind-3 track sampler (func_00158FC8) runs natively on its own too (it already did inside the pose).
+
 ## December 14, 2026
 
 - OpenGL ES (compatibility) added to Graphics API: the new renderer on OpenGL ES 3.0 (ANGLE on Windows), and its automatic last fallback when neither Direct3D 12 nor Vulkan can start.

@@ -2522,10 +2522,14 @@ namespace kamite::native::motion
         // M4 (Nov 26): the pose fused (the decode, the Hermite, kind 3, kinds 0 / 2 / 6 and Adjust_theta_vec inline) and
         // kind 3 on its own. The pose checked since K's 19:28 Build and Replay of 7e82f46 (283.6k calls, 283.1k compared,
         // 0 mismatches, 429 declines; its kind-3 path proven in the sandbox only, as M3's decode kinds 3 / 5). Kind 3 alone
-        // was never called there (no replay reaches a kind-3 record): it stays shadowed. The pose sits under the features' three wrappers: its slot
+        // was never called there (no replay can reach it alone while the pose is live: the pose runs kind 3 inline, so
+        // 0x158FC8 runs only after a pose decline on a block with a kind-3 record). Checked from the lab (K's rule, Dec 16;
+        // claude/rung4-motion-map.md "Status"): its code as M4 proved it, redone on 1bb94c7 (1,953 real blocks, 58,004
+        // compared, 0 mismatches; .kind3 4,491 vectors, 0 differ on SSE / C++ / NEON; 9 plants caught, 2 on dead branches;
+        // the full run). The pose sits under the features' three wrappers: its slot
         // keeps FunctionHooks' trampoline from boot (native.cpp kUnderHooks), so they call it as their inner function,
         // its observers first. Its footprint (a model, its parts, their tracks) is recorded with a larger limit.
-        addF("func_00158FC8", kKind3, &kind3Native<RealEnv>, &kind3Native<ShadowEnv>, false, NativeFunction::kReturnsF0);
+        addF("func_00158FC8", kKind3, &kind3Native<RealEnv>, &kind3Native<ShadowEnv>, true, NativeFunction::kReturnsF0);
         {
             NativeFunction fn{"func_00158328", kPose, "motion", true, &poseNative<RealEnv>, &poseNative<ShadowEnv>, nullptr};
             fn.flags = NativeFunction::kRenderPath | NativeFunction::kChargeAtEnd;
