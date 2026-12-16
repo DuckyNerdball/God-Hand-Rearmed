@@ -251,6 +251,12 @@
             for (uint32_t o = 0x1C8u; o < 0x1D8u; o += 4u)
                 setU32(self + o, 0u);
         }
+        if (rare(16u)) // a denormal velocity lane (the PS2 FPU / VU read it as 0; the drag's multiply flushes it)
+            setU32(self + 0x124u + 4u * roll(3u), (roll(2u) ? 0x80000000u : 0u) | (1u + roll(0x7FFFFEu)));
+        if (fps60 && (fn.flags & NativeFunction::kRateFix)) // drag 1.0 above stands for "no drag": as the recompiled update's
+            for (uint32_t o = 0x124u; o < 0x130u; o += 4u)   // x 1.0 does, a denormal velocity flushed (Dec 16: the native
+                if ((u32At(self + o) & 0x7F800000u) == 0u)   // skips that multiply on its no-drag updates by design)
+                    setU32(self + o, u32At(self + o) & 0x80000000u);
         kamite::game::rate::setFps60(fps60);
         ps2xSetPatchFlag("fps60", fps60);
     }
