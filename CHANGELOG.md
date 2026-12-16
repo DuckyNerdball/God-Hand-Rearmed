@@ -5,6 +5,7 @@ Newest first, one line per change; the code comments say how.
 ## December 16, 2026
 
 - Internal: the motion's kind-3 track sampler (func_00158FC8) runs natively on its own too (it already did inside the pose).
+- Internal: the cloth's bend helper for the 0x80 cloths (func_00106BF8) runs natively (no cloth in the game sets that flag).
 - Internal: the cloth step's floor path (still checked only, not live) runs its floor test once in place as the game does, instead of on a copy first and replayed (about 45% less work there).
 
 ## December 14, 2026

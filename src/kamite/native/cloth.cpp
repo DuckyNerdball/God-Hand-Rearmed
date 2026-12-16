@@ -1318,7 +1318,8 @@ namespace kamite::native::cloth
     void registerFunctions()
     {
         // K1 (Dec 1): the cloth step's leaves and helpers. Checked from K's plain run of 6791af7 (46 replays: ~22M calls
-        // shadowed, every one matched, 0 declines); func_00106BF8 stays shadowed: no case calls it (rung 3's rule).
+        // shadowed, every one matched, 0 declines). func_00106BF8: no case calls it (nothing sets +0x5C & 0x80); checked from
+        // the lab (K's rule, Dec 16: no dormant shadowed natives; claude/rung4-cloth-map.md "func_00106BF8 from the lab").
         registerFunction(NativeFunction{"Adjust_theta", kAdjustTheta, "cloth", true, &adjustThetaNative<RealEnv>,
                                         &adjustThetaNative<ShadowEnv>, nullptr});
         registerFunction(NativeFunction{"capVu0Sin", kCapVu0Sin, "cloth", true, &capVu0SinNative<RealEnv>,
@@ -1363,7 +1364,7 @@ namespace kamite::native::cloth
             registerFunction(fn);
         }
         {
-            NativeFunction fn{"func_00106BF8", kBend2, "cloth", false, &bend2Native<RealEnv>, &bend2Native<ShadowEnv>, nullptr};
+            NativeFunction fn{"func_00106BF8", kBend2, "cloth", true, &bend2Native<RealEnv>, &bend2Native<ShadowEnv>, nullptr};
             fn.flags = NativeFunction::kRenderPath | NativeFunction::kChargeAtEnd;
             fn.returns = NativeFunction::kReturnsV0;
             registerFunction(fn);
