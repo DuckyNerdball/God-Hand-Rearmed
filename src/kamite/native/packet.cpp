@@ -5947,14 +5947,15 @@ namespace kamite::native::packet
         // Batches 3-4b (Nov 22): the texture cache's misses. 0x151398 and 0x148BD8 above run them inline (on a Txn);
         // the classification and the four builders also stand alone (reached when 0x151398's original runs). Checked
         // on K's 08:32 build of 881a8dd (every replay shadowed: 0 mismatches, 0 declines; 0x148BD8 292 calls in
-        // TEST_407, 0x148690 1.34M, 0x148D30 1.08M, 0x151630 7.5M, the builders 1.75M); 0x151FA0 (TM) had no call: stays
-        // shadowed.
+        // TEST_407, 0x148690 1.34M, 0x148D30 1.08M, 0x151630 7.5M, the builders 1.75M); 0x151FA0 (TM) had no call: checked
+        // from the lab (Native loose ends chat 3, Dec 16, K's OK): the disc's TM3 blocks (KM_TM, 466 distinct) 100k calls, 0
+        // mismatches, 0 declines; g++ -O0 / -O3, clang++ -O2 / -O0 all passed; 14 of 15 planted bugs caught.
         addReadable("func_00151630", kTextureClass, true, &textureClassNative<RealEnv>, &textureClassNative<ShadowEnv>,
                     NativeFunction::kReturnsV0);
         addReadable("func_00151990", kUploadTim2, true, &builderNative<RealEnv, 0>, &builderNative<ShadowEnv, 0>, 0u);
         addReadable("func_00151CC0", kUploadTim3, true, &builderNative<RealEnv, 1>, &builderNative<ShadowEnv, 1>, 0u);
         addReadable("func_00151688", kUploadPack, true, &builderNative<RealEnv, 2>, &builderNative<ShadowEnv, 2>, 0u);
-        addReadable("func_00151FA0", kUploadTm, false, &builderNative<RealEnv, 3>, &builderNative<ShadowEnv, 3>, 0u);
+        addReadable("func_00151FA0", kUploadTm, true, &builderNative<RealEnv, 3>, &builderNative<ShadowEnv, 3>, 0u);
         addReadable("func_00148D30", kNodeTextures, true, &nodeTextures<RealEnv>, &nodeTextures<ShadowEnv>, 0u);
         addReadable("func_00148690", kNodeMaterial, true, &nodeMaterial<RealEnv>, &nodeMaterial<ShadowEnv>, 0u);
         // Rung 3 step a, the rest of batches 3-4 (Nov 22): the callers of the Txn natives, their callees' bodies inline on

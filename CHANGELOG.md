@@ -4,6 +4,7 @@ Newest first, one line per change; the code comments say how.
 
 ## December 16, 2026
 
+- Internal: the TM texture loader (func_00151FA0) runs natively on its own too (no replay reaches it; proven on the disc's TM textures).
 - Internal: the motion's kind-3 track sampler (func_00158FC8) runs natively on its own too (it already did inside the pose).
 - Internal: five more model-drawing helpers run natively on their own too (they already did inside the model draw).
 - Internal: the cloth's bend helper for the 0x80 cloths (func_00106BF8) runs natively (no cloth in the game sets that flag).
