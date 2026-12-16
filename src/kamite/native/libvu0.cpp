@@ -1644,7 +1644,8 @@ namespace kamite::native::libvu0
             fn.returns = 0u; // void for their callers (see R3 above)
             registerFunction(fn);
         };
-        addReadable("func_001503B8", kModelMatrix, false, &modelMatrixReadable<RealEnv>, &modelMatrixReadable<ShadowEnv>);
+        addReadable("func_001503B8", kModelMatrix, true, // checked Dec 16: the cloud replays with the packet natives off (handoff "Chat 2")
+                     &modelMatrixReadable<RealEnv>, &modelMatrixReadable<ShadowEnv>);
         addReadable("func_002D8008", kLightColour, true, &lightColourReadable<RealEnv>, &lightColourReadable<ShadowEnv>);
         // Rung 4 collision C1 (Nov 27): sceVu0InnerProduct, the whole context; checked since K's 21:48 Build and Replay of
         // 3151fdc shadowed it (30.33M calls compared, 0 mismatches, 0 declines).

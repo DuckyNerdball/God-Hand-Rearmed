@@ -5915,14 +5915,15 @@ namespace kamite::native::packet
         // readable bodies replacing the asm ones (checked since e881eeb / 99e32b8). R1 and R2 checked on K's 20:57 build of
         // 7fbf4c9 (every replay shadowed: 0x14FF00 5.15M calls, 0x31A650 5.01M, 0x31A600 133K, getMeshPtr 9.83M,
         // 0x155D60 5.35M, 0x155AE8 2.23M, 0x155BE8 1.15M, PostInc 2.83M; 0 mismatches, 0 declines; every .ram.bin the
-        // reference's). ForwardNodeUpdate, nodeLayerScreen, 0x155C68 and 0x151168 had no standalone call (the fused
-        // natives run them inline): they stay shadowed, as 0x151FA0.
+        // reference's). ForwardNodeUpdate, nodeLayerScreen, 0x155C68 and 0x151168 have no standalone call while the fused
+        // natives are on (they run them inline): checked Dec 16 from the cloud replays with the packet natives off (35 cases
+        // x 30 / 60, 0 mismatches, 0 declines; planted bugs caught: claude/native-loose-ends-handoff.md "Chat 2").
         addReadable("func_0014FF00", kLink, true, &linkReadable<RealEnv>, &linkReadable<ShadowEnv>, 0u);
         addReadable("func_0031A650", kQueue, true, &queueReadable<RealEnv>, &queueReadable<ShadowEnv>, 0u);
         addReadable("func_0031A600", kQueueOne, true, &queueOneReadable<RealEnv>, &queueOneReadable<ShadowEnv>, 0u);
         addReadable("cModel_getMeshPtr", kGetMeshPtr, true, &meshReadable<RealEnv>, &meshReadable<ShadowEnv>,
                     NativeFunction::kReturnsV0);
-        addReadable("ForwardNodeUpdate_14D768", kForwardNodes, false, &forwardReadable<RealEnv>,
+        addReadable("ForwardNodeUpdate_14D768", kForwardNodes, true, &forwardReadable<RealEnv>,
                     &forwardReadable<ShadowEnv>, 0u);
         addReadable("func_00155D60", kCountdown, true, &countdownReadable<RealEnv>, &countdownReadable<ShadowEnv>,
                     NativeFunction::kReturnsV0);
@@ -5930,12 +5931,12 @@ namespace kamite::native::packet
         // fused natives run (checked: see R1).
         addReadable("func_00155AE8", kTwoTags, true, &twoTagsReadable<RealEnv>, &twoTagsReadable<ShadowEnv>, 0u);
         addReadable("func_00155BE8", kSlotTags, true, &slotTagsReadable<RealEnv>, &slotTagsReadable<ShadowEnv>, 0u);
-        addReadable("func_00155C68", kTagPair, false, &tagPairReadable<RealEnv>, &tagPairReadable<ShadowEnv>, 0u);
+        addReadable("func_00155C68", kTagPair, true, &tagPairReadable<RealEnv>, &tagPairReadable<ShadowEnv>, 0u);
         addReadable("PostInc_D_00566E10_0015B0F0_15B0F0", kPostInc, true, &postIncReadable<RealEnv>,
                     &postIncReadable<ShadowEnv>, NativeFunction::kReturnsV0);
-        addReadable("cModel_nodeLayerScreen", kNodeLayer, false, &nodeLayerReadable<RealEnv>, &nodeLayerReadable<ShadowEnv>,
+        addReadable("cModel_nodeLayerScreen", kNodeLayer, true, &nodeLayerReadable<RealEnv>, &nodeLayerReadable<ShadowEnv>,
                     NativeFunction::kReturnsV0);
-        addReadable("func_00151168", kTextureStrip, false, &stripReadable<RealEnv>, &stripReadable<ShadowEnv>,
+        addReadable("func_00151168", kTextureStrip, true, &stripReadable<RealEnv>, &stripReadable<ShadowEnv>,
                     NativeFunction::kReturnsV0);
         // 0x151398 with its miss path (insert + builders on a Txn): K's 08:32 build of 881a8dd shadowed 5.05M calls, 0
         // mismatches, 0 declines (the TM builder's branch never ran in a replay: sandbox-proven only).
