@@ -609,7 +609,16 @@ shadow_test: the om_modes natives (the breakables' mode 1, game/objects/om_modes
 kRegions with its phase and +0x654 timer, the frame counter on the module's grid, and one of three regimes per call (30
 FPS with the fps60 patches off, 60 FPS first half, 60 FPS second half: the recompiled function runs its
 km_fps60_countdown_self hook, frame_patches.cpp's rule). Planted bugs it catches (Dec 5): stepping on second halves, a
-missing back-edge charge, a missing store.
+missing back-edge charge, a missing store. Since Dec 16 (Native loose ends, item 4) all 28 om_modes natives are kRateFix:
+setupOmModes / setupGuest compare at 30, and checkOmRate (checkRateFix's om_modes version) runs one 30 FPS update of the
+original against the native's halves at 60 (first, then second unless the first changed the mode), the class dispatcher's
+step-hold hook (decideObject / beginObject / objectHandlerEnd) around each, the speed rate halved at 60: state bytes, timer
+and fade exact, the one-shot calls as many, each debris record's floats within 64 ulps or 4e-6 relative (rot modulo 2 pi;
+a part at the -1000 switch-off within a step is skipped; a break whose first half set mode 3 isn't compared: held on the
+second, released next update). Parts' matrices aren't compared there: the sandbox's RAM has no real trig tables, so the
+recompiled MtxInitRotVec of angles an ulp apart parts far. Rate plants caught (Dec 16): 6 of 6 (the tick in the break's
+phase 1, the fade's tick, the recoils' ticks, F2's arc left out, F1's held tail left out). Their fuzz spec:
+tools/native/fuzz/om_modes.txt (from om_modes.cpp's tables: the kit's scripts/om_modes_spec.py).
 
 The effects' move pass (game/effects/EspAnim.cpp, Dec 6): setupEsp in esp_move_test.inc, the original's whole tree recompiled.
 KM_ESP=<esp.pool> (the kit's scripts/esp_pool.py: the cases' live particles); KM_ESP_PURE=1: those particles as they are (a

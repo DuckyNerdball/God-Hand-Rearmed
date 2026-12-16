@@ -1966,8 +1966,13 @@ address = "0x0018ABA4"
 hook = "km_fps60_om_cd_s1_604_2"
 flag = "fps60"
 replace = true
-# (func_0018C520's +0x654 countdown, 0x18C558: the native's tick rule since 09e2006, live at both rates in K's
-# 60NATIVE_BARREL_PUNCHING batch, Dec 5; native-60-plan.md decision 7)
+# func_0018C520's +0x654 countdown (its native's tick rule since 09e2006; deleted then by decision 7, back here as the
+# reference Dec 16: the fuzzer compares the native against it at 60)
+[[patches.hooks]] # func_0018C520 lhu +0x654
+address = "0x0018C558"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
 [[patches.hooks]] # func_0018C580 lhu +0x654
 address = "0x0018C6A0"
 hook = "km_fps60_countdown_self"
@@ -7986,4 +7991,413 @@ flag = "fps60"
 [[patches.hooks]]
 address = "0x00158288"
 hook = "km_fps60_motion_step_rate"
+flag = "fps60"
+
+# 60 FPS, F1 (Dec 10, claude/f1-map.md): a held update's tail. These handlers run work after their state's switch every
+# update (the breaks' debris, the crusher's hit test): held, they still run, their dispatch load reads 0xFF (frame_patches.cpp
+# heldTailLoad; step_hold.h tailHandler), so only the switch waits for the next tick.
+[[patches.hooks]] # func_00174C88: its dispatch load (held tail)
+address = "0x00174CC4"
+hook = "km_fps60_held_tail_s1_2f5"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_00179470: its dispatch load (held tail)
+address = "0x001794AC"
+hook = "km_fps60_held_tail_s1_2f5"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0017A1E0: its dispatch load (held tail)
+address = "0x0017A21C"
+hook = "km_fps60_held_tail_s1_2f5"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0017CAF0: its dispatch load (held tail)
+address = "0x0017CB2C"
+hook = "km_fps60_held_tail_s1_2f5"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_00181CF8: its dispatch load (held tail)
+address = "0x00181D34"
+hook = "km_fps60_held_tail_s1_2f5"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_00186E68: its dispatch load (held tail)
+address = "0x00186EA4"
+hook = "km_fps60_held_tail_s1_2f5"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0018B778: its dispatch load (held tail)
+address = "0x0018B7B4"
+hook = "km_fps60_held_tail_s1_2f5"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0018D370: its dispatch load (held tail)
+address = "0x0018D3AC"
+hook = "km_fps60_held_tail_s1_2f5"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0018E128: its dispatch load (held tail)
+address = "0x0018E164"
+hook = "km_fps60_held_tail_s1_2f5"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_001994A0: its dispatch load (held tail)
+address = "0x001994DC"
+hook = "km_fps60_held_tail_s1_2f5"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0019CA58: its dispatch load (held tail)
+address = "0x0019CA94"
+hook = "km_fps60_held_tail_s1_2f5"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0019F588: its dispatch load (held tail)
+address = "0x0019F5C4"
+hook = "km_fps60_held_tail_s1_2f5"
+flag = "fps60"
+replace = true
+
+# 60 FPS: the objects' frame countdowns (cOm classes and their base, 0x160000..0x1D0000 minus Door-kun's cOm5a,
+# whose constants are patched above; census Oct 30, claude/fps60-notes.md family 1). Seen: the window glass (cOmGlass
+# func_001BFD28: +0x604 = 30 frames whole, then 15 frames of fade) broke in half the time at 60. Generated like the
+# enemies' block.
+[[patches.hooks]] # func_00173E60 lhu +0x654
+address = "0x00173E98"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_00174C28 lhu +0x654
+address = "0x00174C60"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_00174C88 lhu +0x654
+address = "0x00174DA8"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_00174C88 lhu +0x654 (decrement in a delay slot: load-raise)
+address = "0x00174DCC"
+hook = "km_fps60_om_cd_s1_654_2"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_001793D0 lhu +0x654
+address = "0x00179440"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_00179470 lhu +0x654
+address = "0x00179590"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_00179470 lhu +0x654 (decrement in a delay slot: load-raise)
+address = "0x001795B4"
+hook = "km_fps60_om_cd_s1_654_2"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0017A180 lhu +0x654
+address = "0x0017A1B8"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0017A1E0 lhu +0x654
+address = "0x0017A300"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0017A1E0 lhu +0x654 (decrement in a delay slot: load-raise)
+address = "0x0017A324"
+hook = "km_fps60_om_cd_s1_654_2"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0017CA90 lhu +0x654
+address = "0x0017CAC8"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0017CAF0 lhu +0x654
+address = "0x0017CC10"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0017CAF0 lhu +0x654 (decrement in a delay slot: load-raise)
+address = "0x0017CC34"
+hook = "km_fps60_om_cd_s1_654_2"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_00181C98 lhu +0x654
+address = "0x00181CD0"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_00181CF8 lhu +0x654
+address = "0x00181E18"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_00181CF8 lhu +0x654 (decrement in a delay slot: load-raise)
+address = "0x00181E3C"
+hook = "km_fps60_om_cd_s1_654_2"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_00186E08 lhu +0x654
+address = "0x00186E40"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_00186E68 lhu +0x654
+address = "0x00186F88"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_00186E68 lhu +0x654 (decrement in a delay slot: load-raise)
+address = "0x00186FAC"
+hook = "km_fps60_om_cd_s1_654_2"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0018B718 lhu +0x654
+address = "0x0018B750"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0018B778 lhu +0x654
+address = "0x0018B898"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0018B778 lhu +0x654 (decrement in a delay slot: load-raise)
+address = "0x0018B8BC"
+hook = "km_fps60_om_cd_s1_654_2"
+flag = "fps60"
+replace = true
+# (func_0018C520's +0x654 countdown, 0x18C558: the native's tick rule since 09e2006, live at both rates in K's
+# 60NATIVE_BARREL_PUNCHING batch, Dec 5; native-60-plan.md decision 7)
+[[patches.hooks]] # func_0018D310 lhu +0x654
+address = "0x0018D348"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0018D370 lhu +0x654
+address = "0x0018D490"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0018D370 lhu +0x654 (decrement in a delay slot: load-raise)
+address = "0x0018D4B4"
+hook = "km_fps60_om_cd_s1_654_2"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0018E0C8 lhu +0x654
+address = "0x0018E100"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0018E128 lhu +0x654
+address = "0x0018E248"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0018E128 lhu +0x654 (decrement in a delay slot: load-raise)
+address = "0x0018E26C"
+hook = "km_fps60_om_cd_s1_654_2"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_00199440 lhu +0x654
+address = "0x00199478"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_001994A0 lhu +0x654
+address = "0x001995C0"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_001994A0 lhu +0x654 (decrement in a delay slot: load-raise)
+address = "0x001995E4"
+hook = "km_fps60_om_cd_s1_654_2"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0019C9F8 lhu +0x654
+address = "0x0019CA30"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0019CA58 lhu +0x654
+address = "0x0019CB78"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0019CA58 lhu +0x654 (decrement in a delay slot: load-raise)
+address = "0x0019CB9C"
+hook = "km_fps60_om_cd_s1_654_2"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0019F528 lhu +0x654
+address = "0x0019F560"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0019F588 lhu +0x654
+address = "0x0019F6A8"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_0019F588 lhu +0x654 (decrement in a delay slot: load-raise)
+address = "0x0019F6CC"
+hook = "km_fps60_om_cd_s1_654_2"
+flag = "fps60"
+replace = true
+# the objects' phases: 92 stores
+[[patches.hooks]] # func_00173E60 -> phase 1
+address = "0x00173E88"
+hook = "km_fps60_phase_ft_a0_v1"
+flag = "fps60"
+[[patches.hooks]] # func_00174C28 -> phase 1
+address = "0x00174C50"
+hook = "km_fps60_phase_ft_a0_v1"
+flag = "fps60"
+[[patches.hooks]] # func_00174C88 -> phase 1
+address = "0x00174D94"
+hook = "km_fps60_phase_ft_s1_s0"
+flag = "fps60"
+[[patches.hooks]] # func_001793D0 -> phase 1
+address = "0x00179430"
+hook = "km_fps60_phase_ft_s0_v0"
+flag = "fps60"
+[[patches.hooks]] # func_00179470 -> phase 1
+address = "0x0017957C"
+hook = "km_fps60_phase_ft_s1_s0"
+flag = "fps60"
+[[patches.hooks]] # func_0017A180 -> phase 1
+address = "0x0017A1A8"
+hook = "km_fps60_phase_ft_a0_v1"
+flag = "fps60"
+[[patches.hooks]] # func_0017A1E0 -> phase 1
+address = "0x0017A2EC"
+hook = "km_fps60_phase_ft_s1_s0"
+flag = "fps60"
+[[patches.hooks]] # func_0017CA90 -> phase 1
+address = "0x0017CAB8"
+hook = "km_fps60_phase_ft_a0_v1"
+flag = "fps60"
+[[patches.hooks]] # func_0017CAF0 -> phase 1
+address = "0x0017CBFC"
+hook = "km_fps60_phase_ft_s1_s0"
+flag = "fps60"
+[[patches.hooks]] # func_00181C98 -> phase 1
+address = "0x00181CC0"
+hook = "km_fps60_phase_ft_a0_v1"
+flag = "fps60"
+[[patches.hooks]] # func_00181CF8 -> phase 1
+address = "0x00181E04"
+hook = "km_fps60_phase_ft_s1_s0"
+flag = "fps60"
+[[patches.hooks]] # func_00186E08 -> phase 1
+address = "0x00186E30"
+hook = "km_fps60_phase_ft_a0_v1"
+flag = "fps60"
+[[patches.hooks]] # func_00186E68 -> phase 1
+address = "0x00186F74"
+hook = "km_fps60_phase_ft_s1_s0"
+flag = "fps60"
+[[patches.hooks]] # func_0018B718 -> phase 1
+address = "0x0018B740"
+hook = "km_fps60_phase_ft_a0_v1"
+flag = "fps60"
+[[patches.hooks]] # func_0018B778 -> phase 1
+address = "0x0018B884"
+hook = "km_fps60_phase_ft_s1_s0"
+flag = "fps60"
+[[patches.hooks]] # func_0018D310 -> phase 1
+address = "0x0018D338"
+hook = "km_fps60_phase_ft_a0_v1"
+flag = "fps60"
+[[patches.hooks]] # func_0018D370 -> phase 1
+address = "0x0018D47C"
+hook = "km_fps60_phase_ft_s1_s0"
+flag = "fps60"
+[[patches.hooks]] # func_0018E0C8 -> phase 1
+address = "0x0018E0F0"
+hook = "km_fps60_phase_ft_a0_v1"
+flag = "fps60"
+[[patches.hooks]] # func_0018E128 -> phase 1
+address = "0x0018E234"
+hook = "km_fps60_phase_ft_s1_s0"
+flag = "fps60"
+[[patches.hooks]] # func_00199440 -> phase 1
+address = "0x00199468"
+hook = "km_fps60_phase_ft_a0_v1"
+flag = "fps60"
+[[patches.hooks]] # func_001994A0 -> phase 1
+address = "0x001995AC"
+hook = "km_fps60_phase_ft_s1_s0"
+flag = "fps60"
+[[patches.hooks]] # func_0019C9F8 -> phase 1
+address = "0x0019CA20"
+hook = "km_fps60_phase_ft_a0_v1"
+flag = "fps60"
+[[patches.hooks]] # func_0019CA58 -> phase 1
+address = "0x0019CB64"
+hook = "km_fps60_phase_ft_s1_s0"
+flag = "fps60"
+[[patches.hooks]] # func_0019F528 -> phase 1
+address = "0x0019F550"
+hook = "km_fps60_phase_ft_a0_v1"
+flag = "fps60"
+[[patches.hooks]] # func_0019F588 -> phase 1
+address = "0x0019F694"
+hook = "km_fps60_phase_ft_s1_s0"
+flag = "fps60"
+
+# 60 FPS, the flying pieces (F2, Dec 11; frame_patches.cpp debrisArc): before the position's sqc2, its y on the
+# 30 FPS frame's arc. Generated: tools/fps60/debris_census.py <SLUS_215.03> recomp/kamite_functions.csv --toml
+# (and --inc)
+[[patches.hooks]] # func_00174C88
+address = "0x00174EA4"
+hook = "km_fps60_debris_arc"
+flag = "fps60"
+[[patches.hooks]] # func_00179470
+address = "0x0017968C"
+hook = "km_fps60_debris_arc"
+flag = "fps60"
+[[patches.hooks]] # func_0017A1E0
+address = "0x0017A3FC"
+hook = "km_fps60_debris_arc"
+flag = "fps60"
+[[patches.hooks]] # func_0017CAF0
+address = "0x0017CD0C"
+hook = "km_fps60_debris_arc"
+flag = "fps60"
+[[patches.hooks]] # func_00181CF8
+address = "0x00181F14"
+hook = "km_fps60_debris_arc"
+flag = "fps60"
+[[patches.hooks]] # func_00186E68
+address = "0x00187084"
+hook = "km_fps60_debris_arc"
+flag = "fps60"
+[[patches.hooks]] # func_0018B778
+address = "0x0018B994"
+hook = "km_fps60_debris_arc"
+flag = "fps60"
+[[patches.hooks]] # func_0018D370
+address = "0x0018D58C"
+hook = "km_fps60_debris_arc"
+flag = "fps60"
+[[patches.hooks]] # func_0018E128
+address = "0x0018E344"
+hook = "km_fps60_debris_arc"
+flag = "fps60"
+[[patches.hooks]] # func_001994A0
+address = "0x001996BC"
+hook = "km_fps60_debris_arc"
+flag = "fps60"
+[[patches.hooks]] # func_0019CA58
+address = "0x0019CC74"
+hook = "km_fps60_debris_arc"
+flag = "fps60"
+[[patches.hooks]] # func_0019F588
+address = "0x0019F7A4"
+hook = "km_fps60_debris_arc"
 flag = "fps60"

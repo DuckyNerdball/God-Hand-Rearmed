@@ -9622,12 +9622,183 @@ namespace
     }
 
 #include "esp_rate_test.inc"
+    // om_modes' kRateFix natives at 60 (the breaks, the hit recoils; Native loose ends item 4, Dec 16): the native's
+    // updates of a 30 FPS frame (first half, then the second unless the first changed the mode: the class dispatcher then
+    // runs another mode's handler) against the recompiled original's one update at 30, from the same state and step hold
+    // (empty, frameStart before each update as the game has it), the speed rate halved at 60 (the per-update rate). The
+    // same state bytes, timer and fade exactly; the one-shot calls (getPos, the effect, the sound, the debris set-up, the
+    // break flags) as many; each debris record's floats (pos, rot, vel, spin, scale) within kOmUlps / kOmNear (the
+    // halves round apart; rot modulo 2 pi: Adjust_theta_vec may wrap at one rate between the halves). A break whose first
+    // half set mode 3 (phase 3) is held on the second (F1: its new state's code runs next frame, as at 30), so its debris
+    // moved half a step less: not compared (the fade is 0 there and mode 3 releases the object on the next update). The
+    // parts' matrices are not compared: the same recompiled helpers build them from the compared rot / pos / scale, and the
+    // sandbox's RAM has no real trig tables there (MtxInitRotVec's sin / cos of an ulp apart part far); the fuzzer compares
+    // every update's helper calls against the 60 FPS reference.
+    constexpr int64_t kOmUlps = 64;
+    constexpr float kOmNear = 4e-6f; // ... or this close, relative to the larger of 1 and the values
+    int64_t floatUlps(uint32_t a, uint32_t b)
+    {
+        const int64_t ka = (a & 0x80000000u) ? -static_cast<int64_t>(a & 0x7FFFFFFFu) : a,
+                      kb = (b & 0x80000000u) ? -static_cast<int64_t>(b & 0x7FFFFFFFu) : b;
+        return ka > kb ? ka - kb : kb - ka;
+    }
+    bool checkOmRate(const NativeFunction &fn, Recompiled recompiled, int calls)
+    {
+        if (std::strcmp(fn.subsystem, "om_modes") != 0)
+            return false;
+        namespace hold = kamite::game::rate::hold;
+        const bool isBreak = (fn.flags & NativeFunction::kGuestCalls) && fn.address != 0x1793D0u;
+        auto oneShots = [](const std::vector<GuestCallLog> &log) {
+            size_t n = 0;
+            for (const GuestCallLog &l : log)
+                n += (l.target == kStubGetPos || l.target == 0x306838u || l.target == 0x2CBA48u || l.target == 0x1B7908u ||
+                      (l.target >= 0x174448u && l.target <= 0x19FB20u && l.target != 0x173900u))
+                         ? 1u : 0u;
+            return n;
+        };
+        int compared = 0, secondHalves = 0, modeChanged = 0, nearOff = 0;
+        int64_t worst = 0;
+        for (int i = 0; i < calls; ++i)
+        {
+            Call call;
+            setupCall(fn, call, false);
+            call.dueAt = 0;
+            uint32_t obj;
+            std::memcpy(&obj, &call.ctx.r[4], 4);
+            obj &= PS2_RAM_MASK;
+            const float rate30 = g_speedRate;
+            std::vector<uint8_t> input;
+            saveRam(input, g_ramA);
+            const uint8_t mode0 = g_ramA[obj + 0x2F4u];
+            // 30: one update (k = 1, the fps60 patches off: setupGuest / setupOmModes for kRateFix)
+            g_guestLog.clear();
+            hold::state() = hold::State{};
+            kamite::game::rate::setFps60(false);
+            ps2xSetPatchFlag("fps60", false);
+            // the class dispatcher's step-hold hook around the handler (step_hold.cpp objectDispatchHook): decide, commit,
+            // the handler (or nothing when held whole), its end
+            uint32_t self;
+            std::memcpy(&self, &call.ctx.r[4], 4);
+            auto dispatched = [&](uint8_t *ram, auto &&run) {
+                hold::ObjectDispatch d;
+                d.obj = self;
+                std::memcpy(&d.state, ram + obj + 0x2F4u, 4);
+                d.counter = hold::counterNow(ram);
+                const bool held = hold::decideObject(d);
+                const bool tail = held && hold::tailHandler(fn.address);
+                hold::beginObject(d, held, tail);
+                if (!held || tail)
+                    run();
+                hold::objectHandlerEnd(ram);
+            };
+            dispatched(g_ramA, [&] { runFrom(call, [&](R5900Context *ctx) { recompiled(g_ramA, ctx, g_rt); }); });
+            const std::vector<GuestCallLog> log30 = g_guestLog;
+            // 60: the native's halves
+            restoreRam(g_ramB, input);
+            g_guestLog.clear();
+            hold::state() = hold::State{};
+            const uint32_t counterAt = 0x7474A0u + 0x210u;
+            const uint32_t c = static_cast<uint32_t>(g_rng());
+            kamite::game::rate::setFps60(true);
+            std::memcpy(g_ramB + counterAt, &c, 4);
+            kamite::game::rate::restartGrid(g_ramB); // the next counter value is a first half
+            g_speedRate = rate30 * 0.5f;
+            bool accepted = true;
+            for (int half = 0; half < 2 && accepted; ++half)
+            {
+                if (half == 1 && g_ramB[obj + 0x2F4u] != mode0)
+                {
+                    ++modeChanged;
+                    break;
+                }
+                secondHalves += half;
+                const uint32_t now = c + 1u + static_cast<uint32_t>(half), before = now - 1u;
+                std::memcpy(g_ramB + counterAt, &before, 4);
+                hold::frameStart(g_ramB);
+                std::memcpy(g_ramB + counterAt, &now, 4);
+                dispatched(g_ramB, [&] {
+                    runFrom(call, [&](R5900Context *ctx) {
+                        kamite::native::RealEnv env{g_ramB, g_rt};
+                        accepted = kamite::native::runNative(fn, fn.runReal, env, ctx);
+                    });
+                });
+            }
+            kamite::game::rate::setFps60(false);
+            g_speedRate = rate30;
+            hold::state() = hold::State{};
+            if (!accepted)
+                continue;
+            ++compared;
+            char text[240];
+            text[0] = 0;
+            if (std::memcmp(g_ramA + obj + 0x2F4u, g_ramB + obj + 0x2F4u, 4) != 0 ||
+                std::memcmp(g_ramA + obj + 0x654u, g_ramB + obj + 0x654u, 2) != 0 ||
+                std::memcmp(g_ramA + obj + 0x24Cu, g_ramB + obj + 0x24Cu, 4) != 0)
+            {
+                uint32_t sa, sb, ta = 0, tb = 0;
+                std::memcpy(&sa, g_ramA + obj + 0x2F4u, 4), std::memcpy(&sb, g_ramB + obj + 0x2F4u, 4);
+                std::memcpy(&ta, g_ramA + obj + 0x654u, 2), std::memcpy(&tb, g_ramB + obj + 0x654u, 2);
+                std::snprintf(text, sizeof(text), "%s call %d: two halves at 60 != one frame at 30 (state %08X / %08X, timer %04X / %04X, fade)",
+                              fn.name, i, sa, sb, ta, tb);
+            }
+            else if (oneShots(log30) != oneShots(g_guestLog))
+                std::snprintf(text, sizeof(text), "%s call %d: one-shot calls %zu at 30 / %zu at 60", fn.name, i, oneShots(log30), oneShots(g_guestLog));
+            else if (isBreak && g_ramB[obj + 0x2F4u] == mode0) // mode 3 set on the first half: released next update, faded out
+            {
+                const uint32_t parts = std::min<uint32_t>(g_ramA[obj + 0x2B4u] == 0u ? 13u : g_ramA[obj + 0x2B4u], 13u);
+                for (uint32_t p = 1; p < parts && !text[0]; ++p)
+                {
+                    const uint32_t rec = obj + 0x6C0u + 0x60u * (p - 1u);
+                    uint32_t vy;
+                    std::memcpy(&vy, g_ramA + rec + 0x24u, 4);
+                    float vyf;
+                    std::memcpy(&vyf, &vy, 4);
+                    if (std::fabs(vyf + 1000.0f) < 1.0f) // the switch-off threshold within a step: the halves may part there
+                    {
+                        ++nearOff;
+                        continue;
+                    }
+                    if (g_ramA[rec + 0x54u] != g_ramB[rec + 0x54u])
+                        std::snprintf(text, sizeof(text), "%s call %d: part %u's active flag %u / %u", fn.name, i, p, g_ramA[rec + 0x54u], g_ramB[rec + 0x54u]);
+                    for (uint32_t k = 0; k < 0x50u && !text[0]; k += 4u)
+                    {
+                        const uint32_t at = rec + k;
+                        uint32_t a, b;
+                        std::memcpy(&a, g_ramA + at, 4), std::memcpy(&b, g_ramB + at, 4);
+                        int64_t u = floatUlps(a, b);
+                        if (k >= 0x10u && k < 0x1Cu && u > kOmUlps) // rot: modulo 2 pi
+                        {
+                            float fa, fb;
+                            std::memcpy(&fa, &a, 4), std::memcpy(&fb, &b, 4);
+                            if (std::fabs(std::fabs(fa - fb) - 6.2831853f) < 3e-5f)
+                                u = 0;
+                        }
+                        float fa, fb;
+                        std::memcpy(&fa, &a, 4), std::memcpy(&fb, &b, 4);
+                        if (u > kOmUlps && std::fabs(fa - fb) <= kOmNear * std::max(1.0f, std::max(std::fabs(fa), std::fabs(fb))))
+                            u = 0; // near 0 an ulp is tiny
+                        worst = std::max(worst, (k % 16u == 12u) ? 0 : u);
+                        if (u > kOmUlps && !(k % 16u == 12u))
+                            std::snprintf(text, sizeof(text), "%s call %d: part %u +0x%02X: %08X / %08X (%lld ulps)", fn.name, i, p, k, a, b,
+                                          static_cast<long long>(u));
+                    }
+                }
+            }
+            if (text[0])
+                fail(text);
+        }
+        resetRam();
+        std::printf("%-26s om rate: %d frames compared (two halves at 60 = one frame at 30), %d second halves, %d mode changed on the "
+                    "first half, %d near the switch-off, worst float %lld ulps\n",
+                    fn.name, compared, secondHalves, modeChanged, nearOff, static_cast<long long>(worst));
+        return true;
+    }
     // kRateFix natives at 60 (the doors' swing): the native's two updates of a 30 FPS frame (first half, second half)
     // against the recompiled original's one update at 30, from the same state: the same heading (within 2 ulps: the
     // half steps round apart), the same state bytes, one door sound. (The effects: esp_rate_test.inc.)
     void checkRateFix(const NativeFunction &fn, Recompiled recompiled, int calls)
     {
-        if (checkEffectRate(fn, recompiled, calls))
+        if (checkEffectRate(fn, recompiled, calls) || checkOmRate(fn, recompiled, calls))
             return;
         int compared = 0, arrivals = 0, late = 0;
         for (int i = 0; i < calls; ++i)
