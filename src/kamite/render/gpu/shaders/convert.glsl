@@ -1,7 +1,7 @@
 // PCSX2's convert.glsl passes the new renderer needs, the same arithmetic (thirdparty/pcsx2-gs/resources/shaders/vulkan/convert.glsl):
-// ps_rta_decorrection (Target::UnscaleRTAlpha); merge.glsl's circuit 1 (GSDeviceVK::DoMerge). A triangle over the viewport; the source
-// read at the pixel drawn (StretchRect with a nearest sampler, 1:1). STRETCH: ps_copy / ps_rta_correction as Target::Update draws GS
-// memory into a target (DrawMultiStretchRects): GSDeviceVK::DoMultiStretchRects' quad, the source sampled at its texture coordinate.
+// merge.glsl's circuit 1 (GSDeviceVK::DoMerge): a triangle over the viewport, the source read at the pixel drawn (StretchRect with a
+// nearest sampler, 1:1). STRETCH: ps_copy as Target::Update draws GS memory into a target (DrawMultiStretchRects): GSDeviceVK::
+// DoMultiStretchRects' quad, the source sampled at its texture coordinate. Targets keep the PS2's 8-bit alpha as it is (no RTA).
 
 #if defined(VERTEX_SHADER)
 
@@ -110,18 +110,8 @@ void main()
 	else
 		c.a = BGAlpha;
 	OUTPUT = c;
-#elif defined(STRETCH)
-	vec4 value = texture(Source, v_tex);
-#if defined(RTA_CORRECTION)
-	OUTPUT = vec4(value.rgb, value.a / (128.25f / 255.0f));
-#elif defined(RTA_DECORRECTION)
-	OUTPUT = vec4(value.rgb, value.a * (128.25f / 255.0f)); // stage A: GSTextureCache::Read's RTA_DECORRECTION (a target written back)
-#else
-	OUTPUT = value; // ps_copy
-#endif
-#else
-	vec4 value = texelFetch(Source, ivec2(gl_FragCoord.xy), 0);
-	OUTPUT = vec4(value.rgb, value.a * (128.25f / 255.0f)); // RTA_DECORRECTION
+#else // STRETCH: ps_copy (a target loaded from GS memory or written back: the PS2's alpha byte as it is)
+	OUTPUT = texture(Source, v_tex);
 #endif
 }
 

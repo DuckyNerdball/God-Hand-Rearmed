@@ -4,6 +4,7 @@ Newest first, one line per change; the code comments say how.
 
 ## December 17, 2026
 
+- Internal: the new renderer keeps God Hand's own render buffers at their own sizes and stores the PS2's alpha as it is, instead of PCSX2's target books and doubled alpha (dev replays only).
 - Fix: the Techniques screen's "Cycle Style" hint no longer flashes; it is in place before the screen's hint lines are read each frame.
 - Internal: Gene's charged combo punch and the attacker prop's charge now run natively (with their 60 FPS rules built in), after matching the game's code on every checked call in replays.
 

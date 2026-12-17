@@ -272,15 +272,14 @@ namespace kamite::gpu
 			OUT_TEX_TARGET,    // a texture over a target's pages drawn since its last write back (PCSX2 samples the target)
 			OUT_UPLOAD_TARGET, // an upload over a target (PCSX2 invalidates it)
 			OUT_MOVE_TARGET,   // a local move touching a target
-			OUT_DEPTH_PAGE,    // a depth page other than the one depth book's
-			OUT_OTHER_BOOK,    // a second offscreen page sharing the "other" book
-			OUT_TARGET_CLIP,   // a draw past its target's model size, clipped
+			OUT_PAGE,          // a frame or depth page outside God Hand's buffer table (buffers.h)
+			OUT_TARGET_CLIP,   // a draw past its buffer's size, clipped
 			OUT_JOINED,        // two draws the GS would join across a vsync, drawn as two
 			OUT_COUNT
 		};
 		inline constexpr const char* kOutsideNames[OUT_COUNT] = {"textures over a drawn target", "uploads over a target",
-			"local moves over a target", "depth pages other than the book's", "offscreen pages sharing a book",
-			"draws past the target's model size", "draws the GS would join across a vsync"};
+			"local moves over a target", "pages outside God Hand's buffers (buffers.h)",
+			"draws past their buffer's size", "draws the GS would join across a vsync"};
 
 		// The blocks a w x h rectangle at x, y of a buffer covers, page granular at the end (overlap tests only)
 		bool BlockSpan(u32 bp, u32 bw, u32 psm, int x, int y, int w, int h, u32& b0, u32& b1)
@@ -343,7 +342,7 @@ namespace kamite::gpu
 		{
 			u64 records = 0, draws = 0, drawn = 0, passes = 0, segments = 0, under_parts = 0, screens[16] = {}, screens_skipped[16] = {};
 			u64 vsyncs = 0, pictures = 0, no_picture = 0, transfers = 0, images = 0, palettes = 0, resets = 0, memories = 0;
-			u64 textures_made = 0, texture_bytes = 0, unsupported_textures = 0, merge_other = 0, pipelines_late = 0, unscales = 0, unscales_left = 0, corrections = 0, from_memory = 0, fallbacks = 0;
+			u64 textures_made = 0, texture_bytes = 0, unsupported_textures = 0, merge_other = 0, pipelines_late = 0, from_memory = 0, fallbacks = 0;
 			u64 own_memory_clears = 0, own_memory_draws = 0, own_culled = 0, own_outside = 0; // OwnPacket's memory clears, ShowFromMemory
 			u64 reads = 0, reads_answered = 0, reads_unanswered = 0, reads_over16 = 0; // step 4, A: the depth read back (ReadBack)
 			u64 vsync_ended = 0, vsync_kept = 0, vsync_outside = 0, vsync_merged = 0; // draws a vsync ended: kept past it as the GS (VsyncKeeps)
@@ -397,12 +396,8 @@ namespace kamite::gpu
 			u32 ReadPixel(SDL_GPUTexture* t); // dev: KAMITE_GPU_ALT=...,tri: the traced pixel of a target (colour or depth), 4 bytes
 			std::vector<SDL_GPUGraphicsPipeline*> m_drawPipes;
 			SDL_GPUGraphicsPipeline* m_scrPipes[P_COUNT] = {};
-			SDL_GPUGraphicsPipeline* m_rtaDecorrection = nullptr;
-			SDL_GPUGraphicsPipeline* m_stretch[2] = {}; // Target::Update's upload of GS memory: COPY, RTA_CORRECTION (LoadTarget)
-			SDL_GPUGraphicsPipeline* m_stretchDecor = nullptr; // stage A: GSTextureCache::Read's RTA_DECORRECTION (a target written back)
+			SDL_GPUGraphicsPipeline* m_stretch = nullptr; // a target loaded from GS memory, or written back into it: the texels as they are
 			SDL_GPUGraphicsPipeline* m_merge = nullptr;
-			SDL_GPUTexture* m_rtaCopy = nullptr;
-			int m_rtaW = 0, m_rtaH = 0;
 			std::map<u8, SDL_GPUSampler*> m_samplers;
 			SDL_GPUSampler* m_linear = nullptr;
 			SDL_GPUSampler* m_point = nullptr;
@@ -602,8 +597,7 @@ namespace kamite::gpu
 			void UploadTexels(SDL_GPUTexture* tex, int x, int y, int w, int h, const u32* texels);
 			void CopyRect(SDL_GPUTexture* from, SDL_GPUTexture* to, int x0, int y0, int x1, int y1, int dx, int dy);
 			void ClearTarget(SDL_GPUTexture* tex, bool depth, u32 colour, float z);
-			void UnscaleRTAlpha(Target& rt, const int* valid);
-			void LoadTarget(Target& t, int w, int h, const u32* texels, bool correct);
+			void LoadTarget(Target& t, int w, int h, const u32* texels);
 			void MergeOver(SDL_GPUTexture* from, const int* fb, const int* disp, bool mmod, u32 alp);
 			void VSync(const u64* regs);
 			void Collect(bool all);
@@ -904,14 +898,12 @@ namespace kamite::gpu
 				SDL_ReleaseGPUShader(m_dev, s);
 			{
 				SDL_GPUShader* cv = Shader("convert_vert", SDL_GPU_SHADERSTAGE_VERTEX, 0, 0);
-				SDL_GPUShader* cf = Shader("convert_rta_decorrection", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0);
-				if (!cv || !cf)
+				if (!cv)
 					return false;
 				SDL_GPUColorTargetDescription ctd = {};
 				ctd.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
 				SDL_GPUGraphicsPipelineCreateInfo pi = {};
 				pi.vertex_shader = cv;
-				pi.fragment_shader = cf;
 				pi.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLELIST;
 				pi.rasterizer_state.fill_mode = SDL_GPU_FILLMODE_FILL;
 				pi.rasterizer_state.cull_mode = SDL_GPU_CULLMODE_NONE;
@@ -919,8 +911,6 @@ namespace kamite::gpu
 				pi.multisample_state.sample_count = SDL_GPU_SAMPLECOUNT_1;
 				pi.target_info.color_target_descriptions = &ctd;
 				pi.target_info.num_color_targets = 1;
-				m_rtaDecorrection = SDL_CreateGPUGraphicsPipeline(m_dev, &pi);
-				SDL_ReleaseGPUShader(m_dev, cf);
 				// Target::Update's stretch (GSDeviceVK::DoMultiStretchRects: a triangle strip of four vertices)
 				SDL_GPUShader* sv = Shader("convert_stretch_vert", SDL_GPU_SHADERSTAGE_VERTEX, 0, 1);
 				if (!sv)
@@ -928,23 +918,12 @@ namespace kamite::gpu
 				SDL_GPUGraphicsPipelineCreateInfo si = pi;
 				si.vertex_shader = sv;
 				si.primitive_type = SDL_GPU_PRIMITIVETYPE_TRIANGLESTRIP;
-				for (int i = 0; i < 2; i++)
 				{
-					SDL_GPUShader* rf = Shader(i ? "convert_stretch_rta_correction" : "convert_stretch_copy", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0);
+					SDL_GPUShader* rf = Shader("convert_stretch_copy", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0);
 					if (!rf)
 						return false;
 					si.fragment_shader = rf;
-					m_stretch[i] = SDL_CreateGPUGraphicsPipeline(m_dev, &si);
-					SDL_ReleaseGPUShader(m_dev, rf);
-				}
-				{
-					// the swap's step 5 item 4, stage A: GSTextureCache::Read's RTA_DECORRECTION through the stretch (a target with its
-					// alpha scaled written back into GS memory: save states, read backs)
-					SDL_GPUShader* rf = Shader("convert_stretch_rta_decorrection", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 0);
-					if (!rf)
-						return false;
-					si.fragment_shader = rf;
-					m_stretchDecor = SDL_CreateGPUGraphicsPipeline(m_dev, &si);
+					m_stretch = SDL_CreateGPUGraphicsPipeline(m_dev, &si);
 					SDL_ReleaseGPUShader(m_dev, rf);
 				}
 				{
@@ -1030,7 +1009,7 @@ namespace kamite::gpu
 				m_merge = SDL_CreateGPUGraphicsPipeline(m_dev, &pi);
 				SDL_ReleaseGPUShader(m_dev, mf);
 				SDL_ReleaseGPUShader(m_dev, cv);
-				if (!m_rtaDecorrection || !m_stretch[0] || !m_stretch[1] || !m_stretchDecor || !m_merge)
+				if (!m_stretch || !m_merge)
 				{
 					Error(std::string("convert pipeline: ") + SDL_GetError());
 					return false;
@@ -1232,57 +1211,12 @@ namespace kamite::gpu
 			return t;
 		}
 
-		// PCSX2's Target::UnscaleRTAlpha: the stored alpha (x 2 while rt_alpha_scale) halved back by RTA_DECORRECTION over the valid
-		// rectangle; a new texture (CreateCompatible): cleared where the valid rectangle doesn't reach, when it doesn't cover it all
-		void Renderer::UnscaleRTAlpha(Target& rt, const int* valid)
-		{
-			Flush();
-			const float scale = m_set.scale;
-			int r[4] = {static_cast<int>(static_cast<float>(valid[0]) * scale), static_cast<int>(static_cast<float>(valid[1]) * scale),
-				static_cast<int>(static_cast<float>(valid[2]) * scale), static_cast<int>(static_cast<float>(valid[3]) * scale)};
-			const bool whole = r[0] == 0 && r[1] == 0 && r[2] == rt.w && r[3] == rt.h;
-			r[0] = std::max(r[0], 0), r[1] = std::max(r[1], 0), r[2] = std::min(r[2], rt.w), r[3] = std::min(r[3], rt.h);
-			if (!m_rtaCopy || m_rtaW != rt.w || m_rtaH != rt.h)
-			{
-				if (m_rtaCopy)
-					SDL_ReleaseGPUTexture(m_dev, m_rtaCopy);
-				SDL_GPUTextureCreateInfo ci = {};
-				ci.type = SDL_GPU_TEXTURETYPE_2D;
-				ci.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
-				ci.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
-				ci.width = static_cast<u32>(rt.w), ci.height = static_cast<u32>(rt.h), ci.layer_count_or_depth = 1, ci.num_levels = 1;
-				m_rtaCopy = SDL_CreateGPUTexture(m_dev, &ci);
-				m_rtaW = rt.w, m_rtaH = rt.h;
-			}
-			CopyRect(rt.tex, m_rtaCopy, 0, 0, rt.w, rt.h, 0, 0);
-			Cmd();
-			SDL_GPUColorTargetInfo ci = {};
-			ci.texture = rt.tex;
-			ci.load_op = whole ? SDL_GPU_LOADOP_LOAD : SDL_GPU_LOADOP_CLEAR;
-			ci.clear_color = {0.0f, 0.0f, 0.0f, 0.0f};
-			ci.store_op = SDL_GPU_STOREOP_STORE;
-			SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(m_cmd, &ci, 1, nullptr);
-			if (r[0] < r[2] && r[1] < r[3])
-			{
-				const SDL_GPUViewport vp = {0.0f, 0.0f, static_cast<float>(rt.w), static_cast<float>(rt.h), 0.0f, 1.0f};
-				SDL_SetGPUViewport(rp, &vp);
-				const SDL_Rect sc = {r[0], r[1], r[2] - r[0], r[3] - r[1]};
-				SDL_SetGPUScissor(rp, &sc);
-				SDL_BindGPUGraphicsPipeline(rp, m_rtaDecorrection);
-				const SDL_GPUTextureSamplerBinding sb = {m_rtaCopy, m_point};
-				SDL_BindGPUFragmentSamplers(rp, 0, &sb, 1);
-				SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0);
-			}
-			SDL_EndGPURenderPass(rp);
-			++m_n.unscales;
-		}
-
 		// PCSX2's Target::Update for a target made from GS memory (its one dirty rectangle, 0,0-w,h = the valid one): the texels
 		// into a texture of their own (w x h), drawn into the target by DrawMultiStretchRects: GSDeviceVK::DoMultiStretchRects' quad
 		// over the rectangle x the scale (in the target's size), the source's 0..1; bilinear when upscaled (the dirty rectangle's
-		// req_linear: a target of 16 bits or more, UserHacks_BilinearHack Automatic), else nearest; COPY, or RTA_CORRECTION when
-		// correct (rt_alpha_scale). 1x: the texels as they are
-		void Renderer::LoadTarget(Target& t, int w, int h, const u32* texels, bool correct)
+		// req_linear: a target of 16 bits or more, UserHacks_BilinearHack Automatic), else nearest; COPY (the PS2's alpha byte as it
+		// is). 1x: the texels as they are
+		void Renderer::LoadTarget(Target& t, int w, int h, const u32* texels)
 		{
 			t.ever[0] = t.ever[1] = 0, t.ever[2] = w, t.ever[3] = h; // GS memory's content: an upload over it makes it stale
 			SDL_GPUTextureCreateInfo ci = {};
@@ -1307,7 +1241,7 @@ namespace kamite::gpu
 			SDL_SetGPUViewport(rp, &vp);
 			const SDL_Rect sc = {0, 0, t.w, t.h};
 			SDL_SetGPUScissor(rp, &sc);
-			SDL_BindGPUGraphicsPipeline(rp, m_stretch[correct ? 1 : 0]);
+			SDL_BindGPUGraphicsPipeline(rp, m_stretch);
 			const SDL_GPUTextureSamplerBinding sb = {src, m_set.scale != 1.0f ? m_linear : m_point};
 			SDL_BindGPUFragmentSamplers(rp, 0, &sb, 1);
 			// DoMultiStretchRects: dRect = the rectangle x the scale, ds = the target's size
@@ -1319,8 +1253,6 @@ namespace kamite::gpu
 			SDL_DrawGPUPrimitives(rp, 4, 1, 0, 0);
 			SDL_EndGPURenderPass(rp);
 			SDL_ReleaseGPUTexture(m_dev, src);
-			if (correct)
-				++m_n.corrections;
 		}
 
 		// ---- textures ----
@@ -1903,7 +1835,7 @@ namespace kamite::gpu
 		}
 
 		// GSTextureCache::Read (a target written back into GS memory: a save state's ReadbackAll, a read back's InvalidateLocalMem):
-		// 32 / 24-bit colour by COPY or RTA_DECORRECTION, 16-bit colour by RGB5A1_TO_16_BITS, depth as a 32-bit integer
+		// 32 / 24-bit colour by COPY (the alpha byte as stored), 16-bit colour by RGB5A1_TO_16_BITS, depth as a 32-bit integer
 		// (DEPTH32_TO_32_BITS / _16_BITS: the 16-bit formats keep its low bits), written through the target's own format and
 		// width (WritePixel32 / 24 / 16: no stamp, no texture told, as PCSX2). The write mask taken whole (m_valid_rgb / alpha).
 		void Renderer::WriteBack(u32 tbp0, Target& t, const int* rect)
@@ -1925,8 +1857,7 @@ namespace kamite::gpu
 			if (m_held)
 				DrawHeld();
 			Flush();
-			const bool rta = !t.depth && c32 && m_planner.Book(tbp0, false).rt_alpha_scale;
-			SDL_GPUGraphicsPipeline* pipe = t.depth ? m_depthRead : rta ? m_stretchDecor : m_stretch[0];
+			SDL_GPUGraphicsPipeline* pipe = t.depth ? m_depthRead : m_stretch;
 			const int w = r[2] - r[0], h = r[3] - r[1];
 			std::vector<u32> px;
 			if (!pipe || !DownloadTarget(t, pipe, t.depth ? SDL_GPU_TEXTUREFORMAT_R32_UINT : SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, r[0], r[1], w, h, px))
@@ -2063,8 +1994,7 @@ namespace kamite::gpu
 			ps.atst = pass.atst;
 			static constexpr u32 kShaderBlend[12] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 9, 10}; // B_PLUS: the fixed function's ONE / ONE alone
 			ps.blend = pass.color ? kShaderBlend[pass.blend] : 0u;
-			const bool rta = pass.color && plan.rta;
-			ps.flags = (plan.iip ? 1u : 0u) | (plan.persp ? 2u : 0u) | (plan.zfloor ? 4u : 0u) | (plan.zclamp ? 8u : 0u) | (rta ? 16u : 0u) |
+			ps.flags = (plan.iip ? 1u : 0u) | (plan.persp ? 2u : 0u) | (plan.zfloor ? 4u : 0u) | (plan.zclamp ? 8u : 0u) |
 					   (plan.fog ? 32u : 0u) | (plan.lod ? 64u : 0u) | (plan.fst ? 128u : 0u);
 			return ps;
 		}
@@ -2114,8 +2044,6 @@ namespace kamite::gpu
 				if (ds && zwe)
 					wrote(*ds, plan.ds);
 			}
-			if (plan.unscale_rt)
-				UnscaleRTAlpha(rt, plan.unscale_valid);
 			if (plan.read[2] > plan.read[0] && plan.read[3] > plan.read[1])
 			{
 				DrawParts(plan, rt, ds, tex);
@@ -2488,12 +2416,10 @@ namespace kamite::gpu
 				const TargetBook& b = m_planner.Book(tbp0, depth);
 				return t && b.exists && b.valid[0] == 0 && b.valid[1] == 0 && b.valid[2] == 512 && b.valid[3] == 448 ? t : nullptr;
 			};
-			const auto drawn = [this](u32 tbp0, bool depth) { m_planner.ScreenDrawn(tbp0 / 32u, depth); }; // (UpdateDrawn: valid as it was)
 			const float scale = m_set.scale;
 			Target* const picture = whole(0x70u * 32u, false);
 			if (!picture)
 				return false;
-			TargetBook& pb = m_planner.Book(0x70u * 32u, false);
 			if (op.kind == kScreenFill)
 			{
 				Target* const depth = whole(0xF8u * 32u, true);
@@ -2502,7 +2428,6 @@ namespace kamite::gpu
 				const u32* at = op.table + kScreenFillAt;
 				const auto edge = [&](u32 v) { return static_cast<int>(std::ceil(static_cast<float>(v & 0xFFFFu) / 16.0f * scale)); };
 				const int area[4] = {edge(at[0]), edge(at[0] >> 16), edge(at[1]), edge(at[1] >> 16)};
-				m_planner.ShowCounted();
 				if (area[0] >= area[2] || area[1] >= area[3])
 					return true;
 				ScrPC pc = {};
@@ -2510,27 +2435,16 @@ namespace kamite::gpu
 					pc.value[i] = static_cast<float>((op.value >> (8 * i)) & 0xFF) / (i < 3 ? 255.0f : 128.0f);
 				pc.picture[0] = static_cast<float>(at[2]) * 0x1p-32f;
 				ScrDraw((op.pad & 1u) ? P_FILL_ADD : P_FILL, picture->tex, picture->w, picture->h, nullptr, nullptr, nullptr, pc, nullptr, area, 0, depth->tex);
-				drawn(0x70u * 32u, false);
-				drawn(0xF8u * 32u, true);
 				return true;
 			}
 			if (op.kind == kScreenClear)
 			{
 				Target* const depth = whole(0xF8u * 32u, true);
-				const u32 alpha = op.value >> 24;
-				if (!depth || alpha > 0x80)
+				if (!depth)
 					return false;
-				// as GSRendererHW::TryTargetClear
-				ClearTarget(picture->tex, false, (op.value & 0xFFFFFFu) | std::min(alpha * 2u, 255u) << 24, 0.0f);
-				pb.rt_alpha_scale = true;
-				pb.alpha_min = pb.alpha_max = static_cast<int>(alpha);
-				pb.alpha_range = false;
+				// the clear's colour, its alpha byte as it is
+				ClearTarget(picture->tex, false, op.value, 0.0f);
 				ClearTarget(depth->tex, true, 0u, 0.0f);
-				TargetBook& db = m_planner.Book(0xF8u * 32u, true);
-				db.alpha_min = db.alpha_max = 0;
-				m_planner.ShowCounted();
-				drawn(0x70u * 32u, false);
-				drawn(0xF8u * 32u, true);
 				return true;
 			}
 			Target* const shown = whole(0u, false);
@@ -2552,13 +2466,6 @@ namespace kamite::gpu
 				const int all[4] = {0, 0, w, h};
 				ScrDraw(P_SHOW, shown->tex, w, h, picture->tex, nullptr, nullptr, pc, nullptr, all);
 			}
-			TargetBook& sb = m_planner.Book(0u, false);
-			sb.rt_alpha_scale = pb.rt_alpha_scale;
-			sb.alpha_min = pb.alpha_min;
-			sb.alpha_max = pb.alpha_max;
-			sb.alpha_range = pb.alpha_range;
-			m_planner.ShowCounted(); // (a vsync with no draw before it isn't shown)
-			drawn(0u, false);
 			return true;
 		}
 
@@ -2583,7 +2490,10 @@ namespace kamite::gpu
 			const auto made = [this](u32 tbp0, bool depth) -> Target& {
 				TargetBook& b = m_planner.Book(tbp0, depth);
 				if (!b.exists)
-					b = TargetBook{}, b.exists = true, b.uw = 512, b.uh = 448;
+				{
+					b = TargetBook{}, b.exists = true;
+					Planner::BufferSize(tbp0, depth, 8u, &b.uw, &b.uh);
+				}
 				b.valid[0] = 0, b.valid[1] = 0, b.valid[2] = std::max(b.valid[2], 512), b.valid[3] = std::max(b.valid[3], 448);
 				return TargetAt(tbp0, depth, b.uw, b.uh);
 			};
@@ -2591,18 +2501,8 @@ namespace kamite::gpu
 			{
 				Target& picture = made(0x70u * 32u, false);
 				Target& depth = made(0xF8u * 32u, true);
-				const u32 alpha = op.value >> 24;
-				TargetBook& pb = m_planner.Book(0x70u * 32u, false);
-				ClearTarget(picture.tex, false, (op.value & 0xFFFFFFu) | std::min(alpha * 2u, 255u) << 24, 0.0f);
-				pb.rt_alpha_scale = true;
-				pb.alpha_min = pb.alpha_max = static_cast<int>(alpha);
-				pb.alpha_range = false;
+				ClearTarget(picture.tex, false, op.value, 0.0f); // the alpha byte as it is
 				ClearTarget(depth.tex, true, 0u, 0.0f);
-				TargetBook& db = m_planner.Book(0xF8u * 32u, true);
-				db.alpha_min = db.alpha_max = 0;
-				m_planner.ShowCounted();
-				m_planner.ScreenDrawn(0x70u, false);
-				m_planner.ScreenDrawn(0xF8u, true);
 				return;
 			}
 			if (op.kind == kScreenShow)
@@ -2628,14 +2528,6 @@ namespace kamite::gpu
 					const int all[4] = {0, 0, w, h};
 					ScrDraw(P_SHOW, shown.tex, w, h, picture->tex, nullptr, nullptr, pc, nullptr, all);
 				}
-				TargetBook& pb = m_planner.Book(0x70u * 32u, false);
-				TargetBook& sb = m_planner.Book(0u, false);
-				sb.rt_alpha_scale = pb.rt_alpha_scale;
-				sb.alpha_min = pb.alpha_min;
-				sb.alpha_max = pb.alpha_max;
-				sb.alpha_range = pb.alpha_range;
-				m_planner.ShowCounted();
-				m_planner.ScreenDrawn(0u, false);
 				return;
 			}
 			// a rectangle (kScreenFill): drawn as the op's pass with the targets made
@@ -2644,7 +2536,6 @@ namespace kamite::gpu
 			const u32* at = op.table + kScreenFillAt;
 			const auto edge = [&](u32 v) { return static_cast<int>(std::ceil(static_cast<float>(v & 0xFFFFu) / 16.0f * scale)); };
 			const int area[4] = {edge(at[0]), edge(at[0] >> 16), edge(at[1]), edge(at[1] >> 16)};
-			m_planner.ShowCounted();
 			if (area[0] >= area[2] || area[1] >= area[3])
 				return;
 			ScrPC pc = {};
@@ -2652,8 +2543,6 @@ namespace kamite::gpu
 				pc.value[i] = static_cast<float>((op.value >> (8 * i)) & 0xFF) / (i < 3 ? 255.0f : 128.0f);
 			pc.picture[0] = static_cast<float>(at[2]) * 0x1p-32f;
 			ScrDraw((op.pad & 1u) ? P_FILL_ADD : P_FILL, picture.tex, picture.w, picture.h, nullptr, nullptr, nullptr, pc, nullptr, area, 0, depth.tex);
-			m_planner.ScreenDrawn(0x70u, false);
-			m_planner.ScreenDrawn(0xF8u, true);
 		}
 
 		// The clear's packet with no picture target: GSRendererHW::Draw's zero clear (IsConstantDirectWriteMemClear, a sprite of
@@ -2674,16 +2563,15 @@ namespace kamite::gpu
 			static const std::vector<u8> zeros(512u * 448u * 4u, 0u);
 			int tx = 0, ty = 0;
 			m_mem.WriteImage(kamite::tex::PSM_CT32, tx, ty, zeros.data(), static_cast<int>(zeros.size()), 0x70u * 32u, 8u, 0, 0, 512, 448);
-			// The targets a later draw makes there come from this memory (the picture's 0 all over: alpha 0, so RTA_CORRECTION and
-			// rt_alpha_scale; the whole 512 x 448 valid; the depth's 0): the books the GS's then hold (its dev print at Elvis
-			// grab's boot: the first draw's targets valid 0,0-512,448, the picture scaled with alpha 0 .. 0)
+			// The targets a later draw makes there come from this memory (the picture's 0 all over; the whole 512 x 448 valid; the
+			// depth's 0): the books the GS's then hold (its dev print at Elvis grab's boot: the first draw's targets valid 0,0-512,448)
 			TargetBook pic{};
-			pic.exists = true, pic.uw = 512, pic.uh = 448;
+			pic.exists = true;
+			Planner::BufferSize(0x70u * 32u, false, 8u, &pic.uw, &pic.uh);
 			pic.valid[2] = 512, pic.valid[3] = 448;
-			pic.alpha_min = pic.alpha_max = 0;
-			pic.rt_alpha_scale = true;
 			TargetBook dep{};
-			dep.exists = true, dep.uw = 512, dep.uh = 448;
+			dep.exists = true;
+			Planner::BufferSize(0xF8u * 32u, true, 8u, &dep.uw, &dep.uh);
 			dep.valid[2] = 512, dep.valid[3] = 448;
 			m_planner.FromMemory(0x70u * 32u, false, pic);
 			m_planner.FromMemory(0xF8u * 32u, true, dep);
@@ -2698,7 +2586,6 @@ namespace kamite::gpu
 					m_targets.erase({(depth ? 0xF8u : 0x70u) * 32u, depth});
 				}
 			++m_n.own_memory_clears;
-			m_planner.ShowCounted();
 			return true;
 		}
 
@@ -2872,12 +2759,18 @@ namespace kamite::gpu
 				}
 				TargetBook& sb = m_planner.Book(0u, false);
 				if (!sb.exists)
-					sb = TargetBook{}, sb.exists = true, sb.uw = 512, sb.uh = 448;
+				{
+					sb = TargetBook{}, sb.exists = true;
+					Planner::BufferSize(0u, false, 8u, &sb.uw, &sb.uh);
+				}
 				const u32 zbp = Bits(zbuf, 0, 9) * 32u;
 				const bool zwe = Bits(test, 16, 1) && !Bits(zbuf, 32, 1);
 				TargetBook& db = m_planner.Book(zbp, true);
 				if (!db.exists)
-					db = TargetBook{}, db.exists = true, db.uw = 512, db.uh = 448;
+				{
+					db = TargetBook{}, db.exists = true;
+					Planner::BufferSize(zbp, true, 8u, &db.uw, &db.uh);
+				}
 				Plan& p = m_showPlan;
 				p = Plan{};
 				const float ts[2] = {1.0f / static_cast<float>(16 << tw), 1.0f / static_cast<float>(16 << th)}; // TextureScale
@@ -2942,25 +2835,6 @@ namespace kamite::gpu
 				p.textured = true;
 				p.tex0 = tex0;
 				p.tfx = static_cast<u8>(Bits(tex0, 34, 1) ? 0u : 8u); // MODULATE; TCC 0: the vertex alpha
-				// the alpha it writes (CalcAlphaMinMax: the texture's times the vertex alpha) and DetermineAlphaScaling: without a
-				// blend it covers the picture opaque (its alpha replaces the target's); with one it adds the same texture's
-				const int va = static_cast<int>(kept[0][1].rgba >> 24);
-				const int amin = Bits(tex0, 34, 1) ? std::min(255, info.alpha_min * va / 128) : va;
-				const int amax = Bits(tex0, 34, 1) ? std::min(255, info.alpha_max * va / 128) : va;
-				const bool overwritten = !pr.ABE() && sb.valid[0] >= 0 && sb.valid[1] >= 0 && sb.valid[2] <= 512 && sb.valid[3] <= 448;
-				const int new_max = overwritten ? amax : std::max(amax, sb.alpha_max);
-				const int new_min = overwritten ? amin : std::min(amin, sb.alpha_min);
-				sb.alpha_range = overwritten ? amax != amin : (sb.alpha_range || amax != amin);
-				if (new_max <= 128)
-					sb.rt_alpha_scale = sb.rt_alpha_scale || overwritten;
-				else
-				{
-					p.unscale_rt = sb.rt_alpha_scale && sb.alpha_max > 0;
-					std::memcpy(p.unscale_valid, sb.valid, sizeof(p.unscale_valid));
-					sb.rt_alpha_scale = false;
-				}
-				sb.alpha_max = new_max, sb.alpha_min = new_min;
-				p.rta = sb.rt_alpha_scale;
 				p.ztst = ZTST_ALWAYS;
 				p.npass = 1;
 				p.pass[0].zwe = zwe;
@@ -2981,8 +2855,6 @@ namespace kamite::gpu
 				if (Traced())
 					Trace(p);
 			}
-			m_planner.ShowCounted();
-			m_planner.ScreenDrawn(0u, false);
 		}
 
 		void Renderer::Effect(const NativeScreenOp& op)
@@ -3076,7 +2948,7 @@ namespace kamite::gpu
 				case kScreenGlowPick:
 				{
 					SDL_GPUTexture* to = Scratch(m_glow[0], 128, 112, false);
-					pc.value[0] = m_planner.Book(0x70u * 32u, false).rt_alpha_scale ? 128.0f : 255.0f;
+					pc.value[0] = 255.0f; // the picture's alpha byte as it is
 					pc.value[1] = static_cast<float>(op.value);
 					ScrDraw(P_GLOW_PICK, to, 128, 112, rt, nullptr, nullptr, pc);
 					drawn = false;
@@ -3262,13 +3134,6 @@ namespace kamite::gpu
 			pc.picture[2] = static_cast<float>(w) * 0.5f * (1.0f - 1.0f / across);
 			pc.picture[3] = static_cast<float>(h) * 0.5f * (1.0f - rows);
 			ScrDraw(P_MOVIE, picture->tex, picture->w, picture->h, m_movie, nullptr, nullptr, pc, nullptr, nullptr, 0, depth->tex);
-			TargetBook& pb = m_planner.Book(0x70u * 32u, false);
-			pb.rt_alpha_scale = true;
-			pb.alpha_min = pb.alpha_max = 0x80;
-			pb.alpha_range = false;
-			m_planner.ShowCounted();
-			m_planner.ScreenDrawn(0x70u, false);
-			m_planner.ScreenDrawn(0xF8u, true);
 			++m_n.screens[kScreenMovie & 15u];
 		}
 
@@ -3523,7 +3388,7 @@ namespace kamite::gpu
 				if (!t)
 				{
 					// LookupDisplayTarget makes one from GS memory, then Target::Update loads it (its one dirty rectangle = the valid
-					// one): the alpha range read from the data; alpha max <= 128: uploaded through RTA_CORRECTION, rt_alpha_scale on
+					// one), the texels as they are
 					const int w = static_cast<int>(d.fbw) * 64, h = d.fb[3];
 					Target& made = TargetAt(d.fbp << 5, false, w, h);
 					made.psm = 0x00u, made.bw = d.fbw; // CT32 (the display's), loaded from memory: not drawn
@@ -3531,18 +3396,10 @@ namespace kamite::gpu
 					b.exists = true, b.uw = w, b.uh = h;
 					b.valid[0] = 0, b.valid[1] = 0, b.valid[2] = w, b.valid[3] = h;
 					std::vector<u32> px(static_cast<size_t>(w) * static_cast<size_t>(h));
-					int amin = 255, amax = 0;
 					for (u32 y = 0; y < static_cast<u32>(h); y++)
 						for (u32 x = 0; x < static_cast<u32>(w); x++)
-						{
-							const u32 v = m_mem.Texel(kamite::tex::PSM_CT32, d.fbp << 5, d.fbw, x, y);
-							px[y * static_cast<u32>(w) + x] = v;
-							amin = std::min(amin, static_cast<int>(v >> 24)), amax = std::max(amax, static_cast<int>(v >> 24));
-						}
-					b.alpha_min = amin, b.alpha_max = amax;
-					b.alpha_range = b.alpha_range || amin != amax;
-					b.rt_alpha_scale = amax <= 128;
-					LoadTarget(made, w, h, px.data(), b.rt_alpha_scale);
+							px[y * static_cast<u32>(w) + x] = m_mem.Texel(kamite::tex::PSM_CT32, d.fbp << 5, d.fbw, x, y);
+					LoadTarget(made, w, h, px.data());
 					t = &made;
 					++m_n.from_memory;
 				}
@@ -3553,7 +3410,7 @@ namespace kamite::gpu
 				m_pic[f] = {f, 1u, 0u, 0u}; // Merge had nothing to show
 				m_postPic[f] = {f, 1u, 0u, 0u};
 				++m_n.no_picture;
-				m_planner.VSync(false);
+				m_planner.VSync();
 				if (m_play) // PCSX2 presents no picture then: the window black
 				{
 					Flush();
@@ -3598,7 +3455,7 @@ namespace kamite::gpu
 				Flush();
 				Cmd();
 				PublishShown(m_dev, m_cmd, shown, ow, oh, fw, fh);
-				m_planner.VSync(true);
+				m_planner.VSync();
 				for (auto it = m_textures.begin(); it != m_textures.end();) // as below (GSTextureCache::AgeHashCache)
 				{
 					if (m_frame - it->second->used > 30u)
@@ -3642,7 +3499,7 @@ namespace kamite::gpu
 			}
 			else
 				m_postPic[f] = {f, 4u, 0u, 0u};
-			m_planner.VSync(true); // GSRenderer::Merge counts a draw (IncDraw)
+			m_planner.VSync();
 			Collect(false);
 			// GSTextureCache::AgeHashCache: unused for 30 fields, out (after this frame's draws went: none of them waits)
 			for (auto it = m_textures.begin(); it != m_textures.end();)
@@ -3761,7 +3618,7 @@ namespace kamite::gpu
 				const SDL_Rect sc = {0, 0, w, h};
 				SDL_SetGPUScissor(rp, &sc);
 				const bool box = !t.depth && scale == 1.0f;
-				SDL_BindGPUGraphicsPipeline(rp, t.depth ? m_rescale[0] : box ? m_rescale[1] : m_stretch[0]);
+				SDL_BindGPUGraphicsPipeline(rp, t.depth ? m_rescale[0] : box ? m_rescale[1] : m_stretch);
 				const SDL_GPUTextureSamplerBinding sb = {t.tex, t.depth || box ? m_point : m_linear};
 				SDL_BindGPUFragmentSamplers(rp, 0, &sb, 1);
 				if (box)
@@ -3972,10 +3829,8 @@ namespace kamite::gpu
 			{
 				char what[160];
 				std::snprintf(what, sizeof(what), "frame %llx zbuf %llx", static_cast<unsigned long long>(st.frame), static_cast<unsigned long long>(st.zbuf));
-				if (lim & Planner::LIM_DEPTH_PAGE)
-					OutsideModel(OUT_DEPTH_PAGE, what);
-				if (lim & Planner::LIM_OTHER_BOOK)
-					OutsideModel(OUT_OTHER_BOOK, what);
+				if (lim & Planner::LIM_PAGE)
+					OutsideModel(OUT_PAGE, what);
 				if (lim & Planner::LIM_TARGET_CLIP)
 					OutsideModel(OUT_TARGET_CLIP, what);
 			}
@@ -4003,12 +3858,6 @@ namespace kamite::gpu
 			}
 			else
 			{
-				if (m_plan.unscale_rt) // the planner unscaled the target's book before it left the draw out
-				{
-					++m_n.unscales_left;
-					const TargetBook& rtb = m_planner.Book(m_plan.rt.tbp0, false);
-					UnscaleRTAlpha(TargetAt(m_plan.rt.tbp0, false, rtb.uw, rtb.uh), m_plan.unscale_valid);
-				}
 				if (Traced())
 				{
 					// the kicks' pixel bounds (XY less XYOFFSET, in pixels): where to put a pixel trace
@@ -4345,7 +4194,7 @@ namespace kamite::gpu
 			{
 				std::fprintf(report, "gpu (step 3): %s; %llu records, %llu draws (drawn %llu, %llu passes, %llu segments, B_OVER / B_BACK parts %llu), "
 									 "vsyncs %llu (pictures %llu, none %llu, both circuits %llu, frame buffers read from memory %llu); screen ops' own packets %llu (memory clears %llu, draws from memory %llu, culled %llu, outside the model %llu); textures: names reused %llu / hashed %llu, cache hits %llu, made %llu (%.1f MB uploaded), aged out %llu, held %zu, not supported %llu; "
-									 "pipelines built at start in %.0f ms, after it %llu; unscales %llu (for draws left out %llu), corrections %llu; transfers %llu, images %llu, palettes %llu, "
+									 "pipelines built at start in %.0f ms, after it %llu; transfers %llu, images %llu, palettes %llu, "
 									 "memory loads %llu, resets %llu; %.2f ms a frame on its thread\n",
 					m_firstError.empty() ? "ok" : m_firstError.c_str(), static_cast<unsigned long long>(m_n.records),
 					static_cast<unsigned long long>(m_n.draws), static_cast<unsigned long long>(m_n.drawn),
@@ -4360,7 +4209,7 @@ namespace kamite::gpu
 					static_cast<unsigned long long>(m_n.textures_made), static_cast<double>(m_n.texture_bytes) / 1048576.0,
 					static_cast<unsigned long long>(m_texturesAged), m_textures.size(), static_cast<unsigned long long>(m_n.unsupported_textures),
 					m_n.ms_start,
-					static_cast<unsigned long long>(m_n.pipelines_late), static_cast<unsigned long long>(m_n.unscales), static_cast<unsigned long long>(m_n.unscales_left), static_cast<unsigned long long>(m_n.corrections),
+					static_cast<unsigned long long>(m_n.pipelines_late),
 					static_cast<unsigned long long>(m_n.transfers), static_cast<unsigned long long>(m_n.images),
 					static_cast<unsigned long long>(m_n.palettes), static_cast<unsigned long long>(m_n.memories),
 					static_cast<unsigned long long>(m_n.resets),
@@ -4513,11 +4362,11 @@ namespace kamite::gpu
 			if (v[0] != m_traceLast || v[1] != m_traceShown)
 			{
 				std::fprintf(stderr,
-					"[gpu] pixel %d,%d frame %u: draw %u to %x -> picture %08x shown %08x (was %08x %08x): tfx %u iip %d persp %d fog %d lod %d rta %d "
+					"[gpu] pixel %d,%d frame %u: draw %u to %x -> picture %08x shown %08x (was %08x %08x): tfx %u iip %d persp %d fog %d lod %d "
 					"zfloor %d zclamp %d af %u, passes %u [atst %u blend %u const %d zwe %d colour %d] [atst %u blend %u const %d zwe %d colour %d], "
 					"ztst %u, keep alpha %d, sampler %02x, tex0 %016llx, prims %zu, read %d,%d-%d,%d\n",
 					m_traceX, m_traceY, m_frame, m_traceDraw, plan.rt.tbp0, v[0], v[1], m_traceLast, m_traceShown, plan.tfx, plan.iip, plan.persp,
-					plan.fog, plan.lod, plan.rta, plan.zfloor, plan.zclamp, plan.af, plan.npass, plan.pass[0].atst, plan.pass[0].blend,
+					plan.fog, plan.lod, plan.zfloor, plan.zclamp, plan.af, plan.npass, plan.pass[0].atst, plan.pass[0].blend,
 					plan.pass[0].blend_const ? 1 : 0, plan.pass[0].zwe ? 1 : 0, plan.pass[0].color ? 1 : 0, plan.pass[1].atst, plan.pass[1].blend,
 					plan.pass[1].blend_const ? 1 : 0, plan.pass[1].zwe ? 1 : 0, plan.pass[1].color ? 1 : 0, plan.ztst, plan.keep_alpha ? 1 : 0,
 					plan.sampler, static_cast<unsigned long long>(plan.tex0), plan.idx.size() / 3, plan.read[0], plan.read[1], plan.read[2],

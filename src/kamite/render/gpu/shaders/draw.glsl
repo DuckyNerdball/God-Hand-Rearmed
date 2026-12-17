@@ -65,7 +65,7 @@ layout(set = 3, binding = 0, std140) uniform DrawPS
 	uint u_BlendS;  // the blend's shader part: 0 none, 1 0101, 2 0201, 3 1201, 4 2101, 5 0101 As over 128, 6 1001, 7 2001,
 	                // 8 1201 As over 128 (no primitive overlap), 9 1200 As over 128 (no primitive overlap),
 	                // 10 1200 the fixed function's (Cs + Cd min(As, 1))
-	uint u_Flags;   // 1 IIP, 2 PERSP_COLOR, 4 ZFLOOR, 8 ZCLAMP, 16 RTA, 32 FOG, 64 LOD, 128 FST (ST is the UV's, not divided by Q)
+	uint u_Flags;   // 1 IIP, 2 PERSP_COLOR, 4 ZFLOOR, 8 ZCLAMP, 32 FOG, 64 LOD, 128 FST (ST is the UV's, not divided by Q)
 };
 #define Af u_Af
 #define Tfx u_Tfx
@@ -309,8 +309,6 @@ void main()
 	o_col0.rgb = BlendS == 10u ? min(hw_sum, vec3(1.0f)) : C.rgb / 255.0f;
 	if (BlendS == 1u || BlendS == 4u)
 		o_col0.a = As; // the factor; the stored alpha comes from the blend's alpha channel
-	else if ((Flags & 16u) != 0u)
-		o_col0.a = C.a / 128.0f;
 	else
 		o_col0.a = C.a / 255.0f;
 

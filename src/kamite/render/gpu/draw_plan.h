@@ -7,11 +7,13 @@
 // predicates and Precise Depth (the port's own, in its GSRendererHW.cpp), named where they are.
 #pragma once
 
+#include "kamite/render/gpu/buffers.h"
 #include "kamite/render/gpu/gs_regs.h"
 #include "runtime/gs/gs_frame_list.h"
 
 #include <array>
 #include <cstddef>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -98,7 +100,7 @@ namespace kamite::gpu
 		float st_scale[2] = {};
 		float fog_aref[4] = {};
 		float max_depth_ps = 0.0f;
-		bool iip = false, persp = false, zfloor = false, zclamp = false, rta = false, fog = false, lod = false;
+		bool iip = false, persp = false, zfloor = false, zclamp = false, fog = false, lod = false;
 		bool fst = false; // the vertices' ST are UV x TextureScale (a sprite of the show's packet: ShowFromMemory)
 		u32 af = 0;    // software anisotropy (0 / 1 none)
 		u8 tfx = 0;    // 0 MODULATE, 3 HIGHLIGHT2, 4 no texture; + 8: TCC 0 (the vertex alpha)
@@ -119,9 +121,7 @@ namespace kamite::gpu
 		int rt_w = 0, rt_h = 0;
 		int scissor[4] = {};
 		int read[4] = {}; // empty: none
-		bool culled = false;     // FlushPrim drops it before any family runs: its queue kept nothing, or ZTST NEVER (the census tripwire skips it)
-		bool unscale_rt = false; // the target's stored alpha unscaled first (PCSX2's Target::UnscaleRTAlpha)
-		int unscale_valid[4] = {}; // its valid rectangle then (unscaled)
+		bool culled = false; // FlushPrim drops it before any family runs: its queue kept nothing, or ZTST NEVER (the census tripwire skips it)
 	};
 
 	// Why a draw went no further (render.txt "gpu" lines). The renderer's own model covers every draw of the cases
@@ -152,16 +152,14 @@ namespace kamite::gpu
 	// for a target uw x uh (unscaled) at scale, XYOFFSET's OFX / OFY (12.4)
 	void VsTransform(float scale, int uw, int uh, s32 ofx, s32 ofy, float vs[2], float vo[2]);
 
-	// The renderer's model of a GS target's bookkeeping (PCSX2's GSTextureCache::Target fields the derivation reads)
+	// A target of God Hand's buffer table (buffers.h kBuffers: its size the code's own) as the renderer holds it: made yet, and the
+	// rectangle drawn or loaded into it (unscaled). The PS2's 8-bit alpha is stored as it is (the census: ALPHA.C is As or FIX only, so
+	// nothing blends by a target's alpha; its readers take the byte: the glow's pick, FBMSK, a write back).
 	struct TargetBook
 	{
 		bool exists = false;
 		int uw = 0, uh = 0; // unscaled size
-		int alpha_min = 0, alpha_max = 0;
-		bool alpha_range = false;
-		bool rt_alpha_scale = false;
 		int valid[4] = {}; // the valid rectangle (unscaled), {0,0,0,0} none
-		u64 last_draw = 0;
 	};
 
 	// Per-frame state the derivation keeps (Precise Depth's lines, the draw counter, the targets' books).
@@ -200,14 +198,11 @@ namespace kamite::gpu
 		Gap Make(const ps2x::gs::frame::State& st, const ps2x::gs::frame::Vertex* kicks, u32 nkicks, u8 programs,
 			TexQuery tex, void* user, Plan& plan);
 
-		// The frame's end (Precise Depth learns per frame; GSRenderer::Merge counts a draw)
-		void VSync(bool merged);
+		// The frame's end (Precise Depth learns per frame)
+		void VSync();
 		// A draw of the GS's that Precise Depth sees without planning it (GSRendererHW::ApplyPreciseDepth: a new frame starts its
 		// lines over at the first draw of the frame, whatever the draw)
 		void PreciseTouch();
-		// A screen op drew (its targets' books, PCSX2 compat/NativeScreen.cpp) or counts as a draw
-		void ScreenDrawn(u32 page, bool depth);
-		void ShowCounted() { ++m_sn; }
 		// GSRendererHW::Reset (a GS reset, a state load): the texture cache's targets all gone (RemoveAll)
 		void ResetTargets()
 		{
@@ -225,16 +220,17 @@ namespace kamite::gpu
 			m_fromMemory[&b - m_books.data()] = true;
 			m_fromMemoryBook[&b - m_books.data()] = book;
 		}
+		// The book of God Hand's buffer at tbp0 (buffers.h kBuffers: a colour buffer, or the depth when depth), or the one book a page
+		// outside the table shares (counted: LIM_PAGE)
 		TargetBook& Book(u32 tbp0, bool depth);
-		u64 Sn() const { return m_sn; }
+		// The size a target at tbp0 is made (buffers.h: the code's own; a page outside it: FBW x 64 by 448, stage A's, counted)
+		static void BufferSize(u32 tbp0, bool depth, u32 fbw, int* uw, int* uh);
 		u64 Gaps(Gap g) const { return m_gaps[g]; }
-		// Where Make met a limit of this target model that PCSX2's texture cache doesn't have (the gap-closure map, section D): a
-		// depth page other than the one depth book's, a second offscreen page sharing the "other" book, a draw reaching past the
-		// target's model size (clipped). The renderer takes them after each Make (render.txt "gpu outside the model").
+		// Where Make met a draw outside God Hand's buffer table (buffers.h): a frame or depth page the table doesn't hold, a draw
+		// reaching past its buffer's size (clipped). The renderer takes them after each Make (render.txt "gpu outside the model").
 		enum Limit : u32
 		{
-			LIM_DEPTH_PAGE = 1u,
-			LIM_OTHER_BOOK = 2u,
+			LIM_PAGE = 1u,
 			LIM_TARGET_CLIP = 4u,
 		};
 		u32 TakeLimits()
@@ -248,11 +244,12 @@ namespace kamite::gpu
 
 	private:
 		Settings m_set;
-		u64 m_sn = 1;
 		u32 m_frame = 0;
-		std::array<TargetBook, 4> m_books{}; // picture, depth, shown, other
-		std::array<bool, 4> m_fromMemory{};
-		std::array<TargetBook, 4> m_fromMemoryBook{};
+		// one book per buffers.h kBuffers entry, then the colour and the depth page outside the table
+		static constexpr size_t kBooks = std::size(buffers::kBuffers) + 2u;
+		std::array<TargetBook, kBooks> m_books{};
+		std::array<bool, kBooks> m_fromMemory{};
+		std::array<TargetBook, kBooks> m_fromMemoryBook{};
 		void Made(TargetBook& b, int uw, int uh) // a draw makes the target (FromMemory's book if one waits)
 		{
 			const size_t i = static_cast<size_t>(&b - m_books.data());
@@ -265,7 +262,6 @@ namespace kamite::gpu
 			b.exists = true;
 			b.uw = uw, b.uh = uh;
 		}
-		std::array<u32, 4> m_bookPage{};
 		u64 m_gaps[G_COUNT] = {};
 		u64 m_passes[3] = {};
 		u64 m_precise[8] = {};

@@ -215,7 +215,8 @@ void main()
 	const vec3 sum = (texture(A, vec2(p0.x, p0.y)).rgb * w0.x + texture(A, vec2(p12.x, p0.y)).rgb * w12.x + texture(A, vec2(p3.x, p0.y)).rgb * w3.x) * w0.y +
 		(texture(A, vec2(p0.x, p12.y)).rgb * w0.x + texture(A, vec2(p12.x, p12.y)).rgb * w12.x + texture(A, vec2(p3.x, p12.y)).rgb * w3.x) * w12.y +
 		(texture(A, vec2(p0.x, p3.y)).rgb * w0.x + texture(A, vec2(p12.x, p3.y)).rgb * w12.x + texture(A, vec2(p3.x, p3.y)).rgb * w3.x) * w3.y;
-	o = vec4(p.x < 0.0f || p.x * Value.z > 1.0f ? vec3(0.0f) : sum, 1.0f);
+	// its alpha 0x80, the movie sprite's (RGBAQ 0x80808080, func_002D45B0's packet: screen_draws.cpp movie()), stored as the byte
+	o = vec4(p.x < 0.0f || p.x * Value.z > 1.0f ? vec3(0.0f) : sum, 128.0f / 255.0f);
 
 #elif defined(SCR_SHOW) // A the finished picture -> the shown one: its own rows by Value.x, those a PS2 row (Value.z pixels) up and down by Value.y
 	const int row = int(Value.z + 0.5f), end = int(Picture.y) - 1;

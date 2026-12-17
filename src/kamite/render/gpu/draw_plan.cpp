@@ -572,112 +572,12 @@ namespace kamite::gpu
 				}
 				return alpha.IsOpaque(amin, amax);
 			}
-			bool AnyPixelsDiscarded() const
-			{
-				return scanmsk2 || (cc.TEST.ATE() && cc.TEST.GetAFAIL(cc.FRAME.PSM()) != AFAIL_FB_ONLY && cc.TEST.ATST() != ATST_ALWAYS) ||
-					   (cc.TEST.DATE() && cc.FRAME.PSM() != 0x01) || !DepthAlwaysPassing();
-			}
 			bool DiscardingDstAlpha() const
 			{
 				return ((!prim.ABE() || alpha.C() != 1) && ((cc.FRAME.FBMSK() & Psm(cc.FRAME.PSM()).fmsk) & 0xFF000000u) == 0) &&
 					   (!cc.TEST.ATE() || !(cc.TEST.ATST() == ATST_NEVER && cc.TEST.AFAIL() == AFAIL_RGB_ONLY && cc.FRAME.PSM() == 0));
 			}
 		};
-
-		// pcsx2gs::TrianglesAreQuads (PCSX2's GSState.cpp VerticesAreQuads<false> with AreTrianglesQuad<0, 0>): two triangles
-		// making any quad, or more in pairs of axis-aligned quads that line up edge to edge
-		struct TriOrder
-		{
-			u32 a, b, c;
-		};
-		constexpr u8 kTriCmpLut[16] = {0 | (0 << 2), 2 | (0 << 2), 1 | (5 << 2), 2 | (0 << 2), 2 | (1 << 2), 2 | (0 << 2), 0 | (4 << 2),
-			0 | (4 << 2), 1 | (3 << 2), 0 | (2 << 2), 1 | (3 << 2), 0 | (2 << 2), 2 | (1 << 2), 0 | (2 << 2), 0 | (4 << 2), 0 | (2 << 2)};
-		constexpr u8 kTriOrderBC[6][2] = {{1, 2}, {2, 1}, {0, 2}, {2, 0}, {0, 1}, {1, 0}};
-		TriOrder FinalOrder(u8 value)
-		{
-			const u32 order = static_cast<u32>(value) >> 2;
-			return {order >> 1, kTriOrderBC[order][0], kTriOrderBC[order][1]};
-		}
-		bool TrianglesRight(const Vtx* v, const u16* i0, const u16* i1, TriOrder& t0, TriOrder& t1)
-		{
-			const auto X = [&](const u16* i, int k) { return v[i[k]].X(); };
-			const auto Y = [&](const u16* i, int k) { return v[i[k]].Y(); };
-			const auto cmp = [&](const u16* i) {
-				return (X(i, 0) == X(i, 1) ? 1 : 0) | (Y(i, 0) == Y(i, 1) ? 2 : 0) | (X(i, 0) == X(i, 2) ? 4 : 0) | (Y(i, 0) == Y(i, 2) ? 8 : 0);
-			};
-			const int cmp0 = cmp(i0), cmp1 = cmp(i1);
-			const int cmp2 = (X(i0, 1) == X(i0, 2) ? 1 : 0) | (Y(i0, 1) == Y(i0, 2) ? 2 : 0) | (X(i1, 1) == X(i1, 2) ? 4 : 0) |
-							 (Y(i1, 1) == Y(i1, 2) ? 8 : 0);
-			if (!cmp0 || !cmp1)
-				return false;
-			const u8 c0 = kTriCmpLut[cmp0], c1 = kTriCmpLut[cmp1];
-			const int required = (c0 & 3) | ((c1 & 3) << 2);
-			if ((cmp2 & required) != required)
-				return false;
-			t0 = FinalOrder(c0);
-			t1 = FinalOrder(c1);
-			return true;
-		}
-		bool TrianglesQuad(const Vtx* v, const u16* i0, const u16* i1, TriOrder& t0, TriOrder& t1)
-		{
-			if (!TrianglesRight(v, i0, i1, t0, t1))
-				return false;
-			return v[i0[t0.a]].xy == v[i1[t1.c]].xy && v[i0[t0.c]].xy == v[i1[t1.a]].xy;
-		}
-		bool TrianglesQuadNonAA(const Vtx* vin, const u16* i0, const u16* i1)
-		{
-			const u32 v0[3] = {vin[i0[0]].xy, vin[i0[1]].xy, vin[i0[2]].xy};
-			const u32 v1[3] = {vin[i1[0]].xy, vin[i1[1]].xy, vin[i1[2]].xy};
-			for (int i = 0; i < 3; i++)
-				for (int j = 0; j < 3; j++)
-				{
-					const u32 a0 = v0[i], a1 = v0[(i + 1) % 3], b0 = v1[j], b1 = v1[(j + 1) % 3];
-					const bool same = a0 == b0 && a1 == b1, reversed = a0 == b1 && a1 == b0;
-					if ((same && !(a0 == b1) && !(a1 == b0)) || (reversed && !(a0 == b0) && !(a1 == b1)))
-					{
-						const int xs0 = static_cast<int>(v0[i] & 0xFFFF), ys0 = static_cast<int>(v0[i] >> 16);
-						const int xs1 = static_cast<int>(v0[(i + 1) % 3] & 0xFFFF), ys1 = static_cast<int>(v0[(i + 1) % 3] >> 16);
-						const int xn0 = static_cast<int>(v0[(i + 2) % 3] & 0xFFFF), yn0 = static_cast<int>(v0[(i + 2) % 3] >> 16);
-						const int xn1 = static_cast<int>(v1[(j + 2) % 3] & 0xFFFF), yn1 = static_cast<int>(v1[(j + 2) % 3] >> 16);
-						const int dxs = xs1 - xs0, dys = ys1 - ys0;
-						const int cross0 = (xn0 - xs0) * dys - (yn0 - ys0) * dxs;
-						const int cross1 = (xn1 - xs0) * dys - (yn1 - ys0) * dxs;
-						return (cross0 < 0) != (cross1 < 0);
-					}
-				}
-			return false;
-		}
-		bool TrianglesAreQuads(const std::vector<Vtx>& buf, const std::vector<u16>& idx)
-		{
-			const size_t count = idx.size();
-			if (count % 6 != 0)
-				return false;
-			if (count == 6)
-				return TrianglesQuadNonAA(buf.data(), &idx[0], &idx[3]);
-			int prev[4] = {};
-			for (size_t i = 0; i < count; i += 6)
-			{
-				TriOrder t0, t1;
-				if (!TrianglesQuad(buf.data(), &idx[i], &idx[i + 3], t0, t1))
-					return false;
-				const Vtx& c0 = buf[idx[i + t0.b]];
-				const Vtx& c1 = buf[idx[i + 3 + t1.b]];
-				const int bbox[4] = {std::min<int>(c0.X(), c1.X()), std::min<int>(c0.Y(), c1.Y()), std::max<int>(c0.X(), c1.X()),
-					std::max<int>(c0.Y(), c1.Y())};
-				if (i > 0)
-				{
-					const bool valign = bbox[0] == prev[0] && bbox[2] == prev[2];
-					const bool halign = bbox[1] == prev[1] && bbox[3] == prev[3];
-					const int vadj = (bbox[1] == prev[3] ? 1 : 0) | (bbox[3] == prev[1] ? 2 : 0);
-					const int hadj = (bbox[0] == prev[2] ? 1 : 0) | (bbox[2] == prev[0] ? 2 : 0);
-					const bool adjacent = (halign && (hadj == 1 || hadj == 2)) || (valign && (vadj == 1 || vadj == 2));
-					if (!adjacent)
-						return false;
-				}
-				std::memcpy(prev, bbox, sizeof(prev));
-			}
-			return true;
-		}
 
 		// GSState::PrimitiveOverlap for triangles without AA1: 3 vertices, or two triangles making a quad, cannot overlap
 		bool NoOverlap(const Queue& k)
@@ -916,28 +816,41 @@ namespace kamite::gpu
 		int RoundNear(float f) { return static_cast<int>(std::nearbyint(f)); }
 	} // namespace
 
-	Planner::Planner()
+	Planner::Planner() = default;
+
+	namespace
 	{
-		m_bookPage = {0x70u * 32u, 0xF8u * 32u, 0u, 0xFFFFFFFFu};
-	}
+		// the kBuffers entry at tbp0 (a colour buffer, or the depth when depth), or -1
+		int BufferAt(u32 tbp0, bool depth)
+		{
+			for (size_t i = 0; i < std::size(buffers::kBuffers); i++)
+			{
+				const buffers::Buffer& b = buffers::kBuffers[i];
+				if (b.fbp * 32u == tbp0 && (b.psm == buffers::kZ16S) == depth)
+					return static_cast<int>(i);
+			}
+			return -1;
+		}
+	} // namespace
 
 	TargetBook& Planner::Book(u32 tbp0, bool depth)
 	{
-		if (depth)
-			return m_books[1];
-		if (tbp0 == m_bookPage[0])
-			return m_books[0];
-		if (tbp0 == m_bookPage[2])
-			return m_books[2];
-		m_bookPage[3] = tbp0;
-		return m_books[3];
+		const int i = BufferAt(tbp0, depth);
+		return m_books[i >= 0 ? static_cast<size_t>(i) : std::size(buffers::kBuffers) + (depth ? 1u : 0u)];
 	}
 
-	void Planner::VSync(bool merged)
+	void Planner::BufferSize(u32 tbp0, bool depth, u32 fbw, int* uw, int* uh)
+	{
+		const int i = BufferAt(tbp0, depth);
+		if (i >= 0)
+			*uw = buffers::kBuffers[i].w, *uh = buffers::kBuffers[i].h;
+		else
+			*uw = static_cast<int>(std::max<u32>(fbw, 1u) * 64u), *uh = 448;
+	}
+
+	void Planner::VSync()
 	{
 		++m_frame;
-		if (merged)
-			++m_sn;
 	}
 
 	void Planner::PreciseTouch()
@@ -946,23 +859,11 @@ namespace kamite::gpu
 			PreciseNewFrame(m_frame);
 	}
 
-	void Planner::ScreenDrawn(u32 page, bool depth)
-	{
-		TargetBook& b = Book(page * 32u, depth);
-		b.last_draw = m_sn;
-	}
-
 	Gap Planner::Make(const ps2x::gs::frame::State& st, const ps2x::gs::frame::Vertex* kicks, u32 nkicks, u8 programs,
 		TexQuery texq, void* user, Plan& plan)
 	{
-		// a draw left out after DetermineAlphaScaling unscaled its target's book: the GS unscales the target as it draws, so the
-		// renderer still unscales it (plan.unscale_rt with plan.rt), or the book and the stored alpha part (the glow's pick reads the
-		// book: a room's neon draw, a gap, left a whole floor glowing)
-		bool gap_unscale = false;
-		const auto gap = [this, &plan, &gap_unscale](Gap g) {
+		const auto gap = [this](Gap g) {
 			++m_gaps[g];
-			if (g != G_NONE && !gap_unscale)
-				plan.unscale_rt = false;
 			return g;
 		};
 		plan = Plan{};
@@ -991,7 +892,6 @@ namespace kamite::gpu
 			plan.culled = true; // the census tripwire skips it (renderer MakeDraw)
 			return gap(G_NOTHING); // the GS's queue kept nothing: FlushPrim draws (and counts) nothing
 		}
-		++m_sn; // IncDraw
 		if (test.ZTE() && test.ZTST() == ZTST_NEVER) // FlushPrim skips the draw
 		{
 			plan.culled = true;
@@ -1074,7 +974,6 @@ namespace kamite::gpu
 		}
 		const bool process_texture = prim.TME() && !(d.NeedsBlending() && alpha.IsBlack() && !d.cc.TEX0.TCC()) &&
 									 !(no_rt && (!d.cc.TEST.ATE() || d.cc.TEST.ATST() <= ATST_ALWAYS));
-		const bool full_cover = mr[0] == 0 && mr[1] == 0 && TrianglesAreQuads(q.buf, q.idx);
 		bool have_src = process_texture;
 		int ate2_amin = 0, ate2_amax = 255;
 		bool ate2_valid = false;
@@ -1136,29 +1035,36 @@ namespace kamite::gpu
 			}
 		}
 
-		// ---- the targets (three fixed ones: the picture, the depth, the shown picture) ----
+		// ---- the targets: God Hand's buffers (buffers.h kBuffers, each its code's own page and size) ----
 		// no_ds (GSRendererHW::Draw): no depth target is looked up or made; EmulateZbuffer: ZTST_ALWAYS, no write, no floor / clamp;
 		// ApplyPreciseDepth: off (m_conf.ds null)
 		TargetBook no_ds_book{};
-		if (!no_ds && zbuf.Block() != m_bookPage[1])
-			m_limits |= LIM_DEPTH_PAGE;
+		if (!no_ds && BufferAt(zbuf.Block(), true) < 0)
+			m_limits |= LIM_PAGE;
 		TargetBook& ds = no_ds ? no_ds_book : Book(zbuf.Block(), true);
 		if (!no_ds && Psm(zbuf.PSM()).fmt != 2)
 			return gap(G_DEPTH);
-		const int tw_unscaled = static_cast<int>(std::max<u32>(frame.FBW(), 1u) * 64u);
 		if (!no_ds && !ds.exists)
-			Made(ds, tw_unscaled, 448);
+		{
+			int uw = 0, uh = 0;
+			BufferSize(zbuf.Block(), true, frame.FBW(), &uw, &uh);
+			Made(ds, uw, uh);
+		}
 		if (no_rt && !no_ds && (mr[2] > ds.uw || mr[3] > ds.uh))
 			m_limits |= LIM_TARGET_CLIP;
 		TargetBook* rtp = nullptr;
 		if (!no_rt)
 		{
 			const u32 page = frame.Block();
-			if (page != m_bookPage[0] && page != m_bookPage[2] && m_bookPage[3] != 0xFFFFFFFFu && m_bookPage[3] != page && m_books[3].exists)
-				m_limits |= LIM_OTHER_BOOK;
+			if (BufferAt(page, false) < 0)
+				m_limits |= LIM_PAGE;
 			rtp = &Book(page, false);
 			if (!rtp->exists)
-				Made(*rtp, tw_unscaled, 448);
+			{
+				int uw = 0, uh = 0;
+				BufferSize(page, false, frame.FBW(), &uw, &uh);
+				Made(*rtp, uw, uh);
+			}
 			if (mr[2] > rtp->uw || mr[3] > rtp->uh)
 				m_limits |= LIM_TARGET_CLIP;
 			mr[2] = std::min(mr[2], rtp->uw), mr[3] = std::min(mr[3], rtp->uh);
@@ -1188,61 +1094,6 @@ namespace kamite::gpu
 				rt.valid[0] = std::min(rt.valid[0], mr[0]), rt.valid[1] = std::min(rt.valid[1], mr[1]);
 				rt.valid[2] = std::max(rt.valid[2], mr[2]), rt.valid[3] = std::max(rt.valid[3], mr[3]);
 			}
-		}
-		// CalculateAlphaRange
-		const auto valid_eq_inside = [&](const TargetBook& b) {
-			// rt.valid ∩ m_r == rt.valid
-			const int v[4] = {b.valid[0], b.valid[1], b.valid[2], b.valid[3]};
-			const int i0 = std::max(v[0], mr[0]), i1 = std::max(v[1], mr[1]), i2 = std::min(v[2], mr[2]), i3 = std::min(v[3], mr[3]);
-			return i0 == v[0] && i1 == v[1] && i2 == v[2] && i3 == v[3];
-		};
-		int rt_new_alpha_min = rt.alpha_min, rt_new_alpha_max = rt.alpha_max;
-		const bool overwritten = !no_rt && full_cover && valid_eq_inside(rt) && !d.AnyPixelsDiscarded();
-		if (!no_rt)
-		{
-			const int fba_value = static_cast<int>(st.fba & 1u) * 128;
-			const int s_alpha_max = d.Alpha_().max | fba_value;
-			const int s_alpha_min = d.Alpha_().min | fba_value;
-			const u32 alpha_mask = (Psm(frame.PSM()).fmsk & 0xFF000000u) >> 24;
-			const u32 fb_mask = alpha_masked ? 0xFFu : 0u;
-			if ((fb_mask & alpha_mask) == 0)
-			{
-				rt_new_alpha_max = overwritten ? s_alpha_max : std::max(s_alpha_max, rt_new_alpha_max);
-				rt_new_alpha_min = overwritten ? s_alpha_min : std::min(s_alpha_min, rt_new_alpha_min);
-			}
-			if ((fb_mask & alpha_mask) != alpha_mask)
-			{
-				if (overwritten && (fb_mask & alpha_mask) == 0)
-					rt.alpha_range = s_alpha_max != s_alpha_min;
-				else
-					rt.alpha_range |= (s_alpha_max & ~static_cast<int>(fb_mask)) != (s_alpha_min & ~static_cast<int>(fb_mask));
-			}
-		}
-		// DetermineAlphaScaling
-		bool can_scale_rt_alpha = false, new_scale_rt_alpha = false, unscale = false;
-		int unscale_valid[4] = {};
-		if (!no_rt)
-		{
-			const bool needs_ad = alpha.C() == 1 && rt.alpha_min != rt.alpha_max && rt.alpha_max > 128;
-			can_scale_rt_alpha = !needs_ad && rt_new_alpha_max <= 128;
-			if (!alpha_masked && rt_new_alpha_max > 128)
-			{
-				can_scale_rt_alpha = false;
-				if (rt.last_draw == m_sn)
-					rt.rt_alpha_scale = false;
-				else
-				{
-					// Target::UnscaleRTAlpha: converts only a target with alpha in it (m_alpha_max > 0), over its valid rectangle
-					unscale = rt.rt_alpha_scale && rt.alpha_max > 0;
-					std::memcpy(unscale_valid, rt.valid, sizeof(unscale_valid));
-					rt.rt_alpha_scale = false;
-					gap_unscale = unscale;
-					plan.unscale_rt = unscale;
-					std::memcpy(plan.unscale_valid, unscale_valid, sizeof(unscale_valid));
-					plan.rt = TargetRef{frame.Block(), frame.FBW(), frame.PSM()};
-				}
-			}
-			new_scale_rt_alpha = rt.rt_alpha_scale;
 		}
 		// EmulateTextureSampler
 		u8 sampler = 0;
@@ -1318,20 +1169,9 @@ namespace kamite::gpu
 			const bool lodclamp = !(trilinear_manual || trilinear_auto);
 			sampler = static_cast<u8>((tau ? 1u : 0u) | (tav ? 2u : 0u) | (biln ? 4u : 0u) | (triln << 3) | (lodclamp ? 0x40u : 0u));
 		}
-		// EmulateBlending's alpha scaling
-		if (!no_rt)
-		{
-			if (!d.IsOpaque() || alpha.IsBlack())
-			{
-				if (alpha.C() == 1)
-					return gap(G_BLEND_AD);
-			}
-			else if (can_scale_rt_alpha && !new_scale_rt_alpha && !alpha_masked)
-				new_scale_rt_alpha = overwritten || rt.last_draw >= m_sn;
-			rt.alpha_max = rt_new_alpha_max;
-			rt.alpha_min = rt_new_alpha_min;
-			rt.rt_alpha_scale = new_scale_rt_alpha;
-		}
+		// EmulateBlending: blending by Ad (ALPHA.C 1) is outside the census (God Hand blends by As or FIX only)
+		if (!no_rt && (!d.IsOpaque() || alpha.IsBlack()) && alpha.C() == 1)
+			return gap(G_BLEND_AD);
 		// DetermineVSConfig (Special half-pixel offset: the unscaled form at 1x, the scaled one above it, mod_xy 0)
 		const TargetBook& rt_or_ds = no_rt ? ds : rt;
 		const float rtscale = m_set.scale;
@@ -1347,13 +1187,7 @@ namespace kamite::gpu
 			static_cast<int>(rtscale * static_cast<float>(sc.X1() + 1)), static_cast<int>(rtscale * static_cast<float>(sc.Y1() + 1))};
 		scissor[0] = std::max(scissor[0], 0), scissor[1] = std::max(scissor[1], 0);
 		scissor[2] = std::min(scissor[2], rtsize_x), scissor[3] = std::min(scissor[3], rtsize_y);
-		const bool rta_correction = !no_rt && new_scale_rt_alpha;
 		const int alpha_min = d.Alpha_().min, alpha_max = d.Alpha_().max;
-		// after the draw: the last draw
-		if (!no_rt)
-			rt.last_draw = m_sn;
-		if (!no_ds)
-			ds.last_draw = m_sn;
 
 		// ---- the native draw (compat/NativeRenderVK.cpp Draw, live) ----
 		const bool no_tex = !have_src;
@@ -1576,7 +1410,9 @@ namespace kamite::gpu
 		Pass base;
 		base.blend = blend;
 		base.color = true;
-		base.blend_const = (blend == B_MIX || blend == B_DARK) && !rta_correction && !keep_alpha;
+		// the stored alpha As as it is: the fixed function's alpha ONE x the shader's As / 128 would store it x 255 / 128; CONSTANT
+		// (128 / 255) stores the byte (with the alpha kept, nothing is stored)
+		base.blend_const = (blend == B_MIX || blend == B_DARK) && !keep_alpha;
 		plan.npass = 1;
 		plan.pass[0] = base;
 		plan.pass[0].zwe = depth_write;
@@ -1662,7 +1498,6 @@ namespace kamite::gpu
 		plan.persp = persp;
 		plan.zfloor = zfloor;
 		plan.zclamp = zclamp;
-		plan.rta = rta_correction;
 		plan.fog = prim.FGE();
 		plan.af = sw_aniso > 1 ? std::min<u32>(sw_aniso, 31) : 0;
 		plan.lod = automatic_lod;
@@ -1681,8 +1516,6 @@ namespace kamite::gpu
 		std::memcpy(plan.scissor, scissor, sizeof(scissor));
 		if (blend == B_OVER || blend == B_BACK || blend == B_MULO || blend == B_ADDO || blend == B_ADDC)
 			std::memcpy(plan.read, rect, sizeof(rect));
-		plan.unscale_rt = unscale && !no_rt;
-		std::memcpy(plan.unscale_valid, unscale_valid, sizeof(unscale_valid));
 		(void)prim.Type();
 		return gap(G_NONE);
 	}
