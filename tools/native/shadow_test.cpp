@@ -526,7 +526,6 @@ namespace kamite::native::draw_list
     bool g_on = false;
     uint32_t g_queueCaller = 0u;
     uint64_t g_uploadsUnlisted = 0u;
-    void dropRecords() {}
     uint32_t g_listedRecord = 0u, g_listedHead = 0u; // the effects rung's fx mode (g_on there)
     void listPackets(uint32_t, const uint32_t *heads, const uint32_t *, const uint64_t *, uint32_t count, Source, const uint32_t *records)
     {

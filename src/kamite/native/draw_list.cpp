@@ -1,10 +1,12 @@
 #include "kamite/native/draw_list.h"
 
 #include "kamite/native/hud_draws.h"
+#include "kamite/native/effect_draws.h"
 #include "kamite/native/screen_draws.h"
 
 #include "runtime/ps2_listed_packets.h"
 #include "runtime/ps2_async_vif.h"
+#include "runtime/ps2_save_state.h"
 #if !defined(KAMITE_RELEASE)
 #define XXH_INLINE_ALL
 #include "../../../thirdparty/pcsx2/3rdparty/include/xxhash.h"
@@ -215,10 +217,92 @@ namespace kamite::native::draw_list
 
     }
 
-    void dropRecords()
+    namespace
     {
-        for (Entry &e : g_table)
-            e.record = 0u;
+        // The last tag of the packet at `at`: its first NEXT, past cnt / ref tags. func_0014FF00 made that NEXT when it linked the
+        // packet; every packet the natives' readers take has its tags so (walkDirects, walkInline, the movie's: cnt and ref, the last
+        // one a NEXT). 0xFFFFFFFF: another tag first.
+        uint32_t lastTag(const uint8_t *ram, uint32_t at)
+        {
+            for (uint32_t tags = 0u; tags < 4096u && at <= kRamMask + 1u - 16u && (at & 15u) == 0u; ++tags)
+            {
+                uint64_t tag;
+                std::memcpy(&tag, ram + at, 8);
+                const uint32_t id = (tag >> 28) & 7u;
+                if (id == 2u)
+                    return at;
+                if (id != 1u && id != 3u)
+                    break;
+                at += 16u + (id == 1u ? static_cast<uint32_t>(tag & 0xFFFFu) * 16u : 0u);
+            }
+            return 0xFFFFFFFFu;
+        }
+
+        // The state's order table (D_00754C80, func_0031A650): a half's bucket b < 10 is the descriptor at +0xB00 + b * 8 + half * 4,
+        // the half the word at 0x7476B0 & 1. A descriptor (InitAllocBuffer_14FE08; cleared by func_0014FE78 when its half starts a
+        // frame): +0 its slots, +0x20 their number n; slot i a NEXT to slot i + 1, the last one to +0x10 (an END). func_0014FF00
+        // links a packet by making its slot a NEXT to it and its last tag a NEXT to what the slot held: a slot's packets lie between
+        // it and the next slot, the newest first, as the DMA meets them. Each packet goes to the reader its writer's queue call
+        // would have used (the gap-closure map, "The eighth chat": at the kick, every packet a reader takes was registered as that
+        // reader's kind and no other): the screen effects', then a one-tag effect, then the 2D's (with a draw).
+        void relist(const uint8_t *ram)
+        {
+            constexpr uint32_t kOrderTable = 0x754C80u, kFrameHalf = 0x7476B0u;
+            const auto word = [ram](uint32_t at) { uint32_t v; std::memcpy(&v, ram + (at & kRamMask), 4); return v; };
+            const auto inRam = [](uint32_t address, uint32_t bytes) { return (address & 0xF0000000u) != 0x70000000u && (address & kRamMask) <= kRamMask + 1u - bytes; };
+            const uint32_t building = word(kFrameHalf) & 1u;
+            // the game goes on queueing for its own half after the load: that one is listed last (the generations)
+            for (const uint32_t half : {building ^ 1u, building})
+                for (uint32_t bucket = 0u; bucket < 10u; ++bucket)
+                {
+                    const uint32_t descriptor = word(kOrderTable + 0xB00u + bucket * 8u + half * 4u);
+                    if (descriptor == 0u || !inRam(descriptor, 0x24u))
+                        continue;
+                    const uint32_t slots = word(descriptor), n = word(descriptor + 0x20u);
+                    if (n == 0u || n > 0x10000u || !inRam(slots, n * 16u))
+                        continue;
+                    for (uint32_t i = 0u; i < n; ++i)
+                    {
+                        const uint32_t next = (i + 1u < n ? slots + (i + 1u) * 16u : descriptor + 0x10u) & kRamMask;
+                        uint32_t at = word(slots + i * 16u + 4u);
+                        for (uint32_t packets = 0u; packets < 4096u && inRam(at, 16u) && (at & kRamMask) != next; ++packets)
+                        {
+                            at &= kRamMask;
+                            const uint32_t tail = lastTag(ram, at);
+                            if (tail == 0xFFFFFFFFu)
+                                break;
+                            uint64_t tag;
+                            std::memcpy(&tag, ram + at, 8);
+                            if (screen_draws::readable(ram, at, tail))
+                                screen_draws::reloaded(at, tail, tag, half);
+                            else if (!(at == tail && effect_draws::reloaded(ram, at, half)) && hud_draws::readable(ram, at, tail))
+                                hud_draws::reloaded(at, tail, tag, half);
+                            at = word(tail + 4u);
+                        }
+                    }
+                }
+        }
+    }
+
+    // A state was loaded (game thread, ps2_save_state's onLoaded; the VU workers drained): the packets in RAM are the state's, and no
+    // entry from before stands for one (one at the same address with the same first 8 bytes was read in place, or as a record that
+    // was no longer there). The registry starts over, and the packets of the state's order table that the screen effects', the
+    // effects' and the 2D's queue calls would have listed are listed again (relist), so the first picture after the load draws them
+    // as every other picture does. The 3D natives' packets run as they are (copied: the same bytes; listed again by the next frame).
+    void loaded()
+    {
+        if (!g_on)
+            return;
+        std::fill(g_table.begin(), g_table.end(), Entry{});
+        std::fill(g_headBits.begin(), g_headBits.end(), 0ull);
+        g_used = 0u;
+        g_genSlots[0].clear();
+        g_genSlots[1].clear();
+        ++g_gen[0], ++g_gen[1];
+        g_lastHalf = -1;
+        screen_draws::loaded();
+        if (g_ram)
+            relist(g_ram);
     }
 
     void listPackets(uint32_t half, const uint32_t *heads, const uint32_t *tails, const uint64_t *headTags, uint32_t count,
@@ -851,6 +935,7 @@ namespace kamite::native::draw_list
         g_ram = rdram;
         g_on = true;
         ps2x::listed::setLookup(&lookup, g_live);
+        ps2x::savestate::onLoaded(&loaded);
         std::fprintf(stderr, "[native] draw list: %s (KAMITE_NATIVE_DRAWLIST=%s)\n", g_live ? "live" : "shadow",
                      mode.empty() ? "unset" : mode.c_str());
     }

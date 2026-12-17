@@ -47,6 +47,14 @@ void ps2x::listed::cacheCounts(uint64_t &hits, uint64_t &misses) { hits = g_cach
 #include "kamite/native/draw_list.cpp"
 uint32_t kamite::native::hud_draws::recordAt(const uint8_t *, uint32_t, uint32_t) { return 0u; } // the 2D's records: none here
 uint32_t kamite::native::screen_draws::recordAt(const uint8_t *, uint32_t, uint32_t) { return 0u; } // the screen effects': none here
+// a state load's relist: none here
+void ps2x::savestate::onLoaded(std::function<void()>) {}
+void kamite::native::screen_draws::loaded() {}
+bool kamite::native::screen_draws::readable(const uint8_t *, uint32_t, uint32_t) { return false; }
+void kamite::native::screen_draws::reloaded(uint32_t, uint32_t, uint64_t, uint32_t) {}
+bool kamite::native::hud_draws::readable(const uint8_t *, uint32_t, uint32_t) { return false; }
+void kamite::native::hud_draws::reloaded(uint32_t, uint32_t, uint64_t, uint32_t) {}
+bool kamite::native::effect_draws::reloaded(const uint8_t *, uint32_t, uint32_t) { return false; }
 
 #define XXH_INLINE_ALL
 #include "../../thirdparty/pcsx2/3rdparty/include/xxhash.h"

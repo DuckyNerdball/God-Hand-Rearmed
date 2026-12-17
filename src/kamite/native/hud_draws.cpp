@@ -45,7 +45,7 @@ namespace kamite::native::hud_draws
         const uint8_t *g_ram = nullptr;
 
         // game thread; VU thread
-        uint64_t g_queued = 0u, g_read = 0u, g_unread = 0u, g_strips = 0u, g_sprites = 0u, g_kept = 0u, g_fills = 0u;
+        uint64_t g_queued = 0u, g_read = 0u, g_unread = 0u, g_strips = 0u, g_sprites = 0u, g_kept = 0u, g_fills = 0u, g_rebuilt = 0u;
         std::atomic<uint64_t> g_sent{0u}, g_late{0u};
 
         // Reads one packet's GIF stream (its DIRECT payloads, piece by piece) into ops.
@@ -320,6 +320,32 @@ namespace kamite::native::hud_draws
         ++g_queued;
     }
 
+    bool readable(const uint8_t *ram, uint32_t head, uint32_t tail)
+    {
+        std::vector<uint64_t> ops;
+        if (!g_enabled || !ram || !readPacket(ram, head, tail, ops) || ops.empty() || ops.size() > kWords / 8u)
+            return false;
+        for (size_t i = 0u; i < ops.size();)
+        {
+            const uint64_t op = ops[i++];
+            const uint32_t size = static_cast<uint32_t>(op >> 8) & 0xFFFFFFu;
+            switch (op & 0xFFu)
+            {
+                case kGif: i += size / 8u; break;
+                case kTexels: ++i; break;
+                default: return true; // a strip or a plain rectangle
+            }
+        }
+        return false;
+    }
+
+    void reloaded(uint32_t head, uint32_t tail, uint64_t headTag, uint32_t half)
+    {
+        const uint32_t record = draw_list::kReadAtKick;
+        draw_list::listPackets(half, &head, &tail, &headTag, 1u, draw_list::Source::Proven, &record);
+        ++g_rebuilt;
+    }
+
     uint32_t recordAt(const uint8_t *ram, uint32_t head, uint32_t tail)
     {
         static std::vector<uint64_t> ops; // game thread only
@@ -399,12 +425,12 @@ namespace kamite::native::hud_draws
     void report(std::FILE *file)
     {
         std::fprintf(file, "2D: records %s, packets queued %llu, read at the kick %llu, another shape (run as packets) %llu, sent %llu "
-                           "(overwritten before they ran %llu); strips %llu (sprites %llu), sprites kept (alpha over 0x80) %llu, plain rectangles %llu\n",
+                           "(overwritten before they ran %llu); strips %llu (sprites %llu), sprites kept (alpha over 0x80) %llu, plain rectangles %llu, listed again after a state load %llu\n",
                      g_enabled ? "on" : "off", static_cast<unsigned long long>(g_queued), static_cast<unsigned long long>(g_read),
                      static_cast<unsigned long long>(g_unread), static_cast<unsigned long long>(g_sent.load(std::memory_order_relaxed)),
                      static_cast<unsigned long long>(g_late.load(std::memory_order_relaxed)), static_cast<unsigned long long>(g_strips),
                      static_cast<unsigned long long>(g_sprites), static_cast<unsigned long long>(g_kept),
-                     static_cast<unsigned long long>(g_fills));
+                     static_cast<unsigned long long>(g_fills), static_cast<unsigned long long>(g_rebuilt));
     }
 #endif
 }

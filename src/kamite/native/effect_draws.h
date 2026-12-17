@@ -39,6 +39,9 @@ namespace kamite::native::effect_draws
     // and the registers around it; any other shape runs as it is.
     void queued(const Draw &draw, uint32_t half, uint64_t headTag);
     void queuedPacket(uint32_t at, const uint8_t *packet, uint32_t size, uint32_t half);
+    // After a state load (draw_list::loaded, game thread): a one-tag packet of the state's order table at `head` (a RAM offset), read
+    // as queuedPacket reads one; true: it is this reader's (listed with its record, or left to run when queued() declines it).
+    bool reloaded(const uint8_t *ram, uint32_t head, uint32_t half);
     extern bool g_enabled; // the records are on (enable)
 
     // VU thread: a strip's (or fan's) side packet, with its GS packet behind it unless the records go alone.

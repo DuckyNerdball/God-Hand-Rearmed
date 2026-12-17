@@ -5,7 +5,6 @@
 #include "kamite/native/screen_draws.h"
 #include "runtime/ps2_listed_packets.h"
 #include "runtime/ps2_memory.h"
-#include "runtime/ps2_save_state.h"
 
 #include <algorithm>
 #include <atomic>
@@ -35,7 +34,7 @@ namespace kamite::native::effect_draws
         std::atomic<uint64_t> g_vertexEnd{0u};
         bool g_alone = true;
         // game thread
-        uint64_t g_listed = 0u, g_deepZ = 0u, g_read = 0u, g_unread = 0u;
+        uint64_t g_listed = 0u, g_deepZ = 0u, g_read = 0u, g_unread = 0u, g_rebuilt = 0u;
         // VU thread
         std::atomic<uint64_t> g_sent{0u}, g_late{0u};
 
@@ -206,6 +205,21 @@ namespace kamite::native::effect_draws
         queued(draw, half, headTag);
     }
 
+    bool reloaded(const uint8_t *ram, uint32_t head, uint32_t half)
+    {
+        static NativeDrawVertex vertices[kMaxPacketVertices]; // the game thread's
+        uint64_t headTag;
+        std::memcpy(&headTag, ram + head, 8);
+        const uint32_t size = (static_cast<uint32_t>(headTag & 0xFFFFu) + 1u) * 16u;
+        Draw draw;
+        if (!g_enabled || size < 32u || head > 0x02000000u - size || !readPacket(ram + head, size, draw, vertices))
+            return false;
+        draw.packet = head;
+        ++g_rebuilt;
+        queued(draw, half, headTag);
+        return true;
+    }
+
     void enable(bool on, bool alone)
     {
         g_enabled = on && draw_list::g_on;
@@ -215,7 +229,6 @@ namespace kamite::native::effect_draws
             g_records.assign(kDraws, Record{});
             g_vertices.assign(kVertices, NativeDrawVertex{});
             ps2x::listed::setReplace(&replace);
-            ps2x::savestate::onLoaded(&draw_list::dropRecords);
         }
     }
 
@@ -223,11 +236,12 @@ namespace kamite::native::effect_draws
     void report(std::FILE *file)
     {
         std::fprintf(file, "effects: records %s, listed %llu, sent %llu (overwritten before they ran %llu), Z past 24 bits %llu, "
-                           "read from packets %llu (other shapes, run as they are: %llu)\n",
+                           "read from packets %llu (other shapes, run as they are: %llu), read again after a state load %llu\n",
                      g_enabled ? "on" : "off", static_cast<unsigned long long>(g_listed),
                      static_cast<unsigned long long>(g_sent.load(std::memory_order_relaxed)),
                      static_cast<unsigned long long>(g_late.load(std::memory_order_relaxed)),
-                     static_cast<unsigned long long>(g_deepZ), static_cast<unsigned long long>(g_read), static_cast<unsigned long long>(g_unread));
+                     static_cast<unsigned long long>(g_deepZ), static_cast<unsigned long long>(g_read), static_cast<unsigned long long>(g_unread),
+                     static_cast<unsigned long long>(g_rebuilt));
     }
 #endif
 }

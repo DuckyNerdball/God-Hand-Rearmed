@@ -29,7 +29,7 @@ namespace kamite::native::screen_draws
         Record g_records[kRecords];
         uint32_t g_serial = 0u;
         // game thread; VU thread
-        uint64_t g_queued = 0u, g_read = 0u, g_unread = 0u;
+        uint64_t g_queued = 0u, g_read = 0u, g_unread = 0u, g_rebuilt = 0u; // (rebuilt: listed again after a state load)
         std::atomic<uint64_t> g_sent{0u}, g_late{0u}, g_frames{0u}, g_framesOther{0u};
         // The movie's frames, copied when the chain is walked (the decoder goes on filling its own).
         struct MovieFrame
@@ -734,7 +734,8 @@ namespace kamite::native::screen_draws
 
     // A movie's frame (cMovie's track: func_002D45B0 builds the packet, func_002D4340 points it at the decoder's picture): an upload
     // for every 16 pixels of its width, then one sprite over the whole screen.
-    static bool movie(const uint8_t *ram, uint32_t head, uint32_t tail, Packet &out)
+    // out null: the shape only (rebuild), nothing copied
+    static bool movie(const uint8_t *ram, uint32_t head, uint32_t tail, Packet *out)
     {
         constexpr uint32_t kRamSize = 0x02000000u, kColumn = 0x60u, kSprite = 0x120u;
         if (tail > kRamSize - 16u || tail < head + 0x40u + kColumn + kSprite || (tail - head - 0x40u - kSprite) % kColumn != 0u)
@@ -766,8 +767,7 @@ namespace kamite::native::screen_draws
         if ((pixels & 15u) != 0u || pixels > kRamSize || kRamSize - pixels < w * h * 4u || !is(0x10000002u, 0x5000000200000000ull) || !is(0x1000000000008001ull, 0xEu) ||
             !is(0xFFu, 0x3Fu) || !is(0x1000000Eu, 0x5000000E11000000ull) || !is(0x1000000000000007ull, 0xEu) || !is(0xFFu, 0x3Fu))
             return false;
-        out.ops.clear();
-        out.after = {0x1000000000008009ull, 0xEull, 0x156ull, 0ull};
+        std::vector<uint64_t> after = {0x1000000000008009ull, 0xEull, 0x156ull, 0ull};
         constexpr uint64_t kAny = ~0ull, kState[8][2] = {{0x44u, 0x42u}, {0x3000Du, 0x47u}, {5u, 8u}, {kAny, 6u}, {0x60u, 0x14u}, {0x8000u, 0x3Bu}, {0x10AB400000008005ull, 0xEu}, {0x180808080ull, 1u}};
         for (const auto &s : kState)
         {
@@ -775,7 +775,7 @@ namespace kamite::native::screen_draws
             if (q[1] != s[1] || (s[0] != kAny && q[0] != s[0]))
                 return false;
             if (s[1] != 0xEu)
-                out.after.insert(out.after.end(), {q[0], q[1]});
+                after.insert(after.end(), {q[0], q[1]});
         }
         if (!is(0u, 3u))
             return false;
@@ -783,13 +783,17 @@ namespace kamite::native::screen_draws
         const uint64_t z = q[0] >> 32;
         if (q[1] != 0xDu || static_cast<uint32_t>(q[0]) != kTopLeft || z > 0xFFFFu || !is(w * 16u | static_cast<uint64_t>(h * 16u) << 16, 3u) || !is(kScreen | z << 32, 5u))
             return false;
-        out.after.insert(out.after.end(), {0ull, 3ull});
+        if (!out)
+            return true;
+        after.insert(after.end(), {0ull, 3ull});
+        out->ops.clear();
+        out->after = std::move(after);
         g_movieSerial = g_movieSerial % 0xFFFFFFFFu + 1u;
         MovieFrame &frame = g_movie[g_movieSerial % 4u];
         frame.serial.store(0u, std::memory_order_release);
         frame.pixels.assign(ram + pixels, ram + pixels + w * h * 4u);
         frame.serial.store(g_movieSerial, std::memory_order_release);
-        out.movie = g_movieSerial, out.size = w | h << 16, out.depth = static_cast<uint32_t>(z) | static_cast<uint32_t>(hud::filmShape(ram) * 0x7FFF) << 16;
+        out->movie = g_movieSerial, out->size = w | h << 16, out->depth = static_cast<uint32_t>(z) | static_cast<uint32_t>(hud::filmShape(ram) * 0x7FFF) << 16;
         return true;
     }
     static void sendMovie(PS2Memory &memory, const Packet &packet)
@@ -846,7 +850,7 @@ namespace kamite::native::screen_draws
         uint64_t codes;
         std::memcpy(&codes, ram + head + 8u, 8);
         r.packet.movie = 0u;
-        if (head != tail && movie(ram, head, tail, r.packet))
+        if (head != tail && movie(ram, head, tail, &r.packet))
         {
             // its pixels are copied, its registers noted
         }
@@ -869,6 +873,45 @@ namespace kamite::native::screen_draws
         r.serial.store(g_serial, std::memory_order_release);
         ++g_read;
         return g_serial | kRecord;
+    }
+
+    // Would recordAt read this packet (its branches, nothing kept)? The haze's and the zoom's are taken by their shape alone: haze() /
+    // layers() take the packets after them too, so their own checks wait for the kick (a packet they leave runs as it is). A packet
+    // of registers alone is not taken (other writers' are read too; the filters' packet sometimes holds registers alone: run as
+    // itself, the same registers reach the GS).
+    bool readable(const uint8_t *ram, uint32_t head, uint32_t tail)
+    {
+        if (!ram || !drawn())
+            return false;
+        uint64_t tag;
+        std::memcpy(&tag, ram + head, 8);
+        if (head == tail && (tag & 0xFFFFu) == 0u)
+            return false; // an empty link (an order table's, as nextPacket skips): no data, nothing a writer queued
+        uint32_t puff[6];
+        const Haze kind = head == tail ? hazePacket(ram, head, puff) : Haze::No;
+        if (kind == Haze::Other)
+            return false;
+        if (kind != Haze::No || (head != tail && movie(ram, head, tail, nullptr)))
+            return true;
+        Reader reader;
+        Packet packet;
+        uint64_t codes;
+        std::memcpy(&codes, ram + head + 8u, 8);
+        return (head == tail && codes == 0u ? walkInline(ram, head, reader) :
+                                              walkDirects(ram, head, tail, [&](uint32_t at, uint32_t size) { return reader.direct(ram + at, size); })) &&
+               reader.drew() && reader.end(packet);
+    }
+
+    void loaded()
+    {
+        g_taken.clear(), g_takenAt = 0u; // (the chain before the load's)
+    }
+
+    void reloaded(uint32_t head, uint32_t tail, uint64_t headTag, uint32_t half)
+    {
+        const uint32_t record = draw_list::kScreenAtKick;
+        draw_list::listPackets(half, &head, &tail, &headTag, 1u, draw_list::Source::Proven, &record);
+        ++g_rebuilt;
     }
 
     void appendOp(std::vector<uint8_t> &out, const NativeScreenOp &op, bool packetFollows)
@@ -965,13 +1008,14 @@ namespace kamite::native::screen_draws
     void report(std::FILE *file)
     {
         std::fprintf(file, "screen effects: records %s, packets queued %llu, read at the kick %llu, another shape (run as packets) %llu, sent %llu "
-                           "(overwritten before they ran %llu), haze puffs %llu, zoom layers %llu (copies left out %llu), other fans %llu (the GS's: %llu), between frames %llu (another shape %llu), movie frames %llu\n",
+                           "(overwritten before they ran %llu), haze puffs %llu, zoom layers %llu (copies left out %llu), other fans %llu (the GS's: %llu), between frames %llu (another shape %llu), movie frames %llu, listed again after a state load %llu\n",
                      g_enabled ? "on" : "off", static_cast<unsigned long long>(g_queued), static_cast<unsigned long long>(g_read),
                      static_cast<unsigned long long>(g_unread), static_cast<unsigned long long>(g_sent.load(std::memory_order_relaxed)),
                      static_cast<unsigned long long>(g_late.load(std::memory_order_relaxed)), static_cast<unsigned long long>(g_puffs),
                      static_cast<unsigned long long>(g_zooms), static_cast<unsigned long long>(g_copies),
                      static_cast<unsigned long long>(g_fans), static_cast<unsigned long long>(g_others),
-                     static_cast<unsigned long long>(g_frames.load(std::memory_order_relaxed)), static_cast<unsigned long long>(g_framesOther.load(std::memory_order_relaxed)), static_cast<unsigned long long>(g_movieSent.load(std::memory_order_relaxed)));
+                     static_cast<unsigned long long>(g_frames.load(std::memory_order_relaxed)), static_cast<unsigned long long>(g_framesOther.load(std::memory_order_relaxed)), static_cast<unsigned long long>(g_movieSent.load(std::memory_order_relaxed)),
+                     static_cast<unsigned long long>(g_rebuilt));
     }
 #endif
 }
