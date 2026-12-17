@@ -2963,7 +2963,7 @@ namespace kamite::game::enemies
     void registerHitsFNatives()
     {
         add<S24A0B0>("cEm00_moveJumpToPlayer", 0x24A0B0u, 0x468u);
-        add<S259548>("cEm00_stepDownRecover", 0x259548u, 0x540u, false); // rewritten from the C (Dec 17): shadowed until K's OK
+        add<S259548>("cEm00_stepDownRecover", 0x259548u, 0x540u);
         add<S256898>("cEm00_stepBlowDownLand", 0x256898u, 0xCC8u);
         add<S253048>("func_00253048", 0x253048u, 0xDA0u);
         add<S24F638>("func_0024F638", 0x24F638u, 0x12A0u);
