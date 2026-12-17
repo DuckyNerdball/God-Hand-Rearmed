@@ -1,9 +1,9 @@
 // The hit reactions' handlers left, native (family "em_hits_f"). cEm00_moveJumpToPlayer and cEm00_stepBlowDownLand follow the
-// decomp's C (src/cod/0024a0b0.c, 00256898.c, 21cec1d); the others, which the decomp has not matched, are written from the
-// disassembly. Each is a step machine on the step byte (+0x2F6), one update a call: an even step starts a motion and falls into
+// decomp's C (src/cod/0024a0b0.c, 00256898.c, 21cec1d), cEm00_stepDownRecover too (00259548.c, 722a0cf); the others, which
+// the decomp has not matched, are written from the disassembly. Each is a step machine on the step byte (+0x2F6), one update a call: an even step starts a motion and falls into
 // the odd one that plays it (the jump table's entry is the step's label, so the start runs on into its play).
 //   cEm00_moveJumpToPlayer  mode 1 phase: a short slide away from Gene, the motion, back to mode 0
-//   func_0024F638, func_002508D8, func_00253048, cEm00_stepBlowDownLand, func_00259548: see each
+//   func_0024F638, cEm00_stepKnockBack, func_00253048, cEm00_stepBlowDownLand, cEm00_stepDownRecover: see each
 // Frame-rate lines are marked [fr]: at k = 1 (30 FPS) they do nothing (the decomp's logic); at k > 1 they are what the fps60 hooks
 // of the recompiled functions did (recomp/kamite.toml): the step stores the step hold reads (stepInto), the countdowns that step
 // once a 30 FPS frame, the rates.
@@ -44,7 +44,7 @@ namespace kamite::game::enemies
             constexpr uint32_t cEmManage_CkPlSorry = 0x293120u;
             constexpr uint32_t cEmManage_CkPlCatched = 0x293100u;
             constexpr uint32_t capVu0MagnitudeSqXZ = 0x1F7EB0u;
-            constexpr uint32_t func_00262750 = 0x262750u;
+            constexpr uint32_t cEm00_armAttackGive = 0x262750u; // arms give[4], the attack volume, by kind
             constexpr uint32_t SetEffect = 0x306528u;
             constexpr uint32_t func_0027DD10 = 0x27DD10u;
             constexpr uint32_t func_00275888 = 0x275888u;
@@ -359,13 +359,23 @@ namespace kamite::game::enemies
         };
 
         // ================================================================================================================
-        // func_00259548: a flattened enemy (mode 1, the crush): step 0 picks the motion by kind and starts it, 1 squashes
-        // (the height scale +0x114 down to 0.3) until the motion ends, 2 / 3 hold 75 frames; then back to mode 2
+        // cEm00_stepDownRecover (0x259548, src/cod/00259548.c), written from the decomp's C (722a0cf): a flattened enemy
+        // (mode 1, the crush). case 0 picks the motion pair by emNo and starts it with its sound, falls into case 1: the
+        // collision off, the height scale +0x114 squashed toward 0.3 while +0x2F7 is up, the motion played; at its end a
+        // hit enemy (+0x54A > 0) aims again (func_00274FE8), a flagged one (+0x2F7) goes on to case 2, the rest to mode 2.
+        // case 2 sets the 75 frame timer +0x600 and falls into case 3, which holds until it runs out, then mode 2.
         // ================================================================================================================
-        // kRecords: jump table 0x442e30, emNo 0x205..0x279; out of range: group 0
+        // The C's emNo switch (+0x564), kept as its jump table 0x442E30 (emNo 0x205..0x279, out of range: default): a group
+        // per SEL(hi, lo) the case uses. Groups: 0 default / 0x220-0x222 SEL(0x608, 0x610); 2 0x20A-0x20E, 0x218, 0x245-0x247,
+        // 0x24F, 0x278, 0x279, 4 0x260 SEL(0xB1C, 0xB24); 3 0x250, 0x251: the same plus the sound GetSeqSEBase + 0x23;
+        // 5 0x264 SEL(0x326C, 0x326C); 6 0x265 SEL(0x3818, 0x3818); 7 0x205-0x208, 0x224, 0x241 and 8 0x209, 0x21F
+        // SEL(0x1798, 0x17A0); 9 0x20F-0x211, 0x226, 0x270-0x274 SEL(0xF44, 0xF4C); 10 0x223: seqFlags & 8 ? SEL(0x2E74,
+        // 0x2E74) : the pair 0x2E6C / 0x2E70; 11 0x21A-0x21E, 0x225, 0x22C-0x22F, 0x248, 0x249, 0x24C-0x24E, 0x252, 0x25A
+        // SEL(0x1370, 0x1378).
         constexpr uint8_t kRecords[0x75] = {7, 7, 7, 7, 8, 2, 2, 2, 2, 2, 9, 9, 9, 0, 0, 0, 0, 0, 0, 2, 0, 11, 11, 11, 11, 11, 8, 1, 1, 1, 10, 7, 11, 9, 0, 0, 0, 0, 0, 11, 11, 11, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 0, 0, 2, 2, 2, 11, 11, 0, 0, 11, 11, 11, 2, 3, 3, 11, 0, 0, 0, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 4, 0, 0, 0, 5, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 9, 9, 9, 9, 0, 0, 0, 2, 2};
 
-        // the pairs of pack offsets each group of kRecords plays: the first two when the sequence flag 0x200 is up, the rest if not
+        // SEL(hi, lo) per group: {hi, hi + 4, lo, lo + 4}: (s3, s2) = the hi pair when seqFlags & 0x200 is up, else the lo pair
+        // (group 10: by seqFlags & 8, the lo pair being 0x2E6C / 0x2E70)
         constexpr uint16_t kRecordPairs[12][4] = {
             {0x608, 0x60C, 0x610, 0x614}, {0x608, 0x60C, 0x610, 0x614}, {0xB1C, 0xB20, 0xB24, 0xB28}, {0xB1C, 0xB20, 0xB24, 0xB28},
             {0xB1C, 0xB20, 0xB24, 0xB28}, {0x326C, 0x3270, 0x326C, 0x3270}, {0x3818, 0x381C, 0x3818, 0x381C},
@@ -377,45 +387,10 @@ namespace kamite::game::enemies
         {
             using B = Step<Env, 0x60u>;
             using B::B;
+            static constexpr float kFlat = std::bit_cast<float>(0x3E99999Au); // 0.3: the squash's step and its floor
 
-            // the squashed kinds' collision: off, and while Gene stands on it (+0x2F7 != 0) the height scale goes down
-            void squash()
-            {
-                this->solidsOff(0x2598D0u);
-                if (this->u8(0x2F7u) != 0u)
-                {
-                    this->solidsOff(0x2598E8u);
-                    const float height = this->f32(0x114u);
-                    const uint32_t flags = this->u32(0x16D0u);
-                    const float lower = this->subShare(height, bitsToFloat(0x3E99999Au)); // [fr] km_rate_em_sub_f0f0f2
-                    this->u32(0x16D0u) = flags | 0x20000u;
-                    this->f32(0x54Cu) = 3.0f;
-                    this->f32(0x114u) = lower;
-                    if (fle(lower, bitsToFloat(0x3E99999Au)))
-                        this->f32(0x114u) = bitsToFloat(0x3E99999Au);
-                }
-            }
-            // the motion's end: dead (hp <= 0) goes on to mode 2 phase 3 / 2, otherwise the next hit's aim
-            void ended(uint32_t raAim, uint32_t raDie, bool counted)
-            {
-                if (counted)
-                {
-                    // step 1: the 0x2F7 flag sends a dead one to step 2
-                    if (static_cast<int16_t>(this->u16(0x54Au)) > 0)
-                    {
-                        this->call(C::func_00274FE8, raAim, {this->s()});
-                        return;
-                    }
-                    if (this->u8(0x2F7u) != 0u)
-                    {
-                        this->step() = uint8_t{2};
-                        return;
-                    }
-                }
-                over(raDie);
-            }
-            // mode 2: phase 3 when the flag +0x1644 & 0x800000 is up, else phase 2 after func_0025FE30(self, 0x1000000, 0)
-            void over(uint32_t raDie)
+            // mode 2: phase 3 when +0x1644 & 0x800000 is up, else func_0025FE30(self, 0x1000000, 0) and phase 2
+            void toMode2(uint32_t raDie)
             {
                 if ((static_cast<uint32_t>(this->u32(0x1644u)) & 0x800000u) != 0u)
                 {
@@ -433,77 +408,81 @@ namespace kamite::game::enemies
                 this->u8(0x2F6u) = uint8_t{0};
             }
 
-            void start()
-            {
-                if (this->call(C::func_002740D8, 0x2595B0u, {this->s()}) != 0u)
-                {
-                    const uint32_t roll = this->irand(0x2595C0u);
-                    this->u8(0x17C3u) = static_cast<uint8_t>((roll & 1u) != 0u ? 1u : 0u);
-                }
-                const uint32_t b = this->blend(0x2595D8u);
-                const uint32_t no = static_cast<uint32_t>(this->i32(0x564u)) - 0x205u;
-                const uint32_t group = no < 0x75u ? kRecords[no] : 0u;
-                const uint32_t seq = this->seqFlags();
-                const bool up = group == 10u ? (seq & 8u) == 0u : (seq & 0x200u) == 0u; // the second pair
-                const uint32_t pack = this->u32(0x304u);
-                const uint32_t first = static_cast<uint32_t>(this->template mem<uint32_t>(pack + kRecordPairs[group][up ? 2 : 0])) + pack;
-                const uint32_t second = static_cast<uint32_t>(this->template mem<uint32_t>(pack + kRecordPairs[group][up ? 3 : 1])) + pack;
-                if (group == 3u)
-                {
-                    const uint32_t base = this->call(fn::kSeBase, 0x259690u, {this->s()});
-                    this->sound(0x2596BCu, 1u, static_cast<uint32_t>(static_cast<int32_t>(static_cast<int16_t>(base + 0x23u))));
-                }
-                this->startMotion(0x259870u, first, second, 3u, 0.0f, b);
-                const uint32_t count = static_cast<uint32_t>(this->u8(0x1866u)) + 1u;
-                this->u8(0x1866u) = static_cast<uint8_t>(count);
-                const uint32_t base = this->call(fn::kSeBase, 0x259884u, {this->s()});
-                this->sound(0x2598ACu, 1u, static_cast<uint32_t>(static_cast<int32_t>(static_cast<int16_t>(base))));
-                this->nextStepInto(); // [fr]
-            }
-
             void run()
             {
-                const uint32_t step = this->step();
-                if (step == 0u)
+                switch (static_cast<uint32_t>(this->step()))
                 {
-                    start();
-                    squashStep();
-                }
-                else if (step == 1u)
-                    squashStep();
-                else if (step == 2u || step == 3u)
+                case 0:
                 {
-                    if (step == 2u)
+                    if (this->call(C::func_002740D8, 0x2595B0u, {this->s()}) != 0u)
+                        this->u8(0x17C3u) = static_cast<uint8_t>((this->irand(0x2595C0u) & 1u) != 0u ? 1u : 0u);
+                    const uint32_t s4 = this->blend(0x2595D8u); // Obj0000_Get_Byte_17C3_NZ_2_276468(self) & 0xFFFF
+                    const uint32_t no = static_cast<uint32_t>(this->i32(0x564u)) - 0x205u;
+                    const uint32_t group = no < 0x75u ? kRecords[no] : 0u;
+                    const uint32_t seq = this->seqFlags();
+                    const bool lo = group == 10u ? (seq & 8u) == 0u : (seq & 0x200u) == 0u;
+                    const uint32_t b = this->u32(0x304u);
+                    const uint32_t s3 = static_cast<uint32_t>(this->template mem<uint32_t>(b + kRecordPairs[group][lo ? 2 : 0])) + b;
+                    const uint32_t s2 = static_cast<uint32_t>(this->template mem<uint32_t>(b + kRecordPairs[group][lo ? 3 : 1])) + b;
+                    if (group == 3u) // 0x250, 0x251: cSnd_SeCall_2CBA48(&D_005FEE00, 1, GetSeqSEBase(self) + 0x23, self)
                     {
-                        this->f32(0x600u) = 75.0f;
-                        this->nextStepInto(); // [fr]
+                        const uint32_t base = this->call(fn::kSeBase, 0x259690u, {this->s()});
+                        this->sound(0x2596BCu, 1u, static_cast<uint32_t>(static_cast<int32_t>(static_cast<int16_t>(base + 0x23u))));
                     }
-                    hold();
+                    this->startMotion(0x259870u, s3, s2, 3u, 0.0f, s4); // func_002A8578
+                    this->u8(0x1866u) = static_cast<uint8_t>(static_cast<uint32_t>(this->u8(0x1866u)) + 1u);
+                    const uint32_t base = this->call(fn::kSeBase, 0x259884u, {this->s()});
+                    this->sound(0x2598ACu, 1u, static_cast<uint32_t>(static_cast<int32_t>(static_cast<int16_t>(base))));
+                    this->nextStepInto(); // [fr]
                 }
-            }
-
-            // step 1: squash, then the motion
-            void squashStep()
-            {
-                squash();
-                this->u16(0x434u) = static_cast<uint16_t>(static_cast<uint32_t>(this->u16(0x434u)) | 8u);
-                if (this->moveMotion(0x25993Cu))
-                    ended(0x259994u, 0x259A50u, true);
-            }
-            // steps 2 / 3: the collision off, the flash, 75 frames (+0x600 down by the speed rate)
-            void hold()
-            {
-                this->solidsOff(0x2599C8u);
-                const uint32_t flags = this->u32(0x16D0u);
-                const uint32_t motionFlags = this->u16(0x434u);
-                this->u32(0x16D0u) = flags | 0x20000u;
-                this->f32(0x54Cu) = 3.0f;
-                this->u16(0x434u) = static_cast<uint16_t>(motionFlags | 8u);
-                this->moveMotion(0x2599F8u);
-                const float left = fsub(this->f32(0x600u), this->f32(0x5A8u));
-                this->f32(0x600u) = left;
-                if (fle(left, 0.0f))
-                    over(0x259A50u);
+                    [[fallthrough]];
+                case 1:
+                    this->solidsOff(0x2598D0u); // cCollisionSolidManage_SetActive(&D_00462FC0, self, 0)
+                    if (this->u8(0x2F7u) != 0u)
+                    {
+                        this->solidsOff(0x2598E8u);
+                        const float height = this->f32(0x114u);
+                        const uint32_t flags = this->u32(0x16D0u);
+                        const float t = this->subShare(height, kFlat); // [fr] km_rate_em_sub_f0f0f2
+                        this->u32(0x16D0u) = flags | 0x20000u;
+                        this->f32(0x54Cu) = 3.0f;
+                        this->f32(0x114u) = t;
+                        if (fle(t, kFlat))
+                            this->f32(0x114u) = kFlat;
+                    }
+                    this->u16(0x434u) = static_cast<uint16_t>(static_cast<uint32_t>(this->u16(0x434u)) | 8u);
+                    if (this->moveMotion(0x25993Cu))
+                    {
+                        if (static_cast<int16_t>(this->u16(0x54Au)) > 0)
+                            this->call(C::func_00274FE8, 0x259994u, {this->s()});
+                        else if (this->u8(0x2F7u) != 0u)
+                            this->step() = uint8_t{2};
+                        else
+                            toMode2(0x259A50u);
+                    }
+                    return;
+                case 2:
+                    this->f32(0x600u) = 75.0f;
+                    this->nextStepInto(); // [fr]
+                    [[fallthrough]];
+                case 3:
+                {
+                    this->solidsOff(0x2599C8u);
+                    const uint32_t flags = this->u32(0x16D0u);
+                    const uint32_t motionFlags = this->u16(0x434u);
+                    this->u32(0x16D0u) = flags | 0x20000u;
+                    this->f32(0x54Cu) = 3.0f;
+                    this->u16(0x434u) = static_cast<uint16_t>(motionFlags | 8u);
+                    this->moveMotion(0x2599F8u);
+                    const float left = fsub(this->f32(0x600u), this->f32(0x5A8u));
+                    this->f32(0x600u) = left;
+                    if (fle(left, 0.0f))
+                        toMode2(0x259A50u);
+                    return;
+                }
+                default:
+                    return;
+                }
             }
         };
 
@@ -1364,7 +1343,7 @@ namespace kamite::game::enemies
                 if (this->u8(0x2F7u) == 0u)
                 {
                     this->f32(0x54Cu) = 3.0f;
-                    this->call(C::func_00262750, 0x2501C8u, {this->s(), word(0u)});
+                    this->call(C::cEm00_armAttackGive, 0x2501C8u, {this->s(), word(0u)});
                 }
                 this->call(C::func_00271EB0, 0x2501D0u, {this->s()});
             }
@@ -1497,7 +1476,7 @@ namespace kamite::game::enemies
                 if (this->u8(0x2F7u) == 0u)
                 {
                     this->f32(0x54Cu) = 3.0f;
-                    this->call(C::func_00262750, 0x250858u, {this->s(), word(0u)});
+                    this->call(C::cEm00_armAttackGive, 0x250858u, {this->s(), word(0u)});
                 }
                 const uint32_t wall = this->call(C::func_00271EB0, 0x250860u, {this->s()});
                 if (wall != 0u && wall < 3u)
@@ -2689,7 +2668,7 @@ namespace kamite::game::enemies
                 slideBy(this->f32(0x5A8u), 0x2510BCu, 0x2510C8u);
                 if (flt(this->f32(0x54Cu), 3.0f))
                     this->f32(0x54Cu) = 3.0f;
-                this->call(C::func_00262750, 0x2510F0u, {this->s(), word(1u)});
+                this->call(C::cEm00_armAttackGive, 0x2510F0u, {this->s(), word(1u)});
                 const uint32_t wall = this->call(C::func_00271EB0, 0x2510F8u, {this->s()});
                 if (wall != 0u && wall < 3u)
                     return;
@@ -2773,7 +2752,7 @@ namespace kamite::game::enemies
                     this->u8(0x2F4u) = uint8_t{2};
                     this->u8(0x2F6u) = uint8_t{0};
                 }
-                this->call(C::func_00262750, 0x2516D0u, {this->s(), word(4u)});
+                this->call(C::cEm00_armAttackGive, 0x2516D0u, {this->s(), word(4u)});
             }
 
             // step 4
@@ -2973,10 +2952,10 @@ namespace kamite::game::enemies
             return h.leave();
         }
         template <template <class> class Fn>
-        void add(const char *name, uint32_t address, uint32_t size)
+        void add(const char *name, uint32_t address, uint32_t size, bool checked = true)
         {
             kamite::native::registerFunction(
-                handlerNative(name, address, size, "em_hits_f", true, &guest::onFiber<&hit<RealEnv, Fn>>, &hit<ShadowEnv, Fn>));
+                handlerNative(name, address, size, "em_hits_f", checked, &guest::onFiber<&hit<RealEnv, Fn>>, &hit<ShadowEnv, Fn>));
         }
     }
 
@@ -2984,7 +2963,7 @@ namespace kamite::game::enemies
     void registerHitsFNatives()
     {
         add<S24A0B0>("cEm00_moveJumpToPlayer", 0x24A0B0u, 0x468u);
-        add<S259548>("cEm00_stepDownRecover", 0x259548u, 0x540u);
+        add<S259548>("cEm00_stepDownRecover", 0x259548u, 0x540u, false); // rewritten from the C (Dec 17): shadowed until K's OK
         add<S256898>("cEm00_stepBlowDownLand", 0x256898u, 0xCC8u);
         add<S253048>("func_00253048", 0x253048u, 0xDA0u);
         add<S24F638>("func_0024F638", 0x24F638u, 0x12A0u);

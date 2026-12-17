@@ -1,5 +1,5 @@
-// Mode 0's phase handlers, part B, native (family "em_phases_b"). The decomp has not matched any of them; they are written from the
-// disassembly. Each is a step machine on the step byte (+0x2F6), one update a call: an even step starts a motion and falls into
+// Mode 0's phase handlers, part B, native (family "em_phases_b"), written from the disassembly; cEm00_stepPickAction and
+// cEm00_stepPush were checked against the decomp's C case for case since (src/cod/00242b68.c, 00248738.c, 722a0cf). Each is a step machine on the step byte (+0x2F6), one update a call: an even step starts a motion and falls into
 // the odd one that plays it (the jump table's entry is the step's label, so the start runs on into its play).
 // Frame-rate lines are marked [fr]: at k = 1 (30 FPS) they do nothing (the decomp's logic); at k > 1 they are what the fps60 hooks
 // of the recompiled functions did (recomp/kamite.toml): the step stores the step hold reads (stepInto), the countdowns that step
@@ -42,7 +42,7 @@ namespace kamite::game::enemies
             constexpr uint32_t cEmManage_CkPlSorry = 0x293120u;
             constexpr uint32_t cEmManage_CkPlCatched = 0x293100u;
             constexpr uint32_t capVu0MagnitudeSqXZ = 0x1F7EB0u;
-            constexpr uint32_t func_00262750 = 0x262750u;
+            constexpr uint32_t cEm00_armAttackGive = 0x262750u; // arms give[4], the attack volume, by kind
             constexpr uint32_t SetEffect = 0x306528u;
             constexpr uint32_t func_0027DD10 = 0x27DD10u;
             constexpr uint32_t func_00275888 = 0x275888u;
@@ -484,7 +484,7 @@ namespace kamite::game::enemies
         };
 
         // ================================================================================================================
-        // The dash shared by func_00248738 and func_00248058 (the second has the same steps behind a wait): a speed vector
+        // The dash shared by cEm00_stepPush and func_00248058 (the second has the same steps behind a wait): a speed vector
         // kept at +0x580. pick() chooses it (a random direction away from Gene's way when he is within 36, else toward him, 2.5
         // or 5 long, the long ones off to a side at random) with a 5 frame timer; dash() moves the enemy by the vector x the
         // rate until the timer is out; brake() sets the vector to unit length x 0.5 and the timer by the level; slow() moves
@@ -634,8 +634,11 @@ namespace kamite::game::enemies
         };
 
         // ================================================================================================================
-        // func_00248738: the dash from step 0 (it starts a motion, pack +0x38B8, 10 frames), the brake in step 2, the slow-down in
-        // step 3, which hands over to the phase 0x9C (keeping +0x2F7) unless the decision chose.
+        // cEm00_stepPush (0x248738, src/cod/00248738.c): checked against the decomp's C case for case (722a0cf; written from the
+        // asm before, the same steps): case 0 picks the push vector unk580 (pick()) with the timer unk600 = 5, starts the motion
+        // (pack +0x38B8 / +0x38BC, 10 frames) and falls into case 1, the dash; case 2 halves the vector's unit (brake(): the
+        // timer by the game level) and falls into case 3, the slow-down, which hands over to the phase 0x9C (keeping +0x2F7)
+        // unless func_00262AA8 chose an attack. The C's `unk2F5 += 1; -= 1` in case 1 writes the byte back unchanged: left out.
         // ================================================================================================================
         template <class Env>
         struct S248738 : Rush<Env>
@@ -782,7 +785,10 @@ namespace kamite::game::enemies
         };
 
         // ================================================================================================================
-        // func_00242B68: a flight to one of seven spots (the table at 0x585040) at step 0 - 5. Step 0 starts a motion (pack +0x2464)
+        // cEm00_stepPickAction (0x242B68, src/cod/00242b68.c): checked against the decomp's C case for case (722a0cf; written from
+        // the asm before, the same steps; the C's case 2 switch on +0x56E is chooseSpot's table: case 0 / default roll six and
+        // skip the coin, cases 1-6 roll three of their row, then the coin; the C's trailer on +0x172C (unnamed in cEm00.h; its
+        // comment reads it as low hp) is hover()). A flight to one of seven spots (the table at 0x585040) at step 0 - 5. Step 0 starts a motion (pack +0x2464)
         // and picks the spot nearest the enemy (+0x56E); step 1 turns toward Gene and waits 15 frames; step 2 picks the spot
         // to fly to (+0x56C: by the nearest, one of its neighbours, or none) and the vector +0x590 toward it (unit x 0.3, no
         // height), 90 frames, two sounds; step 3 flies (the vector x the rate) turning toward the spot until it is within 3 or
@@ -2089,7 +2095,7 @@ namespace kamite::game::enemies
             {
                 const uint32_t flags = this->u32(0x16D0u) | 0x1000u;
                 this->u32(0x16D0u) = flags;
-                this->call(C::func_00262750, 0x24073Cu, {this->s(), word(2u)});
+                this->call(C::cEm00_armAttackGive, 0x24073Cu, {this->s(), word(2u)});
                 const float timer = this->f32(0x600u);
                 if (flt(0.0f, timer))
                 {
