@@ -487,7 +487,7 @@ namespace kamite::game::enemies
         constexpr uint32_t kHeldCheck = 0x2740D8u;     // func_002740D8(self)
         constexpr uint32_t kFRand1_1 = 0x31D020u;      // fRand1_1(): -1..1 in f0
         constexpr uint32_t kAdjustTheta = 0x1F7D48u;   // Adjust_theta(rot): in f0
-        constexpr uint32_t kSolidFlags = 0x262750u;    // func_00262750(self, 4)
+        constexpr uint32_t kArmAttackGive = 0x262750u;   // cEm00_armAttackGive(self, kind): arms give[4] (+0x670), the attack volume, by kind 0-4
         constexpr uint32_t kEffectParts = 0x306900u;   // SetEffectParts(0x58, 2, self, 0, f12..f14 = 0, f15 = 1, -1)
         constexpr uint32_t kPlayer = 0x2DB6B0u;        // Getplayer()
 
@@ -636,7 +636,7 @@ namespace kamite::game::enemies
                 this->moveMotion(0x255C64u);
                 this->template field<float>(0x338u) = fmul(em.speedRate(), bitsToFloat(0xBE23D70Au));
                 this->nullSpeeds(0x255C88u, 0x255C94u);
-                this->call(kSolidFlags, 0x255CA0u, {this->s(), word(4u)});
+                this->call(kArmAttackGive, 0x255CA0u, {this->s(), word(4u)});
             }
 
             void land()
@@ -1223,7 +1223,7 @@ namespace kamite::game::enemies
                 }
                 groundCheck(false, 0x252DB4u, 0x252DD4u);
                 em.hitFlash() = 3.0f;
-                this->call(kSolidFlags, 0x252DECu, {this->s(), word(1u)});
+                this->call(kArmAttackGive, 0x252DECu, {this->s(), word(1u)});
             }
 
             // step 2: the throw vector back to where the body started, over `timer` updates

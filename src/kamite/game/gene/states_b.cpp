@@ -1560,7 +1560,7 @@ namespace kamite::game::gene
         constexpr uint32_t kCreateObj = 0x30FA98u;     // CreateObj(id, 0xFFFF)
         constexpr uint32_t kSetParent = 0x1CF160u;     // cOmWeapon_setParent(weapon, parent, 2, &pos, &rot)
         constexpr uint32_t kTakeWeapon = 0x12AFE8u;    // func_0012AFE8(self, weapon)
-        constexpr uint32_t kNoWeapon = 0x12AC98u;      // func_0012AC98(self)
+        constexpr uint32_t kNoWeapon = 0x12AC98u;      // pl00_throwHeldWeapon(self): the throw of the weapon in sub698
         constexpr uint32_t kSetEffect = 0x306528u;     // SetEffect(0, id, owner, 0, -1, 0xFFFFFFFF)
         template <class Env>
         struct Take110B20 : Gs<Env>

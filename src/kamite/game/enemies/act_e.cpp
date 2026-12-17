@@ -242,7 +242,7 @@ namespace kamite::game::enemies
                 this->flags(0x4000);
         }
 
-        // func_0023A950: the stagger: a motion picked by the step arg (0: three at random), the end hands on; mark 1 calls func_00262750
+        // func_0023A950: the stagger: a motion picked by the step arg (0: three at random), the end hands on; mark 1 calls cEm00_armAttackGive (the attack volume)
         EM_ACT(F23A950, 0x50u)
         {
             this->flags(0x400);

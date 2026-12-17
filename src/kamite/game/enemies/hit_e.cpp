@@ -35,7 +35,7 @@ namespace kamite::game::enemies
         constexpr uint32_t kSub12 = 0x283438u;           // func_00283438(sub, n)
         constexpr uint32_t kHitUnitAim = 0x274E98u;      // cEm00_startHitUnitAim(self)
         constexpr uint32_t kAimNext = 0x274FE8u;         // func_00274FE8(self)
-        constexpr uint32_t kHitCheck = 0x262750u;        // func_00262750(self, 0)
+        constexpr uint32_t kArmAttackGive = 0x262750u;   // cEm00_armAttackGive(self, kind): arms give[4] (+0x670), the attack volume, by kind 0-4
         constexpr uint32_t kWallTest = 0x271EB0u;        // func_00271EB0(self): the charge's wall / hit test
         constexpr uint32_t kByte17C3 = 0x276468u;        // Obj0000_Get_Byte_17C3_NZ_2_276468(self)
         constexpr uint32_t kInitRender = 0x2A8608u;      // InitRenderStruct_2A8608(self, 0x58, a, 0, 2, 0)
@@ -757,7 +757,7 @@ namespace kamite::game::enemies
                 homeByRate();
                 h.nullSpeeds(0x25D34Cu, 0x25D358u);
                 em.hitFlash() = 15.0f;
-                h.call(kHitCheck, 0x25D370u, {h.s(), word(0u)});
+                h.call(kArmAttackGive, 0x25D370u, {h.s(), word(0u)});
                 h.call(kWallTest, 0x25D378u, {h.s()});
             }
             else if (step < 4u)
@@ -813,7 +813,7 @@ namespace kamite::game::enemies
                 if (em.stepArg() == 0u)
                 {
                     em.hitFlash() = 15.0f;
-                    h.call(kHitCheck, 0x25D60Cu, {h.s(), word(0u)});
+                    h.call(kArmAttackGive, 0x25D60Cu, {h.s(), word(0u)});
                 }
                 const uint32_t hit = h.call(kWallTest, 0x25D614u, {h.s()});
                 if (hit != 0u && hit < 3u)

@@ -33,7 +33,7 @@ namespace kamite::game::enemies
         constexpr uint32_t kStopAtEnd = 0x262AA8u;     // func_00262AA8(self): nonzero when the state was left
         constexpr uint32_t kSlotEnd = 0x26EE40u;       // func_0026EE40(self, 0, 0)
         constexpr uint32_t kSeHit = 0x26BEF0u;         // func_0026BEF0(self, kind, n)
-        constexpr uint32_t kGuard = 0x262750u;         // func_00262750(self, n)
+        constexpr uint32_t kArmAttackGive = 0x262750u;   // cEm00_armAttackGive(self, kind): arms give[4] (+0x670), the attack volume, by kind 0-4
         constexpr uint32_t kSetEffect = 0x306528u;     // SetEffect(kind, id, owner, params, -1, follow owner)
         constexpr uint32_t kArmAttack = 0x262980u;     // cEm00_armAttackVolume(self)
         constexpr uint32_t kCoreSave = 0x569B70u;
@@ -283,7 +283,7 @@ namespace kamite::game::enemies
                 }
                 this->marks(0x225860u);
                 if (this->seq(1u))
-                    this->call(kGuard, 0x225878u, {this->s(), word(0u)});
+                    this->call(kArmAttackGive, 0x225878u, {this->s(), word(0u)});
                 this->attackEnds();
             }
         };
@@ -930,7 +930,7 @@ namespace kamite::game::enemies
                         this->em().step() = uint8_t{4};
                     this->moveMotion(0x225AF0u);
                     this->nullSpeeds(0x225AFCu, 0x225B08u);
-                    this->call(kGuard, 0x225B14u, {this->s(), word(3u)});
+                    this->call(kArmAttackGive, 0x225B14u, {this->s(), word(3u)});
                     this->marks(0x225B1Cu);
                     break;
                 }
@@ -972,7 +972,7 @@ namespace kamite::game::enemies
                         if (target != 0u)
                             this->turnTo(0x225CACu, this->template mem<uint32_t>(target + 0xF0u), kTurn30);
                     }
-                    this->call(kGuard, 0x225CB8u, {this->s(), word(3u)});
+                    this->call(kArmAttackGive, 0x225CB8u, {this->s(), word(3u)});
                     if (this->moveMotion(0x225CC0u))
                         this->idle();
                     this->nullSpeeds(0x225CECu, 0x225CF8u);
@@ -1167,7 +1167,7 @@ namespace kamite::game::enemies
                     this->u8(k1864) = uint8_t{1};
                 if (this->u8(k1864) != 0u)
                     this->em().timerA() = 0;
-                this->call(kGuard, 0x2255D8u, {this->s(), word(1u)});
+                this->call(kArmAttackGive, 0x2255D8u, {this->s(), word(1u)});
             }
         };
 
@@ -1332,7 +1332,7 @@ namespace kamite::game::enemies
                         this->em().step() = uint8_t{4};
                 }
                 this->nullSpeeds(0x224EB8u, 0x224EC4u);
-                this->call(kGuard, 0x224ED0u, {this->s(), word(1u)});
+                this->call(kArmAttackGive, 0x224ED0u, {this->s(), word(1u)});
                 if (this->seq(1u) && this->call(0x270DB0u, 0x224EE8u, {this->s()}) != 0u)
                 {
                     const uint32_t gene = this->player(0x224EF8u);
@@ -1805,7 +1805,7 @@ namespace kamite::game::enemies
                         this->em().step() = uint8_t{8};
                     }
                 }
-                this->call(kGuard, 0x223D3Cu, {this->s(), word(1u)});
+                this->call(kArmAttackGive, 0x223D3Cu, {this->s(), word(1u)});
             }
             // step 4: the run-out's motion
             void slideStart()

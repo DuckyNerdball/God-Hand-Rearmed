@@ -45,7 +45,7 @@ namespace kamite::game::enemies
             constexpr uint32_t cEmManage_CkPlSorry = 0x293120u;
             constexpr uint32_t cEmManage_CkPlCatched = 0x293100u;
             constexpr uint32_t capVu0MagnitudeSqXZ = 0x1F7EB0u;
-            constexpr uint32_t func_00262750 = 0x262750u;
+            constexpr uint32_t cEm00_armAttackGive = 0x262750u; // arms give[4], the attack volume, by kind
             constexpr uint32_t SetEffect = 0x306528u;
             constexpr uint32_t func_0027DD10 = 0x27DD10u;
             constexpr uint32_t func_00275888 = 0x275888u;
@@ -894,7 +894,7 @@ namespace kamite::game::enemies
                 else
                     this->em().timerB() = 0;
                 this->copy3(this->self + kPosB, this->self + kPosA); // posB = posA
-                this->call(C::func_00262750, 0x2298C4u, {this->s(), word(1u)});
+                this->call(C::cEm00_armAttackGive, 0x2298C4u, {this->s(), word(1u)});
             }
 
             void run()
@@ -1181,7 +1181,7 @@ namespace kamite::game::enemies
                     }
                     if (this->call(C::func_00275888, 0x224888u, {this->s()}, {fa}) != 0u)
                         this->step() = uint8_t{4};
-                    this->call(C::func_00262750, 0x2248A0u, {this->s(), word(1u)});
+                    this->call(C::cEm00_armAttackGive, 0x2248A0u, {this->s(), word(1u)});
                     break;
                 }
                 case 4:

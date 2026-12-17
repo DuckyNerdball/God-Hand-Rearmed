@@ -317,7 +317,7 @@ namespace kamite::game::enemies
                 h.nullSpeeds(0x25C7F0u, 0x25C7FCu);
             }
             if ((em.seqFlags() & 1u) != 0u)
-                h.call(0x262750u, 0x25C814u, {h.s(), word(0u)}); // func_00262750(self, 0)
+                h.call(0x262750u, 0x25C814u, {h.s(), word(0u)}); // cEm00_armAttackGive(self, 0)
             return h.leave();
         }
 
@@ -391,7 +391,7 @@ namespace kamite::game::enemies
                 }
             }
             if ((em.seqFlags() & 1u) != 0u)
-                h.call(0x262750u, 0x25BFF4u, {h.s(), word(0u)}); // func_00262750(self, 0)
+                h.call(0x262750u, 0x25BFF4u, {h.s(), word(0u)}); // cEm00_armAttackGive(self, 0)
             return h.leave();
         }
 
