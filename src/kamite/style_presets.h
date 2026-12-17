@@ -56,6 +56,10 @@ namespace kamite::style_presets
     // its text entry while the row is up (0 when not), the position pointed at (0 None .. 4; -1 none: its word lit) and
     // the one clicked (as the keyboard's 0-4: an empty style takes the equipped moves, a filled one is loaded).
     uint32_t styleRowEntry();
+    // The Techniques screen's style row and Cycle Style hint, at its layout's cIDBase_move ($a0 = the layout); menu_screens
+    // calls it first there, before it reads the screen's hint lines for its overlay (they showed the hint every other
+    // send: K, Dec 17). Its own cIDBase_move observer then skips that call; with menu_screens out, it runs it itself.
+    void techniquesLayout(uint32_t layout);
     void pointStyle(int position);
     void pickStyle(int position);
 }

@@ -4,6 +4,7 @@ Newest first, one line per change; the code comments say how.
 
 ## December 17, 2026
 
+- Fix: the Techniques screen's "Cycle Style" hint no longer flashes; it is in place before the screen's hint lines are read each frame.
 - Internal: Gene's charged combo punch and the attacker prop's charge now run natively (with their 60 FPS rules built in), after matching the game's code on every checked call in replays.
 
 ## December 16, 2026

@@ -32,6 +32,7 @@
 #include <initializer_list>
 #include <mutex>
 #include <string>
+#include <utility>
 #include <vector>
 
 #if __has_include("pcsx2gs_api.h")
@@ -1231,15 +1232,14 @@ namespace kamite::style_presets
             g_hudShown = true;
         }
 
-        // cIDBase_move entry (every layout, every frame; EE thread): for the Techniques screen's layout, after its
-        // update set this frame's entries and before they are placed, the list goes in (or the group is given back).
-        void onLayoutMove(uint8_t *, R5900Context *ctx, PS2Runtime *)
+        // The layout menu_screens ran techniquesLayout for at this cIDBase_move (its observer comes before ours).
+        uint32_t g_laidOut = ~0u;
+        // For the Techniques screen's layout, after its update set this frame's entries and before they are placed: the
+        // list goes in (or the group is given back).
+        void techniquesPart(uint32_t layout)
         {
-            if (!g_ram)
-                return;
-            hudIndicator(GPR_U32(ctx, 4));
             const uint32_t subScr = rd32(kSubScrPointer);
-            if (!validPointer(subScr, 0x1000u) || GPR_U32(ctx, 4) != wazaScreen(subScr))
+            if (!validPointer(subScr, 0x1000u) || layout != wazaScreen(subScr))
                 return;
             const uint32_t waza = wazaScreen(subScr);
             const uint32_t data = dataPointer();
@@ -1306,6 +1306,16 @@ namespace kamite::style_presets
                     wr16(entry + ent::kMsg, kHintMessage);
             g_listShown = true;
             g_rowEntry = text;
+        }
+        // cIDBase_move entry (every layout, every frame; EE thread).
+        void onLayoutMove(uint8_t *, R5900Context *ctx, PS2Runtime *)
+        {
+            if (!g_ram)
+                return;
+            const uint32_t layout = GPR_U32(ctx, 4);
+            hudIndicator(layout);
+            if (std::exchange(g_laidOut, ~0u) != layout)
+                techniquesPart(layout);
         }
 
         // The Techniques screen's draw (0x16DC18, $a0 = the screen; after its layout was placed): the list's place.
@@ -1610,6 +1620,13 @@ namespace kamite::style_presets
         }
     }
 
+    void techniquesLayout(uint32_t layout)
+    {
+        if (!g_ram)
+            return;
+        g_laidOut = layout;
+        techniquesPart(layout);
+    }
     uint32_t styleRowEntry() { return g_enabled.load(std::memory_order_relaxed) ? g_rowEntry : 0u; }
     void pointStyle(int position) { g_pointedStyle.store(position >= 0 && position <= kStyles ? position : -1, std::memory_order_relaxed); }
     void pickStyle(int position)

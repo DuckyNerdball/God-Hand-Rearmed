@@ -2813,6 +2813,8 @@ namespace kamite::menu_screens
             if (!g_ram)
                 return;
             const uint32_t layout = GPR_U32(ctx, 4) & PS2_RAM_MASK;
+            // The Techniques screen's style row and Cycle Style hint first: the lines read below carry them.
+            style_presets::techniquesLayout(GPR_U32(ctx, 4));
             // The Techniques screen (sub screen kind 1, its layout the screen at +0x310) from its first frame: its move
             // runs only once it is in, and until then the game's own hints showed (K, Nov 29: a flash before ours).
             const uint32_t subScr = rd32(game::SubScr::kPointer) & PS2_RAM_MASK;
