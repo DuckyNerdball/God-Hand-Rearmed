@@ -2798,9 +2798,9 @@ namespace kamite::game::enemies
     {
         add<S241908>("func_00241908", 0x241908u, 0x310u);
         add<S245A18>("func_00245A18", 0x245A18u, 0x670u);
-        add<S248738>("func_00248738", 0x248738u, 0x5C8u);
+        add<S248738>("cEm00_stepPush", 0x248738u, 0x5C8u);
         add<S248058>("func_00248058", 0x248058u, 0x6E0u);
-        add<S242B68>("func_00242B68", 0x242B68u, 0x8A0u);
+        add<S242B68>("cEm00_stepPickAction", 0x242B68u, 0x8A0u);
         add<S23FA88>("func_0023FA88", 0x23FA88u, 0xAC0u);
         add<S240548>("func_00240548", 0x240548u, 0xA58u);
         add<S234D30>("func_00234D30", 0x234D30u, 0x1088u);

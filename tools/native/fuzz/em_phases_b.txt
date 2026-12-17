@@ -439,7 +439,7 @@ G s+10A8:4 100..10F
 G s+10AC:4 110..11F
 
 # ---- func_00242B68 (a flight between seven spots) ----
-fn func_00242B68 0x242B68 em
+fn cEm00_stepPickAction 0x242B68 em
 f 2F4:1 0 1 FF
 f 2F6:1 0 0 1 1 2 2 3 3 3 4 4 5 5 5 6 FF
 f 2F7:1 0 1 2 FF
@@ -599,7 +599,7 @@ G s+38B8:4 100..10F
 G s+38BC:4 110..11F
 
 # ---- func_00248738 (a dash along a kept vector, then the brake and the slow-down) ----
-fn func_00248738 0x248738 em
+fn cEm00_stepPush 0x248738 em
 f 2F4:1 0 1 FF
 f 2F6:1 0 0 1 1 2 2 3 3 4 FF
 f 2F7:1 0 1 5 FF

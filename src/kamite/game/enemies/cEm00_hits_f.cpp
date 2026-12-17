@@ -2984,10 +2984,10 @@ namespace kamite::game::enemies
     void registerHitsFNatives()
     {
         add<S24A0B0>("cEm00_moveJumpToPlayer", 0x24A0B0u, 0x468u);
-        add<S259548>("func_00259548", 0x259548u, 0x540u);
+        add<S259548>("cEm00_stepDownRecover", 0x259548u, 0x540u);
         add<S256898>("cEm00_stepBlowDownLand", 0x256898u, 0xCC8u);
         add<S253048>("func_00253048", 0x253048u, 0xDA0u);
         add<S24F638>("func_0024F638", 0x24F638u, 0x12A0u);
-        add<S2508D8>("func_002508D8", 0x2508D8u, 0x1798u);
+        add<S2508D8>("cEm00_stepKnockBack", 0x2508D8u, 0x1798u);
     }
 }
