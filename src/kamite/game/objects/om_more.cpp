@@ -2449,13 +2449,6 @@ namespace kamite::game::objects
             kamite::native::registerFunction(handlerNative(F.name, F.address, F.size, "om_states", true, &guest::onFiber<&onObject<RealEnv, F, Real>>,
                                                            &onObject<ShadowEnv, F, Shadow>));
         }
-        // Shadowed (checked false): compared beside the recompiled function in replays until K turns it on.
-        template <const Function &F, void (*Real)(Om<RealEnv> &), void (*Shadow)(Om<ShadowEnv> &)>
-        void addShadowed()
-        {
-            kamite::native::registerFunction(handlerNative(F.name, F.address, F.size, "om_states", false, &guest::onFiber<&onObject<RealEnv, F, Real>>,
-                                                           &onObject<ShadowEnv, F, Shadow>));
-        }
         template <const Function &F, void (*Real)(Om<RealEnv> &), void (*Shadow)(Om<ShadowEnv> &)>
         void addLeaf()
         {
@@ -2471,7 +2464,7 @@ namespace kamite::game::objects
     void registerOmMoreNatives()
     {
         addLeaf<kTopple, &topple<RealEnv>, &topple<ShadowEnv>>();
-        addShadowed<kAttacker, &attackerCharge<RealEnv>, &attackerCharge<ShadowEnv>>(); // Native loose ends chat 5: shadowed until K's OK
+        add<kAttacker, &attackerCharge<RealEnv>, &attackerCharge<ShadowEnv>>();
         add<kFade, &fadeByDistance<RealEnv>, &fadeByDistance<ShadowEnv>>();
         add<kShake, &shakePart<RealEnv>, &shakePart<ShadowEnv>>();
         add<kGate, &gate<RealEnv>, &gate<ShadowEnv>>();

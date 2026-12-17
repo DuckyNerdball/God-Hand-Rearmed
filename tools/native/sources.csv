@@ -745,5 +745,5 @@ func_001B93E8,0x001B93E8,asm,,,,,item 1 (Dec 13): the rate arc; om_fly_c.cpp
 func_001CD800,0x001CD800,decomp,func_001CD800,src/cod/001cd800.c,21cec1d,35d6af428530,item 1 (Dec 13): the rate arc; om_fly_a.cpp
 cOmBase_stepDrift,0x001CEC68,decomp,cOmBase_stepDrift,src/cod/001cec68.c,21cec1d,698d5c796990,item 1 (Dec 13): the rate arc; om_fly_a.cpp
 cOmFall_stepFall,0x001CC668,decomp,cOmFall_stepFall,src/cod/001cc668.c,21cec1d,60b5930d31a6,item 1 (Dec 13): the rate arc on the parts; om_fly_a.cpp
-pl00_stepChargePunch,0x0010D3A8,decomp,pl00_stepChargePunch,src/cod/0010d3a8.c,722a0cf,ddd6f6880882,Native loose ends chat 5 (Dec 16): shadowed first; states_c.cpp
-cOmAttacker_moveCharge,0x001AF230,decomp,cOmAttacker_moveCharge,src/cod/001af230.c,722a0cf,76934e8dafbf,Native loose ends chat 5 (Dec 16): shadowed first; om_more.cpp
+pl00_stepChargePunch,0x0010D3A8,decomp,pl00_stepChargePunch,src/cod/0010d3a8.c,722a0cf,ddd6f6880882,Native loose ends chat 5 (Dec 16, live Dec 17); states_c.cpp
+cOmAttacker_moveCharge,0x001AF230,decomp,cOmAttacker_moveCharge,src/cod/001af230.c,722a0cf,76934e8dafbf,Native loose ends chat 5 (Dec 16, live Dec 17); om_more.cpp

@@ -2,6 +2,9 @@
 
 Newest first, one line per change; the code comments say how.
 
+## December 17, 2026
+
+- Internal: Gene's charged combo punch and the attacker prop's charge now run natively (with their 60 FPS rules built in), after matching the game's code on every checked call in replays.
 ## December 16, 2026
 
 - Internal: Gene's charged combo punch (pl00_stepChargePunch) and the swinging attacker prop's charge (cOmAttacker_moveCharge) written natively from the decomp, with their 60 FPS rules; checked beside the game's code in replays, not live yet.

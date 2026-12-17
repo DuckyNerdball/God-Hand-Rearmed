@@ -2056,12 +2056,6 @@ namespace kamite::game::gene
         {
             add<&plain<RealEnv, S>, &plain<ShadowEnv, S>>(name, address, size);
         }
-        // Shadowed (checked false): compared beside the recompiled function in replays until K turns it on.
-        template <template <class> class S>
-        void addShadowed(const char *name, uint32_t address, uint32_t size)
-        {
-            kamite::native::registerFunction(handlerNative(name, address, size, "gene_states", false, &guest::onFiber<&plain<RealEnv, S>>, &plain<ShadowEnv, S>));
-        }
     }
 
     // Family "gene_states" (KAMITE_NATIVE_GENE_STATES=0 / KAMITE_NATIVE_OFF=gene_states: the recompiled functions with their hooks).
@@ -2071,7 +2065,7 @@ namespace kamite::game::gene
         addPlain<Crouch10B9C0>("func_0010B9C0", 0x10B9C0u, 0x300u);
         addPlain<Down10CD38>("func_0010CD38", 0x10CD38u, 0x3A8u);
         addPlain<Counted10D0E0>("pl00_stepCountedAttack", 0x10D0E0u, 0x2C8u);
-        addShadowed<ChargePunch10D3A8>("pl00_stepChargePunch", 0x10D3A8u, 0xAC8u); // Native loose ends chat 5: shadowed until K's OK
+        addPlain<ChargePunch10D3A8>("pl00_stepChargePunch", 0x10D3A8u, 0xAC8u);
         addPlain<Charged10DE70>("func_0010DE70", 0x10DE70u, 0x3C0u);
         addPlain<Lunge10E230>("func_0010E230", 0x10E230u, 0x388u);
         addPlain<Charge10E5B8>("func_0010E5B8", 0x10E5B8u, 0x640u);
