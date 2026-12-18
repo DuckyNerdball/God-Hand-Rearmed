@@ -164,8 +164,12 @@ void main()
 						 texture(A, (gl_FragCoord.xy + vec2(d.x, -d.y)) * Picture.zw) +
 						 texture(A, (gl_FragCoord.xy + vec2(-d.x, d.y)) * Picture.zw)).rgb, Value.x);
 
-#elif defined(SCR_TONE) // A a copy of the picture -> over it: the table's colour for its green
-	o = texelFetch(Table, ivec2(int(texelFetch(A, at, 0).g * 255.0f + 0.5f), 0), 0) * vec4(1.0f, 1.0f, 1.0f, 255.0f / 128.0f);
+#elif defined(SCR_TONE) // A a copy of the picture -> over it: the table's colour for its green, by that colour's share: the PS2's own sum
+	// (((colour - picture) x share) >> 7) + picture, on whole numbers
+	const vec4 picture = texelFetch(A, at, 0);
+	const ivec3 p = ivec3(picture.rgb * 255.0f + 0.5f);
+	const ivec4 t = ivec4(texelFetch(Table, ivec2(p.g, 0), 0) * 255.0f + 0.5f);
+	o = vec4(vec3(clamp((((t.rgb - p) * t.a) >> 7) + p, 0, 255)) / 255.0f, picture.a);
 
 #elif defined(SCR_HAZE_PUFF) // the haze's strength, 256 x 224: the puffs one over the other, as the PS2 blends them
 	o = vec4(1.0f, 1.0f, 1.0f, strength);

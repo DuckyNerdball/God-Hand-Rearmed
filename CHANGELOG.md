@@ -9,6 +9,7 @@ Newest first, one line per change; the code comments say how.
 - Fix: the first picture after loading a save state is no longer skipped.
 - Internal: the new renderer's buffers always exist, as the game's do; a save state fills them from its own video memory.
 - Fix: the neon & HUD glow adds up exactly as on the PS2 (a hair too bright before).
+- Fix: the flashbacks' sepia and black & white are mixed exactly as on the PS2.
 
 ## December 17, 2026
 

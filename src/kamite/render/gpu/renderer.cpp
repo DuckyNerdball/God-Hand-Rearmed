@@ -203,7 +203,7 @@ namespace kamite::gpu
 		constexpr ScrPassInfo kScrPasses[P_COUNT] = {
 			{"screen_SCR_DEPTH_SMALL", true, false, false}, {"screen_SCR_DEPTH_BLUR", true, false, false},
 			{"screen_SCR_DEPTH_OVER", false, true, false}, {"screen_SCR_FOCUS_OVER", false, true, false},
-			{"screen_SCR_LAST", false, true, false}, {"screen_SCR_TONE", false, true, false},
+			{"screen_SCR_LAST", false, true, false}, {"screen_SCR_TONE", false, false, false},
 			{"screen_SCR_GLOW_PICK", false, false, false}, {"screen_SCR_GLOW_BLUR", false, false, false},
 			{"screen_SCR_GLOW_ADD", false, false, true}, {"screen_SCR_HAZE_PUFF", false, true, false},
 			{"screen_SCR_HAZE", false, true, false}, {"screen_SCR_ZOOM_SMALL", false, false, false},
