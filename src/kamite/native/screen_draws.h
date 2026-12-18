@@ -79,6 +79,8 @@ namespace kamite::native::screen_draws
 
     void enable(bool on); // render/native_render.cpp, after effect_draws::enable
     bool drawn();         // these draws are ours now, not the GS's
+    bool alone();         // and no GS beside them: the natives of the passes' own functions run (screen_passes.h; packet.cpp)
+    void notePass(bool ours);
 #if !defined(KAMITE_RELEASE)
     void report(std::FILE *file); // render.txt's line
 #endif

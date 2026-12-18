@@ -4,6 +4,7 @@
 #include "kamite/native/direct_walk.h"
 #include "kamite/native/draw_list.h"
 #include "kamite/native/effect_draws.h"
+#include "kamite/native/screen_passes.h"
 #include "runtime/gs/gs_pcsx2_backend.h"
 #include "runtime/ps2_memory.h"
 
@@ -30,6 +31,7 @@ namespace kamite::native::screen_draws
         uint32_t g_serial = 0u;
         // game thread; VU thread
         uint64_t g_queued = 0u, g_read = 0u, g_unread = 0u, g_rebuilt = 0u; // (rebuilt: listed again after a state load)
+        uint64_t g_passes = 0u, g_passesLeft = 0u; // the filters' and the glow's calls: ours, the game's own function
         std::atomic<uint64_t> g_sent{0u}, g_late{0u}, g_frames{0u}, g_framesOther{0u};
         // The movie's frames, copied when the chain is walked (the decoder goes on filling its own).
         struct MovieFrame
@@ -826,6 +828,8 @@ namespace kamite::native::screen_draws
     }
 
     bool drawn() { return g_enabled && gsPcsx2NativeOn(); }
+    bool alone() { return drawn() && GSPcsx2Backend::OursAlone(); }
+    void notePass(bool ours) { ++(ours ? g_passes : g_passesLeft); }
 
     uint32_t recordAt(const uint8_t *ram, uint32_t head, uint32_t tail)
     {
@@ -837,7 +841,8 @@ namespace kamite::native::screen_draws
             return kNothing;
         }
         uint32_t puff[6];
-        const Haze kind = head == tail ? hazePacket(ram, head, puff) : Haze::No;
+        const bool ours = screen_passes::isPacket(ram + head); // the filters, the glow: numbers of our own
+        const Haze kind = !ours && head == tail ? hazePacket(ram, head, puff) : Haze::No;
         if (kind == Haze::Other)
         {
             ++g_others;
@@ -853,6 +858,11 @@ namespace kamite::native::screen_draws
         if (head != tail && movie(ram, head, tail, &r.packet))
         {
             // its pixels are copied, its registers noted
+        }
+        else if (ours)
+        {
+            if (!screen_passes::ops(ram + head, r.packet))
+                return 0u;
         }
         else if (kind != Haze::No)
         {
@@ -887,6 +897,8 @@ namespace kamite::native::screen_draws
         std::memcpy(&tag, ram + head, 8);
         if (head == tail && (tag & 0xFFFFu) == 0u)
             return false; // an empty link (an order table's, as nextPacket skips): no data, nothing a writer queued
+        if (screen_passes::isPacket(ram + head))
+            return true;
         uint32_t puff[6];
         const Haze kind = head == tail ? hazePacket(ram, head, puff) : Haze::No;
         if (kind == Haze::Other)
@@ -943,7 +955,8 @@ namespace kamite::native::screen_draws
             appendOp(side, op);
             memory.submitGifPacket(GifPathId::Path2, side.data(), static_cast<uint32_t>(side.size()));
         }
-        memory.submitGifPacket(GifPathId::Path2, reinterpret_cast<const uint8_t *>(r.packet.after.data()), static_cast<uint32_t>(r.packet.after.size() * 8u));
+        if (!r.packet.after.empty())
+            memory.submitGifPacket(GifPathId::Path2, reinterpret_cast<const uint8_t *>(r.packet.after.data()), static_cast<uint32_t>(r.packet.after.size() * 8u));
         g_sent.fetch_add(1u, std::memory_order_relaxed);
         return true;
     }
@@ -1008,14 +1021,14 @@ namespace kamite::native::screen_draws
     void report(std::FILE *file)
     {
         std::fprintf(file, "screen effects: records %s, packets queued %llu, read at the kick %llu, another shape (run as packets) %llu, sent %llu "
-                           "(overwritten before they ran %llu), haze puffs %llu, zoom layers %llu (copies left out %llu), other fans %llu (the GS's: %llu), between frames %llu (another shape %llu), movie frames %llu, listed again after a state load %llu\n",
+                           "(overwritten before they ran %llu), haze puffs %llu, zoom layers %llu (copies left out %llu), other fans %llu (the GS's: %llu), between frames %llu (another shape %llu), movie frames %llu, listed again after a state load %llu, the filters and the glow by our own functions %llu (by the game's: %llu)\n",
                      g_enabled ? "on" : "off", static_cast<unsigned long long>(g_queued), static_cast<unsigned long long>(g_read),
                      static_cast<unsigned long long>(g_unread), static_cast<unsigned long long>(g_sent.load(std::memory_order_relaxed)),
                      static_cast<unsigned long long>(g_late.load(std::memory_order_relaxed)), static_cast<unsigned long long>(g_puffs),
                      static_cast<unsigned long long>(g_zooms), static_cast<unsigned long long>(g_copies),
                      static_cast<unsigned long long>(g_fans), static_cast<unsigned long long>(g_others),
                      static_cast<unsigned long long>(g_frames.load(std::memory_order_relaxed)), static_cast<unsigned long long>(g_framesOther.load(std::memory_order_relaxed)), static_cast<unsigned long long>(g_movieSent.load(std::memory_order_relaxed)),
-                     static_cast<unsigned long long>(g_rebuilt));
+                     static_cast<unsigned long long>(g_rebuilt), static_cast<unsigned long long>(g_passes), static_cast<unsigned long long>(g_passesLeft));
     }
 #endif
 }

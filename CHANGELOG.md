@@ -12,6 +12,7 @@ Newest first, one line per change; the code comments say how.
 - Internal: the new renderer's buffers always exist, as the game's do; a save state fills them from its own video memory.
 - Fix: the neon & HUD glow adds up exactly as on the PS2 (a hair too bright before).
 - Fix: the flashbacks' sepia and black & white are mixed exactly as on the PS2.
+- Internal: the screen filters (both depths of field, motion blur, sepia, black & white) and the neon & HUD glow run natively from the game's own settings, without building and re-reading GS packets.
 
 ## December 17, 2026
 

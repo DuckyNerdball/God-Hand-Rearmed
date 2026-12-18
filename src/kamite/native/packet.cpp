@@ -9,6 +9,7 @@
 #include "kamite/native/effect_draws.h"
 #include "kamite/native/hud_draws.h"
 #include "kamite/native/screen_draws.h"
+#include "kamite/native/screen_passes.h"
 #include "kamite/native/undo_log.h"
 #include "kamite/native/ee_ctx.h"
 #include "kamite/native/libvu0_core.h"
@@ -1554,6 +1555,85 @@ namespace kamite::native::packet
             }
             returnToCaller(ctx);
             return true;
+        }
+
+        // ---- the screen filters (classCFILTER_TAG_Filter_main 0x2A0940, decomp src/cod/002a0940.c) and the glow (Panel_setupOnce 0x2E8318,
+        // src/cod/001df890.c): their numbers in a packet of one quadword each (screen_passes.h) instead of the GS packets theirs write.
+        // Only with the new renderer alone: the GS beside it draws the game's own packets. The EE time is the original's.
+        constexpr uint32_t kFilterMain = 0x2A0940u, kGlowMain = 0x2E8318u;
+        bool queuePass(RealEnv &env, R5900Context *ctx, uint32_t index, uint32_t packet, uint32_t kind, const void *numbers, uint32_t bytes)
+        {
+            uint32_t at, half;
+            QueuePlan q;
+            if (!plainRam(packet, screen_passes::kPacketBytes, at) || !plainRam(kFrameHalf, 4u, half))
+                return false;
+            screen_passes::writePacket(env.at(at, screen_passes::kPacketBytes), kind, numbers, bytes);
+            if (!queuePlan(env, e::u32(ctx, e::sp), 0x754C80u, 4u, index, packet, 0u, q) || !q.inRange)
+                return false;
+            linkPacket(env, q.plan, packet, false);
+            screen_draws::queued(at, q.plan.tail, e::read64(env, at), e::read32(env, half));
+            return true;
+        }
+        template <class Env>
+        bool filterMain(Env &env, R5900Context *ctx)
+        {
+            if constexpr (std::is_same_v<Env, RealEnv>)
+            {
+                const uint32_t context = e::u32(ctx, e::a0);
+                uint32_t at;
+                screen_passes::Filters filters;
+                if (!env.atEnd || !screen_draws::alone() || !plainRam(context, 0x14340u, at))
+                    return false;
+                if ((e::read32(env, 0x747A80u) & 0x4000000u) == 0u)
+                {
+                    const bool ours = screen_passes::readFilters(env.ram, context, filters);
+                    screen_draws::notePass(ours);
+                    if (!ours)
+                        return false;
+                    const uint64_t passes = e::read64(env, at + 0x140C8u);
+                    const bool mask = (passes & 0x1000u) == 0u && (passes & 0x4008u) != 0u, focus = (passes & 0x5000u) == 0x4000u;
+                    if ((filters.lastPicture || filters.farBlur || filters.focusBlur || filters.tone != 0u) &&
+                        !queuePass(env, ctx, 4u, context, screen_passes::kFilters, &filters, sizeof(filters)))
+                        return false;
+                    env.owed += 112u + (mask ? 69256u : 0u) + (filters.lastPicture ? 1192u : 0u) + (filters.farBlur ? 23976u : 0u) + (focus ? 8u : 0u) +
+                                (filters.focusBlur ? 23944u : 0u) + (filters.tone != 0u ? 38832u : 0u);
+                }
+                returnToCaller(ctx);
+                return true;
+            }
+            return false;
+        }
+        template <class Env>
+        bool glowMain(Env &env, R5900Context *ctx)
+        {
+            if constexpr (std::is_same_v<Env, RealEnv>)
+            {
+                const uint32_t object = e::u32(ctx, e::a0);
+                uint32_t at;
+                screen_passes::Glow glow;
+                if (!env.atEnd || !screen_draws::alone() || !plainRam(object, 0x2C0u, at))
+                    return false;
+                if ((e::read32(env, at + 0x11Cu) & 0x800000u) == 0u)
+                {
+                    const bool ours = screen_passes::readGlow(env.ram, object, glow);
+                    screen_draws::notePass(ours);
+                    if (!ours)
+                        return false;
+                    // PostInc(2 packets): the frame's bump allocator; no room: no glow this frame
+                    const uint32_t packet = e::read32(env, 0x566E10u), end = packet + 2u * screen_passes::kPacketBytes;
+                    if (end <= 0x506E10u + (e::read32(env, kFrameHalf) & 1u) * 0x60000u)
+                    {
+                        if (!queuePass(env, ctx, 11u, packet, screen_passes::kGlowSource, &glow, sizeof(glow)) ||
+                            !queuePass(env, ctx, 9u, packet + screen_passes::kPacketBytes, screen_passes::kGlowAdd, &glow, sizeof(glow)))
+                            return false;
+                        e::write32(env, 0x566E10u, end);
+                    }
+                    env.owed += 1768u;
+                }
+                returnToCaller(ctx);
+                return true;
+            }
+            return false;
         }
 
         // ==== the REWRITE natives (Nov 23): batches 1-2's asm natives again, from the decomp's C at 4607c68 ==========
@@ -5921,6 +6001,8 @@ namespace kamite::native::packet
         addReadable("func_0014FF00", kLink, true, &linkReadable<RealEnv>, &linkReadable<ShadowEnv>, 0u);
         addReadable("func_0031A650", kQueue, true, &queueReadable<RealEnv>, &queueReadable<ShadowEnv>, 0u);
         addReadable("func_0031A600", kQueueOne, true, &queueOneReadable<RealEnv>, &queueOneReadable<ShadowEnv>, 0u);
+        addReadable("classCFILTER_TAG_Filter_main", kFilterMain, true, &filterMain<RealEnv>, &filterMain<ShadowEnv>, 0u);
+        addReadable("Panel_setupOnce", kGlowMain, true, &glowMain<RealEnv>, &glowMain<ShadowEnv>, 0u);
         addReadable("cModel_getMeshPtr", kGetMeshPtr, true, &meshReadable<RealEnv>, &meshReadable<ShadowEnv>,
                     NativeFunction::kReturnsV0);
         addReadable("ForwardNodeUpdate_14D768", kForwardNodes, true, &forwardReadable<RealEnv>,
