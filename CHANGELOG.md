@@ -6,6 +6,8 @@ Newest first, one line per change; the code comments say how.
 
 - Internal: five enemy kinds' updates and 17 of the kinds' state dispatchers written natively from the decomp; checked only, not live yet.
 - Internal: 75 map objects' updates (props, doors, weapons, items) run natively, with their 60 FPS rules built in, after matching the game's code on every checked call in replays.
+- Fix: the first picture after loading a save state is no longer skipped.
+- Internal: the new renderer's buffers always exist, as the game's do; a save state fills them from its own video memory.
 
 ## December 17, 2026
 

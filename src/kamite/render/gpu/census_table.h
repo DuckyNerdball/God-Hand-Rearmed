@@ -275,23 +275,4 @@ namespace kamite::gpu::census
 		return nullptr;
 	}
 
-	// A State from a packet's registers (a screen op's own packet: renderer OwnPacket), as the frame list's current() keeps it.
-	inline State FromRegs(u64 prim, const u64* r)
-	{
-		State s{};
-		const u32 c = Bits(prim, 9, 1);
-		s.prim = prim & 0x7FFu;
-		s.test = r[0x47 + c];
-		s.dthe = r[0x45];
-		s.scanmsk = r[0x22];
-		if (Bits(prim, 6, 1))
-			s.alpha = r[0x42 + c], s.pabe = r[0x49];
-		s.frame = r[0x4C + c];
-		s.colclamp = r[0x46];
-		s.fba = r[0x4A + c];
-		s.zbuf = r[0x4E + c];
-		if (Bits(prim, 4, 1))
-			s.tex0 = r[0x06 + c], s.tex1 = r[0x14 + c], s.clamp = r[0x08 + c], s.texa = r[0x3B];
-		return s;
-	}
 }

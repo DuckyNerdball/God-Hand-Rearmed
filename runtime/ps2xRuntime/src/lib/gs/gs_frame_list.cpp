@@ -783,22 +783,10 @@ namespace ps2x::gs::frame
             g.put(value);
             return;
         }
-        const bool own = kind == kScreenShow || kind == kScreenClear || kind == kScreenFill;
-        ScreenRegs regs{};
-        if (own)
-        {
-            regs.magic = kScreenRegsMagic;
-            regs.ac = g.ac ? 1u : 0u;
-            regs.prim = g.prim;
-            std::memcpy(regs.r, g.r, sizeof(regs.r));
-        }
-        const uint32_t extra = own ? static_cast<uint32_t>(sizeof(regs)) : 0u;
-        g.put(bytes + extra);
+        g.put(bytes);
         const size_t at = g.out.size();
-        g.out.resize(at + bytes + extra);
+        g.out.resize(at + bytes);
         std::memcpy(g.out.data() + at, draw.vertices, bytes);
-        if (own)
-            std::memcpy(g.out.data() + at + bytes, &regs, sizeof(regs));
     }
 
     namespace

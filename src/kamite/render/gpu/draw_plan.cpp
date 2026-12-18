@@ -833,12 +833,6 @@ namespace kamite::gpu
 		}
 	} // namespace
 
-	TargetBook& Planner::Book(u32 tbp0, bool depth)
-	{
-		const int i = BufferAt(tbp0, depth);
-		return m_books[i >= 0 ? static_cast<size_t>(i) : std::size(buffers::kBuffers) + (depth ? 1u : 0u)];
-	}
-
 	void Planner::BufferSize(u32 tbp0, bool depth, u32 fbw, int* uw, int* uh)
 	{
 		const int i = BufferAt(tbp0, depth);
@@ -851,12 +845,6 @@ namespace kamite::gpu
 	void Planner::VSync()
 	{
 		++m_frame;
-	}
-
-	void Planner::PreciseTouch()
-	{
-		if (m_set.precise_depth)
-			PreciseNewFrame(m_frame);
 	}
 
 	Gap Planner::Make(const ps2x::gs::frame::State& st, const ps2x::gs::frame::Vertex* kicks, u32 nkicks, u8 programs,
@@ -1038,37 +1026,16 @@ namespace kamite::gpu
 		// ---- the targets: God Hand's buffers (buffers.h kBuffers, each its code's own page and size) ----
 		// no_ds (GSRendererHW::Draw): no depth target is looked up or made; EmulateZbuffer: ZTST_ALWAYS, no write, no floor / clamp;
 		// ApplyPreciseDepth: off (m_conf.ds null)
-		TargetBook no_ds_book{};
 		if (!no_ds && BufferAt(zbuf.Block(), true) < 0)
 			m_limits |= LIM_PAGE;
-		TargetBook& ds = no_ds ? no_ds_book : Book(zbuf.Block(), true);
 		if (!no_ds && Psm(zbuf.PSM()).fmt != 2)
 			return gap(G_DEPTH);
-		if (!no_ds && !ds.exists)
-		{
-			int uw = 0, uh = 0;
-			BufferSize(zbuf.Block(), true, frame.FBW(), &uw, &uh);
-			Made(ds, uw, uh);
-		}
-		if (no_rt && !no_ds && (mr[2] > ds.uw || mr[3] > ds.uh))
+		int uw = 0, uh = 0; // the buffer drawn into: the colour's, or the depth's when there's none
+		BufferSize(no_rt ? zbuf.Block() : frame.Block(), no_rt, frame.FBW(), &uw, &uh);
+		if (!no_rt && BufferAt(frame.Block(), false) < 0)
+			m_limits |= LIM_PAGE;
+		if ((!no_rt || !no_ds) && (mr[2] > uw || mr[3] > uh))
 			m_limits |= LIM_TARGET_CLIP;
-		TargetBook* rtp = nullptr;
-		if (!no_rt)
-		{
-			const u32 page = frame.Block();
-			if (BufferAt(page, false) < 0)
-				m_limits |= LIM_PAGE;
-			rtp = &Book(page, false);
-			if (!rtp->exists)
-			{
-				int uw = 0, uh = 0;
-				BufferSize(page, false, frame.FBW(), &uw, &uh);
-				Made(*rtp, uw, uh);
-			}
-			if (mr[2] > rtp->uw || mr[3] > rtp->uh)
-				m_limits |= LIM_TARGET_CLIP;
-			mr[2] = std::min(mr[2], rtp->uw), mr[3] = std::min(mr[3], rtp->uh);
-		}
 		if (d.cc.TEST.DATE())
 			return gap(G_STATE);
 		const bool alpha_masked = !no_rt && d.cc.FRAME.FBMSK() == 0xFF000000u && frame.FBMSK() == 0xFF000000u && d.cc.FRAME.PSM() == 0;
@@ -1078,22 +1045,6 @@ namespace kamite::gpu
 			const u32 afail_type = d.cc.TEST.GetAFAIL(d.cc.FRAME.PSM());
 			if (d.cc.TEST.ATE() && ((afail_type != AFAIL_FB_ONLY && afail_type != AFAIL_RGB_ONLY) || !d.NeedsBlending() || !d.UsingAs()))
 				d.CorrectATEAlpha(d.cc.TEST.ATST(), static_cast<int>(d.cc.TEST.AREF()));
-		}
-		TargetBook dummy{};
-		TargetBook& rt = rtp ? *rtp : dummy;
-		// GSRendererHW::Draw before DrawPrims: the target's valid rectangle takes the draw's (UpdateValidity: the draw's rectangle
-		// when it has none, else their union unless the frame is masked)
-		if (!no_rt && (fm & fm_mask) != fm_mask)
-		{
-			const bool frame_masked = ((d.cc.FRAME.FBMSK() & fm_mask) == fm_mask) ||
-									  (d.cc.TEST.ATE() && d.cc.TEST.ATST() == ATST_NEVER && !(d.cc.TEST.AFAIL() & AFAIL_FB_ONLY));
-			if (rt.valid[0] == 0 && rt.valid[1] == 0 && rt.valid[2] == 0 && rt.valid[3] == 0)
-				std::memcpy(rt.valid, mr, sizeof(mr));
-			else if (!frame_masked)
-			{
-				rt.valid[0] = std::min(rt.valid[0], mr[0]), rt.valid[1] = std::min(rt.valid[1], mr[1]);
-				rt.valid[2] = std::max(rt.valid[2], mr[2]), rt.valid[3] = std::max(rt.valid[3], mr[3]);
-			}
 		}
 		// EmulateTextureSampler
 		u8 sampler = 0;
@@ -1173,14 +1124,13 @@ namespace kamite::gpu
 		if (!no_rt && (!d.IsOpaque() || alpha.IsBlack()) && alpha.C() == 1)
 			return gap(G_BLEND_AD);
 		// DetermineVSConfig (Special half-pixel offset: the unscaled form at 1x, the scaled one above it, mod_xy 0)
-		const TargetBook& rt_or_ds = no_rt ? ds : rt;
 		const float rtscale = m_set.scale;
-		const int rtsize_x = static_cast<int>(std::ceil(static_cast<float>(rt_or_ds.uw) * rtscale));
-		const int rtsize_y = static_cast<int>(std::ceil(static_cast<float>(rt_or_ds.uh) * rtscale));
+		const int rtsize_x = static_cast<int>(std::ceil(static_cast<float>(uw) * rtscale));
+		const int rtsize_y = static_cast<int>(std::ceil(static_cast<float>(uh) * rtscale));
 		float vsx, vsy, vox, voy;
 		{
 			float vs[2], vo[2];
-			VsTransform(rtscale, rt_or_ds.uw, rt_or_ds.uh, xo, yo, vs, vo);
+			VsTransform(rtscale, uw, uh, xo, yo, vs, vo);
 			vsx = vs[0], vsy = vs[1], vox = vo[0], voy = vo[1];
 		}
 		int scissor[4] = {static_cast<int>(rtscale * static_cast<float>(sc.X0())), static_cast<int>(rtscale * static_cast<float>(sc.Y0())),

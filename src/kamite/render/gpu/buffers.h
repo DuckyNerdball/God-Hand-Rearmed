@@ -24,7 +24,8 @@ namespace kamite::gpu::buffers
 
 	inline constexpr Buffer kBuffers[] = {
 		{0x000u, kCT32, 8u, 512, 448, "the shown picture",
-			"the frame copied to page 0 at the show, before the next frame's clear (func_0030AC40 0x30AEC8; copies-map.md)"},
+			"the frame copied to page 0 at the show, before the next frame's clear (func_0030AC40 0x30AEC8; copies-map.md); the only page the "
+			"game displays (func_0030CB30 0x30CC30, 0x30CCA4: both DISPFB)"},
 		{0x070u, kCT32, 8u, 512, 448, "the frame",
 			"sceGsSetDefDBuffDc via func_0030CB30 (PSM 0); FRAME_1 FBP 0x70 in every 3D producer (all_gs3.tsv)"},
 		{0x0F8u, kZ16S, 8u, 512, 448, "the frame's depth", "func_0030CB30 -> sceGsSetDefDBuffDc ZPSM 0x3A; ZBUF_1 ZBP 0xF8 (all_gs3.tsv)"},

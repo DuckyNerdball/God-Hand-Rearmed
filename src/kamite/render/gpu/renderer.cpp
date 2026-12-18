@@ -248,8 +248,8 @@ namespace kamite::gpu
 			u32 psm = 0, bw = 0;
 			bool known = false;
 			int dirty[4] = {0, 0, 0, 0};
-			// the gap-closure map's tripwires: the unscaled rectangle ever drawn or loaded into it (an upload or move over it makes it
-			// stale: PCSX2 invalidates it, this model doesn't)
+			// the gap-closure map's tripwires: the unscaled rectangle drawn or loaded into it since it was made or a state was loaded
+			// (an upload or move over it makes it stale: PCSX2 invalidates it, this model doesn't). Empty: m_mem holds it (ReadBack)
 			int ever[4] = {0, 0, 0, 0};
 			u64 gen = 0; // every write bumps it (made, drawn, a screen op, a copy, an upload): a view of it is copied again when it moved
 		};
@@ -259,14 +259,13 @@ namespace kamite::gpu
 		enum Left : u8
 		{
 			LEFT_INDEXED,     // a K_DRAW with indices (none since step 3)
-			LEFT_OWN_OUTSIDE, // a screen op's own packet: a group outside OwnPacket's model
-			LEFT_SCREEN,      // a screen op that couldn't run (a target missing)
+			LEFT_SCREEN,      // a screen op that couldn't run (shorter than its head, a fan op without fans)
 			LEFT_MOVIE,       // a movie part of a shape Movie doesn't take
 			LEFT_READ,        // a read back not answered
 			LEFT_COUNT
 		};
-		inline constexpr const char* kLeftNames[LEFT_COUNT] = {"draws with indices", "screen ops' packets outside the model",
-			"screen ops skipped", "movie parts malformed", "read backs not answered"};
+		inline constexpr const char* kLeftNames[LEFT_COUNT] = {"draws with indices", "screen ops skipped",
+			"movie parts malformed", "read backs not answered"};
 		enum Outside : u8
 		{
 			OUT_TEX_TARGET,    // a texture over a target's pages drawn since its last write back (PCSX2 samples the target)
@@ -342,8 +341,7 @@ namespace kamite::gpu
 		{
 			u64 records = 0, draws = 0, drawn = 0, passes = 0, segments = 0, under_parts = 0, screens[16] = {}, screens_skipped[16] = {};
 			u64 vsyncs = 0, pictures = 0, no_picture = 0, transfers = 0, images = 0, palettes = 0, resets = 0, memories = 0;
-			u64 textures_made = 0, texture_bytes = 0, unsupported_textures = 0, merge_other = 0, pipelines_late = 0, from_memory = 0, fallbacks = 0;
-			u64 own_memory_clears = 0, own_memory_draws = 0, own_culled = 0, own_outside = 0; // OwnPacket's memory clears, ShowFromMemory
+			u64 textures_made = 0, texture_bytes = 0, unsupported_textures = 0, merge_other = 0, pipelines_late = 0;
 			u64 reads = 0, reads_answered = 0, reads_unanswered = 0, reads_over16 = 0; // step 4, A: the depth read back (ReadBack)
 			u64 vsync_ended = 0, vsync_kept = 0, vsync_outside = 0, vsync_merged = 0; // draws a vsync ended: kept past it as the GS (VsyncKeeps)
 			u64 rescales = 0, rescaled_targets = 0, shadeboosts = 0, fxaas = 0; // step 4 C: scale changes, the frame's last passes
@@ -518,8 +516,6 @@ namespace kamite::gpu
 
 			Planner m_planner;
 			Plan m_plan;
-			Plan m_showPlan; // ShowFromMemory's
-			ps2x::gs::frame::ScreenRegs m_screenRegs{}; // the GS's registers before the screen op being run (magic 0: none came)
 			std::vector<Vertex> m_kicks;
 			// GSState::FlushDraw at VSYNC leaves the pending draw pending unless a shown display reads its frame: a draw the list
 			// ended at a vsync waits here (drawn before the next record that isn't a vsync: PD's frame then the GS's g_frame)
@@ -560,7 +556,7 @@ namespace kamite::gpu
 			u64 m_census = 0;
 			std::vector<std::pair<std::string, u64>> m_censusSeen;
 			void LeftOut(Left k, const char* what);
-			void OutsideCensus(const ps2x::gs::frame::State& st, u32 types, int programs); // the family table (census_table.h); programs -1: a screen op's own packet
+			void OutsideCensus(const ps2x::gs::frame::State& st, u32 types, int programs); // the family table (census_table.h)
 			void OutsideModel(Outside k, const char* what);
 			// a buffer rectangle's blocks against every target (ever: anything it holds; else what's drawn since its write back)
 			bool OverTarget(u32 bp, u32 bw, u32 psm, int x, int y, int w, int h, bool ever);
@@ -572,6 +568,8 @@ namespace kamite::gpu
 			SDL_GPUSampler* Sampler(u8 key);
 			Target& TargetAt(u32 tbp0, bool depth, int uw, int uh);
 			Target* FindTarget(u32 tbp0, bool depth);
+			Target& Buffer(u32 page, bool depth); // God Hand's buffer at a page of buffers.h: always there
+			void LoadBuffers();
 			void Cmd();
 			void Submit(bool wait, bool flush = true);
 			void Flush();
@@ -580,13 +578,10 @@ namespace kamite::gpu
 			void Draw(const Plan& plan);
 			void DrawParts(const Plan& plan, Target& rt, Target* ds, CachedTexture* tex);
 			void Screen(const u8* data, u32 bytes);
-			bool BetweenFrames(const NativeScreenOp& op);
-			void OwnPacket(const NativeScreenOp& op);
-			bool MemoryClear(const NativeScreenOp& op);
+			void BetweenFrames(const NativeScreenOp& op);
 			void MakeDraw(const State& st, u8 programs); // the list's draw in m_kicks
 			void DrawHeld();
 			bool VsyncKeeps(const u64* regs); // GSState::FlushDraw at VSYNC: the held draw stays pending (counted if not decided)
-			void ShowFromMemory(const NativeScreenOp& op);
 			void Effect(const NativeScreenOp& op);
 			void Movie(const NativeScreenOp& op, const u8* pixels, size_t size);
 			void ScrDraw(ScrPass pass, SDL_GPUTexture* dst, int w, int h, SDL_GPUTexture* a, SDL_GPUTexture* b, SDL_GPUTexture* table,
@@ -597,7 +592,7 @@ namespace kamite::gpu
 			void UploadTexels(SDL_GPUTexture* tex, int x, int y, int w, int h, const u32* texels);
 			void CopyRect(SDL_GPUTexture* from, SDL_GPUTexture* to, int x0, int y0, int x1, int y1, int dx, int dy);
 			void ClearTarget(SDL_GPUTexture* tex, bool depth, u32 colour, float z);
-			void LoadTarget(Target& t, int w, int h, const u32* texels);
+			void LoadTarget(Target& t, const u32* texels);
 			void MergeOver(SDL_GPUTexture* from, const int* fb, const int* disp, bool mmod, u32 alp);
 			void VSync(const u64* regs);
 			void Collect(bool all);
@@ -1086,6 +1081,41 @@ namespace kamite::gpu
 			return t;
 		}
 
+		// God Hand's buffers exist for as long as the game runs: made at the table's size on first use, 0 all over as the PS2's memory
+		// at boot
+		Target& Renderer::Buffer(u32 page, bool depth)
+		{
+			int uw = 0, uh = 0;
+			Planner::BufferSize(page * 32u, depth, 8u, &uw, &uh);
+			return TargetAt(page * 32u, depth, uw, uh);
+		}
+
+		// A save state's memory is in (K_MEMORY): the buffers take their bytes from it, as the game reads each before it draws it again:
+		// - the shown picture: on the screen until the next show; the haze, blur and zoom layers read it in the frame (kScreenLastPicture)
+		// - the frame: the next show copies it to the shown picture (packet 0x752D80, sent by the main loop 0x30AEC8 or the vblank handler
+		//   0x30B148) before sceGsSwapDBuff (0x30CAA0) clears it
+		// - the depth: func_002F1758 (the main loop's end, 0x30B080) reads a few pixels back to see whether something hides an effect;
+		//   ReadBack answers from that memory until something is drawn. Every draw and pass that tests it comes after the clear (0x30AF30,
+		//   then the frame's chain 0x30AF48): its texture starts at 0
+		// The glow's and the haze's pages are written before they're read, in the packets that read them.
+		void Renderer::LoadBuffers()
+		{
+			for (const u32 page : {0x000u, 0x070u})
+			{
+				Target& t = Buffer(page, false);
+				std::vector<u32> px(static_cast<size_t>(t.uw) * static_cast<size_t>(t.uh));
+				for (int y = 0; y < t.uh; y++)
+					for (int x = 0; x < t.uw; x++)
+						px[static_cast<size_t>(y) * static_cast<size_t>(t.uw) + static_cast<size_t>(x)] =
+							m_mem.Texel(kamite::tex::PSM_CT32, page * 32u, 8u, static_cast<u32>(x), static_cast<u32>(y));
+				LoadTarget(t, px.data());
+			}
+			Target& depth = Buffer(0x0F8u, true);
+			ClearTarget(depth.tex, true, 0u, 0.0f);
+			std::fill(std::begin(depth.dirty), std::end(depth.dirty), 0);
+			std::fill(std::begin(depth.ever), std::end(depth.ever), 0);
+		}
+
 		// step 4 D: the shown picture (after Shade Boost / FXAA) copied for the host thread's present (defined after Shared)
 		void PublishShown(SDL_GPUDevice* dev, SDL_GPUCommandBuffer*& cmd, SDL_GPUTexture* from, int w, int h, int nw, int nh);
 
@@ -1145,9 +1175,6 @@ namespace kamite::gpu
 
 		void Renderer::UploadTexels(SDL_GPUTexture* tex, int x, int y, int w, int h, const u32* texels)
 		{
-			for (auto& e : m_targets) // a target loaded from memory: its views copy again
-				if (e.second.tex == tex)
-					e.second.gen = ++m_genNext;
 			Flush();
 			Cmd();
 			const u32 bytes = static_cast<u32>(w) * static_cast<u32>(h) * 4u;
@@ -1211,14 +1238,14 @@ namespace kamite::gpu
 			return t;
 		}
 
-		// PCSX2's Target::Update for a target made from GS memory (its one dirty rectangle, 0,0-w,h = the valid one): the texels
-		// into a texture of their own (w x h), drawn into the target by DrawMultiStretchRects: GSDeviceVK::DoMultiStretchRects' quad
-		// over the rectangle x the scale (in the target's size), the source's 0..1; bilinear when upscaled (the dirty rectangle's
-		// req_linear: a target of 16 bits or more, UserHacks_BilinearHack Automatic), else nearest; COPY (the PS2's alpha byte as it
-		// is). 1x: the texels as they are
-		void Renderer::LoadTarget(Target& t, int w, int h, const u32* texels)
+		// A buffer's PS2 pixels (its whole unscaled size) into its texture, the alpha byte as it is: scaled up bilinear, 1x as they are.
+		// Memory and texture hold the same then: nothing to write back
+		void Renderer::LoadTarget(Target& t, const u32* texels)
 		{
-			t.ever[0] = t.ever[1] = 0, t.ever[2] = w, t.ever[3] = h; // GS memory's content: an upload over it makes it stale
+			const int w = t.uw, h = t.uh;
+			t.gen = ++m_genNext;
+			t.dirty[0] = t.dirty[1] = t.dirty[2] = t.dirty[3] = 0;
+			t.ever[0] = t.ever[1] = 0, t.ever[2] = w, t.ever[3] = h;
 			SDL_GPUTextureCreateInfo ci = {};
 			ci.type = SDL_GPU_TEXTURETYPE_2D;
 			ci.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
@@ -1227,10 +1254,10 @@ namespace kamite::gpu
 			SDL_GPUTexture* src = SDL_CreateGPUTexture(m_dev, &ci);
 			if (!src)
 			{
-				Error(std::string("a target's memory upload: ") + SDL_GetError());
+				Error(std::string("a buffer's memory upload: ") + SDL_GetError());
 				return;
 			}
-			UploadTexels(src, 0, 0, w, h, texels);
+			UploadTexels(src, 0, 0, w, h, texels); // (flushes the draws before)
 			Cmd();
 			SDL_GPUColorTargetInfo ct = {};
 			ct.texture = t.tex;
@@ -1244,11 +1271,9 @@ namespace kamite::gpu
 			SDL_BindGPUGraphicsPipeline(rp, m_stretch);
 			const SDL_GPUTextureSamplerBinding sb = {src, m_set.scale != 1.0f ? m_linear : m_point};
 			SDL_BindGPUFragmentSamplers(rp, 0, &sb, 1);
-			// DoMultiStretchRects: dRect = the rectangle x the scale, ds = the target's size
 			const float scale = m_set.scale;
-			const float dz = static_cast<float>(w) * scale, dw = static_cast<float>(h) * scale;
-			const float inv_x = 2.0f / static_cast<float>(t.w), inv_y = 2.0f / static_cast<float>(t.h);
-			const float u[8] = {0.0f * inv_x - 1.0f, 1.0f - 0.0f * inv_y, dz * inv_x - 1.0f, 1.0f - dw * inv_y, 0.0f, 0.0f, 1.0f, 1.0f};
+			const float right = static_cast<float>(w) * scale * 2.0f / static_cast<float>(t.w), down = static_cast<float>(h) * scale * 2.0f / static_cast<float>(t.h);
+			const float u[8] = {-1.0f, 1.0f, right - 1.0f, 1.0f - down, 0.0f, 0.0f, 1.0f, 1.0f};
 			SDL_PushGPUVertexUniformData(m_cmd, 0, u, sizeof(u));
 			SDL_DrawGPUPrimitives(rp, 4, 1, 0, 0);
 			SDL_EndGPURenderPass(rp);
@@ -1262,13 +1287,13 @@ namespace kamite::gpu
 			m_lastTex = nullptr;
 			m_lastView = false;
 			// God Hand's buffer read as a texture (buffers.h kViews): the buffer's target as the GS holds it, not GS memory (which
-			// lags it until a write back). No target (after a reset: the GS reads memory too): memory as below.
+			// lags it until a write back).
 			if (const kamite::gpu::buffers::View* v = kamite::gpu::buffers::PlannerView(tex0))
 			{
-				Target* t = FindTarget(v->buffer * 32u, false);
+				Target* const t = &Buffer(v->buffer, false);
 				const int uw = 1 << std::min(Bits(tex0, 26, 4), 10u), uh = 1 << std::min(Bits(tex0, 30, 4), 10u);
 				const int sw = static_cast<int>(std::ceil(static_cast<float>(uw) * m_set.scale)), sh = static_cast<int>(std::ceil(static_cast<float>(uh) * m_set.scale));
-				if (t && t->tex && v->psm == kamite::gpu::buffers::kCT32 && uw <= t->uw && uh <= t->uh && sw <= t->w && sh <= t->h)
+				if (t->tex && v->psm == kamite::gpu::buffers::kCT32 && uw <= t->uw && uh <= t->uh && sw <= t->w && sh <= t->h)
 				{
 					View& view = m_views[tex0 & 0x00000003FFFFFFFFull];
 					if (view.ct.tex && (view.ct.tw != static_cast<u32>(sw) || view.ct.th != static_cast<u32>(sh)))
@@ -1695,7 +1720,8 @@ namespace kamite::gpu
 		// draw is flushed (GSState::InitReadFIFO); GSTextureCache::Read: the depth target through StretchRect (DEPTH32_TO_16_BITS,
 		// nearest; src = the rectangle x the scale / the texture's size, dst = 0,0-w,h) into a w x h integer texture, downloaded,
 		// written into GS memory (WritePixel16 through the target's offset); then the transfer read out of memory, row by row
-		// (ReadImageX). Only what fires here: a depth target at SBP in Z16S; anything else counted, left to the GS.
+		// (ReadImageX). Only what fires here: a depth target at SBP in Z16S drawn since it was made or a state was loaded (before that
+		// memory holds its bytes: LoadBuffers); anything else is ReadOther's.
 		void Renderer::ReadBack(u64 blit, u64 pos, u64 reg)
 		{
 			const u64 seq = ++m_readSeq;
@@ -1704,7 +1730,7 @@ namespace kamite::gpu
 			const int sx = static_cast<int>(pos & 0x7FFu), sy = static_cast<int>((pos >> 16) & 0x7FFu);
 			const int w = static_cast<int>(reg & 0xFFFu), h = static_cast<int>((reg >> 32) & 0xFFFu);
 			Target* t = spsm == 0x3Au && w > 0 && h > 0 && m_depthRead ? FindTarget(sbp, true) : nullptr;
-			if (!t || !t->tex)
+			if (!t || !t->tex || t->ever[2] <= t->ever[0])
 			{
 				ReadOther(seq, sbp, sbw, spsm, sx, sy, w, h); // stage A: every other read back answered too
 				return;
@@ -1995,19 +2021,22 @@ namespace kamite::gpu
 			static constexpr u32 kShaderBlend[12] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 9, 10}; // B_PLUS: the fixed function's ONE / ONE alone
 			ps.blend = pass.color ? kShaderBlend[pass.blend] : 0u;
 			ps.flags = (plan.iip ? 1u : 0u) | (plan.persp ? 2u : 0u) | (plan.zfloor ? 4u : 0u) | (plan.zclamp ? 8u : 0u) |
-					   (plan.fog ? 32u : 0u) | (plan.lod ? 64u : 0u) | (plan.fst ? 128u : 0u);
+					   (plan.fog ? 32u : 0u) | (plan.lod ? 64u : 0u);
 			return ps;
 		}
 
 		void Renderer::Draw(const Plan& plan)
 		{
 			++m_n.drawn;
-			const TargetBook& rtb = m_planner.Book(plan.rt.tbp0, false);
+			const auto target = [this](const TargetRef& ref, bool depth) -> Target& {
+				int uw = 0, uh = 0;
+				Planner::BufferSize(ref.tbp0, depth, ref.tbw, &uw, &uh);
+				return TargetAt(ref.tbp0, depth, uw, uh);
+			};
 			// no_ds (the planner: GSRendererHW::Draw's no-depth-target path): no depth target at all, as PCSX2 draws it
-			const TargetBook& dsb = plan.no_ds ? rtb : m_planner.Book(plan.ds.tbp0, true);
-			Target* ds = plan.no_ds ? nullptr : &TargetAt(plan.ds.tbp0, true, dsb.uw, dsb.uh);
+			Target* ds = plan.no_ds ? nullptr : &target(plan.ds, true);
 			// no colour target: the picture's attached with nothing written (the hybrid keeps its pass's colour target)
-			Target& rt = plan.no_rt ? TargetAt(0x70u * 32u, false, dsb.uw, dsb.uh) : TargetAt(plan.rt.tbp0, false, rtb.uw, rtb.uh);
+			Target& rt = plan.no_rt ? Buffer(0x70u, false) : target(plan.rt, false);
 			CachedTexture* tex = plan.textured ? m_lastTex : nullptr;
 			{
 				// stage A: what this draw may write (its scissor, unscaled): the targets' rectangles a save or a read back writes back
@@ -2406,455 +2435,48 @@ namespace kamite::gpu
 			SDL_EndGPURenderPass(rp);
 		}
 
-		// compat/NativeScreen.cpp BetweenFrames: false when a target isn't there as it has to be (then the GS draws the op's own
-		// packet: counted, not drawn here yet)
-		bool Renderer::BetweenFrames(const NativeScreenOp& op)
+		// The game's two packets between frames and its full rectangles (screen_draws.cpp betweenFrames, hud_draws.cpp): the show (the
+		// frame copied to the shown picture, under a black of (128 - value) / 128), the clear of the frame and the depth, a fill
+		void Renderer::BetweenFrames(const NativeScreenOp& op)
 		{
-			// Targets::Whole: 512 wide, up to date, drawn 512 x 448
-			const auto whole = [this](u32 tbp0, bool depth) -> Target* {
-				Target* t = FindTarget(tbp0, depth);
-				const TargetBook& b = m_planner.Book(tbp0, depth);
-				return t && b.exists && b.valid[0] == 0 && b.valid[1] == 0 && b.valid[2] == 512 && b.valid[3] == 448 ? t : nullptr;
-			};
 			const float scale = m_set.scale;
-			Target* const picture = whole(0x70u * 32u, false);
-			if (!picture)
-				return false;
+			Target& picture = Buffer(0x70u, false);
 			if (op.kind == kScreenFill)
 			{
-				Target* const depth = whole(0xF8u * 32u, true);
-				if (!depth || depth->w != picture->w || depth->h != picture->h)
-					return false;
+				Target& depth = Buffer(0xF8u, true);
 				const u32* at = op.table + kScreenFillAt;
 				const auto edge = [&](u32 v) { return static_cast<int>(std::ceil(static_cast<float>(v & 0xFFFFu) / 16.0f * scale)); };
 				const int area[4] = {edge(at[0]), edge(at[0] >> 16), edge(at[1]), edge(at[1] >> 16)};
 				if (area[0] >= area[2] || area[1] >= area[3])
-					return true;
+					return;
 				ScrPC pc = {};
 				for (u32 i = 0; i < 4; i++)
 					pc.value[i] = static_cast<float>((op.value >> (8 * i)) & 0xFF) / (i < 3 ? 255.0f : 128.0f);
 				pc.picture[0] = static_cast<float>(at[2]) * 0x1p-32f;
-				ScrDraw((op.pad & 1u) ? P_FILL_ADD : P_FILL, picture->tex, picture->w, picture->h, nullptr, nullptr, nullptr, pc, nullptr, area, 0, depth->tex);
-				return true;
+				ScrDraw((op.pad & 1u) ? P_FILL_ADD : P_FILL, picture.tex, picture.w, picture.h, nullptr, nullptr, nullptr, pc, nullptr, area, 0, depth.tex);
+				return;
 			}
 			if (op.kind == kScreenClear)
 			{
-				Target* const depth = whole(0xF8u * 32u, true);
-				if (!depth)
-					return false;
-				// the clear's colour, its alpha byte as it is
-				ClearTarget(picture->tex, false, op.value, 0.0f);
-				ClearTarget(depth->tex, true, 0u, 0.0f);
-				return true;
+				ClearTarget(picture.tex, false, op.value, 0.0f); // the clear's colour, its alpha byte as it is
+				ClearTarget(Buffer(0xF8u, true).tex, true, 0u, 0.0f);
+				return;
 			}
-			Target* const shown = whole(0u, false);
-			if (!shown)
-				return false;
+			Target& shown = Buffer(0x00u, false);
 			const int w = static_cast<int>(512.0f * scale), h = static_cast<int>(448.0f * scale);
-			if (std::min(shown->w, picture->w) < w || std::min(shown->h, picture->h) < h)
-				return false;
 			if (op.value == 0x80)
-				CopyRect(picture->tex, shown->tex, 0, 0, w, h, 0, 0);
-			else
 			{
-				ScrPC pc = {};
-				pc.picture[0] = static_cast<float>(w);
-				pc.picture[1] = static_cast<float>(h);
-				pc.value[0] = static_cast<float>(op.value) / 128.0f;
-				pc.value[1] = static_cast<float>((128u - op.value) / 2u) / 128.0f; // (u32, as the GS's)
-				pc.value[2] = scale;
-				const int all[4] = {0, 0, w, h};
-				ScrDraw(P_SHOW, shown->tex, w, h, picture->tex, nullptr, nullptr, pc, nullptr, all);
-			}
-			return true;
-		}
-
-		// The GS draws the op's own packet (screen_draws.cpp betweenFrames: the game's own between-frames packets; hud_draws.cpp's
-		// rectangle): its sprites over the picture and depth (the clear: one at 0, 0 - 512, 448, TryTargetClear's clear), over the
-		// shown picture (the show: the copy, as the op's pass), a rectangle; the targets made if not there, their valid
-		// rectangles the sprites'. The GS's draws of them counted as one each (s_n).
-		void Renderer::OwnPacket(const NativeScreenOp& op)
-		{
-			++m_n.fallbacks;
-			// No picture target (after a reset: a state load): the GS takes the clear as a memory clear and makes no target, and
-			// draws the show's packet from GS memory (MemoryClear, ShowFromMemory)
-			const bool no_picture = !FindTarget(0x70u * 32u, false) || !m_planner.Book(0x70u * 32u, false).exists;
-			if (no_picture && op.kind == kScreenClear && MemoryClear(op))
-				return;
-			if (no_picture && op.kind == kScreenShow)
-			{
-				ShowFromMemory(op);
+				CopyRect(picture.tex, shown.tex, 0, 0, w, h, 0, 0);
 				return;
 			}
-			const float scale = m_set.scale;
-			const auto made = [this](u32 tbp0, bool depth) -> Target& {
-				TargetBook& b = m_planner.Book(tbp0, depth);
-				if (!b.exists)
-				{
-					b = TargetBook{}, b.exists = true;
-					Planner::BufferSize(tbp0, depth, 8u, &b.uw, &b.uh);
-				}
-				b.valid[0] = 0, b.valid[1] = 0, b.valid[2] = std::max(b.valid[2], 512), b.valid[3] = std::max(b.valid[3], 448);
-				return TargetAt(tbp0, depth, b.uw, b.uh);
-			};
-			if (op.kind == kScreenClear)
-			{
-				Target& picture = made(0x70u * 32u, false);
-				Target& depth = made(0xF8u * 32u, true);
-				ClearTarget(picture.tex, false, op.value, 0.0f); // the alpha byte as it is
-				ClearTarget(depth.tex, true, 0u, 0.0f);
-				return;
-			}
-			if (op.kind == kScreenShow)
-			{
-				Target* picture = FindTarget(0x70u * 32u, false);
-				if (!picture)
-				{
-					LeftOut(LEFT_SCREEN, "a show's own packet with no picture target");
-					return;
-				}
-				Target& shown = made(0u, false);
-				const int w = static_cast<int>(512.0f * scale), h = static_cast<int>(448.0f * scale);
-				if (op.value == 0x80)
-					CopyRect(picture->tex, shown.tex, 0, 0, std::min(w, picture->w), std::min(h, picture->h), 0, 0);
-				else
-				{
-					ScrPC pc = {};
-					pc.picture[0] = static_cast<float>(w);
-					pc.picture[1] = static_cast<float>(h);
-					pc.value[0] = static_cast<float>(op.value) / 128.0f;
-					pc.value[1] = static_cast<float>((128u - op.value) / 2u) / 128.0f;
-					pc.value[2] = scale;
-					const int all[4] = {0, 0, w, h};
-					ScrDraw(P_SHOW, shown.tex, w, h, picture->tex, nullptr, nullptr, pc, nullptr, all);
-				}
-				return;
-			}
-			// a rectangle (kScreenFill): drawn as the op's pass with the targets made
-			Target& picture = made(0x70u * 32u, false);
-			Target& depth = made(0xF8u * 32u, true);
-			const u32* at = op.table + kScreenFillAt;
-			const auto edge = [&](u32 v) { return static_cast<int>(std::ceil(static_cast<float>(v & 0xFFFFu) / 16.0f * scale)); };
-			const int area[4] = {edge(at[0]), edge(at[0] >> 16), edge(at[1]), edge(at[1] >> 16)};
-			if (area[0] >= area[2] || area[1] >= area[3])
-				return;
 			ScrPC pc = {};
-			for (u32 i = 0; i < 4; i++)
-				pc.value[i] = static_cast<float>((op.value >> (8 * i)) & 0xFF) / (i < 3 ? 255.0f : 128.0f);
-			pc.picture[0] = static_cast<float>(at[2]) * 0x1p-32f;
-			ScrDraw((op.pad & 1u) ? P_FILL_ADD : P_FILL, picture.tex, picture.w, picture.h, nullptr, nullptr, nullptr, pc, nullptr, area, 0, depth.tex);
-		}
-
-		// The clear's packet with no picture target: GSRendererHW::Draw's zero clear (IsConstantDirectWriteMemClear, a sprite of
-		// colour 0 over the whole picture, Z 0: TryGSMemClear): GS memory written over the clear's rectangle (ClearGSLocalMemory),
-		// the targets inside it gone (InvalidateContainedTargets), none made. False: not that case (the old path draws it).
-		bool Renderer::MemoryClear(const NativeScreenOp& op)
-		{
-			// GetConstantDirectWriteMemClearColor: the sprite's colour (CT32, FBA 0). Not 0: the GS clears memory and still draws the
-			// colour into a new target (no case reaches it: the old path)
-			if (op.value != 0u)
-				return false;
-			// overwriting_whole_ds: a depth target the clear's rectangle doesn't cover would keep its memory
-			TargetBook& db = m_planner.Book(0xF8u * 32u, true);
-			if (db.exists && (db.valid[0] < 0 || db.valid[1] < 0 || db.valid[2] > 512 || db.valid[3] > 448))
-				return false;
-			// the picture's memory (CT32 at 0xE00, 8 wide; m_r 0,0-512,448). The depth's (Z16S at 0xF8: Z 0) is a format our
-			// memory doesn't lay out; nothing reads it (a depth target starts at 0, as that memory)
-			static const std::vector<u8> zeros(512u * 448u * 4u, 0u);
-			int tx = 0, ty = 0;
-			m_mem.WriteImage(kamite::tex::PSM_CT32, tx, ty, zeros.data(), static_cast<int>(zeros.size()), 0x70u * 32u, 8u, 0, 0, 512, 448);
-			// The targets a later draw makes there come from this memory (the picture's 0 all over; the whole 512 x 448 valid; the
-			// depth's 0): the books the GS's then hold (its dev print at Elvis grab's boot: the first draw's targets valid 0,0-512,448)
-			TargetBook pic{};
-			pic.exists = true;
-			Planner::BufferSize(0x70u * 32u, false, 8u, &pic.uw, &pic.uh);
-			pic.valid[2] = 512, pic.valid[3] = 448;
-			TargetBook dep{};
-			dep.exists = true;
-			Planner::BufferSize(0xF8u * 32u, true, 8u, &dep.uw, &dep.uh);
-			dep.valid[2] = 512, dep.valid[3] = 448;
-			m_planner.FromMemory(0x70u * 32u, false, pic);
-			m_planner.FromMemory(0xF8u * 32u, true, dep);
-			// InvalidateContainedTargets: a depth target the clear covers goes (the show's Z made one), and our picture texture
-			// (none: the picture had no target); the next draw makes them afresh, 0 as the memory
-			for (const bool depth : {false, true})
-				if (Target* t = FindTarget((depth ? 0xF8u : 0x70u) * 32u, depth))
-				{
-					Flush();
-					if (t->tex)
-						SDL_ReleaseGPUTexture(m_dev, t->tex);
-					m_targets.erase({(depth ? 0xF8u : 0x70u) * 32u, depth});
-				}
-			++m_n.own_memory_clears;
-			return true;
-		}
-
-		// The show's packet (screen_draws.cpp kShow) with no picture target: the GS draws it from GS memory, as two draws (pass 1;
-		// passes 2 + 3, no PRIM between them): sprites of UVs (FST), expanded by its vertex shader (VS_EXPAND_SPRITE: four
-		// vertices, two triangles), the source decoded from memory (TEX0_2: 0xE00, 512 x 512), into the shown picture with the
-		// depth attached (TEST_2 ALWAYS, Z written: ZBUF_2 is the clear's, 0xF8). Pass 1 MODULATE (v, v, v, 128), no blend;
-		// passes 2 + 3 a row up and down, (128 - v) / 2, ALPHA_2 (Cd - 0) FIX + Cs with FIX 128: Cd + Cs (B_PLUS; at v = 128 the
-		// GS writes their alpha alone, the same bits). The GS's dumps of Elvis grab's boot (swap-plan.md "Step 3 part 2: the
-		// seventh chat"): pass 1 tfx DECAL (= MODULATE at 128), biln 1 triln 5, automatic LOD, RTA correction, samplearea to row 449.
-		void Renderer::ShowFromMemory(const NativeScreenOp& op)
-		{
-			// The GS's registers the packet starts from (gs_frame_list.h ScreenRegs; none: PRMODECONT on, the rest 0), then the
-			// packet's writes as the GS takes them: PRIM's bits other than the type from PRMODE while PRMODECONT.AC is 0 (after a
-			// state load GSState::Reset leaves it 0 until the game's clear sets it: the first show after a load draws in context 1
-			// with its registers 0, so its sprites are culled)
-			u64 r[0x80] = {};
-			bool ac = true;
-			u64 prim = 0;
-			if (m_screenRegs.magic == ps2x::gs::frame::kScreenRegsMagic)
-			{
-				std::memcpy(r, m_screenRegs.r, sizeof(r));
-				ac = m_screenRegs.ac != 0u;
-				prim = m_screenRegs.prim;
-			}
-			struct Kick
-			{
-				u32 xy, z, uv, rgba;
-			};
-			struct Group
-			{
-				u64 prim = 0;
-				u64 reg[0x80] = {};
-				std::vector<Kick> kicks;
-			};
-			std::vector<Group> groups;
-			Group cur;
-			bool open = false;
-			u64 rgbaq = 0, uv = 0;
-			const auto close = [&]() {
-				if (open && !cur.kicks.empty())
-					groups.push_back(cur);
-				open = false;
-				cur.kicks.clear();
-			};
-			// the registers a draw's state is made of (GSState::TestDrawChanged's, both contexts): a different value ends the draw
-			static constexpr u8 kState[] = {0x06, 0x07, 0x08, 0x09, 0x14, 0x15, 0x18, 0x19, 0x3B, 0x40, 0x41, 0x42, 0x43, 0x44, 0x45, 0x46, 0x47,
-				0x48, 0x49, 0x4A, 0x4B, 0x4C, 0x4D, 0x4E, 0x4F, 0x22};
-			const u64* q = reinterpret_cast<const u64*>(op.table);
-			const u32 count = std::min<u32>(op.count, static_cast<u32>(sizeof(op.table) / 16u));
-			for (u32 i = 1; i < count; i++)
-			{
-				const u64 data = q[2 * i];
-				const u8 reg = static_cast<u8>(q[2 * i + 1] & 0xFFu);
-				switch (reg)
-				{
-					case 0x00: // PRIM (gs_frame_list.cpp applyPrim)
-						close();
-						prim = ac ? (data & 0x7FFu) : ((prim & ~7ull) | (data & 7u));
-						break;
-					case 0x01: rgbaq = data; break;
-					case 0x03: uv = data & 0x3FFF3FFFull; break;
-					case 0x04: // XYZF2
-					case 0x05: // XYZ2
-						if (!open)
-						{
-							cur.prim = prim;
-							std::memcpy(cur.reg, r, sizeof(r));
-							open = true;
-						}
-						cur.kicks.push_back({static_cast<u32>(data), reg == 0x04 ? Bits(data, 32, 24) : static_cast<u32>(data >> 32),
-							static_cast<u32>(uv), static_cast<u32>(rgbaq)});
-						break;
-					case 0x1A: // PRMODECONT
-						ac = (data & 1u) != 0u;
-						r[reg] = data;
-						break;
-					case 0x1B: // PRMODE
-						if (!ac)
-							prim = (prim & 7u) | (data & 0x7F8u);
-						r[reg] = data;
-						break;
-					default:
-						if (reg < 0x80u)
-						{
-							if (open && r[reg] != data && std::find(std::begin(kState), std::end(kState), reg) != std::end(kState))
-							{
-								const u64 keep = prim;
-								close();
-								prim = keep;
-							}
-							r[reg] = data;
-						}
-						break;
-				}
-			}
-			close();
-
-			const float scale = m_set.scale;
-			const bool nativeres = scale == 1.0f;
-			for (const Group& g : groups)
-			{
-				const Prim pr{g.prim};
-				const u32 c = pr.CTXT();
-				const u64 frame = g.reg[0x4C + c], zbuf = g.reg[0x4E + c], test = g.reg[0x47 + c], alpha = g.reg[0x42 + c];
-				const u64 tex0 = g.reg[0x06 + c], tex1 = g.reg[0x14 + c], clamp = g.reg[0x08 + c], xyoffset = g.reg[0x18 + c], scissor = g.reg[0x40 + c];
-				if (pr.Type() != 6)
-				{
-					OutsideCensus(census::FromRegs(g.prim, g.reg), 1u << pr.Type(), -1);
-					++m_n.own_outside;
-					LeftOut(LEFT_OWN_OUTSIDE, "a screen op's own packet: not sprites");
-					continue;
-				}
-				// GSState::VertexKick's culling of a sprite (compat/NativeFrame.cpp Culled; AA1 not in the packets)
-				std::vector<std::array<Kick, 2>> kept;
-				const int sx0 = static_cast<int>(Bits(scissor, 0, 11)), sx1 = static_cast<int>(Bits(scissor, 16, 11));
-				const int sy0 = static_cast<int>(Bits(scissor, 32, 11)), sy1 = static_cast<int>(Bits(scissor, 48, 11));
-				const int ofx = static_cast<int>(xyoffset & 0xFFFFu), ofy = static_cast<int>((xyoffset >> 32) & 0xFFFFu);
-				for (size_t k = 0; k + 1 < g.kicks.size(); k += 2)
-				{
-					bool culled = sx0 > sx1 || sy0 > sy1;
-					if (!culled)
-					{
-						const int cx0 = (sx0 << 4) - 8, cy0 = (sy0 << 4) - 8, cx1 = (sx1 << 4) + 8, cy1 = (sy1 << 4) + 8;
-						int bx0 = INT32_MAX, by0 = INT32_MAX, bx1 = INT32_MIN, by1 = INT32_MIN;
-						for (size_t v = k; v < k + 2; v++)
-						{
-							const int x = static_cast<int>(g.kicks[v].xy & 0xFFFFu) - ofx, y = static_cast<int>(g.kicks[v].xy >> 16) - ofy;
-							bx0 = std::min(bx0, x), by0 = std::min(by0, y), bx1 = std::max(bx1, x), by1 = std::max(by1, y);
-						}
-						if (nativeres)
-						{
-							bx0 = (bx0 + 0xF) & ~0xF, by0 = (by0 + 0xF) & ~0xF;
-							bx1 = ((bx1 - 1) & ~0xF) + 1, by1 = ((by1 - 1) & ~0xF) + 1;
-						}
-						else
-						{
-							bx1 -= (bx1 & 0xF) == 0 ? 1 : 0;
-							by1 -= (by1 & 0xF) == 0 ? 1 : 0;
-						}
-						const int ix0 = std::max(bx0, cx0), iy0 = std::max(by0, cy0), ix1 = std::min(bx1 + 1, cx1), iy1 = std::min(by1 + 1, cy1);
-						culled = !(ix0 < ix1 && iy0 < iy1) || !(bx0 < bx1 && by0 < by1);
-					}
-					if (culled)
-						++m_n.own_culled;
-					else
-						kept.push_back({g.kicks[k], g.kicks[k + 1]});
-				}
-				if (kept.empty())
-					continue; // the GS draws nothing: no family runs (census_table.h is checked on drawn sprites only)
-				OutsideCensus(census::FromRegs(g.prim, g.reg), 1u << pr.Type(), -1);
-				// The model: textured sprites of UVs into the shown picture (page 0, 8 wide, CT32) from a CT32 texture, the depth
-				// test ALWAYS, no alpha test, no blend or 1220 with FIX 128, REPEAT / CLAMP. Anything else is counted, not drawn.
-				const u32 wms = Bits(clamp, 0, 2), wmt = Bits(clamp, 2, 2);
-				const bool plus = Bits(alpha, 0, 2) == 1 && Bits(alpha, 2, 2) == 2 && Bits(alpha, 4, 2) == 2 && Bits(alpha, 6, 2) == 0 && Bits(alpha, 32, 8) == 0x80;
-				if (!pr.TME() || !pr.FST() || Bits(frame, 0, 9) != 0 || Bits(frame, 16, 6) != 8 || Bits(frame, 24, 6) != 0 || Bits(frame, 32, 32) != 0 ||
-					Bits(tex0, 20, 6) != 0 || Bits(tex0, 35, 2) != 0 || Bits(test, 0, 1) || (Bits(test, 16, 1) && Bits(test, 17, 2) != ZTST_ALWAYS) ||
-					Bits(test, 14, 1) || (pr.ABE() && !plus) || wms > 1 || wmt > 1 || pr.FGE() || pr.AA1() || Bits(zbuf, 24, 4) != 0xA)
-				{
-					++m_n.own_outside;
-					LeftOut(LEFT_OWN_OUTSIDE, "a screen op's own packet: sprites outside OwnPacket's model");
-					continue;
-				}
-				const u32 tw = Bits(tex0, 26, 4), th = Bits(tex0, 30, 4);
-				const Planner::TexInfo info = TextureFor(tex0, g.reg[0x3B], clamp);
-				if (!info.known)
-				{
-					++m_n.own_outside;
-					LeftOut(LEFT_OWN_OUTSIDE, "a screen op's own packet: a texture not supported");
-					continue;
-				}
-				TargetBook& sb = m_planner.Book(0u, false);
-				if (!sb.exists)
-				{
-					sb = TargetBook{}, sb.exists = true;
-					Planner::BufferSize(0u, false, 8u, &sb.uw, &sb.uh);
-				}
-				const u32 zbp = Bits(zbuf, 0, 9) * 32u;
-				const bool zwe = Bits(test, 16, 1) && !Bits(zbuf, 32, 1);
-				TargetBook& db = m_planner.Book(zbp, true);
-				if (!db.exists)
-				{
-					db = TargetBook{}, db.exists = true;
-					Planner::BufferSize(zbp, true, 8u, &db.uw, &db.uh);
-				}
-				Plan& p = m_showPlan;
-				p = Plan{};
-				const float ts[2] = {1.0f / static_cast<float>(16 << tw), 1.0f / static_cast<float>(16 << th)}; // TextureScale
-				for (const auto& sp : kept)
-				{
-					const Kick& lt = sp[0];
-					const Kick& rb = sp[1];
-					const u16 base = static_cast<u16>(p.verts.size());
-					for (u32 vid = 0; vid < 4; vid++)
-					{
-						// load_vertex + VS_EXPAND_SPRITE: rb's, x / u from lt when vid & 1, y / v from lt when vid & 2
-						const Kick& xs = (vid & 1u) ? lt : rb;
-						const Kick& ys = (vid & 2u) ? lt : rb;
-						Vtx v = {};
-						v.s = static_cast<float>(xs.uv & 0x3FFFu) * ts[0];
-						v.t = static_cast<float>(ys.uv >> 16) * ts[1];
-						v.rgba = rb.rgba;
-						v.q = 1.0f;
-						v.xy = (xs.xy & 0xFFFFu) | (ys.xy & 0xFFFF0000u);
-						v.z = rb.z;
-						v.uv = (xs.uv & 0x3FFFu) | (ys.uv & 0x3FFF0000u);
-						p.verts.push_back(v);
-					}
-					for (const u16 i : {0, 1, 2, 1, 2, 3}) // GSDevice::GenerateExpansionIndexBuffer
-						p.idx.push_back(static_cast<u16>(base + i));
-				}
-				VsTransform(scale, sb.uw, sb.uh, static_cast<s32>(xyoffset & 0xFFFFu), static_cast<s32>((xyoffset >> 32) & 0xFFFFu), p.vertex_scale,
-					p.vertex_offset);
-				// EmulateTextureSampler for a sprite: GSVertexTrace (FST: LOD = K, TEX1's signed 7.4; LOD <= 0 the magnification's
-				// filter, else the minification's), BiFiltering (0 nearest, 1 forced, 2 PS2, 3 forced but sprites: a sprite gets
-				// PS2's), crunchy only at 2 (it unfilters triangles), forced trilinear: bilinear, Linear_Mipmap_Linear, automatic LOD
-				const Tex1 t1{tex1};
-				const int k = static_cast<int>(t1.K() << 20) >> 20;
-				const bool linear = k <= 0 ? t1.IsMagLinear() : t1.IsMinLinear();
-				bool bilinear = m_set.texture_filtering == 1 ? true : m_set.texture_filtering == 0 ? false : linear;
-				const bool crunch = m_set.crunchy >= 2;
-				if (crunch)
-					bilinear = false;
-				u32 triln = 0;
-				bool lod_auto = false;
-				if (m_set.trilinear == 2)
-				{
-					bilinear = !crunch;
-					triln = crunch ? 3u : 5u; // (crunchy: Nearest_Mipmap_Linear)
-					lod_auto = true;
-				}
-				// step 4 B: an HD replacement with its own chain (EmulateTextureSampler's hd_mips: no palette, not a target)
-				if (int hd_filter = 0; Planner::HdMips(info, m_set.trilinear, bilinear, &hd_filter))
-				{
-					triln = static_cast<u32>(hd_filter);
-					if (crunch && triln >= 4u)
-						triln -= 2u;
-					lod_auto = true;
-				}
-				p.sampler = static_cast<u8>((wms == CLAMP_REPEAT ? 1u : 0u) | (wmt == CLAMP_REPEAT ? 2u : 0u) | (bilinear ? 4u : 0u) | (triln << 3) |
-											(lod_auto ? 0u : 0x40u));
-				p.lod = lod_auto;
-				p.st_scale[0] = static_cast<float>(1 << tw) / static_cast<float>(info.w);
-				p.st_scale[1] = static_cast<float>(1 << th) / static_cast<float>(info.h);
-				p.max_depth_ps = static_cast<float>(0xFFFFu) * 0x1p-32f;
-				p.fst = true;
-				p.textured = true;
-				p.tex0 = tex0;
-				p.tfx = static_cast<u8>(Bits(tex0, 34, 1) ? 0u : 8u); // MODULATE; TCC 0: the vertex alpha
-				p.ztst = ZTST_ALWAYS;
-				p.npass = 1;
-				p.pass[0].zwe = zwe;
-				p.pass[0].blend = pr.ABE() ? B_PLUS : B_NONE;
-				p.rt = TargetRef{0u, 8u, 0u};
-				p.ds = TargetRef{zbp, 8u, 0x3Au};
-				p.rt_w = static_cast<int>(std::ceil(static_cast<float>(sb.uw) * scale));
-				p.rt_h = static_cast<int>(std::ceil(static_cast<float>(sb.uh) * scale));
-				p.scissor[0] = std::max(static_cast<int>(scale * static_cast<float>(sx0)), 0);
-				p.scissor[1] = std::max(static_cast<int>(scale * static_cast<float>(sy0)), 0);
-				p.scissor[2] = std::min(static_cast<int>(scale * static_cast<float>(sx1 + 1)), p.rt_w);
-				p.scissor[3] = std::min(static_cast<int>(scale * static_cast<float>(sy1 + 1)), p.rt_h);
-				sb.valid[0] = std::min(sb.valid[0], 0), sb.valid[1] = std::min(sb.valid[1], 0);
-				sb.valid[2] = std::max(sb.valid[2], 512), sb.valid[3] = std::max(sb.valid[3], 448);
-				m_planner.PreciseTouch(); // (the GS's Draw of it reaches ApplyPreciseDepth)
-				Draw(p);
-				++m_n.own_memory_draws;
-				if (Traced())
-					Trace(p);
-			}
+			pc.picture[0] = static_cast<float>(w);
+			pc.picture[1] = static_cast<float>(h);
+			pc.value[0] = static_cast<float>(op.value) / 128.0f;
+			pc.value[1] = static_cast<float>((128u - op.value) / 2u) / 128.0f; // (u32, as the GS's)
+			pc.value[2] = scale;
+			const int all[4] = {0, 0, w, h};
+			ScrDraw(P_SHOW, shown.tex, w, h, picture.tex, nullptr, nullptr, pc, nullptr, all);
 		}
 
 		void Renderer::Effect(const NativeScreenOp& op)
@@ -2863,15 +2485,8 @@ namespace kamite::gpu
 			const bool last_picture = op.kind == kScreenLastPicture || (op.kind == kScreenFan && (op.value & 1u)) || (op.kind == kScreenZoom && (op.count & 1u));
 			if (op.kind == kScreenDepthBlur && !m_set.dof)
 				return;
-			Target* picture = FindTarget(0x70u * 32u, false);
-			Target* other = op.kind == kScreenDepthBlur ? FindTarget(0xF8u * 32u, true) : last_picture ? FindTarget(0u, false) : nullptr;
-			const bool pair = op.kind == kScreenDepthBlur || last_picture;
-			if (!picture || (pair && !other))
-			{
-				++m_n.screens_skipped[kind];
-				LeftOut(LEFT_SCREEN, "an effect op with a target missing");
-				return;
-			}
+			Target* const picture = &Buffer(0x70u, false);
+			Target* const other = op.kind == kScreenDepthBlur ? &Buffer(0xF8u, true) : last_picture ? &Buffer(0x00u, false) : nullptr;
 			SDL_GPUTexture* const rt = picture->tex;
 			const float scale = m_set.scale;
 			const int w = std::min(static_cast<int>(512.0f * scale), picture->w);
@@ -3048,11 +2663,10 @@ namespace kamite::gpu
 				}
 				case kScreenFan:
 				{
-					Target* depth = FindTarget(0xF8u * 32u, true);
-					if (!depth || op.count == 0)
+					if (op.count == 0)
 					{
 						++m_n.screens_skipped[kind];
-						LeftOut(LEFT_SCREEN, "a fan op with no depth target or no fans");
+						LeftOut(LEFT_SCREEN, "a fan op with no fans");
 						return;
 					}
 					SDL_GPUTexture* from = last_picture ? other->tex : small_copy(pc);
@@ -3061,7 +2675,7 @@ namespace kamite::gpu
 					std::vector<ScrPC> fans(std::min(op.count, 256u / kScreenFanWords), pc);
 					for (size_t f = 0; f < fans.size(); f++)
 						std::memcpy(fans[f].taps, op.table + f * kScreenFanWords, kScreenFanWords * 4);
-					ScrDraw((op.value & 2u) ? P_FAN_ADD : P_FAN, rt, w, h, from, nullptr, nullptr, fans[0], nullptr, nullptr, fans.size(), depth->tex);
+					ScrDraw((op.value & 2u) ? P_FAN_ADD : P_FAN, rt, w, h, from, nullptr, nullptr, fans[0], nullptr, nullptr, fans.size(), Buffer(0xF8u, true).tex);
 					break;
 				}
 				case kScreenZoom:
@@ -3098,14 +2712,7 @@ namespace kamite::gpu
 					std::memcpy(&m_movieContent[static_cast<size_t>(y) * w + (first + c) * 16], pixels, 64);
 			if (!(op.pad >> 31))
 				return;
-			Target* picture = FindTarget(0x70u * 32u, false);
-			Target* depth = FindTarget(0xF8u * 32u, true);
-			if (!picture || !depth)
-			{
-				++m_n.screens_skipped[kScreenMovie & 15u];
-				LeftOut(LEFT_SCREEN, "a movie frame with a target missing");
-				return;
-			}
+			Target& picture = Buffer(0x70u, false);
 			if (m_movie && (m_movieW != static_cast<int>(w) || m_movieH != static_cast<int>(h)))
 			{
 				Flush();
@@ -3133,7 +2740,7 @@ namespace kamite::gpu
 			pc.value[3] = 1.0f / static_cast<float>(h);
 			pc.picture[2] = static_cast<float>(w) * 0.5f * (1.0f - 1.0f / across);
 			pc.picture[3] = static_cast<float>(h) * 0.5f * (1.0f - rows);
-			ScrDraw(P_MOVIE, picture->tex, picture->w, picture->h, m_movie, nullptr, nullptr, pc, nullptr, nullptr, 0, depth->tex);
+			ScrDraw(P_MOVIE, picture.tex, picture.w, picture.h, m_movie, nullptr, nullptr, pc, nullptr, nullptr, 0, Buffer(0xF8u, true).tex);
 			++m_n.screens[kScreenMovie & 15u];
 		}
 
@@ -3145,14 +2752,6 @@ namespace kamite::gpu
 			{
 				LeftOut(LEFT_SCREEN, "a screen op shorter than its head");
 				return;
-			}
-			// show, clear, fill: the GS's registers their own packet starts from, at the end (gs_frame_list.h ScreenRegs)
-			m_screenRegs = {};
-			if (bytes >= sizeof(NativeScreenOp) + sizeof(m_screenRegs))
-			{
-				std::memcpy(&m_screenRegs, data + bytes - sizeof(m_screenRegs), sizeof(m_screenRegs));
-				if (m_screenRegs.magic != ps2x::gs::frame::kScreenRegsMagic)
-					m_screenRegs = {};
 			}
 			if (op.kind == kScreenMovie)
 			{
@@ -3171,16 +2770,8 @@ namespace kamite::gpu
 				m_picTaint = true;
 			if (op.kind == kScreenShow || op.kind == kScreenClear || op.kind == kScreenFill)
 			{
-				const bool ran = BetweenFrames(op);
-				if (m_n.screens[op.kind & 15u] + m_n.screens_skipped[op.kind & 15u] < 8 && m_traceFrame >= 0)
-					std::fprintf(stderr, "[gpu] frame %u: screen op %u value %08x: %s\n", m_frame, op.kind, op.value, ran ? "ran" : "its own packet");
-				if (ran)
-					++m_n.screens[op.kind & 15u];
-				else
-				{
-					++m_n.screens_skipped[op.kind & 15u];
-					OwnPacket(op);
-				}
+				BetweenFrames(op);
+				++m_n.screens[op.kind & 15u];
 				if (Traced())
 					TraceScreen(op.kind);
 				return;
@@ -3384,26 +2975,14 @@ namespace kamite::gpu
 				const Pcrtc::Display& d = dsp[i];
 				if (!(i == 0 ? use_rc1 : use_rc2) || d.fb[2] <= d.fb[0] || d.fb[3] <= d.fb[1] || d.fbw == 0)
 					continue;
-				Target* t = FindTarget(d.fbp << 5, false);
-				if (!t)
+				if (d.fbp != 0u) // func_0030CB30 (0x30CC30, 0x30CCA4) sets both display buffers' DISPFB to page 0; no other code displays
 				{
-					// LookupDisplayTarget makes one from GS memory, then Target::Update loads it (its one dirty rectangle = the valid
-					// one), the texels as they are
-					const int w = static_cast<int>(d.fbw) * 64, h = d.fb[3];
-					Target& made = TargetAt(d.fbp << 5, false, w, h);
-					made.psm = 0x00u, made.bw = d.fbw; // CT32 (the display's), loaded from memory: not drawn
-					TargetBook& b = m_planner.Book(d.fbp << 5, false);
-					b.exists = true, b.uw = w, b.uh = h;
-					b.valid[0] = 0, b.valid[1] = 0, b.valid[2] = w, b.valid[3] = h;
-					std::vector<u32> px(static_cast<size_t>(w) * static_cast<size_t>(h));
-					for (u32 y = 0; y < static_cast<u32>(h); y++)
-						for (u32 x = 0; x < static_cast<u32>(w); x++)
-							px[y * static_cast<u32>(w) + x] = m_mem.Texel(kamite::tex::PSM_CT32, d.fbp << 5, d.fbw, x, y);
-					LoadTarget(made, w, h, px.data());
-					t = &made;
-					++m_n.from_memory;
+					char what[64];
+					std::snprintf(what, sizeof(what), "a display of page 0x%x", d.fbp);
+					OutsideModel(OUT_PAGE, what);
+					continue;
 				}
-				tex[i] = t;
+				tex[i] = &Buffer(0x000u, false);
 			}
 			if (!tex[0] && !tex[1] && (dsp[0].enabled || dsp[1].enabled))
 			{
@@ -3780,7 +3359,7 @@ namespace kamite::gpu
 				return;
 			m_censusSeen.emplace_back(what, 1u);
 			// in play too: each new field and value once (the census miss to trace in code: the gap-closure map)
-			std::fprintf(stderr, "[gpu] outside the census (render.txt \"gpu outside the census\"): %s at frame %u (programs %d, -1 a screen op's own packet): prim %llx frame %llx zbuf %llx test %llx "
+			std::fprintf(stderr, "[gpu] outside the census (render.txt \"gpu outside the census\"): %s at frame %u (programs %d): prim %llx frame %llx zbuf %llx test %llx "
 								 "alpha %llx tex0 %llx tex1 %llx clamp %llx texa %llx\n", what, m_frame, programs, static_cast<unsigned long long>(st.prim),
 				static_cast<unsigned long long>(st.frame), static_cast<unsigned long long>(st.zbuf), static_cast<unsigned long long>(st.test),
 				static_cast<unsigned long long>(st.alpha), static_cast<unsigned long long>(st.tex0), static_cast<unsigned long long>(st.tex1),
@@ -3972,6 +3551,7 @@ namespace kamite::gpu
 							++m_n.memories;
 							m_writing = false;
 							m_mem.Load(p, bytes);
+							LoadBuffers();
 						}
 						p += bytes;
 						break;
@@ -4028,24 +3608,11 @@ namespace kamite::gpu
 					}
 					case K_RESET:
 					{
-						// GSState::Reset / Defrost -> GSRendererHW::Reset: the texture cache's targets and sources all gone (a state
-						// load: the shown picture comes from its memory next, LookupDisplayTarget)
+						// the GS's registers start over (a state load, whose memory follows: K_MEMORY; sceGsResetGraph in
+						// System_bringUp and func_0030B298, before the first frame). The video memory keeps its bytes, so God Hand's buffers stay as they are
 						++m_n.resets;
 						m_writing = false;
 						m_clut.Reset();
-						Flush();
-						for (auto& t : m_targets)
-							if (t.second.tex)
-								SDL_ReleaseGPUTexture(m_dev, t.second.tex);
-						m_targets.clear();
-						m_planner.ResetTargets();
-						for (auto& t : m_textures)
-							if (t.second->tex)
-								SDL_ReleaseGPUTexture(m_dev, t.second->tex);
-						m_textures.clear();
-						m_slots.clear();
-						m_lastTex = nullptr;
-						ReleaseViews();
 						break;
 					}
 					default:
@@ -4193,7 +3760,7 @@ namespace kamite::gpu
 			if (report)
 			{
 				std::fprintf(report, "gpu (step 3): %s; %llu records, %llu draws (drawn %llu, %llu passes, %llu segments, B_OVER / B_BACK parts %llu), "
-									 "vsyncs %llu (pictures %llu, none %llu, both circuits %llu, frame buffers read from memory %llu); screen ops' own packets %llu (memory clears %llu, draws from memory %llu, culled %llu, outside the model %llu); textures: names reused %llu / hashed %llu, cache hits %llu, made %llu (%.1f MB uploaded), aged out %llu, held %zu, not supported %llu; "
+									 "vsyncs %llu (pictures %llu, none %llu, both circuits %llu); textures: names reused %llu / hashed %llu, cache hits %llu, made %llu (%.1f MB uploaded), aged out %llu, held %zu, not supported %llu; "
 									 "pipelines built at start in %.0f ms, after it %llu; transfers %llu, images %llu, palettes %llu, "
 									 "memory loads %llu, resets %llu; %.2f ms a frame on its thread\n",
 					m_firstError.empty() ? "ok" : m_firstError.c_str(), static_cast<unsigned long long>(m_n.records),
@@ -4201,10 +3768,7 @@ namespace kamite::gpu
 					static_cast<unsigned long long>(m_n.passes), static_cast<unsigned long long>(m_n.segments),
 					static_cast<unsigned long long>(m_n.under_parts), static_cast<unsigned long long>(m_n.vsyncs),
 					static_cast<unsigned long long>(m_n.pictures), static_cast<unsigned long long>(m_n.no_picture),
-					static_cast<unsigned long long>(m_n.merge_other), static_cast<unsigned long long>(m_n.from_memory),
-					static_cast<unsigned long long>(m_n.fallbacks), static_cast<unsigned long long>(m_n.own_memory_clears),
-					static_cast<unsigned long long>(m_n.own_memory_draws), static_cast<unsigned long long>(m_n.own_culled),
-					static_cast<unsigned long long>(m_n.own_outside), static_cast<unsigned long long>(m_namesReused),
+					static_cast<unsigned long long>(m_n.merge_other), static_cast<unsigned long long>(m_namesReused),
 					static_cast<unsigned long long>(m_namesHashed), static_cast<unsigned long long>(m_textureHits),
 					static_cast<unsigned long long>(m_n.textures_made), static_cast<double>(m_n.texture_bytes) / 1048576.0,
 					static_cast<unsigned long long>(m_texturesAged), m_textures.size(), static_cast<unsigned long long>(m_n.unsupported_textures),
@@ -4255,7 +3819,7 @@ namespace kamite::gpu
 							static_cast<unsigned long long>(e.st.zbuf), static_cast<unsigned long long>(e.st.test),
 							static_cast<unsigned long long>(e.st.alpha), static_cast<unsigned long long>(e.st.tex0),
 							static_cast<unsigned long long>(e.st.tex1), static_cast<unsigned long long>(e.st.clamp));
-				std::fprintf(report, "gpu screen ops (kind: ran / the GS would draw its packet):");
+				std::fprintf(report, "gpu screen ops (kind: ran / skipped):");
 				for (u32 k = 1; k < 16; k++)
 					if (m_n.screens[k] || m_n.screens_skipped[k])
 						std::fprintf(report, " %u: %llu / %llu", k, static_cast<unsigned long long>(m_n.screens[k]),

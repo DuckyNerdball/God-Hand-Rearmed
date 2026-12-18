@@ -65,7 +65,7 @@ layout(set = 3, binding = 0, std140) uniform DrawPS
 	uint u_BlendS;  // the blend's shader part: 0 none, 1 0101, 2 0201, 3 1201, 4 2101, 5 0101 As over 128, 6 1001, 7 2001,
 	                // 8 1201 As over 128 (no primitive overlap), 9 1200 As over 128 (no primitive overlap),
 	                // 10 1200 the fixed function's (Cs + Cd min(As, 1))
-	uint u_Flags;   // 1 IIP, 2 PERSP_COLOR, 4 ZFLOOR, 8 ZCLAMP, 32 FOG, 64 LOD, 128 FST (ST is the UV's, not divided by Q)
+	uint u_Flags;   // 1 IIP, 2 PERSP_COLOR, 4 ZFLOOR, 8 ZCLAMP, 32 FOG, 64 LOD
 };
 #define Af u_Af
 #define Tfx u_Tfx
@@ -221,7 +221,7 @@ vec4 ps_color()
 	}
 	else
 	{
-		vec2 st = (Flags & 128u) != 0u ? v_t.xy : v_t.xy / v_t.w; // FST: tfx.glsl's ti.xy (UV x TextureScale)
+		vec2 st = v_t.xy / v_t.w;
 		vec4 T = sample_color(st);
 
 		// tfx (tfx.glsl's): MODULATE, or HIGHLIGHT2 (the vertex alpha added to the colour, the texture's alpha); TCC 0: the

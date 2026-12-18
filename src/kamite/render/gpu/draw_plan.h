@@ -65,8 +65,7 @@ namespace kamite::gpu
 		B_BACK,  // 1001 (Cd - Cs) As + Cs: in the shader
 		B_SUB,   // 2001 Cd - Cs As
 		B_MULO,  // 1201 with As over 128 and no primitive overlap: in the shader, Cd from a copy (the GS's barrier sw blend)
-		B_PLUS,  // 1220 with FIX 128: Cd + Cs (the show packet's rows above and below; renderer.cpp ShowFromMemory); also 1200 with a
-		         // constant As over 128 where primitives overlap: the GS's 1220 HW4, its CONST_COLOR factor clamped to 1
+		B_PLUS,  // 1200 with a constant As over 128 where primitives overlap: Cd + Cs, the GS's 1220 HW4, its CONST_COLOR factor clamped to 1
 		B_ADDO,  // 1200 with As over 128 and no primitive overlap: in the shader, trunc(Cs + Cd As), Cd from a copy (the barrier's sw blend)
 		B_ADDC,  // 1200 the GS blends in the fixed function (ONE / CONST_COLOR or SRC1_COLOR): Cs + Cd min(As, 1) in the shader, Cd from a
 		         // copy, the sum rounded by the target as the fixed function's
@@ -101,7 +100,6 @@ namespace kamite::gpu
 		float fog_aref[4] = {};
 		float max_depth_ps = 0.0f;
 		bool iip = false, persp = false, zfloor = false, zclamp = false, fog = false, lod = false;
-		bool fst = false; // the vertices' ST are UV x TextureScale (a sprite of the show's packet: ShowFromMemory)
 		u32 af = 0;    // software anisotropy (0 / 1 none)
 		u8 tfx = 0;    // 0 MODULATE, 3 HIGHLIGHT2, 4 no texture; + 8: TCC 0 (the vertex alpha)
 		// fixed function
@@ -155,14 +153,7 @@ namespace kamite::gpu
 	// A target of God Hand's buffer table (buffers.h kBuffers: its size the code's own) as the renderer holds it: made yet, and the
 	// rectangle drawn or loaded into it (unscaled). The PS2's 8-bit alpha is stored as it is (the census: ALPHA.C is As or FIX only, so
 	// nothing blends by a target's alpha; its readers take the byte: the glow's pick, FBMSK, a write back).
-	struct TargetBook
-	{
-		bool exists = false;
-		int uw = 0, uh = 0; // unscaled size
-		int valid[4] = {}; // the valid rectangle (unscaled), {0,0,0,0} none
-	};
-
-	// Per-frame state the derivation keeps (Precise Depth's lines, the draw counter, the targets' books).
+	// Per-frame state the derivation keeps (Precise Depth's lines, the draw counter).
 	class Planner
 	{
 	public:
@@ -200,30 +191,7 @@ namespace kamite::gpu
 
 		// The frame's end (Precise Depth learns per frame)
 		void VSync();
-		// A draw of the GS's that Precise Depth sees without planning it (GSRendererHW::ApplyPreciseDepth: a new frame starts its
-		// lines over at the first draw of the frame, whatever the draw)
-		void PreciseTouch();
-		// GSRendererHW::Reset (a GS reset, a state load): the texture cache's targets all gone (RemoveAll)
-		void ResetTargets()
-		{
-			for (TargetBook& b : m_books)
-				b = TargetBook{};
-			for (bool& p : m_fromMemory)
-				p = false;
-		}
-		// After a memory clear with no target (renderer.cpp MemoryClear): the GS makes the target when a draw first needs it,
-		// loaded from that memory (LookupTarget's preload, Target::Update): this book is what it then holds
-		void FromMemory(u32 tbp0, bool depth, const TargetBook& book)
-		{
-			TargetBook& b = Book(tbp0, depth);
-			b = TargetBook{};
-			m_fromMemory[&b - m_books.data()] = true;
-			m_fromMemoryBook[&b - m_books.data()] = book;
-		}
-		// The book of God Hand's buffer at tbp0 (buffers.h kBuffers: a colour buffer, or the depth when depth), or the one book a page
-		// outside the table shares (counted: LIM_PAGE)
-		TargetBook& Book(u32 tbp0, bool depth);
-		// The size a target at tbp0 is made (buffers.h: the code's own; a page outside it: FBW x 64 by 448, stage A's, counted)
+		// The size of the buffer at tbp0 (buffers.h: the code's own; a page outside it: FBW x 64 by 448, counted LIM_PAGE)
 		static void BufferSize(u32 tbp0, bool depth, u32 fbw, int* uw, int* uh);
 		u64 Gaps(Gap g) const { return m_gaps[g]; }
 		// Where Make met a draw outside God Hand's buffer table (buffers.h): a frame or depth page the table doesn't hold, a draw
@@ -245,23 +213,6 @@ namespace kamite::gpu
 	private:
 		Settings m_set;
 		u32 m_frame = 0;
-		// one book per buffers.h kBuffers entry, then the colour and the depth page outside the table
-		static constexpr size_t kBooks = std::size(buffers::kBuffers) + 2u;
-		std::array<TargetBook, kBooks> m_books{};
-		std::array<bool, kBooks> m_fromMemory{};
-		std::array<TargetBook, kBooks> m_fromMemoryBook{};
-		void Made(TargetBook& b, int uw, int uh) // a draw makes the target (FromMemory's book if one waits)
-		{
-			const size_t i = static_cast<size_t>(&b - m_books.data());
-			if (i < m_books.size() && m_fromMemory[i])
-			{
-				b = m_fromMemoryBook[i];
-				m_fromMemory[i] = false;
-				return;
-			}
-			b.exists = true;
-			b.uw = uw, b.uh = uh;
-		}
 		u64 m_gaps[G_COUNT] = {};
 		u64 m_passes[3] = {};
 		u64 m_precise[8] = {};
