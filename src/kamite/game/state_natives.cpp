@@ -15,6 +15,7 @@ namespace kamite::game
     namespace objects
     {
         void registerOmTickNatives();     // objects/om_ticks.cpp: the props' recoils, mode ticks and shakes
+        void registerObjectTickNatives(); // objects/object_ticks.cpp: the map objects' updates
         void registerOmBreakNatives();    // objects/om_breaks.cpp: props breaking
         void registerOmBigBreakNatives(); // objects/om_big_breaks.cpp: ... the big ones
         void registerOmStateNatives();    // objects/om_states.cpp: the props' other states
@@ -65,6 +66,7 @@ namespace kamite::game
         gene::registerMashNatives();
         gene::registerMashMoreNatives();
         objects::registerOmTickNatives();
+        objects::registerObjectTickNatives();
         objects::registerOmBreakNatives();
         objects::registerOmBigBreakNatives();
         objects::registerOmStateNatives();

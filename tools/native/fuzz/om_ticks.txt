@@ -81,6 +81,7 @@ f 2F7:1 0..2
 f AF0:2 0 0 1 1 2 FFFF 8000
 f AF2:1 0..4
 fn cOmBase_tickModeTable 0x187FE8 gene
+objhold
 f 2F4:1 0..3
 f 602:2 0 0 1 1 2 5A FFFF 8000
 # the modes' entries: functions, or (index 0..) methods of the tables at +0x870, +0xB20, +0xBC0, +0x1010 (the functions' low halves)
@@ -141,6 +142,7 @@ g s+94 @s+FE4E0B20
 g s+98:2 0 8 FFF8
 g s+9C @s+FE4D0870
 fn cOmBase_tickModeTableC 0x192458 gene
+objhold
 f 2F4:1 0..3
 f 602:2 0 0 1 1 2 5A FFFF 8000
 # the modes' entries: functions, or (index 0..) methods of the tables at +0x870, +0xB20, +0xBC0, +0x1010 (the functions' low halves)
@@ -201,6 +203,7 @@ g s+94 @s+FE4E0B20
 g s+98:2 0 8 FFF8
 g s+9C @s+FE4D0870
 fn cOmBase_tickModeTableSkip381 0x1C29D0 gene
+objhold
 f 2F4:1 0..3
 f 610:2 0 0 1 1 2 5A FFFF 8000
 f 2FE:2 381 381 380 382 0

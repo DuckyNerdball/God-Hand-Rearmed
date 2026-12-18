@@ -54,6 +54,7 @@ set(KAMITE_HOST_SOURCES
     kamite/game/gene/mash_moves.cpp
     kamite/game/gene/mash_more.cpp
     kamite/game/objects/om_ticks.cpp
+    kamite/game/objects/object_ticks.cpp
     kamite/game/objects/om_breaks.cpp
     kamite/game/objects/om_big_breaks.cpp
     kamite/game/objects/om_states.cpp
@@ -429,6 +430,7 @@ if(NOT MSVC)
                                 kamite/game/gene/mash_moves.cpp
                                 kamite/game/gene/mash_more.cpp
                                 kamite/game/objects/om_ticks.cpp
+    kamite/game/objects/object_ticks.cpp
                                 kamite/game/objects/om_breaks.cpp
                                 kamite/game/objects/om_big_breaks.cpp
                                 kamite/game/objects/om_states.cpp

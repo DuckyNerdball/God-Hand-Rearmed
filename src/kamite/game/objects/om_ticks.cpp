@@ -10,7 +10,7 @@
 // Frame-rate lines are marked [fr]: the counter steps once a 30 FPS frame (handler.h countDown). Everything else runs on
 // every update: at 60 the shakes draw a new jitter (and func_0017AEB0 plays its sound) twice a 30 FPS frame.
 
-#include "kamite/game/handler.h"
+#include "kamite/game/objects/prop.h"
 
 #include <iterator>
 #include <utility>
@@ -26,7 +26,6 @@ namespace kamite::game::objects
 
         // The callees (the decomp's names).
         constexpr uint32_t kRand = 0x31D020u;       // fRand1_1(): -1 .. 1
-        constexpr uint32_t kIsActive = 0x1B76B0u;   // ClearField5B4IfFlagUnset_1B76B0(self): 0 = the object doesn't run
         constexpr uint32_t kPostA = 0x2A87E8u;      // func_002A87E8(self, 0)
         constexpr uint32_t kPostB = 0x1B76D8u;      // func_001B76D8(self)
         constexpr uint32_t kSeCall = 0x2CB8A0u;     // cSnd_SeCall_2CB8A0(&D_005FEE00, bank, se, -1, -1, 0, 0)
@@ -117,32 +116,7 @@ namespace kamite::game::objects
             return returnToCaller(ctx);
         }
 
-        // ---- the ones that call guest code ----
-        template <class Env>
-        struct Prop : Handler<Env>
-        {
-            using H = Handler<Env>;
-            using H::obj, H::self, H::env, H::ctx;
-            Prop(Env &e, R5900Context *c, uint32_t frameSize) : H(e, c, frameSize) {}
-
-            // jalr target(object) / (object, argument)
-            uint32_t callPointer(uint32_t target, uint32_t ra, uint32_t object)
-            {
-                ee::setS32(ctx, ee::a0, object);
-                env.callGuest(ctx, target, Ra{ra}, true, 1, 0);
-                return ee::u32(ctx, ee::v0);
-            }
-            void callPointer(uint32_t target, uint32_t ra, uint32_t object, uint32_t argument)
-            {
-                ee::setS32(ctx, ee::a0, object);
-                ee::setS32(ctx, ee::a1, argument);
-                env.callGuest(ctx, target, Ra{ra}, true, 2, 0);
-            }
-            // A virtual method's entry (cVtEnt): a short added to `this`, the function at + 4.
-            uint32_t adjusted(uint32_t entry) const { return self + static_cast<uint32_t>(static_cast<int32_t>(this->template mem<int16_t>(entry))); }
-            uint32_t method(uint32_t entry) const { return this->template mem<uint32_t>(entry + 4u); }
-        };
-
+        // ---- the ones that call guest code (Prop: objects/prop.h) ----
         // Mode tick.
         struct ModeTick
         {
@@ -172,36 +146,7 @@ namespace kamite::game::objects
             if (timer != 0)
                 h.countDown(timer); // [fr]
 
-            // The mode's entry, a pointer to a member function: {short delta, short index, then the function (index < 0)
-            // or a short: where the object keeps the method table that `index` counts in, from 1}. The game's own
-            // twelve are all functions.
-            const uint32_t entry = c.table + 8u * h.obj().mode();
-            const int32_t index = h.template mem<int16_t>(entry + 2u);
-            uint32_t object = h.adjusted(entry), handler = h.method(entry);
-            if (index >= 0)
-            {
-                const uint32_t tableAt = h.self + static_cast<uint32_t>(static_cast<int32_t>(h.template mem<int16_t>(entry + 4u)));
-                const uint32_t slot = h.template mem<uint32_t>(tableAt) + 8u * static_cast<uint32_t>(index) - 8u;
-                object += static_cast<uint32_t>(static_cast<int32_t>(h.template mem<int16_t>(slot)));
-                handler = h.method(slot);
-            }
-            const bool stepHold = rate::k() > 1u; // [fr] F1: the objects' step hold at the handler's call (kamite/game/step_hold.h)
-            if (stepHold)
-            {
-                const rate::hold::ObjectDispatch d{h.self, h.template field<uint32_t>(rate::hold::kState), frameCounter(env)};
-                const bool held = rate::hold::decideObject(d);
-                const bool tail = held && rate::hold::tailHandler(handler);
-                if constexpr (Prop<Env>::kReal)
-                    rate::hold::beginObject(d, held, tail);
-                if (held && !tail)
-                    handler = rate::hold::kNoOp;
-                if constexpr (Prop<Env>::kReal)
-                    rate::hold::upkeep(d.counter);
-            }
-            h.callPointer(handler, c.address + 0x104u, object);
-            if constexpr (Prop<Env>::kReal)
-                if (stepHold)
-                    rate::hold::objectHandlerEnd(env.ram);
+            h.runMode(c.table, c.address + 0x104u);
 
             if (c.skipActor == 0u || h.obj().actorId() != c.skipActor)
                 h.call(kPostA, c.raPostA, {h.s(), word(0u)});

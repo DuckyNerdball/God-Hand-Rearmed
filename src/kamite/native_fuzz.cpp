@@ -15,6 +15,7 @@
 //     inner                                          the original is the function a C++ replace() wraps at the address
 //                                                    (its native goes under the wrapper: native.cpp kUnderHooks)
 //     hold                                           an enemy dispatcher: the step hold's records seeded (seedHold)
+//     objhold                                        an object's update: the objects' step hold seeded (seedObjectHold)
 //     kind                                           an enemy kind's handler: run inside its kind's dispatch (batch E)
 //     motionset                                      SetMotion's share noted for the object now and then (motion_step)
 // The options run (KAMITE_FUZZ_OPTIONS) also puts the Modern camera's enemy view on, with the free camera's yaw drawn
@@ -107,6 +108,7 @@ namespace kamite::native_fuzz
             bool inner = false;
             // `hold`: an enemy dispatcher's step hold, its records seeded as the update before left them (batch E, Dec 11: the
             // kinds' updates call their mode as a stub, so no handler of theirs changes the state between the halves)
+            bool objHold = false;
             bool hold = false;
             // `kind`: an enemy kind's handler, run inside its update's dispatch (the step hold's stacks name it, so its
             // fall-through stores note the state they leave: step_hold.cpp kindFellThrough)
@@ -208,6 +210,11 @@ namespace kamite::native_fuzz
                 if (k == "hold" && !out.empty())
                 {
                     out.back().hold = true;
+                    continue;
+                }
+                if (k == "objhold" && !out.empty())
+                {
+                    out.back().objHold = true;
                     continue;
                 }
                 if (k == "kind" && !out.empty())
@@ -513,6 +520,30 @@ namespace kamite::native_fuzz
             }
         }
 
+        // `objhold` specs: the object's record (F1) as its update before (`now` - 1) left it: none, its handler changed the state,
+        // something after it did, no change, stale; a fall-through store on that tick. frameStart, run before each half, notes the
+        // state the update begins with. Without it a call is hardly ever held: 2 of 4,000 (Dec 18).
+        void seedObjectHold(uint32_t now)
+        {
+            hold::State &st = hold::state();
+            uint32_t current = 0;
+            std::memcpy(&current, g_ram + kSelf + hold::kState, 4);
+            const uint32_t other = current ^ (1u << (8u * (rnd() % 4u)));
+            switch (rnd() % 8u)
+            {
+            case 0: break;                                                                        // a first dispatch
+            case 1: st.objects[kSelf] = hold::ObjectStep{current, now - 1u, current}; break;        // no change
+            case 2: st.objects[kSelf] = hold::ObjectStep{other, now - 3u, current}; break;          // stale
+            case 3: case 4: st.objects[kSelf] = hold::ObjectStep{other, now - 1u, other}; break;    // changed after its handler
+            default: st.objects[kSelf] = hold::ObjectStep{other, now - 1u, current}; break;         // its handler changed it
+            }
+            if (rnd() % 4u == 0u)
+            {
+                const bool phase = rnd() % 2u != 0u;
+                st.fallThrough[kSelf] = hold::StepFallThrough{now - 1u, static_cast<uint8_t>(current >> (phase ? 8u : 16u)), phase, 0u};
+            }
+        }
+
         // One call (one update, or the two of a 30 FPS frame): the original, or a native.
         Outcome play(const Spec &spec, const Case &c, const NativeFunction *native, PS2Runtime &runtime)
         {
@@ -542,6 +573,8 @@ namespace kamite::native_fuzz
             static R5900Context base{};
             if (spec.hold)
                 seedHold(even + static_cast<uint32_t>(first));
+            if (spec.objHold)
+                seedObjectHold(even + static_cast<uint32_t>(first));
             for (int half = first; half <= last; ++half)
             {
                 // The update's start as the game has it (frame_patches frameStart, before the counter goes up): the step hold

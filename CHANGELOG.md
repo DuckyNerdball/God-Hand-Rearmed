@@ -2,6 +2,10 @@
 
 Newest first, one line per change; the code comments say how.
 
+## December 18, 2026
+
+- Internal: 75 map objects' updates (props, doors, weapons, items) written natively from the decomp, checked against the game's code in replays; not live yet.
+
 ## December 17, 2026
 
 - Internal: the new renderer keeps God Hand's own render buffers at their own sizes and stores the PS2's alpha as it is, instead of PCSX2's target books and doubled alpha (dev replays only).
