@@ -4,6 +4,7 @@ Newest first, one line per change; the code comments say how.
 
 ## December 18, 2026
 
+- Internal: five enemy kinds' updates and 17 of the kinds' state dispatchers written natively from the decomp; checked only, not live yet.
 - Internal: 75 map objects' updates (props, doors, weapons, items) written natively from the decomp, checked against the game's code in replays; not live yet.
 
 ## December 17, 2026

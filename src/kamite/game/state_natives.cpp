@@ -52,6 +52,7 @@ namespace kamite::game
         void registerPhasesBNatives();   // enemies/cEm00_phases_b.cpp: mode 0 phase handlers 0x231300..0x248738
         void registerHitsFNatives();     // enemies/cEm00_hits_f.cpp: the hit reactions' handlers left (mode 1) and 0x24A0B0
         void registerKindsNatives();     // enemies/cEm00_kinds.cpp: enemy kinds' own code (class updates, swings, 0x2873B8)
+        void registerKindTickNatives(); // enemies/kind_ticks.cpp: the other kinds' updates and the mode dispatchers
     }
     void registerMotionStepNatives(); // motion_step.cpp: SetMotionStep (item 2)
     namespace events
@@ -105,5 +106,6 @@ namespace kamite::game
         enemies::registerPhasesBNatives();
         enemies::registerHitsFNatives();
         enemies::registerKindsNatives();
+        enemies::registerKindTickNatives();
     }
 }
