@@ -459,8 +459,8 @@ namespace kamite::game::objects
             }
         };
 
-        // cOmb3: takes damage and is stunned by it; two parts (9 and 10) spread by +0x964, which closes in mode 1 (0.05 an update, no rate:
-        // at 60 twice as fast as at 30, as the original's patches leave it); stands on the floor
+        // cOmb3: takes damage and is stunned by it; two parts (9 and 10) spread by +0x964, which closes in mode 1 (0.05 a 30 FPS
+        // frame); stands on the floor
         template <class Env>
         struct StunTick : Tick<Env>
         {
@@ -506,7 +506,7 @@ namespace kamite::game::objects
                 {
                     if (mode == 1u)
                     {
-                        width = fsub(width, 0.0500000007f);
+                        width = fsub(width, rate::perFrame(0x3D4CCCCDu, 0x3CCCCCCDu, rate::Per::Div)); // [fr] 0.05
                         if (flt(width, 0.0f))
                             width = 0.0f;
                     }

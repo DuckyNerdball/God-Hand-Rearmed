@@ -1,0 +1,185 @@
+#native src/kamite/game/objects/object_base.cpp kamite::game::objects::registerObjectBaseNatives
+# What the object classes share (src/kamite/game/objects/object_base.cpp). Written by the kit's scripts/object_base_spec.py: don't edit by hand.
+fn cObjBase_addNullSpeed 0x14F928 em
+tick
+af 0 f1 f1 f0 f0.5 f-1 f2
+g 747A84 0 0 0 20000000 FFFFFFFF DFFFFFFF
+F F0 @s+100
+g s+100 f-5..5 f0
+g s+104 f-5..5 f0
+g s+108 f-5..5
+f 330 f-2..2 f0
+f 334 f-2..2 f0
+f 338 f-2..2 f0
+f 110 f1 f0.5..1.5
+f 114 f1 f0.5..1.5
+f 118 f1 f0.5..1.5
+f 100 f-3.2..3.2 f0
+f 104 f-3.2..3.2 f0
+f 108 f-3.2..3.2 f0
+w 150830 0 12
+i 150830 0 16
+i 150830 1 16
+fn cObjBase_addNullSpeed_Rotation 0x14F9F0 em
+tick
+af 0 f1 f1 f0 f0.5 f-1 f2
+g 747A84 0 0 0 20000000 FFFFFFFF DFFFFFFF
+f 100 f-3.2..3.2 f0
+f 104 f-3.2..3.2 f0
+f 108 f-3.2..3.2 f0
+f 360 f-1..1 f0
+f 364 f-1..1 f0
+f 368 f-1..1 f0
+fn cObjBase_MoveByNullSpeed 0x14FA60 em
+tick
+af 0 f-3.2..3.2 f0
+af 1 f1 f1 f0 f0.5 f-1 f2
+g 747A84 0 0 0 20000000 FFFFFFFF DFFFFFFF
+F F0 @s+100
+g s+100 f-5..5 f0
+g s+104 f-5..5 f0
+g s+108 f-5..5
+f 330 f-2..2 f0
+f 334 f-2..2 f0
+f 338 f-2..2 f0
+f 110 f1 f0.5..1.5
+f 114 f1 f0.5..1.5
+f 118 f1 f0.5..1.5
+f 100 f-3.2..3.2 f0
+f 104 f-3.2..3.2 f0
+f 108 f-3.2..3.2 f0
+w 150830 0 12
+i 150830 0 16
+i 150830 1 16
+i 150830 2 16
+fn Turn_dest 0x2DA038 em
+tick
+a 0 @a+20
+a 1 @b+20 @b+20 @b+20 @a+20
+F 104 f0.5 f1 f-1
+af 0 f0.5 f1 f-1 f-3.2..3.2 f3.1
+af 1 f0 f0.1 f0.5 f1 f3.1415927 f0.01
+g a+20 f-5..5 f0 f1
+g a+24 f-5..5 f0 f1
+g a+28 f-5..5 f0 f1
+g b+20 f-5..5 f0 f1
+g b+24 f-5..5 f0 f1
+g b+28 f-5..5 f0 f1
+q 3A1648 f-1.5707964..1.5707964 f0 f1.5707964 f-1.5707964
+fn Turn_dest_dir 0x2DA1F8 em
+tick
+F 104 f0.5 f1 f-1
+af 0 f0.5 f1 f-1 f-3.2..3.2
+af 1 f-3.2..3.2 f0.5 f1 f-1 f3.14
+af 2 f0 f0.1 f0.5 f1 f3.1415927 f0.01
+fn cGameObj_SetTgtTurn 0x2A7498 em
+ra 2119E8 216840 219808 2245EC 2268F8 2293F0 22BB6C 22DB14 22EC4C 231550 239F70 242450 243C1C 246184 24E264 2779C0 28A890 1B981C 1B99AC 1B9B68 1BA1B0 1CDCB0 1CE300 1B981C 1B99AC 1B9B68 1BA1B0 1CDCB0 1CE300 100008 252178 114B44
+a 1 @a @b+20
+F F0 @s+100
+g s+100 f-5..5 f0
+g s+104 f-5..5 f0
+g s+108 f-5..5
+f 104 f-3.2..3.2 f0
+af 0 f0.1 f0.196 f0.5 f1 f3.1415927 f6.2831855 f1.6 f0
+g 7479FC f0.5 f1 f0.25
+q 2DA038 f-0.5..0.5 f0
+q 1F7D48 f-3.2..3.2
+g 5869F0:4 @s+200 @s+210 0
+g s+204:4 0 @s+210
+g s+208:4 @self @a @b 0
+g s+214:4 0
+g s+218:4 @a @b @self
+fn func_002A8578 0x2A8578 em
+halved
+a 1 100040 0
+a 2 0 100080
+a 3 0 3 A 80000001
+a 4 0 1 2 10000 FFFFFFFF
+a 5 0 0 1 10000 FFFF
+af 0 f0 f21 f-1
+f 5A8 f1 f0.5 f0.25 f2 f1.5
+F 214 @s+300 @s+310
+g 5869F0:4 @s+200 0 0 @s+210
+g s+204:4 0 @s+210
+g s+208:4 @self @a @b 0
+g s+214:4 0
+g s+218:4 @a @b @self
+fn cGameObj 0x2A7338 em
+halved
+f 5A8 f1 f0.5
+F 214 @s+300
+fn func_002A73F0 0x2A73F0 em
+halved
+f 254 0 8000000 FFFFFFFF F7FFFFFF
+f 5A8 f1 f0.5
+F 214 @s+300
+fn cCollisionSolidManage_SetActive 0x1351D8 em
+tick
+a 1 @a @b 0
+a 2 0 1 2
+r 1346C8 0 @a @b
+fn cDamageUnit_SetDamageCollFlashActiveById 0x1FD6B8 em
+a 1 0 1 1 2 FFFFFFFF FFFF
+a 2 0 1 1 2
+a 3 0 1 2 3C FFFF 7FFF 10002 4001
+F 3C 0 @s @s @s @s
+G s+24 0 @s+40 @s+40
+G s+64 0 @s+80
+G s+A4 0
+G s+28 @a
+G s+68 @b
+G s+A8 @a+10
+g a+0 0 2 FFFFFFFF FFFFFFFD
+g b+0 0 2 FFFFFFFF
+g a+10 0 2 FFFFFFFD
+G s+2C:2 0 1 2 FFFF
+G s+6C:2 0 1 2
+G s+AC:2 0 1 2 FFFF
+g s+30:2 0 1 5
+g s+70:2 0 1
+g s+B0:2 0 1
+fn cDamageUnit_SetDamageCollFlashActive 0x1FD718 em
+a 1 0 1 1 2
+a 2 0 1 2 3C FFFF 7FFF 10002 4001
+F 3C 0 @s @s @s @s
+G s+24 0 @s+40 @s+40
+G s+64 0 @s+80
+G s+A4 0
+G s+28 @a
+G s+68 @b
+G s+A8 @a+10
+g a+0 0 2 FFFFFFFF FFFFFFFD
+g b+0 0 2 FFFFFFFF
+g a+10 0 2 FFFFFFFD
+G s+2C:2 0 1 2 FFFF
+G s+6C:2 0 1 2
+G s+AC:2 0 1 2 FFFF
+g s+30:2 0 1 5
+g s+70:2 0 1
+g s+B0:2 0 1
+fn FlashDriver_resetFlash 0x1FD448 em
+f 60 0 FFFFFFFF 3BF 40 3FF
+F 30 0 @a @a @b
+g a+54C f0 f0.5 f1 f3 f-1 f10
+g b+54C f0 f0.5 f3
+g a+5A8 f1 f1 f0.5 f1.5 f0.1
+g b+5A8 f1 f0.5 f1.5
+g 747A78 0 0 0 1 80000000 FFFFFFFF 7FFFFFFF
+g 747A14 f1 f0.5 f0.1
+g 747A94 @b @b @a 0
+fn cObjSimple_Update 0x2B6930 em
+f 2F4:1 0 3 4 4 4 5 FF
+F 214 @s+300
+G s+358:2 0 8 FFF8
+G s+35C @s+FE531610 @s+FE5316A8
+f 4E0:1 0 1 FF
+f 4DC 0 @a 1
+f 1390:1 0 1 80
+f 1394 0 5 @b
+f 2FA0:1 0 1 FF
+f 2FF0:1 0 1 FF
+f 4D8:1 0 1 FF
+F F0 @s+100 @s+110 @self+490
+g s+100 f-5..5 f0
+g s+104 f-5..5 f0
+g s+108 f-5..5

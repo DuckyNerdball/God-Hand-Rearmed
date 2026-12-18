@@ -9223,6 +9223,15 @@ flag = "fps60"
 address = "0x001B419C"
 hook = "km_fps60_obj_hold_end"
 flag = "fps60"
+[[patches.conditional]] # func_001B4068 (cOmb3): its two parts close by 0.05 a 30 FPS frame (+0x964): 0.025
+address = "0x001B4290"
+value = "0x3C013CCC"
+flag = "fps60"
+[[patches.conditional]] # finishes the constant of 0x1B4290 (its word unchanged at k = 2)
+address = "0x001B4294"
+value = "0x3421CCCD"
+flag = "fps60"
+k = ["0x3C888889", "0x3C4CCCCD", "0x3C23D70A", "0x3C088889", "0x3BEA0EA1", "0x3BCCCCCD"]  # k = 3..8: c/k (constant from 0x1B4290)
 [[patches.hooks]] # UpdatePhaseThenCalcParts (jalr 0x1B5AF0)
 address = "0x001B5AE8"
 hook = "km_fps60_obj_hold_s0_a2"

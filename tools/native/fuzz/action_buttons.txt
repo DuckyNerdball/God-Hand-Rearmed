@@ -1,0 +1,173 @@
+#native src/kamite/game/events/action_buttons.cpp kamite::game::events::registerActionButtonNatives
+# The action button prompts (src/kamite/game/events/action_buttons.cpp). Written by the kit's scripts/object_base_spec.py: don't edit by hand.
+fn cActionButton_set 0x1F7858 em
+tick
+a 1 0 D 3 FFFFFFFF
+a 2 0 1 32
+a 3 0 @a 5
+a 4 0 1 FFFFFFFF
+a 5 0 7
+a 6 0 3 9
+r 1F7798 0 @a @b @a+100
+g a+0 0 1 200 FFFFFFFE
+fn cActionButton_setCommandList 0x1F7900 em
+tick
+a 1 0 D 3 FFFFFFFF
+a 2 0 @b+400 5
+a 3 @s
+a 4 0 1 2 3 8
+a 5 0 7
+a 6 0 3 9
+r 1F7798 0 @a @b @a+100
+g a+0 0 1 200 FFFFFFFE
+G s+0 0 1 FFFFFFFF 12345
+G s+4 0 FFFF 12 10001
+G s+8 0 1 FF 102
+G s+C 0 1 FFFFFFFF 12345
+G s+10 0 FFFF 12 10001
+G s+14 0 1 FF 102
+G s+18 0 1 FFFFFFFF 12345
+G s+1C 0 FFFF 12 10001
+G s+20 0 1 FF 102
+G s+24 0 1 FFFFFFFF 12345
+G s+28 0 FFFF 12 10001
+G s+2C 0 1 FF 102
+G s+30 0 1 FFFFFFFF 12345
+G s+34 0 FFFF 12 10001
+G s+38 0 1 FF 102
+G s+3C 0 1 FFFFFFFF 12345
+G s+40 0 FFFF 12 10001
+G s+44 0 1 FF 102
+G s+48 0 1 FFFFFFFF 12345
+G s+4C 0 FFFF 12 10001
+G s+50 0 1 FF 102
+G s+54 0 1 FFFFFFFF 12345
+G s+58 0 FFFF 12 10001
+G s+5C 0 1 FF 102
+fn TimedButton_tick 0x1F6F58 em
+f 36:1 0 1 1 1 2 FF
+f 32:2 0 1 2 5 FFFF 8000 7FFF
+fn func_0013BD40 0x13BD40 em
+f 94:1 1 1 1 0 2 FF
+f 95:1 0 1 2 3 4 4 4 5 5 6 6 7 FF
+f A0 f-5..5 f100
+f A4 f-5..5 f100
+f E4 FFFFFFFF FFFFFFFF 0 5 12345
+g 3BD6E0:1 0 1 1 2
+F B0 @s+0
+F B4 @s+100
+F B8 @s+200
+F BC @s+300
+F C0 @s+400
+F C4 @s+500
+F C8 @s+600
+F CC @s+700
+F D0 @s+800
+F D4 @s+900
+F D8 @s+A00
+F DC @s+B00
+F E0 @s+C00
+g s+2C 0 FFFFFFFF 8 8000000 F7FFFFF7
+G s+1C @a+0
+g s+38 f0 f5 f-5 f10 f-18 f-20 f-3 f12 f1
+g s+3C f0 f5 f8 f10 f9 f6 f1 f12
+g s+48 f0 f0.5235987 f-0.5235987 f0.2 f-0.2 f1
+g s+90:2 0 5 FFFF
+G a+8 f0 f1 f2
+G a+C f0 f1 f-2
+g s+12C 0 FFFFFFFF 8 8000000 F7FFFFF7
+G s+11C @a+20
+g s+138 f0 f5 f-5 f10 f-18 f-20 f-3 f12 f1
+g s+13C f0 f5 f8 f10 f9 f6 f1 f12
+g s+148 f0 f0.5235987 f-0.5235987 f0.2 f-0.2 f1
+g s+190:2 0 5 FFFF
+G a+28 f0 f1 f2
+G a+2C f0 f1 f-2
+g s+22C 0 FFFFFFFF 8 8000000 F7FFFFF7
+G s+21C @a+40
+g s+238 f0 f5 f-5 f10 f-18 f-20 f-3 f12 f1
+g s+23C f0 f5 f8 f10 f9 f6 f1 f12
+g s+248 f0 f0.5235987 f-0.5235987 f0.2 f-0.2 f1
+g s+290:2 0 5 FFFF
+G a+48 f0 f1 f2
+G a+4C f0 f1 f-2
+g s+32C 0 FFFFFFFF 8 8000000 F7FFFFF7
+G s+31C @a+60
+g s+338 f0 f5 f-5 f10 f-18 f-20 f-3 f12 f1
+g s+33C f0 f5 f8 f10 f9 f6 f1 f12
+g s+348 f0 f0.5235987 f-0.5235987 f0.2 f-0.2 f1
+g s+390:2 0 5 FFFF
+G a+68 f0 f1 f2
+G a+6C f0 f1 f-2
+g s+42C 0 FFFFFFFF 8 8000000 F7FFFFF7
+G s+41C @a+80
+g s+438 f0 f5 f-5 f10 f-18 f-20 f-3 f12 f1
+g s+43C f0 f5 f8 f10 f9 f6 f1 f12
+g s+448 f0 f0.5235987 f-0.5235987 f0.2 f-0.2 f1
+g s+490:2 0 5 FFFF
+G a+88 f0 f1 f2
+G a+8C f0 f1 f-2
+g s+52C 0 FFFFFFFF 8 8000000 F7FFFFF7
+G s+51C @a+A0
+g s+538 f0 f5 f-5 f10 f-18 f-20 f-3 f12 f1
+g s+53C f0 f5 f8 f10 f9 f6 f1 f12
+g s+548 f0 f0.5235987 f-0.5235987 f0.2 f-0.2 f1
+g s+590:2 0 5 FFFF
+G a+A8 f0 f1 f2
+G a+AC f0 f1 f-2
+g s+62C 0 FFFFFFFF 8 8000000 F7FFFFF7
+G s+61C @a+C0
+g s+638 f0 f5 f-5 f10 f-18 f-20 f-3 f12 f1
+g s+63C f0 f5 f8 f10 f9 f6 f1 f12
+g s+648 f0 f0.5235987 f-0.5235987 f0.2 f-0.2 f1
+g s+690:2 0 5 FFFF
+G a+C8 f0 f1 f2
+G a+CC f0 f1 f-2
+g s+72C 0 FFFFFFFF 8 8000000 F7FFFFF7
+G s+71C @a+E0
+g s+738 f0 f5 f-5 f10 f-18 f-20 f-3 f12 f1
+g s+73C f0 f5 f8 f10 f9 f6 f1 f12
+g s+748 f0 f0.5235987 f-0.5235987 f0.2 f-0.2 f1
+g s+790:2 0 5 FFFF
+G a+E8 f0 f1 f2
+G a+EC f0 f1 f-2
+g s+82C 0 FFFFFFFF 8 8000000 F7FFFFF7
+G s+81C @a+100
+g s+838 f0 f5 f-5 f10 f-18 f-20 f-3 f12 f1
+g s+83C f0 f5 f8 f10 f9 f6 f1 f12
+g s+848 f0 f0.5235987 f-0.5235987 f0.2 f-0.2 f1
+g s+890:2 0 5 FFFF
+G a+108 f0 f1 f2
+G a+10C f0 f1 f-2
+g s+92C 0 FFFFFFFF 8 8000000 F7FFFFF7
+G s+91C @a+120
+g s+938 f0 f5 f-5 f10 f-18 f-20 f-3 f12 f1
+g s+93C f0 f5 f8 f10 f9 f6 f1 f12
+g s+948 f0 f0.5235987 f-0.5235987 f0.2 f-0.2 f1
+g s+990:2 0 5 FFFF
+G a+128 f0 f1 f2
+G a+12C f0 f1 f-2
+g s+A2C 0 FFFFFFFF 8 8000000 F7FFFFF7
+G s+A1C @a+140
+g s+A38 f0 f5 f-5 f10 f-18 f-20 f-3 f12 f1
+g s+A3C f0 f5 f8 f10 f9 f6 f1 f12
+g s+A48 f0 f0.5235987 f-0.5235987 f0.2 f-0.2 f1
+g s+A90:2 0 5 FFFF
+G a+148 f0 f1 f2
+G a+14C f0 f1 f-2
+g s+B2C 0 FFFFFFFF 8 8000000 F7FFFFF7
+G s+B1C @a+160
+g s+B38 f0 f5 f-5 f10 f-18 f-20 f-3 f12 f1
+g s+B3C f0 f5 f8 f10 f9 f6 f1 f12
+g s+B48 f0 f0.5235987 f-0.5235987 f0.2 f-0.2 f1
+g s+B90:2 0 5 FFFF
+G a+168 f0 f1 f2
+G a+16C f0 f1 f-2
+g s+C2C 0 FFFFFFFF 8 8000000 F7FFFFF7
+G s+C1C @a+180
+g s+C38 f0 f5 f-5 f10 f-18 f-20 f-3 f12 f1
+g s+C3C f0 f5 f8 f10 f9 f6 f1 f12
+g s+C48 f0 f0.5235987 f-0.5235987 f0.2 f-0.2 f1
+g s+C90:2 0 5 FFFF
+G a+188 f0 f1 f2
+G a+18C f0 f1 f-2

@@ -102,6 +102,12 @@ namespace kamite::game::rate::hold
                         requests == o.requests && stepped == o.stepped && motion == o.motion;
             for (int i = 0; i < 6; ++i)
                 same = same && request[i] == o.request[i];
+            const auto bits = [](float f) { return std::bit_cast<uint32_t>(f); };
+            if (byNull != 0u)
+                same = same && bits(byNullF12) == bits(o.byNullF12);
+            if (turnOpen)
+                same = same && bits(turnFrom) == bits(o.turnFrom) && bits(turnStep) == bits(o.turnStep) && bits(turnTo) == bits(o.turnTo);
+            same = same && bits(heading) == bits(o.heading);
             return same && std::bit_cast<uint32_t>(rotF12) == std::bit_cast<uint32_t>(o.rotF12) &&
                    std::bit_cast<uint32_t>(nullF12) == std::bit_cast<uint32_t>(o.nullF12) &&
                    std::bit_cast<uint32_t>(step) == std::bit_cast<uint32_t>(o.step) &&

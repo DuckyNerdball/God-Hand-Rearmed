@@ -1972,18 +1972,15 @@ namespace kamite::game::gene
             void noop() { handler = rate::hold::kNoOp; }
         };
 
-        // func_0010B6B0 (cod/00102728.c): Gene's mode 0 dispatcher: runs the handler of the phase (+0x2F5) from the table D_003BD0F0 once an update:
-        // {delta s16, index s16, function | field offset s16}: a direct function on self + delta, or (index >= 0) entry index of the vtable at the
-        // field, whose own {delta, function} adds. A phase past 0x46 is 0.
-        constexpr uint32_t kGenePhases = 0x3BD0F0u;
-        constexpr uint32_t kGenePhaseCount = 0x47u;
+        // Gene's phase dispatchers: the handler of his phase (+0x2F5) from the mode's table once an update, {delta s16, index s16, function |
+        // field offset s16}: a direct function on self + delta, or (index >= 0) entry index of the vtable at the field, whose own {delta,
+        // function} adds.
         template <class Env>
-        struct Dispatch10B6B0 : Gs<Env>
+        struct PhaseDispatch : Gs<Env>
         {
             GS_USING;
-            static constexpr uint32_t kFrame = 0x10u;
-            explicit Dispatch10B6B0(Env &e, R5900Context *c) : G(e, c, kFrame) {}
-            // [fr] the step hold before the handler's jalr (km_fps60_gene_step_hold at 0x10B740 / 0x10B744; k > 1): a change the handler made on the update before is held (the jalr goes to NoOp_100318, the tick's work is repeated)
+            using G::G;
+            // [fr] the step hold before the handler's jalr (km_fps60_gene_step_hold*; k > 1): a change the handler made on the update before is held (the jalr goes to NoOp_100318, the tick's work is repeated)
             void stepHold(uint32_t &handler)
             {
                 rate::hold::Dispatch d;
@@ -2005,12 +2002,13 @@ namespace kamite::game::gene
                 if constexpr (Gs<Env>::kReal)
                     rate::hold::upkeep(d.counter);
             }
-            void run()
+            // `phases`: the table's size (a phase past it is 0); `ra`: the handler call's return address
+            void runPhase(uint32_t table, uint32_t phases, uint32_t ra)
             {
-                if (U8(0x2F5u) >= kGenePhaseCount)
+                if (U8(0x2F5u) >= phases)
                     U8(0x2F5u) = uint8_t{0};
                 const uint32_t phase = U8(0x2F5u);
-                const uint32_t e = kGenePhases + 8u * phase;
+                const uint32_t e = table + 8u * phase;
                 const int32_t delta = this->template mem<int16_t>(e);
                 const int32_t index = this->template mem<int16_t>(e + 2u);
                 uint32_t handler = 0u, arg = 0u;
@@ -2030,10 +2028,38 @@ namespace kamite::game::gene
                 if (rate::k() > 1u)
                     stepHold(handler); // [fr]
                 ee::setLow64(this->ctx, ee::a0, word(arg).v);
-                this->env.callGuest(this->ctx, handler, kamite::native::Ra{0x10B750u}, true, 1, 0);
+                this->env.callGuest(this->ctx, handler, kamite::native::Ra{ra}, true, 1, 0);
                 if constexpr (Gs<Env>::kReal)
                     if (rate::k() > 1u)
                         rate::hold::handlerEnd(this->env.ram); // [fr] km_fps60_hold_handler_end
+            }
+        };
+
+        // func_0010B6B0 (cod/00102728.c): mode 0 (D_003BD0F0)
+        template <class Env>
+        struct Dispatch10B6B0 : PhaseDispatch<Env>
+        {
+            static constexpr uint32_t kFrame = 0x10u;
+            explicit Dispatch10B6B0(Env &e, R5900Context *c) : PhaseDispatch<Env>(e, c, kFrame) {}
+            void run() { this->runPhase(0x3BD0F0u, 0x47u, 0x10B750u); }
+        };
+
+        // StepPlayerMode1ByPhase_11A820 (cod/0011a820.c): mode 1 (D_003BD328): what the moves left is cleared first
+        template <class Env>
+        struct Dispatch11A820 : PhaseDispatch<Env>
+        {
+            GS_USING;
+            static constexpr uint32_t kFrame = 0x30u;
+            explicit Dispatch11A820(Env &e, R5900Context *c) : PhaseDispatch<Env>(e, c, kFrame) {}
+            void run()
+            {
+                this->call(0x124E58u, 0x11A838u, {this->s()}); // Obj0000_Clear_Fields_640_648_124E58
+                U16(0x5E0u) = uint16_t{0};
+                U16(0x5E2u) = uint16_t{0};
+                U8(0x1603u) = uint8_t{0};
+                U16(0x1618u) = uint16_t{0};
+                this->call(0x12B928u, 0x11A850u, {this->s()}); // func_0012B928
+                this->runPhase(0x3BD328u, 0x26u, 0x11A8E4u);
             }
         };
 
@@ -2077,6 +2103,9 @@ namespace kamite::game::gene
         addPlain<Slide10FF80>("func_0010FF80", 0x10FF80u, 0x228u);
         addPlain<Hover100CE0>("cPartner_moveHover", 0x100CE0u, 0x1F8u);
         addPlain<Dispatch10B6B0>("func_0010B6B0", 0x10B6B0u, 0xB0u);
+        // shadowed until K's OK (Dec 18)
+        kamite::native::registerFunction(handlerNative("StepPlayerMode1ByPhase_11A820", 0x11A820u, 0xD8u, "gene_mode1", false,
+                                                       &guest::onFiber<&plain<RealEnv, Dispatch11A820>>, &plain<ShadowEnv, Dispatch11A820>));
         addPlain<Recover10CB10>("func_0010CB10", 0x10CB10u, 0x148u);
         addPlain<Dodge10CC58>("UpdateStatePhase2F6_10CC58", 0x10CC58u, 0xE0u);
         addPlain<Run10C300>("func_0010C300", 0x10C300u, 0x2A8u);

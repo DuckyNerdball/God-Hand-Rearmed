@@ -4,6 +4,7 @@
 //     F <offset>:<bytes> <values>                    the same, never rewritten by a stub
 //     g <address>:<bytes> <values>                   a global; with a name in front (a+10:4, b+0:1, s+0:4): the object A / B, the buffer
 //     a <n> <values>                                 the entry's argument a<n>
+//     af <n> <values>                                ... f<12 + n>
 //     r <callee> <values>                            what the callee returns in v0 (default 0 / 1 / small)
 //     q <callee> <values>                            ... in f0
 //     x <callee>                                     the callee runs for real (a leaf)
@@ -17,6 +18,9 @@
 //     hold                                           an enemy dispatcher: the step hold's records seeded (seedHold)
 //     objhold                                        an object's update: the objects' step hold seeded (seedObjectHold)
 //     kind                                           an enemy kind's handler: run inside its kind's dispatch (batch E)
+//     tick                                           called by the object's handler on a tick: the step hold's recorders write to
+//                                                    its record (motionCalled, turnAsked, requestMade)
+//     halved                                         the halved rate's record holds the object now and then (its class and rate, or others)
 //     motionset                                      SetMotion's share noted for the object now and then (motion_step)
 // The options run (KAMITE_FUZZ_OPTIONS) also puts the Modern camera's enemy view on, with the free camera's yaw drawn
 // for every call (kamite::enemy_view).
@@ -116,6 +120,9 @@ namespace kamite::native_fuzz
             // `motionset`: SetMotion's share noted for the object before a half now and then (halved_rate.h motionShared: in
             // this update, in the one before, none), so a SetMotionStep native's kept share runs (item 2, Dec 14)
             bool motionSet = false;
+            bool tick = false;   // `tick`
+            bool halved = false; // `halved`
+            std::vector<std::pair<int, std::vector<Value>>> floats;
             std::unordered_map<uint32_t, Callee> callees;
         };
 
@@ -227,6 +234,11 @@ namespace kamite::native_fuzz
                     out.back().motionSet = true;
                     continue;
                 }
+                if ((k == "tick" || k == "halved") && !out.empty())
+                {
+                    (k == "tick" ? out.back().tick : out.back().halved) = true;
+                    continue;
+                }
                 if (k == "ra" && !out.empty())
                 {
                     out.back().ra = parseValues(s);
@@ -255,6 +267,8 @@ namespace kamite::native_fuzz
                 }
                 else if (k == "a")
                     f.args.push_back({static_cast<int>(n), parseValues(s)});
+                else if (k == "af")
+                    f.floats.push_back({static_cast<int>(n), parseValues(s)});
                 else if (k == "r")
                     f.callees[n].v0 = parseValues(s);
                 else if (k == "q")
@@ -455,6 +469,7 @@ namespace kamite::native_fuzz
             kamite::game::rate::toggle::State toggleState;
             kamite::game::rate::halved::State halvedState;
             bool ran = true;
+            uint32_t shared = 0; // SetMotion's share noted for the object, a bit an update
         };
         struct Case
         {
@@ -568,6 +583,9 @@ namespace kamite::native_fuzz
             std::vector<uint32_t> args;
             for (const auto &a : spec.args)
                 args.push_back(draw(a.second));
+            std::vector<uint32_t> floats;
+            for (const auto &a : spec.floats)
+                floats.push_back(draw(a.second));
             const uint32_t ra = spec.ra.empty() ? kReturn : draw(spec.ra);
             g_callSeed = c.seed * 31u + 7u;
             static R5900Context base{};
@@ -590,6 +608,26 @@ namespace kamite::native_fuzz
                     hold::State &st = hold::state();
                     st.handlerDepth = 1, st.handlerStack[0] = st.dispatchStack[0] = kSelf, st.kindStack[0] = true;
                 }
+                if (spec.tick)
+                {
+                    // the object's handler runs, on the tick of its record or (a held update's, a stale one) not
+                    const uint32_t now = even + static_cast<uint32_t>(half);
+                    seedHold(now);
+                    hold::State &st = hold::state();
+                    if (const auto it = st.moves.find(kSelf); it != st.moves.end() && rnd() % 8u != 0u)
+                        it->second.counter = now;
+                    st.handlerDepth = 1, st.handlerStack[0] = rnd() % 8u ? kSelf : kObjA, st.dispatchStack[0] = kSelf;
+                }
+                if (spec.halved)
+                {
+                    uint32_t vt = 0, bits = 0;
+                    std::memcpy(&vt, g_ram + kSelf + 0x214u, 4);
+                    std::memcpy(&bits, g_ram + kSelf + 0x5A8u, 4);
+                    const uint32_t how = rnd() % 6u;
+                    kamite::game::rate::halved::state().perUpdate.clear();
+                    if (how > 1u)
+                        kamite::game::rate::halved::state().perUpdate[kSelf] = {how == 2u ? vt + 1u : vt, how == 3u ? bits + 1u : bits};
+                }
                 R5900Context ctx = base;
                 g_state = c.seed + 99u + static_cast<uint64_t>(half);
                 scramble(&ctx);
@@ -604,6 +642,8 @@ namespace kamite::native_fuzz
                 ee::setS32(&ctx, ee::a0, kSelf);
                 for (size_t i = 0; i < args.size(); ++i)
                     ee::setS32(&ctx, ee::a0 + spec.args[i].first, args[i]);
+                for (size_t i = 0; i < floats.size(); ++i)
+                    std::memcpy(&ctx.f[12 + spec.floats[i].first], &floats[i], 4);
                 g_entrySp = kStackTop;
                 ee::setS32(&ctx, ee::sp, kStackTop);
                 ee::setS32(&ctx, ee::ra, ra);
@@ -620,6 +660,7 @@ namespace kamite::native_fuzz
                     wrapped(g_ram, &ctx, &runtime);
                 else
                     g_table[(spec.address - g_ps2RecompiledFunctionTableBase) >> 2](g_ram, &ctx, &runtime);
+                o.shared |= kamite::game::rate::halved::motionSharedIn(kSelf, even + static_cast<uint32_t>(half)) ? 1u << half : 0u;
                 o.cycles += g_ps2xEeDeferred - before;
                 g_ps2xEeDeferred = before;
                 o.ctx = ctx;
@@ -722,6 +763,8 @@ namespace kamite::native_fuzz
                 return "the toggles' notes differ";
             if (!(a.cdState == b.cdState))
                 return "the countdowns' notes differ";
+            if (a.shared != b.shared)
+                return "SetMotion's share noted differs";
             if (!(a.halvedState == b.halvedState))
                 return "the halved-rate records differ";
             if (a.cycles != b.cycles)

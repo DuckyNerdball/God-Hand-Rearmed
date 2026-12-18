@@ -47,12 +47,14 @@ namespace kamite::game::rate::halved
 
     bool halvedRate(const uint8_t *rdram, uint32_t obj)
     {
-        if (listed(rdram, obj))
-            return true;
+        return listed(rdram, obj) || (object(obj) && recorded(obj, word(rdram, obj + kClass), word(rdram, obj + kRate)));
+    }
+
+    bool recorded(uint32_t obj, uint32_t vt, uint32_t bits)
+    {
         afterLoad();
         const auto it = g_state.perUpdate.find(obj);
-        return it != g_state.perUpdate.end() && object(obj) && it->second.vt == word(rdram, obj + kClass) &&
-               it->second.bits == word(rdram, obj + kRate);
+        return it != g_state.perUpdate.end() && object(obj) && it->second == Entry{vt, bits};
     }
 
     void stored(const uint8_t *rdram, uint32_t obj, uint32_t bits, bool perUpdate)

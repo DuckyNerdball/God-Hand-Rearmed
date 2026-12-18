@@ -17,6 +17,8 @@ namespace kamite::game::rate::halved
     bool listed(const uint8_t *rdram, uint32_t obj);
     // `obj`'s +0x5A8 is the per-update rate (game thread).
     bool halvedRate(const uint8_t *rdram, uint32_t obj);
+    // ... its record part alone, with the object's class (+0x214) and +0x5A8 as a native read them through its env.
+    bool recorded(uint32_t obj, uint32_t vt, uint32_t bits);
 
     // A store of `bits` into `obj` +0x5A8 (game thread, k > 1: the hooks and the natives that make such a store):
     // per update or not.

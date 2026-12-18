@@ -7,9 +7,6 @@
 //     func_00145460, func_00145FC8, func_00146190       the row lists' opening, pop-in and close
 //     func_00146A18 (00146a18.c)                        the banner (cCockScroll)
 //     func_001471F0, func_00163598, func_00163840, func_001680D8
-//     cCollisionSolidManage_SetActive (001351d8.c), cObjBase_MoveByNullSpeed (0014fa60.c): the step hold's two hooks
-//
-// func_0013BD40 (the wiggle) stays recompiled: its hooks keep host state in frame_patches.cpp.
 //
 // The screens are cIDBase objects: their fields are read by offset, the entries (cIDBaseEnt) they point at the same way.
 // Frame-rate lines are marked [fr] (kamite/game/handler.h has each rule and the hook it stands for): the counters step once

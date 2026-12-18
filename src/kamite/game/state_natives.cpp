@@ -16,6 +16,8 @@ namespace kamite::game
     {
         void registerOmTickNatives();     // objects/om_ticks.cpp: the props' recoils, mode ticks and shakes
         void registerObjectTickNatives(); // objects/object_ticks.cpp: the map objects' updates
+        void registerObjectBaseNatives();  // objects/object_base.cpp: what the object classes share (the motion's movement, turns ...)
+        void registerPropStateNatives();  // objects/prop_states.cpp: states of the map objects and weapons
         void registerOmBreakNatives();    // objects/om_breaks.cpp: props breaking
         void registerOmBigBreakNatives(); // objects/om_big_breaks.cpp: ... the big ones
         void registerOmStateNatives();    // objects/om_states.cpp: the props' other states
@@ -58,6 +60,7 @@ namespace kamite::game
     namespace events
     {
         void registerArenaNatives(); // events/arena.cpp: the coliseum, the arena's waves, the dog race
+        void registerActionButtonNatives(); // events/action_buttons.cpp: the action button prompts
         void registerCockpitNatives(); // events/cockpit.cpp: the HUD's and menus' own steps, Gene pummelled
     }
 
@@ -68,6 +71,8 @@ namespace kamite::game
         gene::registerMashMoreNatives();
         objects::registerOmTickNatives();
         objects::registerObjectTickNatives();
+        objects::registerPropStateNatives();
+        objects::registerObjectBaseNatives();
         objects::registerOmBreakNatives();
         objects::registerOmBigBreakNatives();
         objects::registerOmStateNatives();
@@ -90,6 +95,7 @@ namespace kamite::game
         enemies::registerBigANatives();
         gene::registerStatesBNatives();
         gene::registerStatesCNatives();
+        events::registerActionButtonNatives();
         events::registerCockpitNatives();
         objects::registerOmMoreNatives();
         objects::registerOmFlyANatives();
