@@ -17,8 +17,8 @@ namespace kamite::game::enemies
         using kamite::native::ShadowEnv;
 
         // ============================================================================================================
-        // CheckSlotsShort2FEAndSetByte1864_262A10 (src/cod/0014a2b0.c): the first of the attack records +0x670 / +0x678 /
-        // +0x680 / +0x688 whose hit object (+0x34) is Gene in a hit state (+0x2FE = 0x0100) sets +0x1864 and returns 1.
+        // CheckSlotsShort2FEAndSetByte1864_262A10 (src/cod/0014a2b0.c): the first of the attack volumes give[0..3]
+        // (+0x670 / +0x678 / +0x680 / +0x688, cDamageGive *) whose last hit's object (attacker, +0x34) is Gene in a hit state (+0x2FE = 0x0100) sets +0x1864 and returns 1.
         // ============================================================================================================
         template <class Env>
         bool checkSlots(Env &env, R5900Context *ctx)
@@ -26,7 +26,7 @@ namespace kamite::game::enemies
             Enemy<Env> h(env, ctx, 0u);
             if (!recordAt(h.self, view::cEm00Layout::size, h.at))
                 return false;
-            constexpr uint32_t kRecords[] = {0x670u, 0x678u, 0x680u, 0x688u};
+            constexpr uint32_t kRecords[] = {0x670u, 0x678u, 0x680u, 0x688u}; // give[i].give
             uint32_t hit = 0u;
             for (uint32_t i = 0; i < 4u; ++i)
             {

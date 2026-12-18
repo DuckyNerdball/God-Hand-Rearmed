@@ -875,7 +875,7 @@ namespace kamite::game::enemies
                 this->copy16(this->spAt(kBuf), this->spAt(kBuf10));
                 this->copy3(this->self + kNullSpeed, this->spAt(kBuf)); // nullSpeed = home x rate
                 this->nullSpeeds(0x2297E8u, 0x2297F4u);
-                if (this->contact(this->u32(0x670u)) != 0u) // damageTake->attacker [fr] km_rate_em_attack_hit_v1
+                if (this->contact(this->u32(0x670u)) != 0u) // give[0].give->attacker [fr] km_rate_em_attack_hit_v1
                     this->step() = uint8_t{6};
                 if (this->u8(0x1864u) != 0u)
                     this->step() = uint8_t{6};
@@ -1136,7 +1136,7 @@ namespace kamite::game::enemies
                         this->turnToGene(0x2246B0u, 0x2246C4u, kTurn260[levelAt(gameLevel(0x224638u))]);
                     if (flt(this->em().playerDist(), 16.0f) && this->em().timerA() >= 3)
                         this->em().timerA() = 2;
-                    if (this->contact(this->u32(0x670u)) != 0u) // damageTake->attacker [fr] km_rate_em_attack_hit_v1
+                    if (this->contact(this->u32(0x670u)) != 0u) // give[0].give->attacker [fr] km_rate_em_attack_hit_v1
                         this->step() = uint8_t{4};
                     if (this->geneHeld(0x224720u, 0x224730u)) // cEmManage_CkPlSorry || cEmManage_CkPlCatched
                         this->step() = uint8_t{4};

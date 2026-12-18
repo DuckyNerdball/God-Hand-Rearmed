@@ -33,7 +33,7 @@ namespace kamite::game::enemies
         constexpr uint32_t kStopAtEnd = 0x262AA8u;     // func_00262AA8(self): nonzero when the state was left
         constexpr uint32_t kSlotEnd = 0x26EE40u;       // func_0026EE40(self, 0, 0)
         constexpr uint32_t kSeHit = 0x26BEF0u;         // func_0026BEF0(self, kind, n)
-        constexpr uint32_t kArmAttackGive = 0x262750u;   // cEm00_armAttackGive(self, kind): arms give[4] (+0x670), the attack volume, by kind 0-4
+        constexpr uint32_t kArmAttackGive = 0x262750u;   // cEm00_armAttackGive(self, kind): arms give[4] (+0x690), the attack volume, by kind 0-4
         constexpr uint32_t kSetEffect = 0x306528u;     // SetEffect(kind, id, owner, params, -1, follow owner)
         constexpr uint32_t kArmAttack = 0x262980u;     // cEm00_armAttackVolume(self)
         constexpr uint32_t kCoreSave = 0x569B70u;

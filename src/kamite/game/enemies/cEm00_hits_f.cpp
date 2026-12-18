@@ -1,7 +1,8 @@
 // The hit reactions' handlers left, native (family "em_hits_f"). cEm00_moveJumpToPlayer and cEm00_stepBlowDownLand follow the
-// decomp's C (src/cod/0024a0b0.c, 00256898.c, 21cec1d), cEm00_stepDownRecover too (00259548.c, 722a0cf); the others, which
-// the decomp has not matched, are written from the disassembly. Each is a step machine on the step byte (+0x2F6), one update a call: an even step starts a motion and falls into
-// the odd one that plays it (the jump table's entry is the step's label, so the start runs on into its play).
+// decomp's C (src/cod/0024a0b0.c, 00256898.c, 21cec1d), cEm00_stepDownRecover too (00259548.c, 722a0cf); cEm00_stepKnockBack was
+// checked against its C case for case (002508d8.cc, 722a0cf); func_0024F638 and func_00253048, which the decomp has not matched, are
+// written from the disassembly. Each is a step machine on the step byte (+0x2F6), one update a call: an even step starts a motion and
+// falls into the odd one that plays it (the jump table's entry is the step's label, so the start runs on into its play).
 //   cEm00_moveJumpToPlayer  mode 1 phase: a short slide away from Gene, the motion, back to mode 0
 //   func_0024F638, cEm00_stepKnockBack, func_00253048, cEm00_stepBlowDownLand, cEm00_stepDownRecover: see each
 // Frame-rate lines are marked [fr]: at k = 1 (30 FPS) they do nothing (the decomp's logic); at k > 1 they are what the fps60 hooks
@@ -80,8 +81,8 @@ namespace kamite::game::enemies
             constexpr uint32_t func_0027DB20 = 0x27DB20u;   // (sub, n)
             constexpr uint32_t func_002717D0 = 0x2717D0u;   // (self)
             constexpr uint32_t func_0027DB50 = 0x27DB50u;   // (sub, n)
-            constexpr uint32_t func_00306200 = 0x306200u;   // (self, 1, 2)
-            constexpr uint32_t func_001CF4A8 = 0x1CF4A8u;   // (the held thing)
+            constexpr uint32_t func_00306200 = 0x306200u;   // KillEffect(self, 1, 2)
+            constexpr uint32_t func_001CF4A8 = 0x1CF4A8u;   // cOmWeapon_setFall(weapon): the held weapon drops
             constexpr uint32_t func_00292E80 = 0x292E80u;   // cEmManage_setBigHitEff(&D_005864F0)
         } // namespace C
 
@@ -1529,11 +1530,22 @@ namespace kamite::game::enemies
         };
 
         // ================================================================================================================
-        // func_002508D8: the big knock-back (mode 1 phase 4), eight steps: 0 faces the striker and starts the fall's motion by
-        // kind and mode (+0x2F7), the sounds; 1 flies (mode 2: Gene's head turned toward him); 2 picks the landing's motion
-        // (and lets go of a held enemy); 3 slides; 4 / 5 the second motion and its end; 6 / 7 the third and its slide.
-        // The picks are jump tables by kind (A, B: step 0 modes 0 and 1; C, D: step 2; E, F: step 4; G, H: step 6) over the
-        // pack's offsets (some by the sequence's global at 0x747A50, or by the hit points)
+        // cEm00_stepKnockBack (0x2508D8, src/cod/002508d8.cc): the knock-back hit reaction (mode 1 phase 4), checked against the
+        // decomp's C case for case (722a0cf; written from the asm before, the same steps).
+        //   case 0   one time in four the held weapon goes (not for kNoRelease2); with a take (+0x698) the enemy turns to face the
+        //            striker, or, hit from behind (the push within 90 degrees of its yaw), along the push with stepArg (+0x2F7) = 1:
+        //            30 frames at 1.5, backward; without one, or with stepArg 1, 5 frames at 0.3; the motion, sounds and effects
+        //   case 1   flies: home (+0x5C0) x the rate into the null speed (stepArg 2: turned toward Gene, child part 0 rolling); ends
+        //            on the wall (func_00271EB0 1 / 2), to case 2 once it stands still for six frames, to case 6 when the time is up
+        //            on the ground (emFlags 0x4000000), or dies after 90 (mode 2 phase 2, stepArg 1: the fade)
+        //   2 / 3    the stop motion (at half hp or less weapon36D drops one time in two); to case 4 on the ground, dies after 60
+        //   4 / 5    the recovery motion, then the next action by emNo, or the fall with no hp; from the sequence flag 0x10 on most
+        //            kinds may counter (phase 0x14: slowFlinch, Gene closer than 2, irand() & 3 or game level 3 and up)
+        //   6 / 7    the slide-out motion, home.z x 0.95 a frame, then the hit unit's aim or the fall
+        // The C's eight emNo switches (+0x564) are kept as their jump tables: kA / kB case 0 with stepArg 0 / 1, kC / kD case 2 with
+        // stepArg 0 / not 0, kE / kF case 4, kG / kH case 6; each pick's groups are the C's case blocks (kit
+        // scripts/knockback_case_check.py: every emNo against every hp / room / sub-object state, 0 of 46,368 differ). The C's
+        // EM_IN_ROOM_801_806 is `glob`, the current room (+0x5B0 of the game work, 0x747A50): another second record in those two.
         // ================================================================================================================
         // A: jump table 0x43ed10, emNo 0x202..0x27e; out of range: group 0
         constexpr uint8_t kA[0x7d] = {1, 1, 0, 8, 8, 8, 8, 9, 3, 3, 3, 3, 3, 2, 2, 2, 0, 0, 0, 0, 1, 0, 3, 0, 12, 12, 12, 12, 12, 9, 10, 10, 10, 11, 8, 12, 2, 0, 0, 1, 1, 0, 12, 12, 12, 12, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 0, 0, 0, 3, 3, 3, 12, 12, 0, 1, 12, 12, 12, 3, 4, 4, 12, 0, 0, 0, 0, 0, 0, 0, 12, 0, 0, 0, 0, 0, 5, 0, 0, 0, 6, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 0, 0, 0, 3, 3, 0, 0, 0, 0, 0};
@@ -2485,7 +2497,7 @@ namespace kamite::game::enemies
 
             bool hpUp() const { return static_cast<int16_t>(this->u16(0x54Au)) > 0; }
 
-            // +0x2F4 / +0x2F5 / +0x2F7 = 0 / +0x2F6 = 0
+            // cEm00_setState(self, mode, phase, 0)
             void ending(uint8_t mode, uint8_t phase)
             {
                 this->u8(0x2F7u) = uint8_t{0};
@@ -2493,7 +2505,8 @@ namespace kamite::game::enemies
                 this->u8(0x2F4u) = mode;
                 this->u8(0x2F6u) = uint8_t{0};
             }
-            // the death after the slide: the crushed flag (+0x16D4), the flag +0x1644, then func_0025FE30 picks the phase
+            // Em_endFlinchDown (cEm00.h): no hp left, mode 2: phase 2 (the fade) by emFlags2 0x100000, phase 3 (kept down) by +0x1644's
+            // 0x800000, else func_0025FE30: 2 when another enemy takes its place, 1 (the fall) if not
             void ends(uint32_t raDie)
             {
                 if ((this->u32(0x16D4u) & 0x100000u) != 0u)
@@ -2511,7 +2524,7 @@ namespace kamite::game::enemies
                 else
                     ending(2, 2);
             }
-            // the hit unit's aim, else the next
+            // if (cEm00_startHitUnitAim(self) == 0) func_00274FE8(self)
             void aim(uint32_t raAim, uint32_t raNext)
             {
                 if (this->call(C::func_00274E98, raAim, {this->s()}) != 0u)
@@ -2519,7 +2532,7 @@ namespace kamite::game::enemies
                 this->call(C::func_00274FE8, raNext, {this->s()});
             }
 
-            // the speed (+0x5C0) x `scale` onto the null speed (+0x330), then the null speeds
+            // nullSpeed (+0x330) = home (+0x5C0) x `scale` through the frame (the C's StepFrame), then the null speeds
             void slideBy(float scale, uint32_t raRotation, uint32_t raSpeed)
             {
                 this->copy16(this->spAt(0x10u), this->self + 0x5C0u);
@@ -2529,7 +2542,7 @@ namespace kamite::game::enemies
                 this->nullSpeeds(raRotation, raSpeed);
             }
 
-            // the sounds by kind
+            // the hit's sounds: one for the kinds 0x20F-0x211, 0x226, 0x270-0x274, two for the rest
             void kindSounds()
             {
                 const uint32_t no = static_cast<uint32_t>(this->i32(0x564u));
@@ -2631,7 +2644,7 @@ namespace kamite::game::enemies
                 this->nextStepInto(); // [fr]
             }
 
-            // the first part's yaw (+0x108) turns toward Gene's head for the mode 2's flight
+            // cGameObj_childAt(self, frame, 0): the count goes to sp + 0, unread (the C's frame[0])
             uint32_t firstPart()
             {
                 const uint32_t count = this->u8(0x2B4u);
@@ -2653,7 +2666,7 @@ namespace kamite::game::enemies
                     this->call(C::SetTgtTurn, 0x250FF8u, {this->s(), word(pos)}, {kEighthPi});
                     if (this->u8(0x2F7u) == mode)
                     {
-                        const uint32_t part = firstPart();
+                        const uint32_t part = firstPart(); // part->rot.z (+0x108) += speedRate x pi / 6
                         const float step = fmul(this->f32(0x5A8u), kSixthPi);
                         const float sum = fadd(this->template mem<float>(part + 0x108u), step);
                         this->template mem<float>(part + 0x108u) = sum;
@@ -2664,7 +2677,6 @@ namespace kamite::game::enemies
                 }
                 if (moved)
                     this->moveMotion(0x251058u);
-                // v *= 1 per rate, the null speed: at 60 FPS the same
                 slideBy(this->f32(0x5A8u), 0x2510BCu, 0x2510C8u);
                 if (flt(this->f32(0x54Cu), 3.0f))
                     this->f32(0x54Cu) = 3.0f;
@@ -2719,6 +2731,7 @@ namespace kamite::game::enemies
                     {
                         if ((this->irand(0x2515A8u) & 1u) != 0u)
                         {
+                            // cOmWeapon_setFall(weapon36D)
                             this->call(C::func_001CF4A8, 0x2515BCu, {word(this->u32(0x6F4u))});
                             this->u32(0x6F4u) = 0u;
                         }
@@ -2769,7 +2782,7 @@ namespace kamite::game::enemies
                 this->nextStepInto(); // [fr]
             }
 
-            // the kinds whose grounded slide does not look at the pending flag
+            // the eleven kinds that never counter
             static bool settledKind(uint32_t no)
             {
                 if (no < 0x266u)
@@ -2843,7 +2856,7 @@ namespace kamite::game::enemies
                     return;
                 if (this->call(C::func_0026F1D8, 0x251C14u, {this->s()}) != 0u)
                     return;
-                const float depth = this->f32(0x618u);
+                const float depth = this->f32(0x618u); // playerDist, squared
                 this->u16(0x56Eu) = uint16_t{0};
                 if (!flt(depth, 4.0f))
                     return;

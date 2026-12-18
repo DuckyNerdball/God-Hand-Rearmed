@@ -49,7 +49,7 @@ namespace kamite::game::enemies
         constexpr uint32_t kPairOffsets25ADC0[7][2] = {{0x124u, 0x128u}, {0x89Cu, 0x8A0u}, {0x89Cu, 0x8A0u}, {0x89Cu, 0x8A0u},
                                                        {0x112Cu, 0x1130u}, {0x124u, 0x128u}, {0x15D4u, 0x15D8u}};
         constexpr uint32_t kChkLine = 0x131E10u; // ChkLine(a, b, out, 0, kind, flags, 0, 0, five more on the stack)
-        constexpr uint32_t kArmAttackGive = 0x262750u;   // cEm00_armAttackGive(self, kind): arms give[4] (+0x670), the attack volume, by kind 0-4
+        constexpr uint32_t kArmAttackGive = 0x262750u;   // cEm00_armAttackGive(self, kind): arms give[4] (+0x690), the attack volume, by kind 0-4
 
         // kClass258D80: jump table 0x442a60, emNo 0x205..0x279; out of range: group 0
         // groups by target: 0=0x258df8, 1=0x258e24, 2=0x258e50, 3=0x258ec0, 4=0x258eec, 5=0x258f18, 6=0x258f44, 7=0x258f70, 8=0x258f9c, 9=0x258fc8, 10=0x258ff4, 11=0x259020, 12=0x25904c

@@ -487,7 +487,7 @@ namespace kamite::game::enemies
         constexpr uint32_t kHeldCheck = 0x2740D8u;     // func_002740D8(self)
         constexpr uint32_t kFRand1_1 = 0x31D020u;      // fRand1_1(): -1..1 in f0
         constexpr uint32_t kAdjustTheta = 0x1F7D48u;   // Adjust_theta(rot): in f0
-        constexpr uint32_t kArmAttackGive = 0x262750u;   // cEm00_armAttackGive(self, kind): arms give[4] (+0x670), the attack volume, by kind 0-4
+        constexpr uint32_t kArmAttackGive = 0x262750u;   // cEm00_armAttackGive(self, kind): arms give[4] (+0x690), the attack volume, by kind 0-4
         constexpr uint32_t kEffectParts = 0x306900u;   // SetEffectParts(0x58, 2, self, 0, f12..f14 = 0, f15 = 1, -1)
         constexpr uint32_t kPlayer = 0x2DB6B0u;        // Getplayer()
 

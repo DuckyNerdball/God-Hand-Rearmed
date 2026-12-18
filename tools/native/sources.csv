@@ -728,7 +728,7 @@ cEm00_stepDownRecover,0x00259548,decomp,cEm00_stepDownRecover,src/cod/00259548.c
 cEm00_stepBlowDownLand,0x00256898,decomp,cEm00_stepBlowDownLand,src/cod/00256898.c,21cec1d,7b4d9e5a607b,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp); checked against the decomp C case for case (Dec 12)
 func_00253048,0x00253048,asm,,,,,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp)
 func_0024F638,0x0024F638,asm,,,,,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp)
-cEm00_stepKnockBack,0x002508D8,asm,,,,,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp)
+cEm00_stepKnockBack,0x002508D8,decomp,cEm00_stepKnockBack,src/cod/002508d8.cc,722a0cf,aab68dba7a46,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp); checked against the decomp C case for case (Dec 18)
 func_00279390,0x00279390,asm,,,,,enemy natives batch 8 (game/enemies/cEm00_kinds.cpp)
 func_002890A0,0x002890A0,asm,,,,,enemy natives batch 8 (game/enemies/cEm00_kinds.cpp)
 func_0028AE18,0x0028AE18,asm,,,,,enemy natives batch 8 (game/enemies/cEm00_kinds.cpp)

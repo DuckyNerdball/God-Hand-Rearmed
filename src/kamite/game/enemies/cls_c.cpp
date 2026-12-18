@@ -547,7 +547,7 @@ namespace kamite::game::enemies
                 const uint32_t left = this->exactLoad(view::cEm00Layout::timerA); // [fr] em_cd_s0_5f0 (0x288688, 0x288720)
                 if (left != 0u)
                 {
-                    const uint32_t q = this->template raw<uint32_t>(0x670u); // the damage taker's record
+                    const uint32_t q = this->template raw<uint32_t>(0x670u); // cEma2.damageTake (these are cEma2's, not a cEm00, whose +0x670 is give[0])
                     this->em().timerA() = static_cast<int32_t>(left - 1u);
                     const uint32_t from = this->template mem<uint32_t>(q + 0x34u);
                     if (from != 0u)
