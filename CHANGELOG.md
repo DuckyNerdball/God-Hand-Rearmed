@@ -6,7 +6,7 @@ Newest first, one line per change; the code comments say how.
 
 - Internal: 42 more functions with 60 FPS rules (weapon & prop states, the shared movement & turning steps, the action button prompts, Gene's mode 1) written natively from the decomp; checked only, not live yet.
 - Fix: the two parts of one gimmick (cOmb3) that a hit pushes apart close at the PS2's speed at 60 FPS (twice as fast before).
-- Internal: five enemy kinds' updates and 17 of the kinds' state dispatchers written natively from the decomp; checked only, not live yet.
+- Internal: five enemy kinds' updates and 17 of the kinds' state dispatchers run natively, with their 60 FPS rules built in, after matching the game's code on every checked call in replays.
 - Internal: 75 map objects' updates (props, doors, weapons, items) run natively, with their 60 FPS rules built in, after matching the game's code on every checked call in replays.
 - Fix: the first picture after loading a save state is no longer skipped.
 - Internal: the new renderer's buffers always exist, as the game's do; a save state fills them from its own video memory.
