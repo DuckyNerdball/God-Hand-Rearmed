@@ -608,7 +608,7 @@ namespace kamite::game::objects
             return h.leave();
         }
 
-        constexpr bool kChecked = false; // shadowed until K's OK (Dec 18)
+        constexpr bool kChecked = true;
         void add(const char *name, uint32_t address, uint32_t size, bool (*real)(RealEnv &, R5900Context *), bool (*shadow)(ShadowEnv &, R5900Context *))
         {
             kamite::native::registerFunction(handlerNative(name, address, size, "object_ticks", kChecked, real, shadow));
