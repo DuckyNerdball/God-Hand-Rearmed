@@ -65,10 +65,8 @@ namespace kamite::gpu
 		B_BACK,  // 1001 (Cd - Cs) As + Cs: in the shader
 		B_SUB,   // 2001 Cd - Cs As
 		B_MULO,  // 1201 with As over 128 and no primitive overlap: in the shader, Cd from a copy (the GS's barrier sw blend)
-		B_PLUS,  // 1200 with a constant As over 128 where primitives overlap: Cd + Cs, the GS's 1220 HW4, its CONST_COLOR factor clamped to 1
-		B_ADDO,  // 1200 with As over 128 and no primitive overlap: in the shader, trunc(Cs + Cd As), Cd from a copy (the barrier's sw blend)
-		B_ADDC,  // 1200 the GS blends in the fixed function (ONE / CONST_COLOR or SRC1_COLOR): Cs + Cd min(As, 1) in the shader, Cd from a
-		         // copy, the sum rounded by the target as the fixed function's
+		B_PLUS,  // 1200 with a constant As of 128: Cd + Cs
+		B_ADDC,  // 1200: ((Cd x As) >> 7) + Cs, the PS2's own sum: in the shader, Cd from a copy
 	};
 
 	// One pass of a draw: what its pipeline and shader switches differ in (the closed key is made from it).
@@ -216,7 +214,6 @@ namespace kamite::gpu
 		u64 m_gaps[G_COUNT] = {};
 		u64 m_passes[3] = {};
 		u64 m_precise[8] = {};
-		bool m_accurate_stq = false; // GSVertexTrace's float-overflow flag: once on, on for good
 		u32 m_limits = 0; // TakeLimits
 	};
 } // namespace kamite::gpu

@@ -2018,7 +2018,7 @@ namespace kamite::gpu
 			ps.af = static_cast<float>(plan.af);
 			ps.tfx = plan.tfx;
 			ps.atst = pass.atst;
-			static constexpr u32 kShaderBlend[12] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 9, 10}; // B_PLUS: the fixed function's ONE / ONE alone
+			static constexpr u32 kShaderBlend[11] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 9}; // B_PLUS: the fixed function's ONE / ONE alone
 			ps.blend = pass.color ? kShaderBlend[pass.blend] : 0u;
 			ps.flags = (plan.iip ? 1u : 0u) | (plan.persp ? 2u : 0u) | (plan.zfloor ? 4u : 0u) | (plan.zclamp ? 8u : 0u) |
 					   (plan.fog ? 32u : 0u) | (plan.lod ? 64u : 0u);
