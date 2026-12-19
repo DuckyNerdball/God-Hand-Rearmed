@@ -58,6 +58,9 @@ namespace kamite
         // where the guest call would have entered it). Cheap when the address has none.
         static void runEntryObservers(uint32_t address, uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime);
         GuestFunction original(uint32_t address) const;
+        // The feature whose replace() holds the slot of `address`, "" when none does (or the address is kept under its
+        // hooks): a native put there would take the feature out.
+        std::string replacedBy(uint32_t address) const;
         void logBindings() const;
 
     private:

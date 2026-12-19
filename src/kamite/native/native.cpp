@@ -251,9 +251,10 @@ namespace kamite::native
         // Natives that run under the features' hooks at their address (rung 4 M4, K's round 1: the pose under
         // frame_patches', game_options' and style_pose's wrappers): the slot keeps FunctionHooks' trampoline from boot.
         // 0x23D7D0 / 0x211C08: the enemies' idle choosers and 0x262AA8 their attack decision under npc_tools' AI off; 0x271EB0
-        // the knock-backs' wall test under enemy_steps' once-a-30-FPS-frame wrapper; 0x14F928 the motion's movement under Strafing Tiger's (tools/native/hook_clash.py lists such
+        // the knock-backs' wall test under enemy_steps' once-a-30-FPS-frame wrapper; 0x14F928 the motion's movement under Strafing Tiger's;
+        // 0x1F7900 the action button's command list under Cycle Roulette Target's (tools/native/hook_clash.py lists such
         // addresses).
-        constexpr uint32_t kUnderHooks[] = {0x158328u, 0x23D7D0u, 0x262AA8u, 0x271EB0u, 0x211C08u, 0x14F928u};
+        constexpr uint32_t kUnderHooks[] = {0x158328u, 0x23D7D0u, 0x262AA8u, 0x271EB0u, 0x211C08u, 0x14F928u, 0x1F7900u};
         template <size_t I>
         void underHooksEntry(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
@@ -276,6 +277,8 @@ namespace kamite::native
             std::fprintf(stderr, "[native] func_00211C08: its native can't go under its hooks\n");
         if (!FunctionHooks::instance().keepUnderHooks(kUnderHooks[5], "cObjBase_addNullSpeed", &underHooksEntry<5>))
             std::fprintf(stderr, "[native] cObjBase_addNullSpeed: its native can't go under its hooks\n");
+        if (!FunctionHooks::instance().keepUnderHooks(kUnderHooks[6], "cActionButton_setCommandList", &underHooksEntry<6>))
+            std::fprintf(stderr, "[native] cActionButton_setCommandList: its native can't go under its hooks\n");
     }
 
     void registerFunction(const NativeFunction &function)
@@ -387,6 +390,13 @@ namespace kamite::native
             if (!runtime.hasFunction(fn.address))
             {
                 std::fprintf(stderr, "[native] %s 0x%08X: no recompiled function there, left out\n", fn.name, fn.address);
+                continue;
+            }
+            // A feature that replaced the function from C++ would be taken out: such an address goes in kUnderHooks first.
+            if (const std::string feature = FunctionHooks::instance().replacedBy(fn.address); !feature.empty())
+            {
+                std::fprintf(stderr, "[native] %s 0x%08X: LEFT OUT, \"%s\" replaces the function (kUnderHooks, native.cpp)\n", fn.name, fn.address,
+                             feature.c_str());
                 continue;
             }
             // Every native goes in the function's place behind its entry observers (K, Nov 21): observers keep running

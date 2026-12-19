@@ -36,6 +36,7 @@ namespace kamite
             GuestFunction original = nullptr;
             GuestFunction behind = nullptr; // replaceBehindObservers: runs in original's place, after the observers
             std::vector<EntryObserver> observers;
+            std::string replacedBy; // replace(): the feature that holds the slot
             bool under = false; // keepUnderHooks: the trampoline sits under every later replace() (the slot's inner)
         };
 
@@ -116,6 +117,13 @@ namespace kamite
         return it == g_hooks.end() ? nullptr : it->second.original;
     }
 
+    std::string FunctionHooks::replacedBy(uint32_t address) const
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        const auto it = g_hooks.find(address);
+        return it == g_hooks.end() || it->second.under ? std::string() : it->second.replacedBy;
+    }
+
     bool FunctionHooks::observeEntry(uint32_t address, std::string name, EntryObserver observer)
     {
         if (!m_runtime)
@@ -166,6 +174,7 @@ namespace kamite
         auto &hook = g_hooks[address];
         if (!hook.original)
             hook.original = original;
+        hook.replacedBy = name;
         hook.binding = FunctionBinding{address, std::move(name), status, std::move(reason)};
         return m_runtime->replaceFunction(address, implementation);
     }
