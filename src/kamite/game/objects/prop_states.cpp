@@ -1012,7 +1012,7 @@ namespace kamite::game::objects
             return onObject<Env, F>(env, ctx, Body);
         }
 
-        constexpr bool kChecked = false; // shadowed until K's OK (Dec 18)
+        constexpr bool kChecked = true;
         template <const Function &F, auto Real, auto Shadow>
         void add()
         {

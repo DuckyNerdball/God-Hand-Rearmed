@@ -445,51 +445,6 @@ hook = "km_fps60_ui_anim"
 flag = "fps60"
 replace = true
 
-# Timed action button prompts (TimedButton_tick: addiu v0,v1,-1 on +0x32): count down every other frame.
-[[patches.hooks]]
-address = "0x001F6F8C"
-hook = "km_fps60_button_timer"
-flag = "fps60"
-replace = true
-
-# Stick-wiggle button prompt (cCockActButton move, type 4): every other frame's swing is undone (before
-# lw a1,0xD4(a2), the case's first instruction; and at its end, before addiu v0,zero,-1).
-[[patches.hooks]]
-address = "0x0013BF08"
-hook = "km_fps60_wiggle_begin"
-flag = "fps60"
-
-[[patches.hooks]]
-address = "0x0013C020"
-hook = "km_fps60_wiggle_end"
-flag = "fps60"
-
-# Scrolling-arrow button prompts (types 5 and 6): half the step per frame (y +4.0 -> +2.0, x -6.0 -> -3.0).
-[[patches.conditional]]
-address = "0x0013C0A0"
-value = "0x3C014000"
-flag = "fps60"
-k = ["0x3FAAAAAB", "0x3F800000", "0x3F4CCCCD", "0x3F2AAAAB", "0x3F124925", "0x3F000000"]  # k = 3..8: c/k + moved threshold (constant from 0x13C0A0)
-
-[[patches.conditional]]
-address = "0x0013C104"
-value = "0x3C014040"
-flag = "fps60"
-k = ["0x40000000", "0x3FC00000", "0x3F99999A", "0x3F800000", "0x3F5B6DB7", "0x3F400000"]  # k = 3..8: c/k + moved threshold (constant from 0x13C104)
-# Their wrap (Dec 9, chat C's census): type 6 goes back to its base past -20, a 4-frame cycle at 30 (-6, -12, -18, wrap); with
-# -3 an update it wrapped at -21, 7 updates at 60. Past -(24 - 3 / k) it is 4k (22.5 at 60). Type 5 (+4, past +10, 3 frames)
-# was right at 60 and keeps its 10 there; past 12 - 2 / k it is 3k at any k.
-[[patches.conditional]]
-address = "0x0013C110"
-value = "0x3C0141B4"
-flag = "fps60"
-k = ["0x41B80000", "0x41BA0000", "0x41BB3333", "0x41BC0000", "0x41BC9249", "0x41BD0000"]  # k = 3..8: expr:24-3/k (constant from 0x13C110)
-[[patches.conditional]] # type 5's 10.0: unchanged at 60
-address = "0x0013C0AC"
-value = "0x3C014120"
-flag = "fps60"
-k = ["0x41355555", "0x41380000", "0x4139999A", "0x413AAAAB", "0x413B6DB7", "0x413C0000"]  # k = 3..8: k>2 expr:12-2/k (constant from 0x13C0AC)
-
 # The in-game roulette is up (cCockRoulette move, before lhu v0,0x4D0(s3): reached only while the wheel shows): its
 # d-pad up/down scroll support (src/kamite/frame_patches.cpp).
 [[patches.hooks]]
@@ -1084,12 +1039,6 @@ address = "0x002EC34C"
 hook = "km_fps60_scrollobj"
 replace = true
 flag = "fps60"
-# Object texture scrolls given 1.0 a frame (frame_patches.cpp modelScrollHalf; Nov 1, the first room's sky clouds).
-[[patches.hooks]] # cObjSimple_Update: mtc1 at,f12 before jal cModel_ScrollTexture
-address = "0x002B6974"
-hook = "km_fps60_model_scroll"
-replace = true
-flag = "fps60"
 # The map's scroll objects (sky domes; vtable 0x450CE8) at the PS2's speed (frame_patches.cpp mapScroll*; Nov 2).
 [[patches.hooks]] # func_00319970: mul.s f1,f0,f20 (+0x38C step)
 address = "0x00319A80"
@@ -1267,11 +1216,6 @@ k = ["0x3C888889", "0x3C4CCCCD", "0x3C23D70A", "0x3C088889", "0x3BEA0EA1", "0x3B
 address = "0x0010C1A8"
 hook = "km_fps60_stick_turn_half"
 flag = "fps60"
-[[patches.hooks]] # post-hit guard +0x54C -= +0x5A8 x rate: Gene (any rate) and objects left at 1.0 (Door-kun...) halved at 60
-address = "0x001FD4F8"
-hook = "km_fps60_flash_guard_rate"
-flag = "fps60"
-replace = true
 [[patches.hooks]] # float +0x15D0 -= 1.0
 address = "0x00108DE8"
 hook = "km_fps60_countdown_float"
@@ -2119,72 +2063,14 @@ hook = "km_fps60_countdown_self"
 flag = "fps60"
 replace = true
 
-# 60 FPS: the enemies' SetMotion (func_002A8578, 856 callers) passes the speed rate +0x5A8 as the new motion's step: 0.5
-# at 60, then halved by moveMotion, so every enemy motion's first frame advanced a quarter frame (x2, as 0x290584 does
-# for the per-frame step; enemyRate30). Hook after the lwc1 f12,0x5A8(a0). Dec 11: also the objects off the list whose
-# rate is the per-update one (the halved-rate record), and on a later update of the frame the share it came too late for
-# (frame_patches.cpp motionFirstRate).
-[[patches.hooks]]
-address = "0x002A85CC"
-hook = "km_fps60_motion_first_rate"
-flag = "fps60"
-
 # 60 FPS, the halved-rate record (Dec 11, claude/f1-map.md "The halved rate"): every store to +0x5A8 outside
 # Gene's states, cEm00 and cEmManage_Main, noted with where the value came from (frame_patches.cpp halvedStore,
 # the sites in src/kamite/fps60_halved_rate_sites.inc). Generated: python3 tools/fps60/halved_rate_census.py
 # <SLUS_215.03> recomp/kamite_functions.csv --toml (and --inc)
-[[patches.hooks]] # func_001AF098 (gsr)
-address = "0x001AF0C4"
-hook = "km_fps60_halved_store"
-flag = "fps60"
-[[patches.hooks]] # func_001B8338 (gsr)
-address = "0x001B837C"
-hook = "km_fps60_halved_store"
-flag = "fps60"
 [[patches.hooks]] # func_001C8020 (copy)
 address = "0x001C80C4"
 hook = "km_fps60_halved_store"
 flag = "fps60"
-[[patches.hooks]] # func_001CB030 (copy0)
-address = "0x001CB05C"
-hook = "km_fps60_halved_store"
-flag = "fps60"
-[[patches.hooks]] # func_001CB400 (copy0)
-address = "0x001CB42C"
-hook = "km_fps60_halved_store"
-flag = "fps60"
-[[patches.hooks]] # func_001CB828 (gsr)
-address = "0x001CB850"
-hook = "km_fps60_halved_store"
-flag = "fps60"
-[[patches.hooks]] # func_001CB8C0 (gsr)
-address = "0x001CB8E8"
-hook = "km_fps60_halved_store"
-flag = "fps60"
-[[patches.hooks]] # func_001CB990 (gsr)
-address = "0x001CB9B8"
-hook = "km_fps60_halved_store"
-flag = "fps60"
-[[patches.hooks]] # func_001CEF28 (gsr)
-address = "0x001CEF54"
-hook = "km_fps60_halved_store"
-flag = "fps60"
-[[patches.hooks]] # cGameObj (plain)
-address = "0x002A7398"
-hook = "km_fps60_halved_store"
-flag = "fps60"
-[[patches.hooks]] # func_002A73F0 (plain)
-address = "0x002A7430"
-hook = "km_fps60_halved_store"
-flag = "fps60"
-
-# 60 FPS: cGameObj_SetTgtTurn already halves its step at 60 (GameWork +0x55C); the 182 callers that pass the enemy's
-# 0.5 rate in it turned at a quarter speed (frame_patches.cpp tgtTurnRate, sites in src/kamite/fps60_turn_sites.inc).
-[[patches.hooks]]
-address = "0x002A74B0"
-hook = "km_fps60_tgt_turn_rate"
-flag = "fps60"
-replace = true
 
 # 60 FPS: Gene's fall in his common update (func_00108AB0: vy +0x1608 -= g +0x1604, then y += vy, no rate) at exact
 # half steps (frame_patches.cpp geneFallSpeed / geneFallY). Two paths: vy == 0 and 0.4 m or more above the floor
@@ -2217,29 +2103,9 @@ replace = true
 address = "0x00157C18"
 hook = "km_fps60_hold_move_motion"
 flag = "fps60"
-[[patches.hooks]] # cObjBase_MoveByNullSpeed (mode 0 phase 50)
-address = "0x0014FA60"
-hook = "km_fps60_hold_move_by_null"
-flag = "fps60"
 [[patches.hooks]] # its epilogue: the root delta it left in the null speed
 address = "0x00158168"
 hook = "km_fps60_hold_move_motion_done"
-flag = "fps60"
-[[patches.hooks]]
-address = "0x0014F9F0"
-hook = "km_fps60_hold_null_rotation"
-flag = "fps60"
-[[patches.hooks]]
-address = "0x0014F928"
-hook = "km_fps60_hold_null_speed"
-flag = "fps60"
-[[patches.hooks]] # Turn_dest, the angle before its clamp: the rest of a 30 FPS frame's turn (enemies)
-address = "0x002DA174"
-hook = "km_fps60_hold_turn_dest"
-flag = "fps60"
-[[patches.hooks]] # Turn_dest_dir, the same
-address = "0x002DA264"
-hook = "km_fps60_hold_turn_dest_dir"
 flag = "fps60"
 # 60 FPS, family 10 (Nov 29): the step stores that run straight on into the new step's code (setup step 2k stores
 # 2k + 1 and goes on). An observer before each records the step it writes (frame_patches.cpp stepFallThrough), so
@@ -2303,14 +2169,6 @@ flag = "fps60"
 address = "0x001949AC"
 hook = "km_fps60_step_ft_s1_v1"
 flag = "fps60"
-[[patches.hooks]] # func_001AB730 -> step 1
-address = "0x001AB7E4"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001AB8F8 -> step 1
-address = "0x001AB9C8"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
 [[patches.hooks]] # func_001ADDF8 -> step 3
 address = "0x001ADF14"
 hook = "km_fps60_step_ft_s1_v0"
@@ -2318,18 +2176,6 @@ flag = "fps60"
 [[patches.hooks]] # func_001ADDF8 -> step 0
 address = "0x001ADF5C"
 hook = "km_fps60_step_ft_s1_zero"
-flag = "fps60"
-[[patches.hooks]] # func_001B0980 -> step 1
-address = "0x001B0AB4"
-hook = "km_fps60_step_ft_s1_s0"
-flag = "fps60"
-[[patches.hooks]] # func_001B8338 -> step 3
-address = "0x001B8400"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001B8338 -> step 1/5
-address = "0x001B8430"
-hook = "km_fps60_step_ft_s0_v0"
 flag = "fps60"
 [[patches.hooks]] # func_001C0678 -> step 1
 address = "0x001C07BC"
@@ -2347,14 +2193,6 @@ flag = "fps60"
 address = "0x001C838C"
 hook = "km_fps60_step_ft_s0_v0"
 flag = "fps60"
-[[patches.hooks]] # func_001C8930 -> step 1
-address = "0x001C89E4"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CA1F8 -> step 1
-address = "0x001CA21C"
-hook = "km_fps60_step_ft_a0_v0"
-flag = "fps60"
 [[patches.hooks]] # func_001CA5C8 -> step 1
 address = "0x001CA71C"
 hook = "km_fps60_step_ft_s1_v0"
@@ -2367,38 +2205,6 @@ flag = "fps60"
 address = "0x001CAD00"
 hook = "km_fps60_step_ft_s1_v0"
 flag = "fps60"
-[[patches.hooks]] # func_001CB030 -> step 1
-address = "0x001CB0D0"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CB030 -> step 3/5/7/9/11/13/15
-address = "0x001CB3D8"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CB400 -> step 1/3/7/9/11/15/17
-address = "0x001CB68C"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CB400 -> step 19
-address = "0x001CB6D0"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CB400 -> step 5/13/21/23/25/27/29
-address = "0x001CB804"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CB828 -> step 1
-address = "0x001CB8A0"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CB8C0 -> step 1
-address = "0x001CB958"
-hook = "km_fps60_step_ft_s0_v1"
-flag = "fps60"
-[[patches.hooks]] # func_001CB990 -> step 1
-address = "0x001CBA08"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
 [[patches.hooks]] # func_001CCA08 -> step 1
 address = "0x001CCAAC"
 hook = "km_fps60_step_ft_s1_v0"
@@ -2406,10 +2212,6 @@ flag = "fps60"
 [[patches.hooks]] # func_001CCA08 -> step 3
 address = "0x001CCC68"
 hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CCDE0 -> step 1
-address = "0x001CCEDC"
-hook = "km_fps60_step_ft_s1_v1"
 flag = "fps60"
 [[patches.hooks]] # func_001CD1A0 -> step 1
 address = "0x001CD2DC"
@@ -2431,35 +2233,7 @@ flag = "fps60"
 address = "0x001CE720"
 hook = "km_fps60_step_ft_s0_v0"
 flag = "fps60"
-[[patches.hooks]] # func_001CED40 -> step 1
-address = "0x001CEDBC"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CED40 -> step 3
-address = "0x001CEE34"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CED40 -> step 5
-address = "0x001CEE8C"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CED40 -> step 7
-address = "0x001CEEC4"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CEF28 -> step 1
-address = "0x001CEFDC"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CEF28 -> step 3
-address = "0x001CF090"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
 # the objects' phases: 92 stores
-[[patches.hooks]] # func_0017EF98 -> phase 1
-address = "0x0017F010"
-hook = "km_fps60_phase_ft_s0_s1"
-flag = "fps60"
 [[patches.hooks]] # func_0017F6C0 -> phase 1
 address = "0x0017F7D4"
 hook = "km_fps60_phase_ft_s1_s2"
@@ -2468,57 +2242,13 @@ flag = "fps60"
 address = "0x0017F944"
 hook = "km_fps60_phase_ft_s1_v1"
 flag = "fps60"
-[[patches.hooks]] # func_0017FDA0 -> phase 1
-address = "0x0017FEE8"
-hook = "km_fps60_phase_ft_s1_v1"
-flag = "fps60"
-[[patches.hooks]] # func_0017FF68 -> phase 1
-address = "0x001800C0"
-hook = "km_fps60_phase_ft_s1_v1"
-flag = "fps60"
-[[patches.hooks]] # func_00180140 -> phase 1
-address = "0x00180290"
-hook = "km_fps60_phase_ft_s1_v1"
-flag = "fps60"
 [[patches.hooks]] # func_00192700 -> phase 1
 address = "0x001927E8"
 hook = "km_fps60_phase_ft_s0_s1"
 flag = "fps60"
-[[patches.hooks]] # func_001AD5C8 -> phase 1
-address = "0x001AD788"
-hook = "km_fps60_phase_ft_s1_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001B43C8 -> phase 1
-address = "0x001B43FC"
-hook = "km_fps60_phase_ft_s0_v0"
-flag = "fps60"
 [[patches.hooks]] # func_001B5B30 -> phase 2
 address = "0x001B5E40"
 hook = "km_fps60_phase_ft_s0_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001BD780 -> phase 1
-address = "0x001BD87C"
-hook = "km_fps60_phase_ft_s0_v1"
-flag = "fps60"
-[[patches.hooks]] # func_001BD8C8 -> phase 1
-address = "0x001BD998"
-hook = "km_fps60_phase_ft_s0_v0"
-flag = "fps60"
-# ... and the button-action requests (func_1F7858 / func_1F7900, the list at 0x568288 released every frame: the pickup
-# prompt; frame_patches.cpp ActionRequest, Nov 2: K's prompt flicker at 60).
-[[patches.hooks]]
-address = "0x001F7858"
-hook = "km_fps60_hold_action_request"
-flag = "fps60"
-[[patches.hooks]]
-address = "0x001F7900"
-hook = "km_fps60_hold_action_request2"
-flag = "fps60"
-# ... and the body switches a handler makes (cCollisionSolidManage_SetActive, Nov 3): the body push runs on the second
-# half (frame_patches.cpp bodyPush, a replacement of 0x1348E8), so a held handler's "body off" must be made again.
-[[patches.hooks]]
-address = "0x001351D8"
-hook = "km_fps60_hold_body_switch"
 flag = "fps60"
 
 # 60 FPS, the 1 -> 0 step (Nov 7 census of every countdown hook, claude/countdown-step.md): the signed guard loads in front
@@ -2581,19 +2311,6 @@ replace = true
 [[patches.hooks]] # ring UI (0x1F32A0) +0x92C: banner step timer
 address = "0x001F335C"
 hook = "km_fps60_countdown_self"
-flag = "fps60"
-replace = true
-
-# The flash windows (claude/fps60-notes.md family 4, F4, K Dec 5): every caller's live frames n -> (n - 1) k + 1 in the
-# two setters (frame_patches.cpp flashFrames), at their first instruction `sll Reg,Reg,16`.
-[[patches.hooks]] # cDamageUnit_SetDamageCollFlashActiveById: a3 = the frames
-address = "0x001FD6B8"
-hook = "km_fps60_flash_frames_a3"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # cDamageUnit_SetDamageCollFlashActive: a2 = the frames
-address = "0x001FD718"
-hook = "km_fps60_flash_frames_a2"
 flag = "fps60"
 replace = true
 
@@ -2682,21 +2399,6 @@ hook = "km_fps60_cd_guard_neg_s2_568"
 flag = "fps60"
 replace = true
 
-# Gene's step hold in mode 1 too (hit reactions, held by an enemy; func_0011A820, his object in s0, jalr a2 at 0x11A8DC): on the b's delay
-# slot and the fall-through before the jalr, as 0x10B740 / 44 (Dec 8, claude/rate-lab-b.md M1; src/kamite/game/step_hold.cpp decide).
-[[patches.hooks]]
-address = "0x0011A8D4"
-hook = "km_fps60_gene_step_hold_s0"
-flag = "fps60"
-[[patches.hooks]]
-address = "0x0011A8D8"
-hook = "km_fps60_gene_step_hold_s0"
-flag = "fps60"
-[[patches.hooks]]
-address = "0x0011A8E4"
-hook = "km_fps60_hold_handler_end"
-flag = "fps60"
-
 # Thrown things keep the PS2's arc (arcFall).
 [[patches.hooks]] # bombs (cOm60): sub.s f3,f3,f2
 address = "0x001B11A4"
@@ -2706,11 +2408,6 @@ replace = true
 [[patches.hooks]] # cOmThrow thrown: sub.s f1,f1,f0
 address = "0x001C8438"
 hook = "km_fps60_arc_f1f0_s0"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # cOmThrow: sub.s f2,f2,f1
-address = "0x001C8A70"
-hook = "km_fps60_arc_f2f1_s0"
 flag = "fps60"
 replace = true
 

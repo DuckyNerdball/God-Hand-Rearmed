@@ -392,7 +392,7 @@ namespace kamite::game::objects
             return h.leave();
         }
 
-        constexpr bool kChecked = false; // shadowed until K's OK (Dec 18)
+        constexpr bool kChecked = true;
         template <const Function &F, void (*Real)(Object<RealEnv> &), void (*Shadow)(Object<ShadowEnv> &)>
         void add()
         {

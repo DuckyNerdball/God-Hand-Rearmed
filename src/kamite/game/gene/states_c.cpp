@@ -2103,8 +2103,7 @@ namespace kamite::game::gene
         addPlain<Slide10FF80>("func_0010FF80", 0x10FF80u, 0x228u);
         addPlain<Hover100CE0>("cPartner_moveHover", 0x100CE0u, 0x1F8u);
         addPlain<Dispatch10B6B0>("func_0010B6B0", 0x10B6B0u, 0xB0u);
-        // shadowed until K's OK (Dec 18)
-        kamite::native::registerFunction(handlerNative("StepPlayerMode1ByPhase_11A820", 0x11A820u, 0xD8u, "gene_mode1", false,
+        kamite::native::registerFunction(handlerNative("StepPlayerMode1ByPhase_11A820", 0x11A820u, 0xD8u, "gene_mode1", true,
                                                        &guest::onFiber<&plain<RealEnv, Dispatch11A820>>, &plain<ShadowEnv, Dispatch11A820>));
         addPlain<Recover10CB10>("func_0010CB10", 0x10CB10u, 0x148u);
         addPlain<Dodge10CC58>("UpdateStatePhase2F6_10CC58", 0x10CC58u, 0xE0u);
