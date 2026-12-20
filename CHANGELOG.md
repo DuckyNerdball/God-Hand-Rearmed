@@ -4,6 +4,7 @@ Newest first, one line per change; the code comments say how.
 
 ## December 20, 2026
 
+- Internal: the finished picture goes to the window as it is, without a full-screen copy in between.
 - Fix: a cutscene's depth reset and a few rare effect blends, which the new renderer left out, are drawn as on the PS2.
 - Internal: the new renderer plans each draw straight from the game's own settings, without replaying the PS2 GPU's vertex queue.
 - Precise Depth now uses the game's own exact depths, instead of working them out again from the rounded ones.

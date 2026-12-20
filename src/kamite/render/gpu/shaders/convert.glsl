@@ -91,28 +91,10 @@ layout(location = 0) out vec4 OUTPUT;
 layout(location = 0) in vec2 v_tex;
 #endif
 
-#if defined(MERGE)
-layout(set = 3, binding = 0, std140) uniform Merge
-{
-	ivec2 Offset;  // the source's pixel = the drawn one + Offset
-	float BGAlpha; // PMODE.ALP / 255
-	uint Mode;     // PMODE.MMOD
-};
-#endif
-
 void main()
 {
-#if defined(MERGE)
-	// merge.glsl ps_main0 / ps_main1 (the fixed function clamps)
-	vec4 c = texelFetch(Source, ivec2(gl_FragCoord.xy) + Offset, 0);
-	if (Mode == 0u)
-		c.a *= 2.0f;
-	else
-		c.a = BGAlpha;
-	OUTPUT = c;
-#else // STRETCH: ps_copy (a target loaded from GS memory or written back: the PS2's alpha byte as it is)
+	// ps_copy (a target loaded from GS memory or written back: the PS2's alpha byte as it is)
 	OUTPUT = texture(Source, v_tex);
-#endif
 }
 
 #endif

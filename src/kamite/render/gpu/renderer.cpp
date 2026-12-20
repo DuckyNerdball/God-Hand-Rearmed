@@ -340,7 +340,7 @@ namespace kamite::gpu
 		{
 			u64 records = 0, draws = 0, drawn = 0, passes = 0, segments = 0, under_parts = 0, screens[16] = {}, screens_skipped[16] = {};
 			u64 vsyncs = 0, pictures = 0, no_picture = 0, transfers = 0, images = 0, palettes = 0, resets = 0, memories = 0;
-			u64 textures_made = 0, texture_bytes = 0, unsupported_textures = 0, merge_other = 0, pipelines_late = 0;
+			u64 textures_made = 0, texture_bytes = 0, unsupported_textures = 0, pipelines_late = 0;
 			u64 reads = 0, reads_answered = 0, reads_unanswered = 0, reads_over16 = 0; // step 4, A: the depth read back (ReadBack)
 			u64 rescales = 0, rescaled_targets = 0, shadeboosts = 0, fxaas = 0; // step 4 C: scale changes, the frame's last passes
 			double ms_start = 0.0;
@@ -393,7 +393,6 @@ namespace kamite::gpu
 			std::vector<SDL_GPUGraphicsPipeline*> m_drawPipes;
 			SDL_GPUGraphicsPipeline* m_scrPipes[P_COUNT] = {};
 			SDL_GPUGraphicsPipeline* m_stretch = nullptr; // a target loaded from GS memory, or written back into it: the texels as they are
-			SDL_GPUGraphicsPipeline* m_merge = nullptr;
 			std::map<u8, SDL_GPUSampler*> m_samplers;
 			SDL_GPUSampler* m_linear = nullptr;
 			SDL_GPUSampler* m_point = nullptr;
@@ -401,10 +400,10 @@ namespace kamite::gpu
 			// step 4 C: the frame's last passes (post.glsl: Shade Boost, FXAA) and a scale change's (depth copy, 1x box downsample)
 			SDL_GPUGraphicsPipeline* m_post[2] = {};
 			SDL_GPUGraphicsPipeline* m_rescale[2] = {};
-			SDL_GPUTexture* m_postTex[2] = {}; // GSDevice's m_target_tmp, m_merge (FXAA after Shade Boost can't share the target)
+			SDL_GPUTexture* m_postTex[2] = {}; // Shade Boost's, and FXAA's after it
 			int m_postW = 0, m_postH = 0;
 			void Rescale(float scale);
-			bool PostPasses(int ow, int oh, SDL_GPUTexture*& out);
+			bool PostPasses(SDL_GPUTexture* from, int ow, int oh, SDL_GPUTexture*& out);
 			void StretchOver(SDL_GPURenderPass* rp, float dz, float dw, int tw, int th); // DrawStretchRect (0, 0, 1, 1) onto (0, 0, dz, dw)
 			u64 m_readSeq = 0;                              // read records seen (the list's numbers: gs_frame_list.h ReadHook)
 		public:
@@ -439,8 +438,6 @@ namespace kamite::gpu
 			std::vector<u32> m_movieContent;
 			std::vector<ScrPC> m_puffs;
 			SDL_GPUTexture* m_under = nullptr;
-			SDL_GPUTexture* m_output = nullptr;
-			int m_outW = 0, m_outH = 0;
 			SDL_GPUTexture* m_copy = nullptr; // a copy of the picture (tone, haze)
 
 			// the textures, as step 1's (compat/NativeTextures.cpp OwnSource): one GPU texture per name (PCSX2's hash cache key: its
@@ -518,7 +515,6 @@ namespace kamite::gpu
 			u8 m_cls = 0; // the draw's primitive class (K_DRAW: 2 triangle), for MakeDraw
 			Settings m_set;
 			u32 m_frame = 0; // vsyncs
-			u64 m_regs[16] = {};
 
 			// the digest: per vsync {frame, kind, sum1, sum2}; downloads in flight
 			struct Pending
@@ -583,7 +579,6 @@ namespace kamite::gpu
 			void CopyRect(SDL_GPUTexture* from, SDL_GPUTexture* to, int x0, int y0, int x1, int y1, int dx, int dy);
 			void ClearTarget(SDL_GPUTexture* tex, bool depth, u32 colour, float z);
 			void LoadTarget(Target& t, const u32* texels);
-			void MergeOver(SDL_GPUTexture* from, const int* fb, const int* disp, bool mmod, u32 alp);
 			void VSync(const u64* regs);
 			void Collect(bool all);
 			Planner::TexInfo TextureFor(u64 tex0, u64 texa, u64 clamp);
@@ -979,22 +974,8 @@ namespace kamite::gpu
 					made += 4;
 				}
 				SDL_ReleaseGPUShader(m_dev, sv);
-				SDL_GPUShader* mf = Shader("convert_merge", SDL_GPU_SHADERSTAGE_FRAGMENT, 1, 1);
-				if (!mf)
-					return false;
-				pi.fragment_shader = mf;
-				SDL_GPUColorTargetBlendState& mb = ctd.blend_state;
-				mb.enable_blend = true;
-				mb.src_color_blendfactor = SDL_GPU_BLENDFACTOR_SRC_ALPHA;
-				mb.dst_color_blendfactor = SDL_GPU_BLENDFACTOR_ONE_MINUS_SRC_ALPHA;
-				mb.color_blend_op = SDL_GPU_BLENDOP_ADD;
-				mb.src_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ONE;
-				mb.dst_alpha_blendfactor = SDL_GPU_BLENDFACTOR_ZERO;
-				mb.alpha_blend_op = SDL_GPU_BLENDOP_ADD;
-				m_merge = SDL_CreateGPUGraphicsPipeline(m_dev, &pi);
-				SDL_ReleaseGPUShader(m_dev, mf);
 				SDL_ReleaseGPUShader(m_dev, cv);
-				if (!m_stretch || !m_merge)
+				if (!m_stretch)
 				{
 					Error(std::string("convert pipeline: ") + SDL_GetError());
 					return false;
@@ -2768,64 +2749,13 @@ namespace kamite::gpu
 				TraceScreen(op.kind);
 		}
 
-		// ---- the frame's end: PCSX2's GSRenderer::Merge for one circuit (a copy of its frame buffer), the digest ----
-		// GSvsync's PCRTCDisplays (PCRTCOffsets / PCRTCOverscan off, as K's settings): the video mode, the two displays' rectangles
-		struct Pcrtc
-		{
-			int vm = 0;
-			bool interlaced = false, toggling = false, unknown_mode = false;
-			struct Display
-			{
-				bool enabled;
-				u32 fbp, fbw, psm;
-				int fb[4], disp[4];
-			} dsp[2];
-		};
-		static Pcrtc PcrtcOf(const u64* regs)
-		{
-			const u64 pmode = regs[0], smode1 = regs[1], smode2 = regs[2], syncv = regs[6];
-			static constexpr int kDividers[6][2] = {{3, 0}, {3, 0}, {1, 0}, {1, 0}, {0, 0}, {0, 0}};
-			const u32 cmod = Bits(smode1, 13, 2), lc = Bits(smode1, 3, 7);
-			const bool smode_int = Bits(smode2, 0, 1) != 0, ffmd = Bits(smode2, 1, 1) != 0;
-			int vm; // GSState::GetVideoMode - 1
-			if (cmod == 0)
-				vm = smode_int && lc == 22 ? 5 : !smode_int && lc == 22 ? 4 : !smode_int && lc == 32 ? 3 : 2;
-			else
-				vm = cmod == 2 ? 0 : cmod == 3 ? 1 : 0; // (Unknown: PCSX2 indexes -1; counted)
-			const bool analogue = vm == 0 || vm == 1 || vm == 5;
-			const bool really_interlaced = (syncv & 1u) && cmod != 0;
-			const bool interlaced = smode_int && analogue, toggling = really_interlaced && analogue;
-			Pcrtc c{};
-			c.vm = vm, c.interlaced = interlaced, c.toggling = toggling, c.unknown_mode = cmod == 1;
-			Pcrtc::Display* const dsp = c.dsp;
-			for (int i = 0; i < 2; i++)
-			{
-				const u64 dispfb = regs[7 + 2 * i], display = regs[8 + 2 * i];
-				Pcrtc::Display& d = dsp[i];
-				d.enabled = ((pmode >> i) & 1u) != 0;
-				d.fbp = Bits(dispfb, 0, 9), d.fbw = Bits(dispfb, 9, 6), d.psm = Bits(dispfb, 15, 5);
-				const u32 dw = Bits(display, 32, 12) + 1, dh = Bits(display, 44, 11) + 1, magh = Bits(display, 23, 4) + 1, magv = Bits(display, 27, 2) + 1;
-				if (d.fbw == 0 && Bits(display, 32, 12) == 0 && Bits(display, 44, 11) == 0 && Bits(display, 23, 4) == 0)
-				{
-					d.enabled = false;
-					continue;
-				}
-				const int rw = static_cast<int>(dw / magh), rh = static_cast<int>(dh / magv);
-				int w = std::min(rw, static_cast<int>(dw) / (kDividers[vm][0] + 1)), h = std::min(rh, static_cast<int>(dh) / (kDividers[vm][1] + 1));
-				if ((interlaced || toggling) && !interlaced)
-					h *= 2;
-				const int fbh = ffmd && interlaced ? (rh + 1) >> 1 : rh;
-				d.fb[0] = 0, d.fb[1] = 0, d.fb[2] = rw, d.fb[3] = fbh;
-				d.disp[0] = 0, d.disp[1] = 0, d.disp[2] = w, d.disp[3] = h;
-			}
-			return c;
-		}
-
+		// ---- the display's refresh ----
+		// What the game shows is page 0, 512 x 448, whole (func_0030CB30 0x30CC30 / 0x30CCA4: both its DISPFBs, sceGsSetDefDBuffDc's
+		// 512 x 448) on the GS's second circuit (PMODE 0x66); until it first sets its display, the boot's registers, nothing.
 		void Renderer::VSync(const u64* regs)
 		{
 			++m_n.vsyncs;
-			std::memcpy(m_regs, regs, sizeof(m_regs));
-			const u64 pmode = regs[0];
+			const u64 pmode = regs[0], dispfb2 = regs[9];
 			const u32 f = m_frame++;
 			if (m_pic.size() <= f)
 				m_pic.resize(f + 1, {0u, 0u, 0u, 0u});
@@ -2856,55 +2786,19 @@ namespace kamite::gpu
 									ct->w = w, ct->h = h, ct->used = m_frame;
 							}
 						}
-			const u64 bgcolor = regs[14];
-			static constexpr int kOffsets[6][2] = {{640, 224}, {640, 256}, {640, 480}, {720, 480}, {1280, 720}, {1920, 540}};
-			const Pcrtc pc = PcrtcOf(regs);
-			if (pc.unknown_mode)
-				++m_n.merge_other;
-			const int vm = pc.vm;
-			const bool interlaced = pc.interlaced, toggling = pc.toggling;
-			const Pcrtc::Display* const dsp = pc.dsp;
-			int fw, fh;
-			if (!dsp[0].enabled && !dsp[1].enabled)
-				fw = kOffsets[vm][0], fh = kOffsets[vm][1] << ((interlaced || toggling) ? 1 : 0);
-			else if (dsp[0].enabled && dsp[1].enabled)
+			const bool shown = Bits(pmode, 1, 1) != 0; // PMODE.EN2
+			if (shown && Bits(dispfb2, 0, 9) != 0u)
 			{
-				fw = std::max(dsp[0].disp[2], dsp[1].disp[2]) - std::min(dsp[0].disp[0], dsp[1].disp[0]);
-				fh = std::max(dsp[0].disp[3], dsp[1].disp[3]) - std::min(dsp[0].disp[1], dsp[1].disp[1]);
-				++m_n.merge_other;
+				char what[64];
+				std::snprintf(what, sizeof(what), "a display of page 0x%x", Bits(dispfb2, 0, 9));
+				OutsideModel(OUT_PAGE, what);
 			}
-			else
+			if (!shown)
 			{
-				const Pcrtc::Display& d = dsp[dsp[0].enabled ? 0 : 1];
-				fw = d.disp[2] - d.disp[0], fh = d.disp[3] - d.disp[1];
-			}
-			// GSRenderer::Merge: which circuits it reads (one alone here: PCRTCSameSrc is false)
-			const bool mmod = Bits(pmode, 5, 1) != 0, amod = Bits(pmode, 6, 1) != 0, slbg = Bits(pmode, 7, 1) != 0;
-			const u32 alp = Bits(pmode, 8, 8);
-			const bool use_rc1 = dsp[0].enabled && (!(mmod && alp == 0) || !amod);
-			const bool rc1_overwrites = use_rc1 && dsp[1].enabled && mmod && alp == 255; // (both: the display rectangles as above)
-			const bool use_rc2 = dsp[1].enabled && ((!slbg && !rc1_overwrites) || amod);
-			Target* tex[2] = {};
-			for (int i = 0; i < 2; i++)
-			{
-				const Pcrtc::Display& d = dsp[i];
-				if (!(i == 0 ? use_rc1 : use_rc2) || d.fb[2] <= d.fb[0] || d.fb[3] <= d.fb[1] || d.fbw == 0)
-					continue;
-				if (d.fbp != 0u) // func_0030CB30 (0x30CC30, 0x30CCA4) sets both display buffers' DISPFB to page 0; no other code displays
-				{
-					char what[64];
-					std::snprintf(what, sizeof(what), "a display of page 0x%x", d.fbp);
-					OutsideModel(OUT_PAGE, what);
-					continue;
-				}
-				tex[i] = &Buffer(0x000u, false);
-			}
-			if (!tex[0] && !tex[1] && (dsp[0].enabled || dsp[1].enabled))
-			{
-				m_pic[f] = {f, 1u, 0u, 0u}; // Merge had nothing to show
+				m_pic[f] = {f, 1u, 0u, 0u};
 				m_postPic[f] = {f, 1u, 0u, 0u};
 				++m_n.no_picture;
-				if (m_play) // PCSX2 presents no picture then: the window black
+				if (m_play) // the window black
 				{
 					Flush();
 					Cmd();
@@ -2913,41 +2807,16 @@ namespace kamite::gpu
 				Submit(false);
 				return;
 			}
-			// the output: GetResolution x the scale; DoMerge: BGCOLOR (and PMODE.ALP) all over, circuit 2 copied, circuit 1 blended over
-			const int ow = static_cast<int>(static_cast<float>(fw) * m_set.scale), oh = static_cast<int>(static_cast<float>(fh) * m_set.scale);
-			if (!m_output || m_outW != ow || m_outH != oh)
-			{
-				Flush();
-				if (m_output)
-					SDL_ReleaseGPUTexture(m_dev, m_output);
-				SDL_GPUTextureCreateInfo ci = {};
-				ci.type = SDL_GPU_TEXTURETYPE_2D;
-				ci.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
-				ci.usage = SDL_GPU_TEXTUREUSAGE_SAMPLER | SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
-				ci.width = static_cast<u32>(ow), ci.height = static_cast<u32>(oh), ci.layer_count_or_depth = 1, ci.num_levels = 1;
-				m_output = SDL_CreateGPUTexture(m_dev, &ci);
-				m_outW = ow, m_outH = oh;
-			}
-			const u32 bg = static_cast<u32>(bgcolor & 0x00FFFFFFu) | (alp << 24);
-			ClearTarget(m_output, false, bg, 0.0f);
-			const float sc = m_set.scale;
-			if (tex[1] && !slbg)
-			{
-				const Pcrtc::Display& d = dsp[1];
-				CopyRect(tex[1]->tex, m_output, static_cast<int>(static_cast<float>(d.fb[0]) * sc), static_cast<int>(static_cast<float>(d.fb[1]) * sc),
-					std::min(static_cast<int>(static_cast<float>(d.fb[2]) * sc), tex[1]->w), std::min(static_cast<int>(static_cast<float>(d.fb[3]) * sc), tex[1]->h),
-					static_cast<int>(static_cast<float>(d.disp[0]) * sc), static_cast<int>(static_cast<float>(d.disp[1]) * sc));
-			}
-			if (tex[0])
-				MergeOver(tex[0]->tex, dsp[0].fb, dsp[0].disp, mmod, alp);
+			Flush();
+			const Target& page = Buffer(0x000u, false);
+			const int ow = page.w, oh = page.h;
 			if (m_play)
 			{
 				// step 4 D: no digests in play; the picture after Shade Boost / FXAA goes to the window
 				SDL_GPUTexture* post = nullptr;
-				SDL_GPUTexture* shown = PostPasses(ow, oh, post) ? post : m_output;
-				Flush();
+				SDL_GPUTexture* last = PostPasses(page.tex, ow, oh, post) ? post : page.tex;
 				Cmd();
-				PublishShown(m_dev, m_cmd, shown, ow, oh, fw, fh);
+				PublishShown(m_dev, m_cmd, last, ow, oh, page.uw, page.uh);
 				for (auto it = m_textures.begin(); it != m_textures.end();) // as below (GSTextureCache::AgeHashCache)
 				{
 					if (m_frame - it->second->used > 30u)
@@ -2968,7 +2837,7 @@ namespace kamite::gpu
 			SDL_GPUTransferBufferCreateInfo ti = {SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD, bytes, 0};
 			SDL_GPUTransferBuffer* tb = SDL_CreateGPUTransferBuffer(m_dev, &ti);
 			SDL_GPUCopyPass* cp = SDL_BeginGPUCopyPass(m_cmd);
-			SDL_GPUTextureRegion src = {m_output, 0, 0, 0, 0, 0, static_cast<u32>(ow), static_cast<u32>(oh), 1};
+			SDL_GPUTextureRegion src = {page.tex, 0, 0, 0, 0, 0, static_cast<u32>(ow), static_cast<u32>(oh), 1};
 			SDL_GPUTextureTransferInfo dst = {tb, 0, static_cast<u32>(ow), static_cast<u32>(oh)};
 			SDL_DownloadFromGPUTexture(cp, &src, &dst);
 			SDL_EndGPUCopyPass(cp);
@@ -2977,7 +2846,7 @@ namespace kamite::gpu
 			m_pending.push_back({f, tb, fence, ow, oh});
 			// step 4 C: Shade Boost / FXAA after the digest, and the second digest (dev) of what they leave (kind 4: neither ran)
 			SDL_GPUTexture* post = nullptr;
-			if (PostPasses(ow, oh, post))
+			if (PostPasses(page.tex, ow, oh, post))
 			{
 				SDL_GPUTransferBuffer* tb2 = SDL_CreateGPUTransferBuffer(m_dev, &ti);
 				SDL_GPUCopyPass* cp2 = SDL_BeginGPUCopyPass(m_cmd);
@@ -3005,42 +2874,6 @@ namespace kamite::gpu
 				else
 					++it;
 			}
-		}
-
-		// DoMerge's circuit 1: merge.glsl's ps_main0 (its alpha x 2) or ps_main1 (PMODE.ALP), blended SRC_ALPHA / 1 - SRC_ALPHA, the
-		// alpha ONE / ZERO; a nearest read 1:1 (PCRTCOffsets off: the frame buffer's rectangle onto the display's, the same size)
-		void Renderer::MergeOver(SDL_GPUTexture* from, const int* fb, const int* disp, bool mmod, u32 alp)
-		{
-			Flush();
-			Cmd();
-			const float sc = m_set.scale;
-			struct
-			{
-				int offset[2]; // source pixel = destination pixel + offset
-				float bg_alpha;
-				u32 mode;
-			} pc = {{static_cast<int>(static_cast<float>(fb[0] - disp[0]) * sc), static_cast<int>(static_cast<float>(fb[1] - disp[1]) * sc)},
-				static_cast<float>(alp) / 255.0f, mmod ? 1u : 0u};
-			SDL_GPUColorTargetInfo ci = {};
-			ci.texture = m_output;
-			ci.load_op = SDL_GPU_LOADOP_LOAD;
-			ci.store_op = SDL_GPU_STOREOP_STORE;
-			SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(m_cmd, &ci, 1, nullptr);
-			const SDL_GPUViewport vp = {0.0f, 0.0f, static_cast<float>(m_outW), static_cast<float>(m_outH), 0.0f, 1.0f};
-			SDL_SetGPUViewport(rp, &vp);
-			const int x0 = std::max(0, static_cast<int>(static_cast<float>(disp[0]) * sc)), y0 = std::max(0, static_cast<int>(static_cast<float>(disp[1]) * sc));
-			const int x1 = std::min(m_outW, static_cast<int>(static_cast<float>(disp[2]) * sc)), y1 = std::min(m_outH, static_cast<int>(static_cast<float>(disp[3]) * sc));
-			if (x0 < x1 && y0 < y1)
-			{
-				const SDL_Rect r = {x0, y0, x1 - x0, y1 - y0};
-				SDL_SetGPUScissor(rp, &r);
-				SDL_BindGPUGraphicsPipeline(rp, m_merge);
-				const SDL_GPUTextureSamplerBinding sb = {from, m_point};
-				SDL_BindGPUFragmentSamplers(rp, 0, &sb, 1);
-				SDL_PushGPUFragmentUniformData(m_cmd, 0, &pc, sizeof(pc));
-				SDL_DrawGPUPrimitives(rp, 3, 1, 0, 0);
-			}
-			SDL_EndGPURenderPass(rp);
 		}
 
 		// DrawStretchRect's quad (convert.glsl STRETCH_VERTEX_SHADER, as LoadTarget draws it): the source (0, 0, 1, 1) onto
@@ -3143,10 +2976,10 @@ namespace kamite::gpu
 			std::fprintf(stderr, "[gpu] scale %.2f -> %.2f at vsync %u: %zu targets remade\n", old, scale, m_frame, m_targets.size());
 		}
 
-		// step 4 C: GSRenderer::Merge's last passes after the digest, as GSDevice draws them: Shade Boost (Brightness off 100 %) into
-		// m_target_tmp, then FXAA into m_merge when Shade Boost ran (they can't share a target), else into m_target_tmp; out: the
+		// step 4 C: the port's last passes over the shown picture, after the digest: Shade Boost (Brightness off 100 %) into
+		// m_postTex[0], then FXAA into the other when Shade Boost ran (they can't share a target), else into the first; out: the
 		// last pass's target. false: neither ran.
-		bool Renderer::PostPasses(int ow, int oh, SDL_GPUTexture*& out)
+		bool Renderer::PostPasses(SDL_GPUTexture* from, int ow, int oh, SDL_GPUTexture*& out)
 		{
 			const int sb_brightness = std::clamp((m_set.brightness + 1) / 2, 1, 100); // Bridge.cpp ApplyGraphicsOption
 			const bool shade = sb_brightness != 50, fxaa = m_set.fxaa;
@@ -3168,7 +3001,7 @@ namespace kamite::gpu
 				}
 				m_postW = ow, m_postH = oh;
 			}
-			SDL_GPUTexture* cur = m_output;
+			SDL_GPUTexture* cur = from;
 			const auto pass = [&](int which, SDL_GPUTexture* to) {
 				Cmd();
 				SDL_GPUColorTargetInfo ct = {};
@@ -3632,7 +3465,7 @@ namespace kamite::gpu
 			if (report)
 			{
 				std::fprintf(report, "gpu (step 3): %s; %llu records, %llu draws (drawn %llu, %llu passes, %llu segments, B_SUM parts %llu), "
-									 "vsyncs %llu (pictures %llu, none %llu, both circuits %llu); textures: names reused %llu / hashed %llu, cache hits %llu, made %llu (%.1f MB uploaded), aged out %llu, held %zu, not supported %llu; "
+									 "vsyncs %llu (pictures %llu, none %llu); textures: names reused %llu / hashed %llu, cache hits %llu, made %llu (%.1f MB uploaded), aged out %llu, held %zu, not supported %llu; "
 									 "pipelines built at start in %.0f ms, after it %llu; transfers %llu, images %llu, palettes %llu, "
 									 "memory loads %llu, resets %llu; %.2f ms a frame on its thread\n",
 					m_firstError.empty() ? "ok" : m_firstError.c_str(), static_cast<unsigned long long>(m_n.records),
@@ -3640,7 +3473,7 @@ namespace kamite::gpu
 					static_cast<unsigned long long>(m_n.passes), static_cast<unsigned long long>(m_n.segments),
 					static_cast<unsigned long long>(m_n.under_parts), static_cast<unsigned long long>(m_n.vsyncs),
 					static_cast<unsigned long long>(m_n.pictures), static_cast<unsigned long long>(m_n.no_picture),
-					static_cast<unsigned long long>(m_n.merge_other), static_cast<unsigned long long>(m_namesReused),
+					static_cast<unsigned long long>(m_namesReused),
 					static_cast<unsigned long long>(m_namesHashed), static_cast<unsigned long long>(m_textureHits),
 					static_cast<unsigned long long>(m_n.textures_made), static_cast<double>(m_n.texture_bytes) / 1048576.0,
 					static_cast<unsigned long long>(m_texturesAged), m_textures.size(), static_cast<unsigned long long>(m_n.unsupported_textures),
