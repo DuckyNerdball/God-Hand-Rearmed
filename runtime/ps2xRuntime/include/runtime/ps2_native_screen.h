@@ -24,8 +24,9 @@ enum : uint32_t
     kScreenGlowBlurY,
     kScreenGlowAdd,       // added to the picture, times value (R | G << 8 | B << 16, of 128)
     kScreenHaze,          // the heat haze: count puffs of 6 words each (the middle, 4 corners: x | y << 16 in 1/16 PS2 pixels from the
-                          // screen's corner, signed; the middle's strength 0..128, none at the edge). value 1: more puffs follow. pad: how much
-                          // the last op's puffs bend the picture, of 65536 (each a lens: 7% in the town)
+                          // screen's corner, signed; the middle's strength 0..128, none at the edge). value 1: more puffs follow. The last op's pad:
+                          // how much they bend the picture, of 65536 (each a lens: 7% in the town); its table[kScreenHazeTime]: the
+                          // game's time, in 60ths of a second
     kScreenZoom,          // a heavy hit's zoom blur, one layer: the picture (count bit 0: the last shown one) drawn larger around a point,
                           // over this one (bit 1: added to it). value R | G << 8 | B << 16 | its share << 24, of 128; table: the
                           // point (x | y << 16, 1/16 PS2 pixels), how far in from the screen's edges it starts (a float, PS2 pixels)
@@ -51,7 +52,7 @@ struct NativeScreenOp
     uint32_t kind = 0u, value = 0u, count = 0u, pad = 0u;
     uint32_t table[256] = {};
 };
-constexpr uint32_t kScreenFillAt = 252u, kScreenFanWords = 14u, kScreenMovieColumns = 8u;
+constexpr uint32_t kScreenFillAt = 252u, kScreenHazeTime = 252u, kScreenFanWords = 14u, kScreenMovieColumns = 8u;
 constexpr uint32_t kNativeDrawScreenUnits = (sizeof(NativeScreenOp) + 27u) / 28u;
 
 // A GIF DMA (PATH3) packet on its way (ps2_memory.cpp submitGifPacket, any thread): true: out goes in its place. Null: none.

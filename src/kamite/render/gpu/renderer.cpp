@@ -2438,8 +2438,7 @@ namespace kamite::gpu
 					CopyRect(rt, copy, source[0], source[1], source[2], source[3], source[0], source[1]);
 					pc.picture[2] = 1.0f / static_cast<float>(picture->w);
 					pc.picture[3] = 1.0f / static_cast<float>(picture->h);
-					// (the GS's g_perfmon frame: the vsyncs so far)
-					const float time = static_cast<float>(m_frame % 60000) / 59.94f, bend = static_cast<float>(op.pad) / 65536.0f;
+					const float time = static_cast<float>(op.table[kScreenHazeTime] % 60000u) / 59.94f, bend = static_cast<float>(op.pad) / 65536.0f;
 					std::vector<ScrPC> squares;
 					for (u32 i = 0; i < 180; i++)
 					{

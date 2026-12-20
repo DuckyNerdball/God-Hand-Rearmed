@@ -680,6 +680,10 @@ namespace kamite::native::screen_draws
         // ev40's puffs only lay the last shown picture over the new one, unbent: they get ev5f's bend (2.17 pixels at 42)
         const float bent = bend[0] > 0.0f ? bend[1] / bend[0] : 0.0f;
         out.ops.back().pad = static_cast<uint32_t>(std::min(bent < 0.01f ? 0.051f : bent, 0.15f) * 65536.0f);
+        // how far the squares have risen: the game's own frames (GameWork +0x210, one each main loop), so one moment is one picture
+        uint32_t frames;
+        std::memcpy(&frames, ram + 0x7476B0u, 4);
+        out.ops.back().table[kScreenHazeTime] = static_cast<uint32_t>(static_cast<double>(frames) * 2.0 * static_cast<double>(frameStep(ram)));
         leaveSet(ram, last, copied ? copy : 0u, out);
         return true;
     }
