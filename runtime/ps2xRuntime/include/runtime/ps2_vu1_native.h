@@ -21,7 +21,7 @@ struct Vu1NativeRun
     const uint8_t *code = nullptr; // VU1 micro memory (the program reads patchable instructions from it)
     uint8_t *data = nullptr;      // VU1 data memory
     uint32_t dataSize = 0;        // 16 KB
-    uint64_t budget = 0;          // VU cycles this call may take (the runtime's slice); more: decline
+    uint64_t budget = 0;          // VU cycles the program may take to its end (the runtime's cap on a runaway one); more: decline
     uint64_t cycles = 0;          // out: VU cycles from the entry to the end, the final XGKICK transfer included
     // XGKICK: sends the GIF packet at that data quadword on PATH1 now (kickPc: the XGKICK's own address, for the
     // runtime's PATH1 filters). The data memory must already hold the packet.
@@ -44,7 +44,7 @@ enum Vu1Decline : uint32_t
     kVu1DeclineClipMask,   // the FCAND word not the program's
     kVu1DeclineBones,      // a bone matrix the run would read after writing it
     kVu1DeclineSaturation, // constants large enough for a product to saturate
-    kVu1DeclineBudget,     // more VU cycles than the slice allows
+    kVu1DeclineBudget,     // more VU cycles than the runtime lets any program take
     kVu1DeclineHeaderTag,  // clip scenery: the header's tag FLG 3
     kVu1DeclineTransform,  // clip scenery: vf01-vf04 not data qwords 0..3
     kVu1DeclineMidProgram, // the run starts mid-program (pipelines, a branch or the E-bit pending)

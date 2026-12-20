@@ -466,11 +466,13 @@ namespace kamite::render::chr
             return vu1Decline(r, kVu1DeclineClipMask);
         k.clipMask &= 0xFFFFFFu;
 
-        // Declined: a bone matrix the program would read after this run wrote it (the packet, the carried
-        // positions). First the span of every bone address; the exact test only when that span reaches them.
-        const auto boneClash = [&](const BoneRefs &b, int rows) {
+        // Declined: a bone matrix a vertex of the batch would read after this run wrote it (the packet, the carried positions): never
+        // seen. The two vertices the program loads past the batch's end are whatever lies there; they reach only registers the
+        // next run loads afresh, so what their bones name doesn't matter. First the span of every bone address; the exact test only
+        // when that span reaches them.
+        const auto boneClash = [&](const BoneRefs &b) {
             for (int j = 0; j < 3; ++j)
-                for (int row = 0; row < rows; ++row)
+                for (int row = 0; row < 4; ++row)
                 {
                     const int32_t a = (b.at[j] + row) & 0x3FF;
                     if ((a >= out && a < outEnd) || a == kPrev1Qword || a == kPrev2Qword)
@@ -481,7 +483,7 @@ namespace kamite::render::chr
         const BoneRefs afterNextBones = boneRefs(mem, base + kVertexQwords * (count + 1));
         {
             int32_t low = 0x3FF, high = 0;
-            for (int32_t i = 0; i <= count + 1; ++i)
+            for (int32_t i = 0; i < count; ++i)
             {
                 const BoneRefs b = boneRefs(mem, base + kVertexQwords * i);
                 for (int j = 0; j < 3; ++j)
@@ -492,13 +494,9 @@ namespace kamite::render::chr
                 }
             }
             if (high + 4 > 0x400 || overlaps(low, high + 4, out, outEnd) || overlaps(low, high + 4, kPrev1Qword, kPrev2Qword + 1))
-            {
-                for (int32_t i = 0; i <= count; ++i)
-                    if (boneClash(boneRefs(mem, base + kVertexQwords * i), 4))
+                for (int32_t i = 0; i < count; ++i)
+                    if (boneClash(boneRefs(mem, base + kVertexQwords * i)))
                         return vu1Decline(r, kVu1DeclineBones);
-                if (boneClash(afterNextBones, 1))
-                    return vu1Decline(r, kVu1DeclineBones);
-            }
         }
 
         const uint32_t entryPc = st.pc;

@@ -1710,7 +1710,9 @@ bool VU1InterpreterAccess::runNative(VU1Interpreter &vu, Vu1NativeProgram progra
     run.code = vuCode;
     run.data = vuData;
     run.dataSize = dataSize;
-    run.budget = maxCycles;
+    // A program always runs to its E bit (ps2_runtime.cpp finishVu1Program goes on in slices of maxCycles, 16 at most), so a native
+    // one takes it all in one go.
+    run.budget = static_cast<uint64_t>(maxCycles) * 16u;
     run.kick = &nativeVu1Kick;
     run.user = &vu;
     if (g_nativeDrawTransport.load(std::memory_order_relaxed))
