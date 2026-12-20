@@ -35,5 +35,3 @@ convert_stretch_copy frag convert.glsl FRAGMENT_SHADER STRETCH
 convert_depth_uint frag convert.glsl DEPTH_UINT
 post_shadeboost frag post.glsl SHADEBOOST
 post_fxaa frag post.glsl FXAA
-convert_stretch_depth frag convert.glsl DEPTH_COPY
-convert_downsample frag convert.glsl DOWNSAMPLE

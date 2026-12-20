@@ -4,6 +4,7 @@ Newest first, one line per change; the code comments say how.
 
 ## December 20, 2026
 
+- A changed Internal Resolution is taken between two frames, so no half-drawn picture shows.
 - Internal: the heat haze moves by the game's own time, not the display's.
 - Internal: save states & the lens flare read the new renderer's buffers directly.
 - Internal: the finished picture goes to the window as it is, without a full-screen copy in between.

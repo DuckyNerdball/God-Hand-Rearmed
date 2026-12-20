@@ -40,10 +40,9 @@ namespace kamite::gpu
 		bool precise_depth = true;
 		bool perspective_shading = true;
 		bool dof = true;
-		// step 4 C: the frame's last passes after the digest (GSRenderer::Merge's Shade Boost / FXAA) and the box downsample's step
+		// step 4 C: the frame's last passes after the digest (Shade Boost / FXAA)
 		bool fxaa = true;            // GRAPHICS > Anti-Aliasing (FXAA)
 		int brightness = 100;        // GRAPHICS > Brightness (%): Shade Boost's brightness (v + 1) / 2 of 1..100, on off 50
-		int native_scaling = 4;      // PCSX2's GSNativeScaling (Bridge.cpp ParseNativeScaling; the port's "upscaled" = 4)
 		bool raw_shadeboost = false; // a dev env's own Shade Boost values (contrast / saturation / gamma): not followed (render.txt)
 	};
 
