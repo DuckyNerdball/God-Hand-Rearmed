@@ -13,77 +13,13 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
-#include <deque>
 #include <functional>
-#include <map>
 #include <mutex>
-#include <tuple>
 #include <vector>
 #include <xmmintrin.h>
 
 namespace
 {
-    // Asynchronous readback of tiny local->host transfers (docs/PROGRESS.md §50). Urban Reign reads an 8x8 block of the
-    // depth buffer about once a frame (its light-flare visibility test, sub_003155F8). Synchronously, each one waits for
-    // the GS thread to finish everything queued and for the GPU (~9.5% of the game thread in the heaviest map). For such
-    // transfers the game gets the data of the previous transfer with the same buffer, format and size (one frame
-    // late; the position is not part of the key since the flare moves with the camera), and the GS thread reads the
-    // new block in the background. The first time, it is read synchronously as before. Other downloads stay exact.
-    // PS2X_GS_ASYNC_READBACK=0 turns it off; =all also covers 8x8 color blocks.
-    int asyncReadbackMode()
-    {
-        static const int mode = []
-        {
-            const char *v = std::getenv("PS2X_GS_ASYNC_READBACK");
-            if (v && *v == '0')
-                return 0;
-            if (v && std::strcmp(v, "all") == 0)
-                return 2;
-            return 1;
-        }();
-        return mode;
-    }
-
-    bool isDepthFormat(uint8_t psm)
-    {
-        return psm == 0x30u || psm == 0x31u || psm == 0x32u || psm == 0x3Au;
-    }
-
-    uint32_t bitsPerPixel(uint8_t psm)
-    {
-        switch (psm)
-        {
-        case 0x00u: case 0x30u: return 32u;
-        case 0x01u: case 0x31u: return 24u;
-        case 0x02u: case 0x0Au: case 0x32u: case 0x3Au: return 16u;
-        case 0x13u: return 8u;
-        case 0x14u: return 4u;
-        default: return 0u;
-        }
-    }
-
-    using ReadbackKey = std::tuple<uint32_t, uint8_t, uint8_t, uint16_t, uint16_t>; // sbp, sbw, spsm, w, h
-
-    struct AsyncReadback
-    {
-        std::mutex mutex;
-        std::map<ReadbackKey, std::vector<uint8_t>> cache;
-        // EE side: bytes of a cache hit being consumed instead of the GS thread's transfer.
-        std::vector<uint8_t> serve;
-        size_t servePos = 0u;
-        bool serving = false;
-        // EE side: a first (synchronous) transfer whose bytes go into the cache as they are consumed.
-        bool capturing = false;
-        ReadbackKey captureKey{};
-        size_t captureExpected = 0u;
-        std::vector<uint8_t> capture;
-        // GS thread side: refreshes queued by cache hits.
-        std::deque<std::pair<ReadbackKey, GSTransferCommand>> refresh;
-        GSRasterBackend *inner = nullptr; // the backend whose GS thread runs the refreshes
-        uint64_t hits = 0u, misses = 0u;
-    };
-    AsyncReadback g_readback;
-
     constexpr size_t kPublishBytes = 64u * 1024u;
     constexpr size_t kMaxPendingChunks = 256u;
     std::atomic<bool> s_enabledByDefault{false};
@@ -493,149 +429,8 @@ void GSThreadedBackend::LoadClut(const GSTex0Reg &tex0, const GSTexClutReg &texc
     Enqueue(Op::LoadClut, &args, sizeof(args));
 }
 
-// The cache's rules for a transfer just begun (BeginTransfer): 1 = served from the cache (the bytes of the last read with
-// its key; a refresh for `inner` queued), 0 = a cached kind read now (its bytes captured as they are consumed), -1 = not a
-// cached kind. The swap's step 5 item 4, stage A: the new renderer's own back end (gs_list_backend.cpp) keeps the same rules.
-int ps2xGsReadbackBegin(const GSTransferCommand &command, GSRasterBackend *inner)
-{
-    const int mode = asyncReadbackMode();
-    const GSBitBltBuf &b = command.bitbltbuf;
-    const uint32_t bpp = bitsPerPixel(b.spsm);
-    // "all" takes blocks up to 16x16: Urban Reign's flare color read becomes 1x16..7x16 when the sun nears the screen
-    // edge, and those stayed synchronous (~3% of the game thread with 8 fighters; docs/PROGRESS.md §64).
-    const uint32_t tinyLimit = mode == 2 ? 16u : 8u;
-    const bool tiny = command.direction == 1u && command.trxreg.rrw != 0u && command.trxreg.rrh != 0u &&
-                      command.trxreg.rrw <= tinyLimit && command.trxreg.rrh <= tinyLimit && bpp != 0u;
-    if (mode != 0 && tiny && (mode == 2 || isDepthFormat(b.spsm)))
-    {
-        const ReadbackKey key{b.sbp, b.sbw, b.spsm, static_cast<uint16_t>(command.trxreg.rrw), static_cast<uint16_t>(command.trxreg.rrh)};
-        std::lock_guard<std::mutex> lock(g_readback.mutex);
-        const auto it = g_readback.cache.find(key);
-        if (it != g_readback.cache.end())
-        {
-            g_readback.serve = it->second;
-            g_readback.servePos = 0u;
-            g_readback.serving = true;
-            g_readback.capturing = false;
-            if (inner)
-            {
-                g_readback.refresh.emplace_back(key, command);
-                g_readback.inner = inner;
-            }
-            ++g_readback.hits;
-            return 1;
-        }
-        g_readback.serving = false;
-        g_readback.capturing = true;
-        g_readback.captureKey = key;
-        g_readback.captureExpected = static_cast<size_t>(command.trxreg.rrw) * command.trxreg.rrh * bpp / 8u;
-        g_readback.capture.clear();
-        ++g_readback.misses;
-        return 0;
-    }
-    if (command.direction == 1u || command.direction == 2u)
-    {
-        std::lock_guard<std::mutex> lock(g_readback.mutex);
-        g_readback.serving = false;
-        g_readback.capturing = false;
-    }
-    return -1;
-}
-
-// A read being served from the cache: its next bytes (count, true); false = not serving.
-bool ps2xGsReadbackServe(uint8_t *dst, uint32_t maxBytes, uint32_t &count)
-{
-    std::lock_guard<std::mutex> lock(g_readback.mutex);
-    if (!g_readback.serving)
-        return false;
-    const size_t n = std::min<size_t>(maxBytes, g_readback.serve.size() - g_readback.servePos);
-    if (dst && n)
-        std::memcpy(dst, g_readback.serve.data() + g_readback.servePos, n);
-    g_readback.servePos += n;
-    if (g_readback.servePos >= g_readback.serve.size())
-        g_readback.serving = false;
-    count = static_cast<uint32_t>(n);
-    return true;
-}
-
-// The bytes a read handed the EE: captured into the cache while a cached kind is read for the first time.
-void ps2xGsReadbackCaptured(const uint8_t *data, uint32_t bytes)
-{
-    std::lock_guard<std::mutex> lock(g_readback.mutex);
-    if (g_readback.capturing && data && bytes)
-    {
-        g_readback.capture.insert(g_readback.capture.end(), data, data + bytes);
-        if (g_readback.capture.size() >= g_readback.captureExpected)
-        {
-            g_readback.capture.resize(g_readback.captureExpected);
-            g_readback.cache[g_readback.captureKey] = g_readback.capture;
-            g_readback.capturing = false;
-        }
-    }
-}
-
 void GSThreadedBackend::BeginTransfer(const GSTransferCommand &command)
 {
-    const int cached = ps2xGsReadbackBegin(command, m_inner.get());
-    {
-        const bool hit = cached == 1;
-        if (hit)
-        {
-            // The GS thread reads the new block when it gets there, in order with the draws before it.
-            static const std::function<void()> refresher = []
-            {
-                for (;;)
-                {
-                    std::pair<ReadbackKey, GSTransferCommand> job;
-                    GSRasterBackend *inner = nullptr;
-                    {
-                        std::lock_guard<std::mutex> lock(g_readback.mutex);
-                        if (g_readback.refresh.empty() || !g_readback.inner)
-                            return;
-                        job = g_readback.refresh.front();
-                        g_readback.refresh.pop_front();
-                        inner = g_readback.inner;
-                    }
-                    // On the GPU back end the read itself does not wait either (a synchronous one waited for
-                    // everything queued before it: ~half the GS thread at 2x internal resolution with 8 fighters).
-                    if (auto *gpu = dynamic_cast<GSGpuBackend *>(inner))
-                    {
-                        const ReadbackKey key = job.first;
-                        if (gpu->BeginDownloadAsync(job.second, [key](std::vector<uint8_t> &&bytes)
-                                                    {
-                                                        std::lock_guard<std::mutex> lock(g_readback.mutex);
-                                                        g_readback.cache[key] = std::move(bytes);
-                                                    }))
-                            continue;
-                    }
-                    // PCSX2's GS: the stream's own transfer is the game's (TRXDIR=1 went through the GIF); the
-                    // refresh reads the area beside it (PROGRESS §83).
-                    if (auto *pcsx2 = dynamic_cast<GSPcsx2Backend *>(inner))
-                    {
-                        std::vector<uint8_t> bytes;
-                        if (pcsx2->ReadTransfer(job.second, bytes) && !bytes.empty())
-                        {
-                            std::lock_guard<std::mutex> lock(g_readback.mutex);
-                            g_readback.cache[job.first] = std::move(bytes);
-                        }
-                        continue;
-                    }
-                    inner->BeginTransfer(job.second);
-                    std::vector<uint8_t> bytes(static_cast<size_t>(job.second.trxreg.rrw) * job.second.trxreg.rrh *
-                                               bitsPerPixel(job.second.bitbltbuf.spsm) / 8u);
-                    const uint32_t got = inner->ConsumeLocalToHostBytes(bytes.data(), static_cast<uint32_t>(bytes.size()));
-                    if (got == bytes.size())
-                    {
-                        std::lock_guard<std::mutex> lock(g_readback.mutex);
-                        g_readback.cache[job.first] = std::move(bytes);
-                    }
-                }
-            };
-            const std::function<void()> *pointer = &refresher;
-            Enqueue(Op::Call, &pointer, sizeof(pointer));
-            return;
-        }
-    }
     Enqueue(Op::BeginTransfer, &command, sizeof(command));
 }
 
@@ -724,31 +519,10 @@ bool GSThreadedBackend::ClearFramebuffer(const GSContext &context, uint32_t rgba
     return result;
 }
 
-// The swap's frame list (gs_frontend.cpp, after BeginTransfer): the read back just begun is served from the cache, so
-// the GS reaches it at the refresh queued there, not at the EE's read.
-bool ps2xGsReadbackServing()
-{
-    std::lock_guard<std::mutex> lock(g_readback.mutex);
-    return g_readback.serving;
-}
-
-// Save state loaded: a readback being served or captured belongs to the session before it (the cache stays).
-void ps2xGsResetAsyncReadback()
-{
-    std::lock_guard<std::mutex> lock(g_readback.mutex);
-    g_readback.serving = false;
-    g_readback.capturing = false;
-    g_readback.refresh.clear();
-}
-
 uint32_t GSThreadedBackend::ConsumeLocalToHostBytes(uint8_t *dst, uint32_t maxBytes)
 {
-    uint32_t served = 0u;
-    if (ps2xGsReadbackServe(dst, maxBytes, served))
-        return served;
     uint32_t result = 0u;
     RunOnWorker([&] { result = m_inner->ConsumeLocalToHostBytes(dst, maxBytes); });
-    ps2xGsReadbackCaptured(dst, result);
     return result;
 }
 

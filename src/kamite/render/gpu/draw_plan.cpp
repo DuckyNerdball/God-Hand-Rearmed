@@ -842,7 +842,7 @@ namespace kamite::gpu
 			*uw = static_cast<int>(std::max<u32>(fbw, 1u) * 64u), *uh = 448;
 	}
 
-	void Planner::VSync()
+	void Planner::NewFrame()
 	{
 		++m_frame;
 	}

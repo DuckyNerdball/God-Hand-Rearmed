@@ -617,7 +617,6 @@ bool ps2xGsStallActive();                       // gs/gs_frontend.cpp
 void ps2xGsResetStall();                        // gs/gs_frontend.cpp
 bool ps2xGsSignalQueuePending();                // ps2_memory.cpp
 void ps2xGsResetSignalState();                  // ps2_memory.cpp
-void ps2xGsResetAsyncReadback();                // gs/gs_threaded_backend.cpp
 void ps2xSchedulerResetGsTransientState() noexcept; // Kernel/EeScheduler.cpp
 
 // A host layer that holds guest state outside the file (Kamite's fibers for natives that call guest code,
@@ -840,12 +839,11 @@ bool EeScheduler::serviceStateRequests()
         }
         in.section(ps2x::state::fourcc("END "));
         // Transient MTVU state of the running session (not in the file; the workers were drained above): a SIGNAL stall,
-        // queued SIGNAL/FINISH deliveries, interrupt serials, a deferred deadline, an async readback in progress. Left
+        // queued SIGNAL/FINISH deliveries, interrupt serials, a deferred deadline. Left
         // in place they replayed old GIF data or kept the frame-done SIGNAL from ever arriving (F9 mid-fight froze the
         // game at 0 FPS while the music played on).
         ps2xGsResetStall();
         ps2xGsResetSignalState();
-        ps2xGsResetAsyncReadback();
         ps2xSchedulerResetGsTransientState();
     }
     catch (const std::exception &error)

@@ -760,6 +760,15 @@ if(KAMITE_BUILD_TESTS)
     endif()
     add_test(NAME vsync_lock_test COMMAND vsync_lock_test)
 
+    # The frame list under the display's clock: the vblank at random places changes no draw (test/frame_list_test.cpp)
+    add_executable(frame_list_test test/frame_list_test.cpp src/lib/gs/gs_frame_list.cpp)
+    target_include_directories(frame_list_test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+    set_target_properties(frame_list_test PROPERTIES EXCLUDE_FROM_ALL FALSE)
+    if(MSVC)
+        target_compile_options(frame_list_test PRIVATE /W3 /utf-8)
+    endif()
+    add_test(NAME frame_list_test COMMAND frame_list_test)
+
     # When the audio goes through the time-stretch, on a simulated PC below full speed (test/audio_stretch_test.cpp:
     # issue #5, the music cutting out at 60 FPS on a slower PC). Header-only control: nothing else is linked.
     add_executable(audio_stretch_test test/audio_stretch_test.cpp)

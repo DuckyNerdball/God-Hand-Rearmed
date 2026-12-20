@@ -7,10 +7,6 @@
 #include <atomic>
 #include <cstring>
 
-int ps2xGsReadbackBegin(const GSTransferCommand &command, GSRasterBackend *inner); // gs_threaded_backend.cpp
-bool ps2xGsReadbackServe(uint8_t *dst, uint32_t maxBytes, uint32_t &count);
-void ps2xGsReadbackCaptured(const uint8_t *data, uint32_t bytes);
-
 namespace
 {
     std::atomic<GSListBackend::SnapshotFn> g_snapshot{nullptr};
@@ -66,10 +62,6 @@ void GSListBackend::VSync(const GSVSyncRegs &)
 void GSListBackend::BeginTransfer(const GSTransferCommand &command)
 {
     Settle();
-    // the threaded back end's cache rules (ps2xGsResetAsyncReadback, ps2xGsReadbackServing): a read it serves is recorded
-    // at its TRXDIR by the front end; the renderer's answer goes over the bytes either way (gs_frame_list.h ReadHook)
-    if (ps2xGsReadbackBegin(command, nullptr) == 1)
-        return;
     if (command.direction != 1u)
     {
         m_downloadLeft = 0u;
@@ -81,16 +73,12 @@ void GSListBackend::BeginTransfer(const GSTransferCommand &command)
 
 uint32_t GSListBackend::ConsumeLocalToHostBytes(uint8_t *dst, uint32_t maxBytes)
 {
-    uint32_t served = 0u;
-    if (ps2xGsReadbackServe(dst, maxBytes, served))
-        return served;
     const uint32_t count = std::min(maxBytes, m_downloadLeft);
     if (count == 0u)
         return 0u;
     if (dst)
         std::memset(dst, 0, count); // the renderer's answer goes over them (the front end's readServed)
     m_downloadLeft -= count;
-    ps2xGsReadbackCaptured(dst, count);
     return count;
 }
 
@@ -99,6 +87,7 @@ void GSListBackend::SnapshotVram(std::vector<uint8_t> &out) const
 {
     if (ps2x::gs::frame::on())
     {
+        ps2x::gs::frame::finish();  // a draw still going on is in the memory saved
         std::vector<uint8_t> chunk; // the list so far reaches the renderer through the tap inside take()
         while (ps2x::gs::frame::take(chunk, true))
         {

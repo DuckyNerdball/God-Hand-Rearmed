@@ -188,7 +188,7 @@ namespace kamite::gpu
 			TexQuery tex, void* user, Plan& plan);
 
 		// The frame's end (Precise Depth learns per frame)
-		void VSync();
+		void NewFrame(); // the game's frame starts (its clear): Precise Depth's fits are per frame, whatever the display's clock does
 		// The size of the buffer at tbp0 (buffers.h: the code's own; a page outside it: FBW x 64 by 448, counted LIM_PAGE)
 		static void BufferSize(u32 tbp0, bool depth, u32 fbw, int* uw, int* uh);
 		u64 Gaps(Gap g) const { return m_gaps[g]; }

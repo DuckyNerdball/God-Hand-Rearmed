@@ -115,11 +115,8 @@ namespace ps2x::gs::frame
             uint64_t clutTex0 = 0, clutTexclut = 0;
             uint32_t nextCbp = 0;
             bool clutDirty = true;
-            // a read back whose TRXDIR came: the GS flushes its pending draw for it when the read reaches it (readStarts)
-            bool readPending = false;
-            uint64_t readRegs[3] = {};
             uint64_t readSeq = 0;    // read records put so far (step 4: their numbers)
-            uint64_t serveSeq = 0;   // the read readStarts put, until the EE's bytes reach readServed (0: none)
+            uint64_t serveSeq = 0;   // the last read put, until the EE's bytes reach readServed (0: none)
             std::vector<uint8_t> out;
             Stats stats;
             // the buffers drawn to so far (FRAME / ZBUF and their spans): a texture on one is a target's picture
@@ -494,22 +491,20 @@ namespace ps2x::gs::frame
             void transfer(uint8_t dir)
             {
                 const uint64_t blit = r[R_BITBLTBUF], pos = r[R_TRXPOS], reg = r[R_TRXREG];
-                if (readPending) // another transfer before the read reached the GS: its record alone (the GS never reads it)
-                {
-                    ++stats.readsAt[2];
-                    read(false);
-                }
+                serveSeq = 0;
                 if (dir == 1u)
                 {
-                    // A read back: the GS flushes its pending draw where the read reaches it (GSState::InitReadFIFO when
-                    // the EE reads the FIFO; a cache hit's refresh where the TRXDIR goes in: gs_threaded_backend.cpp), not
-                    // at the TRXDIR. The GIF stage parses the TRXDIR, the EE thread reads (and runs the vblank): a vsync
-                    // can come in between. So the draw stays open and the record waits for readStarts().
-                    readPending = true;
-                    readRegs[0] = blit, readRegs[1] = pos, readRegs[2] = reg;
-                    return;
+                    // A read back (func_002F1758, the main loop's last call): its place is its packet's, behind the frame's chain,
+                    // whenever the EE takes the bytes. An empty rectangle reads nothing.
+                    const bool empty = (reg & 0xFFFu) == 0u || ((reg >> 32) & 0xFFFu) == 0u;
+                    ++stats.reads;
+                    if (!empty)
+                        close(E_READ);
+                    ++readSeq;
+                    if (!empty)
+                        serveSeq = readSeq; // the bytes the EE reads next are this read's
                 }
-                if (open && dir != 3u)
+                else if (open && dir != 3u)
                 {
                     bool hit = false;
                     const uint32_t w = static_cast<uint32_t>(reg & 0xFFFu), h = static_cast<uint32_t>((reg >> 32) & 0xFFFu);
@@ -518,12 +513,11 @@ namespace ps2x::gs::frame
                         const Span s = span(bp, bw, psm, x, y, x + (w ? w - 1u : 0u), y + (h ? h - 1u : 0u));
                         return (usesTex && s.overlaps(tex)) || (usesTarget && s.overlaps(target)) || (usesDepth && s.overlaps(depth));
                     };
-                    // the destination (uploads, copies) and the source (copies, read backs)
-                    if (dir != 1u)
-                        hit = hit || touches(static_cast<uint32_t>((blit >> 32) & 0x3FFFu), static_cast<uint32_t>((blit >> 48) & 0x3Fu),
-                                             static_cast<uint32_t>((blit >> 56) & 0x3Fu), static_cast<uint32_t>((pos >> 32) & 0x7FFu),
-                                             static_cast<uint32_t>((pos >> 48) & 0x7FFu));
-                    if (dir != 0u)
+                    // the destination (uploads, copies) and the source (copies)
+                    hit = touches(static_cast<uint32_t>((blit >> 32) & 0x3FFFu), static_cast<uint32_t>((blit >> 48) & 0x3Fu),
+                                  static_cast<uint32_t>((blit >> 56) & 0x3Fu), static_cast<uint32_t>((pos >> 32) & 0x7FFu),
+                                  static_cast<uint32_t>((pos >> 48) & 0x7FFu));
+                    if (dir == 2u)
                         hit = hit || touches(static_cast<uint32_t>(blit & 0x3FFFu), static_cast<uint32_t>((blit >> 16) & 0x3Fu),
                                              static_cast<uint32_t>((blit >> 24) & 0x3Fu), static_cast<uint32_t>(pos & 0x7FFu),
                                              static_cast<uint32_t>((pos >> 16) & 0x7FFu));
@@ -546,21 +540,6 @@ namespace ps2x::gs::frame
                 put(pos);
                 put(reg);
                 put(dir);
-            }
-
-            // the read back's record; flush: the GS reaches the read (its pending draw drawn first)
-            void read(bool flush)
-            {
-                readPending = false;
-                if (flush && open)
-                    close(E_READ);
-                ++stats.transfers;
-                ++readSeq;
-                put<uint8_t>(K_TRANSFER);
-                put(readRegs[0]);
-                put(readRegs[1]);
-                put(readRegs[2]);
-                put<uint8_t>(1u);
             }
 
             void write(uint8_t addr, uint64_t value)
@@ -821,7 +800,16 @@ namespace ps2x::gs::frame
         if (!on())
             return;
         Timer t;
-        g.close(E_VSYNC);
+        // The vblank is the display's clock, not the game's frame: it shows the shown picture and ends nothing that is being
+        // drawn. Only a draw into a displayed buffer must be in it.
+        if (g.open && regset1)
+            for (int i = 0; i < 2; ++i)
+                if ((regset1[0] >> i) & 1u) // PMODE: the circuit is on; its DISPFB's FBP
+                {
+                    const uint32_t page = static_cast<uint32_t>(regset1[7 + 2 * i] & 0x1FFu);
+                    if (g.target.first <= page && page <= g.target.last)
+                        g.close(E_VSYNC);
+                }
         ++g.stats.frames;
         {
             std::vector<std::string> live;
@@ -844,16 +832,12 @@ namespace ps2x::gs::frame
         g.put(csr);
     }
 
-    void readStarts(bool cached)
+    void finish()
     {
-        if (!on() || !g.readPending)
+        if (!on())
             return;
         Timer t;
-        // an empty rectangle: the back end never reads the GS for it (GSPcsx2Backend: no bytes left; InitReadFIFO: len 0)
-        const bool empty = (g.readRegs[2] & 0xFFFu) == 0u || ((g.readRegs[2] >> 32) & 0xFFFu) == 0u;
-        ++g.stats.readsAt[empty ? 2 : cached ? 1 : 0];
-        g.read(!empty);
-        g.serveSeq = empty || cached ? 0 : g.readSeq; // step 4: the bytes the EE reads next are this read's
+        g.close(E_RESET);
     }
 
     void reset()
@@ -861,11 +845,6 @@ namespace ps2x::gs::frame
         if (!on())
             return;
         g.serveSeq = 0;
-        if (g.readPending) // a state load before the read reached the GS
-        {
-            g.readPending = false;
-            ++g.stats.readsAt[2];
-        }
         g.close(E_RESET);
         ++g.stats.resets;
         g.put<uint8_t>(K_RESET);

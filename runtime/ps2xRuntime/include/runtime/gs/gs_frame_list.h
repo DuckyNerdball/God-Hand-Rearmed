@@ -3,7 +3,7 @@
 // The swap's step 2 (the tech deck's claude/swap-plan.md "Step 2"): a frame of our own. The port's GS front end
 // (gs_frontend.cpp) turns the GIF stream it already reads into a renderer-neutral list in the game's order: draws (our
 // batching: a run of primitives with the same GPU state, ended by a state change, a transfer or palette load over what
-// the draw uses, a screen op, a read back or the frame's end), transfers, palette loads, screen ops, the vsync's display
+// the draw uses, a screen op or a read back), transfers, palette loads, screen ops, the vsync's display
 // registers, resets. Step 2 builds it in dev replays only (render.txt) and hands it to the GS inside the GIF stream as
 // GIF NOP packets (any GS ignores them), where pcsx2gs's check (compat/NativeFrame.cpp) holds every primitive the GS
 // draws against it. Not in the precompiled header's includes (keep it so: the cloud lab's cache).
@@ -19,7 +19,7 @@ namespace ps2x::gs::frame
     constexpr uint64_t kMagic = 0x3154534C4D52464Bull; // "KFRMLST1"
 
     // A record: its kind (one byte), then its body.
-    // why the list ended a draw (K_DRAW's byte after its programs): a draw the GS's FlushDraw may leave pending past a vsync
+    // why the list ended a draw (K_DRAW's byte after its programs; render.txt's counts). kEndedVsync: it draws into a displayed buffer
     enum Ended : uint8_t { kEndedState, kEndedTransfer, kEndedPalette, kEndedScreen, kEndedVsync, kEndedReset, kEndedRead };
     enum Kind : uint8_t
     {
@@ -81,12 +81,8 @@ namespace ps2x::gs::frame
     void record(const NativeDraw &draw);              // a native draw's record (programs 0-6): its primitives
     void recordPacket(bool inside);                   // the packet behind a record: the record stands for it
     void screen(const NativeDraw &draw);              // a screen op (program 7)
-    void vsync(const uint64_t *regset1, uint64_t csr); // the frame ends
-    // A read back reaches the GS: the EE's first read of the FIFO (GSState::InitReadFIFO flushes the GS's pending draw
-    // there; the GIF stage parsed the TRXDIR earlier, and a vsync can come in between) or, cached = true, a read the async
-    // readback serves from its cache (the refresh the threaded back end queues at the TRXDIR flushes it there). The list
-    // ends its open draw and records the read (K_TRANSFER, TRXDIR 1) here, as the GS has them, not at the TRXDIR.
-    void readStarts(bool cached);
+    void vsync(const uint64_t *regset1, uint64_t csr); // the display's vblank: a draw going on stays open unless it draws into what is shown
+    void finish(); // the open draw ends here (a save state: the memory it keeps holds everything sent so far)
     void reset();
     void image(const uint8_t *data, uint32_t bytes);  // a transfer's data (IMAGE, HWREG)
     void memory(const uint8_t *data, uint32_t bytes); // the whole GS memory, after reset() (a state load)
@@ -101,7 +97,7 @@ namespace ps2x::gs::frame
                  resets = 0, bytes = 0, chunks = 0, nanoseconds = 0;
         uint64_t fromRecords = 0, fromPackets = 0; // primitives
         uint64_t endedBy[8] = {}; // why a draw ended: 0 state, 1 transfer, 2 palette, 3 screen, 4 vsync, 5 reset, 6 read back
-        uint64_t readsAt[3] = {}; // read backs recorded: 0 at the EE's read, 1 at the TRXDIR (cached), 2 never read from the GS
+        uint64_t reads = 0;       // read backs
         // draws whose texture lies on a buffer drawn to before (a target: render to texture); the first few: TEX0, the
         // target's FRAME / ZBUF, the draw's FRAME
         uint64_t fromTarget = 0;

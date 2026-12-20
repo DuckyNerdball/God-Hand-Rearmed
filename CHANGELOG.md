@@ -4,6 +4,8 @@ Newest first, one line per change; the code comments say how.
 
 ## December 20, 2026
 
+- Internal: the new renderer's frame is the game's own, not the display's refresh, so a replay draws the same pictures at any speed.
+- Fix: the sun's lens flare no longer shines through what hides it at the screen's left edge.
 - Internal: a live controller, keyboard or mouse no longer reaches a replay.
 
 ## December 18, 2026

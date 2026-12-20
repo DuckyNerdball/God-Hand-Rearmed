@@ -65,7 +65,6 @@ namespace
 }
 
 void ps2xGsReleaseStall();
-bool ps2xGsReadbackServing(); // gs_threaded_backend.cpp: the read back just begun is served from the async readback's cache
 
 // GIF tag continuation. The GIF keeps a tag's remaining NLOOP across DMA transfers: games build long REGLIST/PACKED
 // packets in a scratchpad double buffer and send them in chunks where only the first chunk carries the GIFtag
@@ -1941,9 +1940,6 @@ void GS::writeRegisterUnlocked(uint8_t regAddr, uint64_t value)
             command.trxreg = m_trxreg;
             command.direction = m_trxdir;
             m_backend->BeginTransfer(command);
-            // the swap's frame list: a read served from the async readback's cache reaches the GS here
-            if (m_trxdir == 1u && ps2x::gs::frame::on() && ps2xGsReadbackServing())
-                ps2x::gs::frame::readStarts(true);
         }
         recordTransferDebugEventUnlocked();
         break;
@@ -2222,7 +2218,6 @@ bool GS::clearActiveFramebuffer(uint32_t rgba)
 uint32_t GS::consumeLocalToHostBytes(uint8_t *dst, uint32_t maxBytes)
 {
     std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
-    ps2x::gs::frame::readStarts(false); // the swap's frame list: the read reaches the GS here (InitReadFIFO), as the GS has it
     if (!m_backend)
         return 0u;
     // step 4, A: the new renderer answers the read too (gs_frame_list.h ReadHook): the list so far reaches it now, then the
