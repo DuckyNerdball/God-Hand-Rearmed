@@ -43,7 +43,9 @@ namespace kamite::gpu
 			v.q = std::bit_cast<float>(q);
 			v.xy = static_cast<u32>(r.x) | static_cast<u32>(r.y) << 16;
 			v.z = r.z & 0x00FFFFFFu;
-			v.uv = r.uv;
+			u16 zfrac;
+			std::memcpy(&zfrac, &r.pad[1], 2);
+			v.zfrac = zfrac;
 			v.fog = r.fog;
 			return v;
 		}
@@ -187,7 +189,7 @@ namespace kamite::gpu
 
 		void FindMinMax(const std::vector<Vtx>& buf, const std::vector<u16>& idx, Prim prim, Tex0 tex0, u64 xyoffset, Trace& t)
 		{
-			const bool iip = prim.IIP(), tme = prim.TME(), fst = tme && prim.FST();
+			const bool iip = prim.IIP(), tme = prim.TME();
 			const bool color = !(prim.TME() && tex0.TFX() == TFX_DECAL && tex0.TCC());
 			float tmin[4] = {FLT_MAX, FLT_MAX, FLT_MAX, FLT_MAX}, tmax[4] = {-FLT_MAX, -FLT_MAX, -FLT_MAX, -FLT_MAX};
 			u8 cmin[4] = {255, 255, 255, 255}, cmax[4] = {0, 0, 0, 0};
@@ -206,18 +208,10 @@ namespace kamite::gpu
 				if (tme)
 				{
 					float st[4];
-					if (!fst)
-					{
-						st[0] = v.s / v.q;
-						st[1] = v.t / v.q;
-						st[2] = v.q;
-						st[3] = v.q;
-					}
-					else
-					{
-						st[0] = st[2] = static_cast<float>(v.uv & 0xFFFFu);
-						st[1] = st[3] = static_cast<float>(v.uv >> 16);
-					}
+					st[0] = v.s / v.q; // (a texture by UV never gets past G_PRIM)
+					st[1] = v.t / v.q;
+					st[2] = v.q;
+					st[3] = v.q;
 					for (int c = 0; c < 4; c++)
 					{
 						if (st[c] != st[c])
@@ -244,7 +238,7 @@ namespace kamite::gpu
 			t.pmax[3] = static_cast<float>(static_cast<s32>(pmax[3]));
 			if (tme)
 			{
-				const float s[4] = {fst ? 1.0f / 16 : static_cast<float>(1 << tex0.TW()), fst ? 1.0f / 16 : static_cast<float>(1 << tex0.TH()),
+				const float s[4] = {static_cast<float>(1 << tex0.TW()), static_cast<float>(1 << tex0.TH()),
 					1.0f, 1.0f};
 				for (int c = 0; c < 4; c++)
 				{
@@ -608,192 +602,62 @@ namespace kamite::gpu
 			return false;
 		}
 
-		// ---- Precise Depth (the port's own, in its PCSX2 GSRendererHW.cpp: PlanPreciseDepth / ApplyPreciseDepthPlan) ----
-		struct DepthLine
+		// ---- Precise Depth (the port's own) ----
+		// The PS2 keeps whole-number depths, so far away two surfaces a step apart tie and fight. The game's own programs work the
+		// depth out in floats and cut it last: a draw made of their records alone (programs 1 - 4) is drawn with what the cut took
+		// off (Vtx::zfrac), the depth buffer holding fractions of a step. Where the PS2 means a tie, the tie is kept:
+		// - a draw that tests GEQUAL and writes no depth (a decal, a shadow, a glow on a surface) is drawn a whole step nearer, so it
+		//   passes wherever its cut depth ties its surface's;
+		// - layers of one draw that write depth pass over each other in their order on the PS2 (hair: the alpha test's two passes):
+		//   each triangle a hair nearer than the one before; a draw of more than 128 triangles keeps whole depths, a step nearer.
+		enum PlanKind : u8 { PD_NONE, PD_STEP_UP, PD_WHOLE_TIE, PD_EXACT, PD_EXACT_ORDER };
+		constexpr u8 kFloatDepth = (1u << 1) | (1u << 2) | (1u << 3) | (1u << 4); // kNativeDrawScenery .. kNativeDrawClipScenery
+		PlanKind PreciseKind(const std::vector<Vtx>& verts, const std::vector<u16>& idx, u8 programs, bool tie, bool two_passes)
 		{
-			double a = 0.0, b = 0.0;
-			bool valid = false;
-			double n = 0.0, sq = 0.0, sz = 0.0, sqq = 0.0, sqz = 0.0;
-			u32 idle = 0;
-		};
-		struct PreciseState
-		{
-			DepthLine lines[4];
-			u32 frame = 0xFFFFFFFFu;
-			u32 order_tris = 0;
-		};
-		PreciseState g_pd;
-
-		bool FitLine(double n, double sq, double sz, double sqq, double sqz, double& a, double& b)
-		{
-			const double mq = sq / n, mz = sz / n;
-			const double var = sqq / n - mq * mq;
-			if (!(var > 0.0))
-				return false;
-			b = (sqz / n - mq * mz) / var;
-			a = mz - b * mq;
-			return b > 0.0;
+			const size_t triangles = idx.size() / 3;
+			if (two_passes && !tie && (triangles <= 1 || triangles > 128))
+				return PD_STEP_UP;
+			bool exact = programs != 0 && (programs & ~kFloatDepth) == 0;
+			for (size_t i = 0; exact && i < idx.size(); i++)
+				exact = verts[idx[i]].z <= 0xFFFFu; // past 16 bits the depth saturates
+			if (!exact)
+				return tie ? PD_WHOLE_TIE : PD_NONE;
+			return two_passes && !tie ? PD_EXACT_ORDER : PD_EXACT;
 		}
-		void PreciseNewFrame(u32 frame)
+		// The vertices' depths in the kind's own unit: whole steps, 1/256 (PD_WHOLE_TIE) or 1/65536 (PD_EXACT*)
+		void ApplyPrecise(PlanKind kind, bool tie, u32 max_depth, u32& order_tris, std::vector<Vtx>& verts, std::vector<u16>& idx)
 		{
-			if (frame == g_pd.frame)
-				return;
-			g_pd.frame = frame;
-			g_pd.order_tris = 0;
-			for (DepthLine& line : g_pd.lines)
-			{
-				double a, b;
-				if (line.n >= 32.0 && FitLine(line.n, line.sq, line.sz, line.sqq, line.sqz, a, b))
-				{
-					line.a = a;
-					line.b = b;
-					line.valid = true;
-					line.idle = 0;
-				}
-				else if (++line.idle > 30)
-					line.valid = false;
-				line.n = line.sq = line.sz = line.sqq = line.sqz = 0.0;
-			}
-		}
-		enum PlanKind : u8 { PD_NONE, PD_STEP_UP, PD_INTEGER_TIE, PD_LINE, PD_LINE_TIES };
-		struct PdPlan
-		{
-			PlanKind kind = PD_NONE;
-			u8 outcome = 1;
-			bool tie = false;
-			double a = 0.0, b = 0.0;
-			u32 step_limit = 0xFFFFu;
-			u32 order_first = 0;
-		};
-		PdPlan PlanPrecise(u32 frame, bool applies, const Vtx* verts, u32 n, u32 nindices, bool tie, bool pass_then_fail_in,
-			u32 max_depth)
-		{
-			PdPlan plan;
-			PreciseNewFrame(frame);
-			plan.outcome = 1; // KM_DEPTH_NA
-			if (!applies)
-				return plan;
-			plan.tie = tie;
-			const auto integer_tie = [&](u8 reason) {
-				plan.outcome = reason;
-				plan.kind = plan.tie ? PD_INTEGER_TIE : PD_NONE;
-				return plan;
-			};
-			const bool pass_then_fail = pass_then_fail_in && !plan.tie;
-			const u32 triangles = nindices / 3;
-			// in.nindices <= in.max_vertex_count: the GS's vertex buffer holds far more than 384 (128 triangles)
-			const bool order_ties = pass_then_fail && triangles > 1 && triangles <= 128;
-			if (pass_then_fail && !order_ties)
-			{
-				plan.outcome = 5;
-				plan.kind = PD_STEP_UP;
-				plan.step_limit = std::min<u32>(max_depth, 0xFFFFu);
-				return plan;
-			}
-			double sq = 0.0, sz = 0.0, sqq = 0.0, sqz = 0.0;
-			u32 zlo = 0xFFFFFFFFu, zhi = 0;
-			for (u32 i = 0; i < n; i++)
-			{
-				const Vtx& v = verts[i];
-				const float qv = v.q;
-				if (v.z > 0xFFFFu || !(qv > 0.0f) || !std::isfinite(qv))
-					return integer_tie(3);
-				sq += qv;
-				sz += v.z;
-				sqq += static_cast<double>(qv) * qv;
-				sqz += static_cast<double>(qv) * v.z;
-				zlo = std::min(zlo, v.z);
-				zhi = std::max(zhi, v.z);
-			}
-			const auto fits = [verts, n](double a, double b) {
-				for (u32 i = 0; i < n; i++)
-					if (std::abs(static_cast<double>(verts[i].z) - (a + b * verts[i].q)) > 1.0)
-						return false;
-				return true;
-			};
-			double own_a = 0.0, own_b = 0.0;
-			const bool own = zhi - zlo >= 64 && FitLine(n, sq, sz, sqq, sqz, own_a, own_b) && fits(own_a, own_b);
-			DepthLine* line = nullptr;
-			for (DepthLine& candidate : g_pd.lines)
-				if (candidate.valid && fits(candidate.a, candidate.b))
-				{
-					line = &candidate;
-					break;
-				}
-			if (!line && own)
-			{
-				for (DepthLine& candidate : g_pd.lines)
-					if (!candidate.valid)
-					{
-						line = &candidate;
-						break;
-					}
-				if (!line)
-					line = &g_pd.lines[3];
-				*line = DepthLine{};
-				line->a = own_a;
-				line->b = own_b;
-				line->valid = true;
-			}
-			else if (!line)
-				return integer_tie(4);
-			if (own)
-			{
-				line->n += n;
-				line->sq += sq;
-				line->sz += sz;
-				line->sqq += sqq;
-				line->sqz += sqz;
-			}
-			line->idle = 0;
-			plan.a = line->a;
-			plan.b = line->b;
-			plan.outcome = order_ties ? 7 : 6;
-			plan.kind = order_ties ? PD_LINE_TIES : PD_LINE;
-			if (order_ties)
-			{
-				plan.order_first = g_pd.order_tris;
-				g_pd.order_tris += nindices / 3u;
-			}
-			return plan;
-		}
-		void ApplyPrecise(const PdPlan& plan, std::vector<Vtx>& verts, u32 n, std::vector<u16>& idx)
-		{
-			switch (plan.kind)
+			switch (kind)
 			{
 				case PD_NONE:
 					return;
 				case PD_STEP_UP:
-					for (u32 i = 0; i < n; i++)
-						verts[i].z = std::min<u32>(verts[i].z + 1u, plan.step_limit);
+					for (Vtx& v : verts)
+						v.z = std::min<u32>(v.z + 1u, std::min<u32>(max_depth, 0xFFFFu));
 					return;
-				case PD_INTEGER_TIE:
-					for (u32 i = 0; i < n; i++)
-						verts[i].z = static_cast<u32>(std::min<u64>(static_cast<u64>(verts[i].z) * 256u + 256u, 0xFFFFFFFFull));
+				case PD_WHOLE_TIE:
+					for (Vtx& v : verts)
+						v.z = static_cast<u32>(std::min<u64>(static_cast<u64>(v.z) * 256u + 256u, 0xFFFFFFFFull));
 					return;
-				case PD_LINE:
-				case PD_LINE_TIES:
+				case PD_EXACT:
+					for (Vtx& v : verts)
+						v.z = static_cast<u32>(std::min<u64>((static_cast<u64>(v.z) << 16) + v.zfrac + (tie ? 65536u : 0u), 0xFFFFFFFFull));
+					return;
+				case PD_EXACT_ORDER:
 				{
-					const double top = plan.tie ? 256.0 : 0.0;
-					for (u32 i = 0; i < n; i++)
-					{
-						const double z = (plan.a + plan.b * verts[i].q) * 256.0 + top;
-						verts[i].z = static_cast<u32>(std::clamp(z + 0.5, 0.0, 16777215.0));
-					}
-					if (plan.kind == PD_LINE)
-						return;
-					const std::vector<Vtx> shared(verts.begin(), verts.begin() + n);
+					const std::vector<Vtx> shared(verts);
 					const std::vector<u16> order(idx);
 					verts.resize(order.size());
 					idx.resize(order.size());
 					for (size_t i = 0; i < order.size(); i++)
 					{
-						Vtx v = shared[order[i] < n ? order[i] : 0];
-						const u32 lift = std::min<u32>(32u + 2u * (plan.order_first + static_cast<u32>(i / 3u)), 224u);
-						v.z = std::min<u32>(v.z + lift, 16777215u);
+						Vtx v = shared[order[i]];
+						const u32 lift = std::min<u32>(32u + 2u * (order_tris + static_cast<u32>(i / 3u)), 224u) << 8; // of 256 a step
+						v.z = static_cast<u32>(std::min<u64>((static_cast<u64>(v.z) << 16) + v.zfrac + lift, 0xFFFFFFFFull));
 						verts[i] = v;
 						idx[i] = static_cast<u16>(i);
 					}
+					order_tris += static_cast<u32>(order.size() / 3u);
 					return;
 				}
 			}
@@ -844,7 +708,7 @@ namespace kamite::gpu
 
 	void Planner::NewFrame()
 	{
-		++m_frame;
+		m_order_tris = 0;
 	}
 
 	Gap Planner::Make(const ps2x::gs::frame::State& st, const ps2x::gs::frame::Vertex* kicks, u32 nkicks, u8 programs,
@@ -1328,16 +1192,15 @@ namespace kamite::gpu
 		{
 			const bool applies = depth_read && q.next >= 3;
 			const bool tie = !depth_write && test.ZTST() == ZTST_GEQUAL;
-			// (the live draw passes persp true: every draw it plans is a perspective-textured strip or fan, or reads no depth)
-			const PdPlan pd = PlanPrecise(m_frame, applies, verts.data(), q.next, static_cast<u32>(idx.size()), tie,
-				mode == A_PASS_THEN_FAIL, max_depth);
-			ApplyPrecise(pd, verts, q.next, idx);
-			++m_precise[std::min<u32>(pd.kind, 7u)];
-			if (pd.kind != PD_NONE && pd.kind != PD_STEP_UP)
+			const PlanKind kind = applies ? PreciseKind(verts, idx, programs, tie, mode == A_PASS_THEN_FAIL) : PD_NONE;
+			ApplyPrecise(kind, tie, max_depth, m_order_tris, verts, idx);
+			++m_precise[kind];
+			if (kind == PD_WHOLE_TIE || kind == PD_EXACT || kind == PD_EXACT_ORDER)
 			{
-				depth_scale = 1.0f / 256.0f;
+				const u32 unit = kind == PD_WHOLE_TIE ? 256u : 65536u;
+				depth_scale = 1.0f / static_cast<float>(unit);
 				if (max_depth != 0xFFFFFFFFu)
-					max_depth = max_depth * 256u + 255u;
+					max_depth = static_cast<u32>(std::min<u64>(static_cast<u64>(max_depth) * unit + (unit - 1u), 0xFFFFFFFFull));
 				zfloor = false;
 			}
 		}
@@ -1496,7 +1359,7 @@ namespace kamite::gpu
 		std::snprintf(line, sizeof(line), " passes: no alpha test %llu, one %llu, two %llu", static_cast<unsigned long long>(m_passes[0]),
 			static_cast<unsigned long long>(m_passes[1]), static_cast<unsigned long long>(m_passes[2]));
 		out += line;
-		std::snprintf(line, sizeof(line), "; precise depth none %llu, step %llu, tie %llu, line %llu, ties %llu\n",
+		std::snprintf(line, sizeof(line), "; precise depth none %llu, step %llu, tie %llu, exact %llu, in order %llu\n",
 			static_cast<unsigned long long>(m_precise[0]), static_cast<unsigned long long>(m_precise[1]),
 			static_cast<unsigned long long>(m_precise[2]), static_cast<unsigned long long>(m_precise[3]),
 			static_cast<unsigned long long>(m_precise[4]));

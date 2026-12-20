@@ -302,6 +302,13 @@ namespace kamite::native
     inline Vec4 itof12(Vec4 a) { return mul(itof(a), splat(1.0f / 4096.0f)); }
     inline Vec4 ftoi4(Vec4 a) { return ftoi(mul(a, splat(16.0f))); }
 
+    // What a depth loses when it is cut to a whole number (FTOI4, then the GS's 4 bits dropped), in 1/65536: the port's Precise
+    // Depth draws with it. 0 where the cut saturates or the depth is below 0.
+    inline uint16_t depthFraction(float z)
+    {
+        return z > 0.0f && z < 65536.0f ? static_cast<uint16_t>(static_cast<uint32_t>((z - static_cast<float>(static_cast<uint32_t>(z))) * 65536.0f)) : uint16_t{0};
+    }
+
     inline uint32_t floatBits(float f)
     {
         uint32_t b;

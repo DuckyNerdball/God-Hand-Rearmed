@@ -28,7 +28,7 @@ namespace kamite::gpu
 		float q;
 		u32 xy; // x | y << 16
 		u32 z;
-		u32 uv;
+		u32 zfrac; // the depth's part below 1 (1/65536), where a native program's record has it
 		u32 fog;
 		u16 X() const { return static_cast<u16>(xy); }
 		u16 Y() const { return static_cast<u16>(xy >> 16); }
@@ -188,7 +188,7 @@ namespace kamite::gpu
 			TexQuery tex, void* user, Plan& plan);
 
 		// The frame's end (Precise Depth learns per frame)
-		void NewFrame(); // the game's frame starts (its clear): Precise Depth's fits are per frame, whatever the display's clock does
+		void NewFrame(); // the game's frame starts (its clear): Precise Depth's order ties are counted through the frame
 		// The size of the buffer at tbp0 (buffers.h: the code's own; a page outside it: FBW x 64 by 448, counted LIM_PAGE)
 		static void BufferSize(u32 tbp0, bool depth, u32 fbw, int* uw, int* uh);
 		u64 Gaps(Gap g) const { return m_gaps[g]; }
@@ -210,7 +210,7 @@ namespace kamite::gpu
 
 	private:
 		Settings m_set;
-		u32 m_frame = 0;
+		u32 m_order_tris = 0; // the frame's order-tie triangles so far (Precise Depth)
 		u64 m_gaps[G_COUNT] = {};
 		u64 m_passes[3] = {};
 		u64 m_precise[8] = {};

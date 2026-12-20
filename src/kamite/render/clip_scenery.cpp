@@ -82,8 +82,8 @@ namespace kamite::render
         // ---- rung 5: the native records (runtime/ps2_native_draw.h) -------------------------------------------------
 
         // A vertex as the GS takes it from the three qwords the program writes (PACKED STQ, RGBAQ, XYZF2), field for
-        // field; w: the XYZF qword's .w as written (fog in bits 4-11, the ADC bit 15).
-        inline NativeDrawVertex drawVertex(const Vec4 &stq, const Vec4 &rgba, const Vec4 &xyzf, uint32_t w)
+        // field; w: the XYZF qword's .w as written (fog in bits 4-11, the ADC bit 15); depth: z before FTOI4 cut it.
+        inline NativeDrawVertex drawVertex(const Vec4 &stq, const Vec4 &rgba, const Vec4 &xyzf, uint32_t w, float depth)
         {
             NativeDrawVertex d;
             d.s = lane<0>(stq);
@@ -96,7 +96,7 @@ namespace kamite::render
             d.z = (laneBits<2>(xyzf) >> 4) & 0xFFFFFFu;
             d.fog = static_cast<uint8_t>(w >> 4);
             d.adc = static_cast<uint8_t>((w >> 15) & 1u);
-            d.pad = 0;
+            d.pad = depthFraction(depth);
             return d;
         }
 
@@ -477,7 +477,8 @@ namespace kamite::render
                     const Vec4 qq = splat(q);
                     Vec4 fog = add(fogBase, mul(fogScale, splat<3>(h)));
                     fog = vmax(vmin(fog, k.colourMax), splat(0.0f));
-                    const Vec4 xyzf = ftoi4(blend<0x8>(mul(h, qq), fog));
+                    const Vec4 screen = mul(h, qq);
+                    const Vec4 xyzf = ftoi4(blend<0x8>(screen, fog));
                     const Vec4 rgba = ftoi(colour);
                     const Vec4 stq = blend<0x8>(mul(stqIn, qq), bitsOf(0u, 0u, 0u, stqW));
                     nextPos = mem.load(at + 3);
@@ -488,7 +489,7 @@ namespace kamite::render
                     mem.put(kPolyPacketQword + 1 + 3 * j, stq);
                     mem.put(kPolyPacketQword + 3 + 3 * j, xyzf);
                     if (record)
-                        drawn[j] = drawVertex(stq, rgba, xyzf, laneBits<3>(xyzf));
+                        drawn[j] = drawVertex(stq, rgba, xyzf, laneBits<3>(xyzf), lane<2>(screen));
                     q = reciprocal(lane<3>(hn), divSticky);
                     last = {LastFmac::Madd, nextPart, m[3], splat<3>(p)};
                     h = hn;
@@ -833,7 +834,7 @@ namespace kamite::render
                     const uint32_t w = v.path != Draw
                                            ? static_cast<uint32_t>(s16(static_cast<int32_t>(laneBits<3>(v.xyzf))) + k.adcBit) & 0xFFFFu
                                            : laneBits<3>(v.xyzf);
-                    drawn[i] = drawVertex(v.stq, v.rgba, v.xyzf, w);
+                    drawn[i] = drawVertex(v.stq, v.rgba, v.xyzf, w, lane<2>(v.screen));
                 }
                 sendRecord(r, mem.qw(out), kKickPc, drawn, count);
             }

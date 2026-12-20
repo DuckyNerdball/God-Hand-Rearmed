@@ -110,8 +110,8 @@ namespace kamite
 
         // Depth range. cCamera_update builds the projection with sceVu0ViewScreenMatrix (func_0030AA40, called at
         // 0x138864): zmin 1, zmax 2031584 / fov (65535 at the player camera's 31 degrees), near 0.1, far 600, into a
-        // 16-bit depth buffer (Z16S): depth falls as 1/distance, coarse in the distance (the renderer makes it precise
-        // again from Q: pcsx2gs, GSRendererHW::ApplyPreciseDepth). A wider fov shrinks zmax with it, and that is left
+        // 16-bit depth buffer (Z16S): depth falls as 1/distance, coarse in the distance (the renderer keeps
+        // what the cut to whole steps takes off: Precise Depth, draw_plan.cpp). A wider fov shrinks zmax with it, and that is left
         // alone: every projection of the frame has to share one depth scale. Two fixes were tried and undone:
         // - the near plane moved out: the game culls what comes nearer than it, so walls near the camera vanished;
         // - zmax put back for the player camera (a hook before 0x13884C): the stage is drawn with its own projection,

@@ -63,7 +63,7 @@ namespace ps2x::gs::frame
         uint32_t z;
         uint32_t uv;
         uint8_t fog;
-        uint8_t pad[3];
+        uint8_t pad[3]; // 0: the kick's flags (kKick*); 1-2: the depth's part below 1, in 1/65536 (a record's NativeDrawVertex::pad)
     };
     static_assert(sizeof(Vertex) == 32, "Vertex layout");
     // A kick's flags (Vertex::pad[0]): the vertex makes no primitive (XYZ3 / XYZF3, ADC); a PRIM write came before it (the

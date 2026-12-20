@@ -510,7 +510,7 @@ namespace pcsx2gs::frame
 							for (u32 k = 0; k < n; k++)
 							{
 								pr.v[k] = pv[k];
-								pr.v[k].pad[0] = 0;
+								pr.v[k].pad[0] = pr.v[k].pad[1] = pr.v[k].pad[2] = 0; // the kick's flags, the port's depth fraction
 							}
 							g_ours.push_back(pr);
 							++g_n.ourPrims;

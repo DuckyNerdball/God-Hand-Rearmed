@@ -199,7 +199,7 @@ namespace kamite::render
             const uint32_t w = adc ? (laneBits<3>(v.xyzf) + 0x8000u) & 0xFFFFu : laneBits<3>(v.xyzf);
             d.fog = static_cast<uint8_t>(w >> 4);
             d.adc = static_cast<uint8_t>((w >> 15) & 1u);
-            d.pad = 0;
+            d.pad = depthFraction(lane<2>(v.screen));
             return d;
         }
 

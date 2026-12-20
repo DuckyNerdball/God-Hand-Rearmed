@@ -4,6 +4,7 @@ Newest first, one line per change; the code comments say how.
 
 ## December 20, 2026
 
+- Precise Depth now uses the game's own exact depths, instead of working them out again from the rounded ones.
 - Internal: big characters draw whole from their native programs, none of their model through PS2 packets any more.
 - Internal: the new renderer's frame is the game's own, not the display's refresh, so a replay draws the same pictures at any speed.
 - Fix: the sun's lens flare no longer shines through what hides it at the screen's left edge.
