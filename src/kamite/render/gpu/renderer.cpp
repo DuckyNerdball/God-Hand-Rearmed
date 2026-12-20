@@ -39,7 +39,6 @@
 #include <deque>
 #include <filesystem>
 #include <map>
-#include <set>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -243,14 +242,8 @@ namespace kamite::gpu
 			int w = 0, h = 0;
 			int uw = 0, uh = 0; // the unscaled size it was made for (w, h = that x the scale, up): a scale change remakes it (step 4 C)
 			bool depth = false;
-			// the swap's step 5 item 4, stage A (save states, read backs of any kind): the format and buffer width it was last drawn
-			// with, and the unscaled rectangle drawn since its last write back into GS memory (PCSX2's m_drawn_since_read)
-			u32 psm = 0, bw = 0;
-			bool known = false;
-			int dirty[4] = {0, 0, 0, 0};
-			// the gap-closure map's tripwires: the unscaled rectangle drawn or loaded into it since it was made or a state was loaded
-			// (an upload or move over it makes it stale: PCSX2 invalidates it, this model doesn't). Empty: m_mem holds it (ReadBack)
-			int ever[4] = {0, 0, 0, 0};
+			bool drawn = false; // since GS memory last had its bytes (a save state, a read back and a load bring them together)
+			bool held = false;  // drawn, or loaded from a state's memory, since it was made
 			u64 gen = 0; // every write bumps it (made, drawn, a screen op, a copy, an upload): a view of it is copied again when it moved
 		};
 
@@ -279,21 +272,14 @@ namespace kamite::gpu
 			"local moves over a target", "pages outside God Hand's buffers (buffers.h)",
 			"draws past their buffer's size"};
 
-		// The blocks a w x h rectangle at x, y of a buffer covers, page granular at the end (overlap tests only)
+		// The pages a w x h rectangle at x, y of an upload, a move or a texture covers, as blocks (the tripwires' overlap tests)
 		bool BlockSpan(u32 bp, u32 bw, u32 psm, int x, int y, int w, int h, u32& b0, u32& b1)
 		{
 			if (w <= 0 || h <= 0)
 				return false;
-			u32 p = psm;
-			if (p == 0x30u || p == 0x31u) // Z32 / Z24: CT32's pages
-				p = kamite::tex::PSM_CT32;
-			else if (p == 0x32u)
-				p = kamite::tex::PSM_CT16;
-			else if (p == 0x3Au)
-				p = kamite::tex::PSM_CT16S;
 			bw = std::max(bw, 1u);
-			const u32 first = kamite::tex::BlockOf(bp, bw, p, static_cast<u32>(x), static_cast<u32>(y));
-			const u32 last = kamite::tex::BlockOf(bp, bw, p, static_cast<u32>(x + w - 1), static_cast<u32>(y + h - 1));
+			const u32 first = kamite::tex::BlockOf(bp, bw, psm, static_cast<u32>(x), static_cast<u32>(y));
+			const u32 last = kamite::tex::BlockOf(bp, bw, psm, static_cast<u32>(x + w - 1), static_cast<u32>(y + h - 1));
 			if (first >= kamite::tex::kBlocks || last >= kamite::tex::kBlocks)
 				return false;
 			b0 = first & ~31u;
@@ -341,7 +327,7 @@ namespace kamite::gpu
 			u64 records = 0, draws = 0, drawn = 0, passes = 0, segments = 0, under_parts = 0, screens[16] = {}, screens_skipped[16] = {};
 			u64 vsyncs = 0, pictures = 0, no_picture = 0, transfers = 0, images = 0, palettes = 0, resets = 0, memories = 0;
 			u64 textures_made = 0, texture_bytes = 0, unsupported_textures = 0, pipelines_late = 0;
-			u64 reads = 0, reads_answered = 0, reads_unanswered = 0, reads_over16 = 0; // step 4, A: the depth read back (ReadBack)
+			u64 reads = 0, reads_answered = 0, reads_unanswered = 0; // the flare's depth read (ReadBack)
 			u64 rescales = 0, rescaled_targets = 0, shadeboosts = 0, fxaas = 0; // step 4 C: scale changes, the frame's last passes
 			double ms_start = 0.0;
 			u64 ns_work = 0;
@@ -547,7 +533,7 @@ namespace kamite::gpu
 			void OutsideCensus(const ps2x::gs::frame::State& st, u32 types, int programs); // the family table (census_table.h)
 			void OutsideModel(Outside k, const char* what);
 			// a buffer rectangle's blocks against every target (ever: anything it holds; else what's drawn since its write back)
-			bool OverTarget(u32 bp, u32 bw, u32 psm, int x, int y, int w, int h, bool ever);
+			bool OverTarget(u32 bp, u32 bw, u32 psm, int x, int y, int w, int h, bool loaded);
 			std::string m_firstError;
 
 			// helpers
@@ -591,10 +577,8 @@ namespace kamite::gpu
 			// the swap's step 5 item 4, stage A: a target's rectangle (unscaled, inside its dirty one) written back into GS memory as
 			// GSTextureCache::Read does; the w x h rectangle of a target downloaded through a pass (StretchRect, nearest, 1x)
 			bool DownloadTarget(Target& t, SDL_GPUGraphicsPipeline* pipe, SDL_GPUTextureFormat fmt, int x, int y, int w, int h, std::vector<u32>& out);
-			void WriteBack(u32 tbp0, Target& t, const int* rect);
+			void WriteBack(u32 tbp0, Target& t);
 			void MarkWritten(SDL_GPUTexture* tex); // a target written outside a draw (screen ops, clears, copies): all of it drawn since
-			void ReadOther(u64 seq, u32 sbp, u32 sbw, u32 spsm, int sx, int sy, int w, int h);
-			std::set<u32> m_readKinds; // read back kinds logged once (spsm | 0x100 from a target)
 		public:
 			void Snapshot(std::vector<u8>& out); // a save state's GS memory: every target written back, then the memory (stage A)
 		private:
@@ -1044,10 +1028,7 @@ namespace kamite::gpu
 				t.w = w, t.h = h, t.uw = uw, t.uh = uh, t.depth = depth;
 				ClearTarget(t.tex, depth, 0u, 0.0f);
 				t.gen = ++m_genNext;
-				t.dirty[0] = t.dirty[1] = t.dirty[2] = t.dirty[3] = 0; // made, not drawn (stage A's write back)
-				t.ever[0] = t.ever[1] = t.ever[2] = t.ever[3] = 0;
-				if (!t.known) // until a draw says (Draw): the formats the game's targets have (the picture CT32, the depth Z16S)
-					t.psm = depth ? 0x3Au : 0x00u, t.bw = static_cast<u32>((uw + 63) / 64);
+				t.drawn = t.held = false;
 			}
 			return t;
 		}
@@ -1083,8 +1064,7 @@ namespace kamite::gpu
 			}
 			Target& depth = Buffer(0x0F8u, true);
 			ClearTarget(depth.tex, true, 0u, 0.0f);
-			std::fill(std::begin(depth.dirty), std::end(depth.dirty), 0);
-			std::fill(std::begin(depth.ever), std::end(depth.ever), 0);
+			depth.drawn = depth.held = false;
 		}
 
 		// step 4 D: the shown picture (after Shade Boost / FXAA) copied for the host thread's present (defined after Shared)
@@ -1215,8 +1195,7 @@ namespace kamite::gpu
 		{
 			const int w = t.uw, h = t.uh;
 			t.gen = ++m_genNext;
-			t.dirty[0] = t.dirty[1] = t.dirty[2] = t.dirty[3] = 0;
-			t.ever[0] = t.ever[1] = 0, t.ever[2] = w, t.ever[3] = h;
+			t.drawn = false, t.held = true;
 			SDL_GPUTextureCreateInfo ci = {};
 			ci.type = SDL_GPU_TEXTURETYPE_2D;
 			ci.format = SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM;
@@ -1687,12 +1666,8 @@ namespace kamite::gpu
 					w, h, ((pos >> 60) & 1u) != 0u, ((pos >> 59) & 1u) != 0u);
 		}
 
-		// Step 4, A: a read back (sceGsExecStoreImage's: Z16S at 0x1F00, 16x1 .. 13x8) answered as PCSX2 answers it. The GS's pending
-		// draw is flushed (GSState::InitReadFIFO); GSTextureCache::Read: the depth target through StretchRect (DEPTH32_TO_16_BITS,
-		// nearest; src = the rectangle x the scale / the texture's size, dst = 0,0-w,h) into a w x h integer texture, downloaded,
-		// written into GS memory (WritePixel16 through the target's offset); then the transfer read out of memory, row by row
-		// (ReadImageX). Only what fires here: a depth target at SBP in Z16S drawn since it was made or a state was loaded (before that
-		// memory holds its bytes: LoadBuffers); anything else is ReadOther's.
+		// The game reads the GS once a frame: func_002F1758 (0x30B080) takes a few pixels of the depth round the sun's place to see
+		// whether something hides its flare. From the depth buffer once something was drawn into it; until then a loaded state's memory.
 		void Renderer::ReadBack(u64 blit, u64 pos, u64 reg)
 		{
 			const u64 seq = ++m_readSeq;
@@ -1700,82 +1675,31 @@ namespace kamite::gpu
 			const u32 sbp = static_cast<u32>(blit & 0x3FFFu), sbw = static_cast<u32>((blit >> 16) & 0x3Fu), spsm = static_cast<u32>((blit >> 24) & 0x3Fu);
 			const int sx = static_cast<int>(pos & 0x7FFu), sy = static_cast<int>((pos >> 16) & 0x7FFu);
 			const int w = static_cast<int>(reg & 0xFFFu), h = static_cast<int>((reg >> 32) & 0xFFFu);
-			Target* t = spsm == 0x3Au && w > 0 && h > 0 && m_depthRead ? FindTarget(sbp, true) : nullptr;
-			if (!t || !t->tex || t->ever[2] <= t->ever[0])
-			{
-				ReadOther(seq, sbp, sbw, spsm, sx, sy, w, h); // stage A: every other read back answered too
-				return;
-			}
+			std::vector<u32> px;
+			Target& t = Buffer(0x0F8u, true);
+			const bool ours = spsm == 0x3Au && sbp == 0x0F8u * 32u && w > 0 && h > 0 && sx + w <= t.uw && sy + h <= t.uh;
 			Flush();
-			SDL_GPUTextureCreateInfo ci = {};
-			ci.type = SDL_GPU_TEXTURETYPE_2D;
-			ci.format = SDL_GPU_TEXTUREFORMAT_R32_UINT;
-			ci.usage = SDL_GPU_TEXTUREUSAGE_COLOR_TARGET;
-			ci.width = static_cast<u32>(w), ci.height = static_cast<u32>(h), ci.layer_count_or_depth = 1, ci.num_levels = 1;
-			SDL_GPUTexture* tmp = SDL_CreateGPUTexture(m_dev, &ci);
-			const u32 bytes = static_cast<u32>(w) * static_cast<u32>(h) * 4u;
-			SDL_GPUTransferBufferCreateInfo ti = {SDL_GPU_TRANSFERBUFFERUSAGE_DOWNLOAD, bytes, 0};
-			SDL_GPUTransferBuffer* tb = tmp ? SDL_CreateGPUTransferBuffer(m_dev, &ti) : nullptr;
-			if (!tmp || !tb)
+			if (!ours || (t.held && !DownloadTarget(t, m_depthRead, SDL_GPU_TEXTUREFORMAT_R32_UINT, sx, sy, w, h, px)))
 			{
-				Error(std::string("read back: ") + SDL_GetError());
-				if (tmp)
-					SDL_ReleaseGPUTexture(m_dev, tmp);
 				++m_n.reads_unanswered;
-				LeftOut(LEFT_READ, "a depth read back: no texture / transfer buffer");
+				char what[96];
+				std::snprintf(what, sizeof(what), "a read back of PSM 0x%x, %dx%d at block 0x%x", spsm, w, h, sbp);
+				LeftOut(LEFT_READ, what);
 				m_readOut.emplace_back(seq, std::vector<u8>());
 				return;
 			}
-			Cmd();
-			SDL_GPUColorTargetInfo ct = {};
-			ct.texture = tmp;
-			ct.load_op = SDL_GPU_LOADOP_DONT_CARE;
-			ct.store_op = SDL_GPU_STOREOP_STORE;
-			SDL_GPURenderPass* rp = SDL_BeginGPURenderPass(m_cmd, &ct, 1, nullptr);
-			const SDL_GPUViewport vp = {0.0f, 0.0f, static_cast<float>(w), static_cast<float>(h), 0.0f, 1.0f};
-			SDL_SetGPUViewport(rp, &vp);
-			const SDL_Rect sc = {0, 0, w, h};
-			SDL_SetGPUScissor(rp, &sc);
-			SDL_BindGPUGraphicsPipeline(rp, m_depthRead);
-			const SDL_GPUTextureSamplerBinding sb = {t->tex, m_point};
-			SDL_BindGPUFragmentSamplers(rp, 0, &sb, 1);
-			// DoStretchRect's quad: dRect 0,0-w,h in a w x h target; the source GSVector4(r) * scale / the texture's size
-			const float scale = m_set.scale, tw = static_cast<float>(t->w), th = static_cast<float>(t->h);
-			const float u[8] = {-1.0f, 1.0f, 1.0f, -1.0f, static_cast<float>(sx) * scale / tw, static_cast<float>(sy) * scale / th,
-				static_cast<float>(sx + w) * scale / tw, static_cast<float>(sy + h) * scale / th};
-			SDL_PushGPUVertexUniformData(m_cmd, 0, u, sizeof(u));
-			SDL_DrawGPUPrimitives(rp, 4, 1, 0, 0);
-			SDL_EndGPURenderPass(rp);
-			SDL_GPUCopyPass* cp = SDL_BeginGPUCopyPass(m_cmd);
-			SDL_GPUTextureRegion src = {tmp, 0, 0, 0, 0, 0, static_cast<u32>(w), static_cast<u32>(h), 1};
-			SDL_GPUTextureTransferInfo dst = {tb, 0, static_cast<u32>(w), static_cast<u32>(h)};
-			SDL_DownloadFromGPUTexture(cp, &src, &dst);
-			SDL_EndGPUCopyPass(cp);
-			Submit(true);
-			const u32* px = static_cast<const u32*>(SDL_MapGPUTransferBuffer(m_dev, tb, false));
-			for (int y = 0; y < h; y++)
-				for (int x = 0; x < w; x++)
-				{
-					const u32 v = px[y * w + x];
-					if (v > 0xFFFFu)
-						++m_n.reads_over16;
-					m_mem.WriteZ16S(sbp, sbw, static_cast<u32>(sx + x) & 2047u, static_cast<u32>(sy + y) & 2047u, static_cast<u16>(v));
-				}
-			SDL_UnmapGPUTransferBuffer(m_dev, tb);
-			SDL_ReleaseGPUTransferBuffer(m_dev, tb);
-			SDL_ReleaseGPUTexture(m_dev, tmp);
 			std::vector<u8> out(static_cast<size_t>(w) * static_cast<size_t>(h) * 2u);
-			size_t at = 0;
-			for (int y = 0; y < h; y++)
-				for (int x = 0; x < w; x++, at += 2)
+			for (int y = 0, i = 0; y < h; y++)
+				for (int x = 0; x < w; x++, i++)
 				{
-					const u16 v = m_mem.ReadZ16S(sbp, sbw, static_cast<u32>(sx + x) & 2047u, static_cast<u32>(sy + y) & 2047u);
-					std::memcpy(&out[at], &v, 2);
+					const u16 v = t.held ? static_cast<u16>(std::min(px[static_cast<size_t>(i)], 0xFFFFu)) : m_mem.ReadZ16S(sbp, sbw, static_cast<u32>(sx + x), static_cast<u32>(sy + y));
+					std::memcpy(&out[static_cast<size_t>(i) * 2u], &v, 2);
 				}
 			++m_n.reads_answered;
 			m_readOut.emplace_back(seq, std::move(out));
 		}
 
+		// A w x h rectangle of a buffer at the PS2's resolution, its pixels' centres, through pipe
 		bool Renderer::DownloadTarget(Target& t, SDL_GPUGraphicsPipeline* pipe, SDL_GPUTextureFormat fmt, int x, int y, int w, int h,
 			std::vector<u32>& out)
 		{
@@ -1829,86 +1753,24 @@ namespace kamite::gpu
 			return true;
 		}
 
-		// GSTextureCache::Read (a target written back into GS memory: a save state's ReadbackAll, a read back's InvalidateLocalMem):
-		// 32 / 24-bit colour by COPY (the alpha byte as stored), 16-bit colour by RGB5A1_TO_16_BITS, depth as a 32-bit integer
-		// (DEPTH32_TO_32_BITS / _16_BITS: the 16-bit formats keep its low bits), written through the target's own format and
-		// width (WritePixel32 / 24 / 16: no stamp, no texture told, as PCSX2). The write mask taken whole (m_valid_rgb / alpha).
-		void Renderer::WriteBack(u32 tbp0, Target& t, const int* rect)
+		// A buffer's picture into GS memory, for a save state: the depth as Z16S, the others CT32
+		void Renderer::WriteBack(u32 tbp0, Target& t)
 		{
-			int r[4] = {std::max(rect[0], std::max(t.dirty[0], 0)), std::max(rect[1], std::max(t.dirty[1], 0)),
-				std::min({rect[2], t.dirty[2], t.uw}), std::min({rect[3], t.dirty[3], t.uh})};
-			if (!t.tex || r[2] <= r[0] || r[3] <= r[1])
-				return;
-			const u32 psm = t.psm;
-			const bool c32 = psm == 0x00u || psm == 0x01u, c16 = psm == 0x02u || psm == 0x0Au;
-			const bool z = psm == 0x30u || psm == 0x31u || psm == 0x32u || psm == 0x3Au;
-			if (t.depth != z || !(c32 || c16 || z))
-			{
-				if (m_readKinds.insert(0x200u | psm | (t.depth ? 0x400u : 0u)).second)
-					std::fprintf(stderr, "[gpu] write back: a %s target in PSM 0x%x is not written back (a kind the cases never showed)\n",
-						t.depth ? "depth" : "colour", psm);
-				return;
-			}
-			Flush();
-			SDL_GPUGraphicsPipeline* pipe = t.depth ? m_depthRead : m_stretch;
-			const int w = r[2] - r[0], h = r[3] - r[1];
 			std::vector<u32> px;
-			if (!pipe || !DownloadTarget(t, pipe, t.depth ? SDL_GPU_TEXTUREFORMAT_R32_UINT : SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, r[0], r[1], w, h, px))
+			if (!t.tex || !t.drawn ||
+				!DownloadTarget(t, t.depth ? m_depthRead : m_stretch, t.depth ? SDL_GPU_TEXTUREFORMAT_R32_UINT : SDL_GPU_TEXTUREFORMAT_R8G8B8A8_UNORM, 0, 0, t.uw, t.uh, px))
 				return;
-			for (int y = 0; y < h; y++)
-				for (int x = 0; x < w; x++)
+			const u32 bw = static_cast<u32>((t.uw + 63) / 64);
+			for (int y = 0, i = 0; y < t.uh; y++)
+				for (int x = 0; x < t.uw; x++, i++)
 				{
-					u32 v = px[static_cast<size_t>(y) * static_cast<size_t>(w) + static_cast<size_t>(x)];
-					if (c16) // ps_convert_rgba8_16bits on the stored bytes
-						v = ((v & 0xF8u) >> 3) | (((v >> 8) & 0xF8u) << 2) | (((v >> 16) & 0xF8u) << 7) | (((v >> 24) & 0x80u) << 8);
-					m_mem.SetPixel(psm, tbp0, t.bw, static_cast<u32>(r[0] + x) & 2047u, static_cast<u32>(r[1] + y) & 2047u, v);
-				}
-			// what is in memory now no longer counts as drawn since: the whole dirty rectangle when this covered it
-			if (r[0] <= t.dirty[0] && r[1] <= t.dirty[1] && r[2] >= std::min(t.dirty[2], t.uw) && r[3] >= std::min(t.dirty[3], t.uh))
-				t.dirty[0] = t.dirty[1] = t.dirty[2] = t.dirty[3] = 0;
-		}
-
-		// A read back that isn't the depth one (stage A: nothing else answers it): the targets at SBP written back over its
-		// rectangle (InvalidateLocalMem), then the transfer read out of GS memory row by row (ReadImageX), packed at its trbpp
-		void Renderer::ReadOther(u64 seq, u32 sbp, u32 sbw, u32 spsm, int sx, int sy, int w, int h)
-		{
-			bool known = false;
-			(void)m_mem.Pixel(spsm, sbp, sbw, 0, 0, &known);
-			if (w <= 0 || h <= 0 || !known)
-			{
-				++m_n.reads_unanswered;
-				LeftOut(LEFT_READ, "a read back of a format the memory doesn't know");
-				m_readOut.emplace_back(seq, std::vector<u8>());
-				if (m_readKinds.insert(spsm | 0x800u).second)
-					std::fprintf(stderr, "[gpu] read back not answered: PSM 0x%x, %dx%d\n", spsm, w, h);
-				return;
-			}
-			const int rect[4] = {sx, sy, sx + w, sy + h};
-			bool target = false;
-			for (const bool depth : {false, true})
-				if (Target* t = FindTarget(sbp, depth))
-				{
-					target = true;
-					WriteBack(sbp, *t, rect);
-				}
-			if (m_readKinds.insert(spsm | (target ? 0x100u : 0u)).second)
-				std::fprintf(stderr, "[gpu] read back of a kind the cases never showed: PSM 0x%x %s (%dx%d at block 0x%x)\n", spsm,
-					target ? "over a target" : "from GS memory", w, h, sbp);
-			const u32 bits = kamite::tex::PsmOf(spsm).trbpp ? kamite::tex::PsmOf(spsm).trbpp : (spsm == 0x30u ? 32u : spsm == 0x31u ? 24u : 16u);
-			std::vector<u8> out((static_cast<size_t>(w) * static_cast<size_t>(h) * bits + 7u) / 8u, 0u);
-			size_t bit = 0;
-			for (int y = 0; y < h; y++)
-				for (int x = 0; x < w; x++, bit += bits)
-				{
-					const u32 v = m_mem.Pixel(spsm, sbp, sbw, static_cast<u32>(sx + x) & 2047u, static_cast<u32>(sy + y) & 2047u);
-					if (bits == 4u)
-						out[bit >> 3] |= static_cast<u8>((v & 0xFu) << (bit & 4u));
+					const u32 v = px[static_cast<size_t>(i)];
+					if (t.depth)
+						m_mem.WriteZ16S(tbp0, bw, static_cast<u32>(x), static_cast<u32>(y), static_cast<u16>(std::min(v, 0xFFFFu)));
 					else
-						for (u32 b = 0; b < bits / 8u; b++)
-							out[(bit >> 3) + b] = static_cast<u8>(v >> (8u * b));
+						m_mem.WriteCT32(tbp0, bw, static_cast<u32>(x), static_cast<u32>(y), v);
 				}
-			++m_n.reads_answered;
-			m_readOut.emplace_back(seq, std::move(out));
+			t.drawn = false;
 		}
 
 		void Renderer::MarkWritten(SDL_GPUTexture* tex)
@@ -1920,17 +1782,15 @@ namespace kamite::gpu
 				{
 					Target& t = e.second;
 					t.gen = ++m_genNext;
-					t.dirty[0] = t.dirty[1] = 0, t.dirty[2] = t.uw, t.dirty[3] = t.uh;
-					t.ever[0] = t.ever[1] = 0, t.ever[2] = t.uw, t.ever[3] = t.uh;
+					t.drawn = t.held = true;
 				}
 		}
 
 		void Renderer::Snapshot(std::vector<u8>& out)
 		{
 			Flush();
-			static const int kAll[4] = {0, 0, 4096, 4096};
 			for (auto& e : m_targets)
-				WriteBack(e.first.first, e.second, kAll);
+				WriteBack(e.first.first, e.second);
 			out.assign(m_mem.Data(), m_mem.Data() + kamite::tex::kBytes);
 		}
 
@@ -2004,39 +1864,17 @@ namespace kamite::gpu
 			Target& rt = plan.no_rt ? Buffer(0x70u, false) : target(plan.rt, false);
 			CachedTexture* tex = plan.textured ? m_lastTex : nullptr;
 			{
-				// stage A: what this draw may write (its scissor, unscaled): the targets' rectangles a save or a read back writes back
-				const float sc = m_set.scale;
-				const int r[4] = {static_cast<int>(std::floor(static_cast<float>(plan.scissor[0]) / sc)),
-					static_cast<int>(std::floor(static_cast<float>(plan.scissor[1]) / sc)),
-					static_cast<int>(std::ceil(static_cast<float>(plan.scissor[2]) / sc)),
-					static_cast<int>(std::ceil(static_cast<float>(plan.scissor[3]) / sc))};
-				const auto wrote = [&](Target& t, const TargetRef& ref) {
+				const auto wrote = [&](Target& t) {
 					t.gen = ++m_genNext;
-					t.psm = ref.psm, t.bw = ref.tbw, t.known = true;
-					if (r[2] <= r[0] || r[3] <= r[1])
-						return;
-					if (t.ever[2] <= t.ever[0] || t.ever[3] <= t.ever[1])
-						std::copy(r, r + 4, t.ever);
-					else
-					{
-						t.ever[0] = std::min(t.ever[0], r[0]), t.ever[1] = std::min(t.ever[1], r[1]);
-						t.ever[2] = std::max(t.ever[2], r[2]), t.ever[3] = std::max(t.ever[3], r[3]);
-					}
-					if (t.dirty[2] <= t.dirty[0] || t.dirty[3] <= t.dirty[1])
-						std::copy(r, r + 4, t.dirty);
-					else
-					{
-						t.dirty[0] = std::min(t.dirty[0], r[0]), t.dirty[1] = std::min(t.dirty[1], r[1]);
-						t.dirty[2] = std::max(t.dirty[2], r[2]), t.dirty[3] = std::max(t.dirty[3], r[3]);
-					}
+					t.drawn = t.held = true;
 				};
 				bool color = false, zwe = false;
 				for (u32 i = 0; i < plan.npass; i++)
 					color = color || plan.pass[i].color, zwe = zwe || plan.pass[i].zwe;
 				if (!plan.no_rt && color)
-					wrote(rt, plan.rt);
+					wrote(rt);
 				if (ds && zwe)
-					wrote(*ds, plan.ds);
+					wrote(*ds);
 			}
 			if (plan.read[2] > plan.read[0] && plan.read[3] > plan.read[1])
 			{
@@ -3118,20 +2956,16 @@ namespace kamite::gpu
 					kOutsideNames[k], m_frame, what);
 		}
 
-		bool Renderer::OverTarget(u32 bp, u32 bw, u32 psm, int x, int y, int w, int h, bool ever)
+		// Whether a rectangle of GS memory reaches into a buffer drawn since memory last had it (loaded: or holding a state's picture)
+		bool Renderer::OverTarget(u32 bp, u32 bw, u32 psm, int x, int y, int w, int h, bool loaded)
 		{
 			u32 a0, a1;
 			if (!BlockSpan(bp, bw, psm, x, y, w, h, a0, a1))
 				return false;
-			for (const auto& e : m_targets)
+			for (const auto& [at, t] : m_targets)
 			{
-				const Target& t = e.second;
-				const int* r = ever ? t.ever : t.dirty;
-				if (!t.tex || r[2] <= r[0] || r[3] <= r[1])
-					continue;
-				u32 b0, b1;
-				if (BlockSpan(e.first.first, t.bw ? t.bw : static_cast<u32>((t.uw + 63) / 64), t.psm, r[0], r[1], r[2] - r[0], r[3] - r[1], b0, b1) &&
-					a0 <= b1 && b0 <= a1)
+				const u32 page = at.first / 32u, pages = static_cast<u32>((t.uw + 63) / 64 * ((t.uh + (t.depth ? 63 : 31)) / (t.depth ? 64 : 32)));
+				if ((loaded ? t.held : t.drawn) && a0 < (page + pages) * 32u && page * 32u <= a1)
 					return true;
 			}
 			return false;
@@ -3510,9 +3344,9 @@ namespace kamite::gpu
 					std::fprintf(report, "gpu God Hand's buffers read as textures (buffers.h): reads %llu, copies %llu, views made %llu\n",
 						static_cast<unsigned long long>(m_viewReads), static_cast<unsigned long long>(m_viewCopies), static_cast<unsigned long long>(m_viewsMade));
 				}
-				std::fprintf(report, "gpu read backs (step 4, A): %llu records, answered %llu, left to the GS %llu (not a Z16S depth target), depth over 16 bits %llu\n",
+				std::fprintf(report, "gpu read backs: %llu records, answered %llu, not answered %llu\n",
 					static_cast<unsigned long long>(m_n.reads), static_cast<unsigned long long>(m_n.reads_answered),
-					static_cast<unsigned long long>(m_n.reads_unanswered), static_cast<unsigned long long>(m_n.reads_over16));
+					static_cast<unsigned long long>(m_n.reads_unanswered));
 				// the first draws of each gap (dev: where the renderer's model ends; strip-list.md)
 				for (u32 g = 0; g < G_COUNT; g++)
 					for (const GapSeen& e : m_gapSeen[g])

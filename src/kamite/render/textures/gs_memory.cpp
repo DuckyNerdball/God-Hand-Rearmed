@@ -424,6 +424,11 @@ namespace kamite::tex
 		return Load16(m_vm.get() + (static_cast<std::size_t>(Addr16S(bp, bw, x, y) ^ (0x18u << 7)) << 1));
 	}
 
+	void Memory::WriteCT32(u32 bp, u32 bw, u32 x, u32 y, u32 v)
+	{
+		Store32(m_vm.get() + (static_cast<std::size_t>(Addr32(bp, bw, x, y)) << 2), v);
+	}
+
 	void Memory::WriteTexel(u32 psm, u32 bp, u32 bw, u32 x, u32 y, u32 v)
 	{
 		u8* vm = m_vm.get();
@@ -510,60 +515,6 @@ namespace kamite::tex
 				return Load32(vm + (static_cast<std::size_t>(Addr32(bp, bw, x, y)) << 2)) >> 28;
 			default:
 				return 0;
-		}
-	}
-
-	namespace
-	{
-		constexpr u32 kZ = 0x18u; // the Z formats' block number flip (PCSX2 GSLocalMemory.h swizzle32Z / 16Z / 16SZ)
-		constexpr u32 kWords = kBytes / 4, kHalves = kBytes / 2;
-	}
-
-	u32 Memory::Pixel(u32 psm, u32 bp, u32 bw, u32 x, u32 y, bool* known) const
-	{
-		const u8* vm = m_vm.get();
-		if (known)
-			*known = true;
-		const auto w32 = [&](u32 flip) { return Load32(vm + (static_cast<std::size_t>((Addr32(bp, bw, x, y) ^ (flip << 6)) & (kWords - 1)) << 2)); };
-		const auto h16 = [&](u32 a) { return static_cast<u32>(Load16(vm + (static_cast<std::size_t>(a & (kHalves - 1)) << 1))); };
-		switch (psm)
-		{
-			case 0x00: return w32(0);                   // CT32
-			case 0x01: return w32(0) & 0x00FFFFFFu;     // CT24
-			case 0x02: return h16(Addr16(bp, bw, x, y)); // CT16
-			case 0x0A: return h16(Addr16S(bp, bw, x, y)); // CT16S
-			case 0x30: return w32(kZ);                  // Z32
-			case 0x31: return w32(kZ) & 0x00FFFFFFu;    // Z24
-			case 0x32: return h16(Addr16(bp, bw, x, y) ^ (kZ << 7));  // Z16
-			case 0x3A: return h16(Addr16S(bp, bw, x, y) ^ (kZ << 7)); // Z16S
-			case 0x13: case 0x1B: case 0x14: case 0x24: case 0x2C:
-				return Texel(psm, bp, bw, x, y);
-			default:
-				if (known)
-					*known = false;
-				return 0;
-		}
-	}
-
-	void Memory::SetPixel(u32 psm, u32 bp, u32 bw, u32 x, u32 y, u32 v, u32 mask)
-	{
-		u8* vm = m_vm.get();
-		const auto put32 = [&](u32 flip, u32 m) {
-			u8* p = vm + (static_cast<std::size_t>((Addr32(bp, bw, x, y) ^ (flip << 6)) & (kWords - 1)) << 2);
-			Store32(p, (Load32(p) & ~m) | (v & m));
-		};
-		const auto put16 = [&](u32 a) { Store16(vm + (static_cast<std::size_t>(a & (kHalves - 1)) << 1), static_cast<u16>(v)); };
-		switch (psm)
-		{
-			case 0x00: put32(0, mask); break;
-			case 0x01: put32(0, mask & 0x00FFFFFFu); break;
-			case 0x02: put16(Addr16(bp, bw, x, y)); break;
-			case 0x0A: put16(Addr16S(bp, bw, x, y)); break;
-			case 0x30: put32(kZ, mask); break;
-			case 0x31: put32(kZ, mask & 0x00FFFFFFu); break;
-			case 0x32: put16(Addr16(bp, bw, x, y) ^ (kZ << 7)); break;
-			case 0x3A: put16(Addr16S(bp, bw, x, y) ^ (kZ << 7)); break;
-			default: break;
 		}
 	}
 
