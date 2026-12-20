@@ -4,6 +4,7 @@ Newest first, one line per change; the code comments say how.
 
 ## December 20, 2026
 
+- Fix: effects that darken the picture take off exactly what they do on the PS2 (up to 2 of 255 too little before).
 - Fix: an attack's afterimage that passes close by the camera is always drawn from the right picture.
 - A changed Internal Resolution is taken between two frames, so no half-drawn picture shows.
 - Internal: the heat haze moves by the game's own time, not the display's.

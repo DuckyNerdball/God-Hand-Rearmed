@@ -268,9 +268,14 @@ void main()
 		C.rgb = ((C.rgb * min(As, 1.0f)) - (124.0f / 256.0f));
 		C.rgb = clamp(C.rgb, vec3(0.0f), vec3(255.0f));
 	}
-	else if (BlendS == 2u || BlendS == 5u)
+	else if (BlendS == 5u)
 	{
-		// Cs As + Cd, Cd - Cs As: the shader's trunc(Cs As), then ONE / ONE
+		// Cd - Cs As: the PS2 cuts (-Cs x As) >> 7, so what is taken off is rounded up; then Cd - it on the GPU
+		C.rgb = min(ceil(floor(C.rgb + 1.0f / 1024.0f) * floor(C.a + 1.0f / 1024.0f) / 128.0f), vec3(255.0f));
+	}
+	else if (BlendS == 2u)
+	{
+		// Cs As + Cd: the shader's trunc(Cs As), then ONE / ONE
 		C.rgb = trunc(C.rgb * As);
 		C.rgb = clamp(C.rgb, vec3(0.0f), vec3(255.0f));
 	}
