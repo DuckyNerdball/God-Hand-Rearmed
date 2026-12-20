@@ -2,6 +2,10 @@
 
 Newest first, one line per change; the code comments say how.
 
+## December 20, 2026
+
+- Internal: a live controller, keyboard or mouse no longer reaches a replay.
+
 ## December 18, 2026
 
 - Internal: 42 more functions with 60 FPS rules (weapon & prop states, the shared movement & turning steps, the action button prompts, Gene's mode 1) run natively, with those rules built in, after matching the game's code in the lab and on every checked call in replays.

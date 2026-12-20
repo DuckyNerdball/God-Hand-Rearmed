@@ -318,6 +318,14 @@ namespace kamite::modern
         // ps2_host_input's pad filter (window thread), player 1 only.
         void padFilter(uint32_t player, ps2x::iop::PadInputState &state)
         {
+            const bool playing = test_mode::playing();
+            if (playing) // a replay: the game takes the recorded samples (test_mode.cpp), everything here an untouched pad
+            {
+                const bool connected = state.connected;
+                state = {};
+                state.connected = connected;
+                (void)ps2_host_input::takeMenuDigit();
+            }
             style_presets::padFilter(player, state); // the d-pad style swaps (ps2_host_input has one filter)
             if (player != 0u)
                 return;
@@ -328,7 +336,7 @@ namespace kamite::modern
             if (!modernNow())
                 return;
             // The keyboard's Dodge Modifier: the right stick is a dodge for the game, never the camera's.
-            const bool keyDodge = ps2_host_input::keyboardDodge();
+            const bool keyDodge = !playing && ps2_host_input::keyboardDodge();
             const bool r3 = (state.buttons & ps2x::iop::PadButton::R3) != 0u;
             state.buttons = static_cast<uint16_t>(state.buttons & ~ps2x::iop::PadButton::R3); // the switch's, never the game's
             const float rx = (static_cast<float>(state.rightX) - 128.0f) / 127.0f;
@@ -557,7 +565,8 @@ namespace kamite::modern
                 ps2_host_input::setMouseStickEnabled(false); // the mouse is never the game's right stick
                 ps2_host_input::setMouseCameraEnabled(wanted != 0); // the window thread frees the cursor when off
             }
-            return ps2_host_input::consumeMouseCameraInput();
+            const ps2_host_input::MouseCameraInput live = ps2_host_input::consumeMouseCameraInput();
+            return test_mode::playing() ? ps2_host_input::MouseCameraInput{} : live;
         }
 
         uint32_t ram32(const uint8_t *rdram, uint32_t address)
@@ -995,7 +1004,9 @@ namespace kamite::modern
         FreeCamera out;
         g_geneYaw.store(geneYaw, std::memory_order_relaxed);
         const ps2_host_input::MouseCameraInput mouse = takeMouse();
-        const ps2_host_input::MouseCameraInput touch = ps2_host_input::consumeTouchpadInput(); // taken every frame
+        ps2_host_input::MouseCameraInput touch = ps2_host_input::consumeTouchpadInput(); // taken every frame
+        if (test_mode::playing())
+            touch = {};
         if (!modernNow())
         {
             g_tracking = true;

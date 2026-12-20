@@ -66,6 +66,7 @@ namespace kamite::test_mode
         namespace GameObj = game::GameObj;
         // replayFrame(): the playing replay's test frame, kReplayIdle outside one (any thread).
         std::atomic<uint32_t> g_replayFrame{0xFFFFFFFFu};
+        std::atomic<bool> g_playing{false}; // playing()
         namespace GameWork = game::GameWork;
 
         constexpr uint32_t kSample = 32u;                     // a DS2 status (the libpad layout) per game frame
@@ -1023,6 +1024,7 @@ namespace kamite::test_mode
             Run &run = g_run;
             run.phase = Run::Phase::Done;
             g_replayFrame.store(kReplayIdle, std::memory_order_relaxed);
+            g_playing.store(false, std::memory_order_relaxed);
             if (ok && run.record)
             {
                 if (run.polls < run.rec.polls())
@@ -1914,6 +1916,7 @@ namespace kamite::test_mode
         if (g_run.fps60 >= 0)
             requestFps60(g_run.fps60 != 0);
         g_run.phase = Run::Phase::Boot;
+        g_playing.store(!g_run.record, std::memory_order_relaxed);
     }
 
     void onFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
@@ -1928,6 +1931,11 @@ namespace kamite::test_mode
     bool failed()
     {
         return g_run.failed;
+    }
+
+    bool playing()
+    {
+        return g_playing.load(std::memory_order_relaxed);
     }
 
     uint32_t replayFrame()

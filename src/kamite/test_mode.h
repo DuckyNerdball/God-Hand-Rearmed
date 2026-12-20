@@ -34,6 +34,9 @@ namespace kamite::test_mode
     // before the state loads and after the run (any thread; the native road's chain digest, native/chain_digest.cpp).
     constexpr uint32_t kReplayIdle = 0xFFFFFFFFu;
     [[nodiscard]] uint32_t replayFrame();
+    // A recorded input plays (from the boot to the run's end; any thread): nothing live may reach the game or the port's
+    // own state (modern_controls.cpp padFilter).
+    [[nodiscard]] bool playing();
 
     // The Modern controls' host side (modern_controls.cpp updateCamera, game thread, once a game frame): the free
     // camera and the turn it gives Gene (his yaw +0x104) are not in a save state, so a case keeps them per frame (its
