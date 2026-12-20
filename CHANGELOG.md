@@ -4,6 +4,7 @@ Newest first, one line per change; the code comments say how.
 
 ## December 20, 2026
 
+- Fix: an attack's afterimage that passes close by the camera is always drawn from the right picture.
 - A changed Internal Resolution is taken between two frames, so no half-drawn picture shows.
 - Internal: the heat haze moves by the game's own time, not the display's.
 - Internal: save states & the lens flare read the new renderer's buffers directly.

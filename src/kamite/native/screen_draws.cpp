@@ -484,6 +484,9 @@ namespace kamite::native::screen_draws
         }
         return true;
     }
+    // A fan's corner, from the screen's: the GS's plane is 4096 pixels wide, so one near the camera can lie past 2047 to the right or down.
+    static float across(uint32_t x) { return static_cast<float>(static_cast<int32_t>((x + (kTopLeft & 0xFFFFu)) & 0xFFFFu) - static_cast<int32_t>(kTopLeft & 0xFFFFu)) / 16.0f; }
+    static float down(uint32_t y) { return static_cast<float>(static_cast<int32_t>((y + (kTopLeft >> 16)) & 0xFFFFu) - static_cast<int32_t>(kTopLeft >> 16)) / 16.0f; }
     // 14 words: ps2_native_screen.h kScreenFan. last: its texture is the last shown picture; added: not blended.
     static bool pictureFan(const uint8_t *ram, uint32_t at, uint32_t *fan, bool &last, bool &added)
     {
@@ -509,8 +512,8 @@ namespace kamite::native::screen_draws
                 (colour[i] >> 24) > 0x80u)
                 return false;
             // how far from the vertex its part of the picture lies; the game rounds that up to a pixel: half of one taken off
-            const float dx = st[0] / w * 512.0f - static_cast<float>(static_cast<int16_t>(x)) / 16.0f - 0.5f;
-            const float dy = st[1] / w * 512.0f - static_cast<float>(static_cast<int16_t>(y >> 16)) / 16.0f - 0.5f;
+            const float dx = st[0] / w * 512.0f - across(x) - 0.5f;
+            const float dy = st[1] / w * 512.0f - down(y >> 16) - 0.5f;
             if (!(dx > -1000.0f && dx < 1000.0f && dy > -1000.0f && dy < 1000.0f))
                 return false;
             bent |= dx < -0.75f || dx > 0.75f || dy < -0.75f || dy > 0.75f;

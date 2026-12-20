@@ -29,13 +29,15 @@ layout(location = 0) out vec3 from; // PS2 pixels; its share
 layout(location = 1) flat out vec3 tint;
 
 uint Word(int i) { return Taps[i >> 2][i & 3]; }
-vec2 Point(int i) { return vec2(ivec2(int(Word(i)) << 16, int(Word(i))) >> 16) / 16.0f; }
+vec2 Offset(int i) { return vec2(ivec2(int(Word(i)) << 16, int(Word(i))) >> 16) / 16.0f; }
+// A place on the PS2's 4096 x 4096 plane, from the screen's corner at 1792, 1824: past 2047 to the right or down too
+vec2 Point(int i) { return vec2(((ivec2(Word(i) & 65535u, Word(i) >> 16) + ivec2(28672, 29184)) & 65535) - ivec2(28672, 29184)) / 16.0f; }
 
 void main()
 {
 	const int corner = gl_VertexIndex % 3, i = corner == 0 ? 0 : 1 + ((gl_VertexIndex / 3 + corner - 1) & 3);
 	const vec2 p = Point(i);
-	from = vec3(p + Point(5 + i), float((Word(12) >> (i == 0 ? 0 : 8)) & 255u) / 128.0f);
+	from = vec3(p + Offset(5 + i), float((Word(12) >> (i == 0 ? 0 : 8)) & 255u) / 128.0f);
 	tint = vec3(uvec3(Word(11), Word(11) >> 8, Word(11) >> 16) & 255u) / 128.0f;
 	gl_Position = vec4(p / vec2(256.0f, 224.0f) - 1.0f, float((Word(10) >> (i == 0 ? 0 : 16)) & 65535u) / 4294967296.0f, 1.0f);
 }
