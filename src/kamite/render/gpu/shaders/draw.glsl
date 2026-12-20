@@ -62,8 +62,8 @@ layout(set = 3, binding = 0, std140) uniform DrawPS
 	float u_Af;     // anisotropy (0 / 1: none)
 	uint u_Tfx;     // 0 MODULATE, 3 HIGHLIGHT2, 4 no texture; + 8: TCC 0 (the vertex alpha)
 	uint u_Atst;    // 0 none, 1 discard what fails, 2 discard what passes
-	uint u_BlendS;  // the blend's shader part: 0 none, 1 0101, 2 0201, 3 1201, 4 2101, 5 0101 As over 128, 6 1001, 7 2001,
-	                // 8 1201 As over 128 (no primitive overlap), 9 1200 (the PS2's own sum)
+	uint u_BlendS;  // the blend's shader part (draw_plan.h Blend): 0 none, 1 (Cs - Cd) As + Cd, 2 Cs As + Cd, 3 Cd As + Cd, 4 Cd - Cd As,
+	                // 5 Cd - Cs As, 7 the PS2's own sum, its terms above bit 4 (Plan::sum)
 	uint u_Flags;   // 1 IIP, 2 PERSP_COLOR, 4 ZFLOOR, 8 ZCLAMP, 32 FOG, 64 LOD
 };
 #define Af u_Af
@@ -79,7 +79,7 @@ layout(location = 2) flat in vec4 v_cf;
 layout(location = 0) out vec4 o_col0;
 
 layout(set = 2, binding = 0) uniform sampler2D Texture;
-layout(set = 2, binding = 1) uniform sampler2D Under; // the picture before the draw (5 and 6)
+layout(set = 2, binding = 1) uniform sampler2D Under; // the picture before the draw (the PS2's own sum)
 
 #if defined(WRITE_DEPTH)
 layout(depth_less) out float gl_FragDepth;
@@ -268,7 +268,7 @@ void main()
 		C.rgb = ((C.rgb * min(As, 1.0f)) - (124.0f / 256.0f));
 		C.rgb = clamp(C.rgb, vec3(0.0f), vec3(255.0f));
 	}
-	else if (BlendS == 2u || BlendS == 7u)
+	else if (BlendS == 2u || BlendS == 5u)
 	{
 		// Cs As + Cd, Cd - Cs As: the shader's trunc(Cs As), then ONE / ONE
 		C.rgb = trunc(C.rgb * As);
@@ -279,24 +279,16 @@ void main()
 		// Cd As + Cd: DST_COLOR / ONE with the colour = As
 		C.rgb = vec3(As * 255.0f);
 	}
-	else if (BlendS == 5u || BlendS == 6u)
+	else if ((BlendS & 15u) == 7u)
 	{
-		const vec3 Cd = floor(texelFetch(Under, ivec2(gl_FragCoord.xy), 0).rgb * 255.0f + 0.5f);
-		C.rgb = clamp(floor((BlendS == 5u ? C.rgb - Cd : Cd - C.rgb) * trunc(C.a) / 128.0f) + Cd, vec3(0.0f), vec3(255.0f));
-	}
-	else if (BlendS == 8u)
-	{
-		// (Cd - 0) As + Cd: tfx.glsl's SW_BLEND trunc((A - B) C + D), Cd from the copy
-		const vec3 Cd = floor(texelFetch(Under, ivec2(gl_FragCoord.xy), 0).rgb * 255.0f + 0.5f);
-		C.rgb = clamp(floor(Cd * trunc(C.a) / 128.0f) + Cd, vec3(0.0f), vec3(255.0f));
-	}
-	else if (BlendS == 9u)
-	{
-		// (Cd - 0) As + Cs as the PS2 sums it: ((Cd x As) >> 7) + Cs, cut and clamped, on whole numbers (a float a hair under its
-		// whole number would lose 1: the flashback sepia's bug). Cd from the copy; Cs and As are whole but for an untextured colour
-		const uvec3 Cd = uvec3(texelFetch(Under, ivec2(gl_FragCoord.xy), 0).rgb * 255.0f + 0.5f);
-		const uvec4 Cs = uvec4(C + 1.0f / 1024.0f);
-		C.rgb = vec3(min(((Cd * Cs.a) >> 7u) + Cs.rgb, uvec3(255u)));
+		// ((A - B) x C >> 7) + D as the PS2 sums it, cut and clamped, on whole numbers (a float a hair under its whole number would
+		// lose 1). Cs and As are whole but where the GPU interpolates a colour
+		const uint sum = BlendS >> 4;
+		const ivec4 Cs = ivec4(C + 1.0f / 1024.0f);
+		const ivec3 Cd = ivec3(texelFetch(Under, ivec2(gl_FragCoord.xy), 0).rgb * 255.0f + 0.5f);
+		const ivec3 term[3] = ivec3[3](Cs.rgb, Cd, ivec3(0));
+		const int by = (sum & 0x40u) != 0u ? int(sum >> 8) : Cs.a;
+		C.rgb = vec3(clamp((((term[sum & 3u] - term[(sum >> 2) & 3u]) * by) >> 7) + term[(sum >> 4) & 3u], 0, 255));
 	}
 
 	o_col0.rgb = C.rgb / 255.0f;

@@ -2002,8 +2002,8 @@ namespace kamite::gpu
 			ps.af = static_cast<float>(plan.af);
 			ps.tfx = plan.tfx;
 			ps.atst = pass.atst;
-			static constexpr u32 kShaderBlend[11] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 0, 9}; // B_PLUS: the fixed function's ONE / ONE alone
-			ps.blend = pass.color ? kShaderBlend[pass.blend] : 0u;
+			// B_PLUS: the fixed function's ONE / ONE alone
+			ps.blend = !pass.color || pass.blend == B_PLUS ? 0u : pass.blend | (pass.blend == B_SUM ? plan.sum << 4 : 0u);
 			ps.flags = (plan.iip ? 1u : 0u) | (plan.persp ? 2u : 0u) | (plan.zfloor ? 4u : 0u) | (plan.zclamp ? 8u : 0u) |
 					   (plan.fog ? 32u : 0u) | (plan.lod ? 64u : 0u);
 			return ps;
@@ -2089,7 +2089,7 @@ namespace kamite::gpu
 			m_draws.push_back(q);
 		}
 
-		// B_OVER, B_BACK: the shader blends with a copy of the picture made just before; a triangle over another of the same draw
+		// B_SUM: the shader blends with a copy of the picture made just before; a triangle over another of the same draw
 		// sees what that one left (compat/NativeRenderVK.cpp Submit, ApartFrom)
 		bool TrianglesMeet(const Vtx* const* a, const Vtx* const* b)
 		{
@@ -3361,7 +3361,7 @@ namespace kamite::gpu
 					}
 					std::fprintf(stderr, "[gpu] frame %u: a draw not drawn: %s (frame %llx zbuf %llx; pixels %d,%d-%d,%d)\n", m_frame, kGapNames[gap],
 						static_cast<unsigned long long>(st.frame), static_cast<unsigned long long>(st.zbuf), x0, y0, x1, y1);
-					if (gap == G_TFX || gap == G_ALPHA_OVER)
+					if (gap == G_TFX)
 						for (const Vertex& k : m_kicks)
 							std::fprintf(stderr, "[gpu]   kick %.4f,%.4f rgba %08x flags %02x\n", (static_cast<int>(k.x) - static_cast<int>(st.xyoffset & 0xFFFFu)) / 16.0,
 								(static_cast<int>(k.y) - static_cast<int>((st.xyoffset >> 32) & 0xFFFFu)) / 16.0, k.rgba, k.pad[0]);
@@ -3631,7 +3631,7 @@ namespace kamite::gpu
 			}
 			if (report)
 			{
-				std::fprintf(report, "gpu (step 3): %s; %llu records, %llu draws (drawn %llu, %llu passes, %llu segments, B_OVER / B_BACK parts %llu), "
+				std::fprintf(report, "gpu (step 3): %s; %llu records, %llu draws (drawn %llu, %llu passes, %llu segments, B_SUM parts %llu), "
 									 "vsyncs %llu (pictures %llu, none %llu, both circuits %llu); textures: names reused %llu / hashed %llu, cache hits %llu, made %llu (%.1f MB uploaded), aged out %llu, held %zu, not supported %llu; "
 									 "pipelines built at start in %.0f ms, after it %llu; transfers %llu, images %llu, palettes %llu, "
 									 "memory loads %llu, resets %llu; %.2f ms a frame on its thread\n",
@@ -3654,7 +3654,7 @@ namespace kamite::gpu
 				{
 					// the gap-closure map's tripwires: replay_verdict.py fails a case on either total
 					u64 gaps = 0;
-					for (u32 g = G_CLASS; g < G_COUNT; g++)
+					for (u32 g = G_PRIM; g < G_COUNT; g++)
 						gaps += m_planner.Gaps(static_cast<Gap>(g));
 					u64 left = gaps, outside = 0;
 					for (u64 v : m_left)

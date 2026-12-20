@@ -1,10 +1,5 @@
-// A draw of the frame list made into GPU work (the swap's step 3, part 2; the tech deck's claude/swap-plan.md "Step 3 part
-// 2: design"): the GS's own vertex queue rebuilt from the list's kicks, its vertex trace, and every decision of the live
-// native draw inside pcsx2gs (compat/NativeRender.cpp Derive, compat/NativeRenderVK.cpp Draw), so the picture is today's to
-// the bit. API-neutral: the renderer (renderer.cpp) turns a Plan into passes on the device.
-//
-// Parts of it follow PCSX2's GS (GPL-3.0+, as the port): GSState::VertexKick / FlushPrim, GSVertexTrace, GSRendererHW's
-// predicates and Precise Depth (the port's own, in its GSRendererHW.cpp), named where they are.
+// A draw of the frame list made into GPU work: the game's kicks as triangles, and what its registers say of the alpha test, the
+// blend, the depth and the texture. API-neutral: the renderer (renderer.cpp) turns a Plan into passes on the device.
 #pragma once
 
 #include "kamite/render/gpu/buffers.h"
@@ -19,8 +14,7 @@
 
 namespace kamite::gpu
 {
-	// A vertex as the GS's queue holds it and the draw shader reads it (PCSX2's GSVertex: 32 bytes): ST, RGBA, Q, XY (12.4,
-	// XYOFFSET not removed), Z, UV, FOG.
+	// A vertex as the draw shader reads it: ST, RGBA, Q, XY (12.4, XYOFFSET not removed), Z and its part below 1, FOG
 	struct Vtx
 	{
 		float s, t;
@@ -53,20 +47,17 @@ namespace kamite::gpu
 		bool raw_shadeboost = false; // a dev env's own Shade Boost values (contrast / saturation / gamma): not followed (render.txt)
 	};
 
-	// The blends the draw shader and the fixed-function blend make (compat/NativeRenderVK.cpp Blend)
+	// The blends, by what makes them: the GPU's own where it gives the PS2's sum, else the shader (B_SUM)
 	enum Blend : u8
 	{
 		B_NONE,
-		B_MIX,   // 0101 (Cs - Cd) As + Cd
-		B_ADD,   // 0201 Cs As + Cd
-		B_MUL,   // 1201 Cd As + Cd
-		B_DARK,  // 2101 Cd - Cd As
-		B_OVER,  // 0101 with As over 128: in the shader, Cd from a copy of the picture
-		B_BACK,  // 1001 (Cd - Cs) As + Cs: in the shader
-		B_SUB,   // 2001 Cd - Cs As
-		B_MULO,  // 1201 with As over 128 and no primitive overlap: in the shader, Cd from a copy (the GS's barrier sw blend)
-		B_PLUS,  // 1200 with a constant As of 128: Cd + Cs
-		B_ADDC,  // 1200: ((Cd x As) >> 7) + Cs, the PS2's own sum: in the shader, Cd from a copy
+		B_MIX,  // (Cs - Cd) As + Cd
+		B_ADD,  // Cs As + Cd
+		B_MUL,  // Cd As + Cd
+		B_DARK, // Cd - Cd As
+		B_SUB,  // Cd - Cs As
+		B_PLUS, // Cs + Cd
+		B_SUM,  // any: ((A - B) x C >> 7) + D on whole numbers, Cd from a copy of the picture (Plan::sum)
 	};
 
 	// One pass of a draw: what its pipeline and shader switches differ in (the closed key is made from it).
@@ -104,58 +95,52 @@ namespace kamite::gpu
 		u32 ztst = ZTST_ALWAYS;
 		bool keep_alpha = false;
 		bool no_rt = false;
-		bool no_ds = false; // GSRendererHW::Draw's no-depth-target path: no depth target, test or write (the renderer binds a scratch depth)
+		bool no_ds = false; // no depth test or write: no depth buffer bound
 		Pass pass[2];
 		u32 npass = 0;
-		// the texture (tme) and its sampler (PCSX2's GSHWDrawConfig::SamplerSelector bits)
+		u32 sum = 0; // B_SUM: A | B << 2 | D << 4 (0 the draw's colour, 1 the picture's, 2 none) | 0x40 | FIX << 8 with a fixed C
+		// the texture (tme) and its sampler (1 repeat s, 2 repeat t, 4 linear, GS_MIN_FILTER's mipmap filter << 3, 0x40 no mipmaps)
 		bool textured = false;
 		u64 tex0 = 0, texa = 0, clamp = 0;
 		u8 sampler = 0;
 		bool gen_mips = false;
-		// the targets, their sizes in render-target pixels, the scissor; the rectangle a B_OVER / B_BACK draw reads
+		// the targets, their sizes in render-target pixels, the scissor; the rectangle a B_SUM draw reads
 		TargetRef rt, ds;
 		int rt_w = 0, rt_h = 0;
 		int scissor[4] = {};
 		int read[4] = {}; // empty: none
-		bool culled = false; // FlushPrim drops it before any family runs: its queue kept nothing, or ZTST NEVER (the census tripwire skips it)
+		bool culled = false; // no triangle on the screen, or ZTST NEVER (the census tripwire skips it)
 	};
 
-	// Why a draw went no further (render.txt "gpu" lines). The renderer's own model covers every draw of the cases
-	// (swap-plan.md "Step 3 part 1 built": the census); anything here is a gap, counted.
+	// Why a draw went no further (render.txt "gpu" lines): nothing to draw, or registers the game's code never writes
+	// (census_table.h), counted.
 	enum Gap : u8
 	{
 		G_NONE,
-		G_NOTHING,     // no triangle kept, or nothing written (the GS draws nothing either)
-		G_CLASS,       // not triangles (points, lines, sprites)
-		G_PRIM,        // FST, AA1, a triangle list
-		G_STATE,       // PABE, dither, FBA, COLCLAMP off, DATE, a 16-bit frame
-		G_FRAME,       // a frame mask other than none / the alpha kept, a frame not CT32
-		G_DEPTH,       // a depth buffer not 16-bit, no depth test, ZTST NEVER
-		G_TFX,         // DECAL / HIGHLIGHT, TCC 0
-		G_TEXTURE,     // a texture this renderer can't name (format, palette, region repeat, mipmaps)
-		G_ALPHA_OVER,  // As over 128 in a blend other than the ones the shader has
-		G_BLEND,       // a blend outside the native model
-		G_ALPHA_TEST,  // an alpha test outside it
-		G_FLAT,        // flat shading with triangles of several colours
-		G_BLEND_AD,    // blending by Ad
-		G_TARGET,      // a target this renderer doesn't keep
+		G_NOTHING,    // no triangle on the screen, or nothing written
+		G_PRIM,       // points, line strips, sprites, FST
+		G_STATE,      // AA1, PABE, dither, FBA, COLCLAMP off, DATE
+		G_FRAME,      // a frame mask other than none / the alpha kept, a frame not CT32
+		G_DEPTH,      // a depth buffer not 16-bit
+		G_TFX,        // DECAL / HIGHLIGHT
+		G_TEXTURE,    // a format or palette this renderer can't name, a region, mipmaps
+		G_BLEND,      // blending by the picture's alpha
+		G_ALPHA_TEST, // LESS / LEQUAL / EQUAL / NOTEQUAL, AFAIL RGB_ONLY, ZB_ONLY but with NEVER
 		G_COUNT
 	};
-	inline constexpr const char* kGapNames[G_COUNT] = {"drawn", "nothing", "class", "prim", "state", "frame", "depth", "tfx",
-		"texture", "As over 1", "blend", "alpha test", "flat", "blend by Ad", "target"};
+	inline constexpr const char* kGapNames[G_COUNT] = {"drawn", "nothing", "prim", "state", "frame", "depth", "tfx", "texture", "blend",
+		"alpha test"};
 
-	// DetermineVSConfig's transform (the special half-pixel offset; the unscaled form at 1x): the vertex shader's scale and offset
-	// for a target uw x uh (unscaled) at scale, XYOFFSET's OFX / OFY (12.4)
+	// The vertex shader's scale and offset for a buffer uw x uh (unscaled) at scale, XYOFFSET's OFX / OFY (12.4): the PS2's pixel
+	// centres on the GPU's
 	void VsTransform(float scale, int uw, int uh, s32 ofx, s32 ofy, float vs[2], float vo[2]);
 
 	// A target of God Hand's buffer table (buffers.h kBuffers: its size the code's own) as the renderer holds it: made yet, and the
 	// rectangle drawn or loaded into it (unscaled). The PS2's 8-bit alpha is stored as it is (the census: ALPHA.C is As or FIX only, so
 	// nothing blends by a target's alpha; its readers take the byte: the glow's pick, FBMSK, a write back).
-	// Per-frame state the derivation keeps (Precise Depth's lines, the draw counter).
 	class Planner
 	{
 	public:
-		Planner();
 		void SetSettings(const Settings& s) { m_set = s; }
 		const Settings& settings() const { return m_set; }
 
@@ -174,7 +159,7 @@ namespace kamite::gpu
 			bool hd = false;
 			u32 levels = 1;
 		};
-		// EmulateTextureSampler's hd_mips (an HD replacement with its own mip chain, can_trilinear): the min filter it is sampled with
+		// An HD replacement with its own mip chain: the min filter it is sampled with
 		// (GS_MIN_FILTER: TriFilter Off -> *_Mipmap_Nearest, else *_Mipmap_Linear) and automatic LOD. False: not one
 		static bool HdMips(const TexInfo& t, int trilinear_setting, bool bilinear, int* filter)
 		{
@@ -187,7 +172,6 @@ namespace kamite::gpu
 		Gap Make(const ps2x::gs::frame::State& st, const ps2x::gs::frame::Vertex* kicks, u32 nkicks, u8 programs,
 			TexQuery tex, void* user, Plan& plan);
 
-		// The frame's end (Precise Depth learns per frame)
 		void NewFrame(); // the game's frame starts (its clear): Precise Depth's order ties are counted through the frame
 		// The size of the buffer at tbp0 (buffers.h: the code's own; a page outside it: FBW x 64 by 448, counted LIM_PAGE)
 		static void BufferSize(u32 tbp0, bool depth, u32 fbw, int* uw, int* uh);
@@ -213,7 +197,8 @@ namespace kamite::gpu
 		u32 m_order_tris = 0; // the frame's order-tie triangles so far (Precise Depth)
 		u64 m_gaps[G_COUNT] = {};
 		u64 m_passes[3] = {};
-		u64 m_precise[8] = {};
+		u64 m_precise[5] = {};
 		u32 m_limits = 0; // TakeLimits
+		std::vector<s32> m_slot; // Make's: a kick's vertex in the plan
 	};
 } // namespace kamite::gpu

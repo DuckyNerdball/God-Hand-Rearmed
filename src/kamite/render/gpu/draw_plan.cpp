@@ -1,6 +1,6 @@
-// The swap's step 3, part 2: a draw of the frame list made into a plan (draw_plan.h). The order and the arithmetic are the
-// live native draw's (compat/NativeRender.cpp Derive, compat/NativeRenderVK.cpp Draw), which itself is PCSX2's GSRendererHW's
-// for these paths: proven equal to the GS's pictures (rung5-map.md). Each step names its original.
+// A draw of the frame list made into a plan (draw_plan.h): its triangles from the game's kicks, then each thing the game's own
+// registers say, in the order the PS2 works them: the texture's and the vertices' alpha, the alpha test, the blend, the depth.
+// What the game's code can write is census_table.h's; every value in it draws here.
 #include "kamite/render/gpu/draw_plan.h"
 
 #include <algorithm>
@@ -16,31 +16,15 @@ namespace kamite::gpu
 	{
 		using ListVertex = ps2x::gs::frame::Vertex;
 
-		// ---- the GS's vertex queue (GSState::VertexKick for strips and fans, as compat/NativeRenderVK.cpp KickOne) ----
-		struct StripQueue
-		{
-			u32 head = 0, tail = 0, next = 0, xy_tail = 0;
-			s32 ring[4][2] = {};
-			s32 xyhead[2] = {};
-		};
-
-		struct Queue
-		{
-			std::vector<Vtx> buf; // [0, tail): what FlushPrim's buffer holds
-			std::vector<u16> idx; // the kept triangles
-			u32 next = 0, tail = 0;
-		};
+		constexpr u32 kLine = 1, kTriangle = 3, kStrip = 4, kFan = 5; // PRIM's types
 
 		Vtx ToVtx(const ListVertex& r)
 		{
 			Vtx v;
-			u32 q = r.q;
-			if (q == 0)
-				q = 0x00800000u; // the GS's handler: Q 0 is FLT_MIN
 			v.s = std::bit_cast<float>(r.s);
 			v.t = std::bit_cast<float>(r.t);
 			v.rgba = r.rgba;
-			v.q = std::bit_cast<float>(q);
+			v.q = std::bit_cast<float>(r.q == 0 ? 0x00800000u : r.q); // never divided by 0
 			v.xy = static_cast<u32>(r.x) | static_cast<u32>(r.y) << 16;
 			v.z = r.z & 0x00FFFFFFu;
 			u16 zfrac;
@@ -50,554 +34,144 @@ namespace kamite::gpu
 			return v;
 		}
 
-		void KickOne(StripQueue& q, Vtx* buf, std::vector<u16>& idx, const Vtx& v, bool adc, s32 x, s32 y, const s32 cull[4],
-			bool nativeres, bool fan)
+		// The draw's triangles. Those that can't draw are dropped (no area, or outside the scissor), the rest keep the game's order.
+		struct Triangles
 		{
-			buf[q.tail] = v;
-			q.ring[q.xy_tail & 3][0] = x;
-			q.ring[q.xy_tail & 3][1] = y;
-			if (fan && q.tail == q.head)
-			{
-				q.xyhead[0] = x;
-				q.xyhead[1] = y;
-			}
-			q.tail++;
-			q.xy_tail++;
-			if (q.tail - q.head < 3)
-				return;
-			bool skip = adc;
-			if (!skip)
-			{
-				const s32* v0 = q.ring[(q.xy_tail - 1) & 3];
-				const s32* v1 = q.ring[(q.xy_tail - 2) & 3];
-				const s32* v2 = fan ? q.xyhead : q.ring[(q.xy_tail - 3) & 3];
-				s32 b[4] = {std::min({v0[0], v1[0], v2[0]}), std::min({v0[1], v1[1], v2[1]}), std::max({v0[0], v1[0], v2[0]}),
-					std::max({v0[1], v1[1], v2[1]})};
-				if (nativeres)
-				{
-					b[0] = (b[0] + 0xF) & ~0xF;
-					b[1] = (b[1] + 0xF) & ~0xF;
-					b[2] = ((b[2] - 1) & ~0xF) + 1;
-					b[3] = ((b[3] - 1) & ~0xF) + 1;
-				}
-				else
-				{
-					if ((b[2] & 0xF) == 0)
-						b[2] -= 1;
-					if ((b[3] & 0xF) == 0)
-						b[3] -= 1;
-				}
-				const s32 ex[4] = {b[0], b[1], b[2] + 1, b[3] + 1};
-				const s32 in[4] = {std::max(ex[0], cull[0]), std::max(ex[1], cull[1]), std::min(ex[2], cull[2]), std::min(ex[3], cull[3])};
-				bool test = !(in[0] < in[2] && in[1] < in[3]);
-				test |= !(b[0] < b[2] && b[1] < b[3]);
-				const auto eq = [](const s32* a, const s32* c) { return a[0] == c[0] && a[1] == c[1]; };
-				test |= eq(v0, v1) || eq(v1, v2) || eq(v0, v2);
-				skip = test;
-			}
-			if (skip)
-			{
-				if (!fan)
-					q.head++;
-				return;
-			}
-			if (fan)
-			{
-				idx.push_back(static_cast<u16>(q.head));
-				idx.push_back(static_cast<u16>(q.tail - 2));
-				idx.push_back(static_cast<u16>(q.tail - 1));
-				q.next = q.tail;
-				return;
-			}
-			if (q.next < q.head)
-			{
-				buf[q.next + 0] = buf[q.head + 0];
-				buf[q.next + 1] = buf[q.head + 1];
-				buf[q.next + 2] = buf[q.head + 2];
-				q.head = q.next;
-				q.tail = q.next + 3;
-			}
-			idx.push_back(static_cast<u16>(q.head + 0));
-			idx.push_back(static_cast<u16>(q.head + 1));
-			idx.push_back(static_cast<u16>(q.head + 2));
-			q.head++;
-			q.next = q.head + 2;
-		}
+			std::vector<Vtx>& verts;
+			std::vector<u16>& idx;
+			const s32 (&clip)[4]; // the scissor in XY's own units, half a pixel wider
+			const bool centres;   // at the PS2's resolution: a triangle over no pixel's centre can't draw either
+			const bool flat;      // PRIM.IIP 0: a triangle has its last vertex's colour
+			std::vector<s32>& slot; // a kick's vertex in verts, or -1
 
-		// The draw's queue from its kicks: each PRIM write restarts it as GSState::ApplyPRIM does (no indices yet: from 0;
-		// else after the last kept vertex). False: a kick the strip / fan queue doesn't take (lists, lines, points).
-		bool BuildQueue(const ListVertex* k, u32 n, s32 xo, s32 yo, const s32 cull[4], bool nativeres, Queue& out)
-		{
-			out.buf.assign(static_cast<size_t>(n) + 3u, Vtx{});
-			out.idx.clear();
-			StripQueue q;
-			bool fan = false;
-			for (u32 i = 0; i < n; i++)
+			void Add(const ListVertex* k, u32 a, u32 b, u32 c)
 			{
-				const u8 flags = k[i].pad[0];
-				const u32 type = (flags >> ps2x::gs::frame::kKickTypeShift) & 7u;
-				if (type != 4u && type != 5u)
-					return false;
-				if (i == 0 || (flags & ps2x::gs::frame::kKickRestart))
-				{
-					if (out.idx.empty())
-						q.next = 0;
-					q.head = q.tail = q.next;
-					fan = type == 5u;
-				}
-				const Vtx v = ToVtx(k[i]);
-				KickOne(q, out.buf.data(), out.idx, v, (flags & ps2x::gs::frame::kKickAdc) != 0, static_cast<s32>(k[i].x) - xo,
-					static_cast<s32>(k[i].y) - yo, cull, nativeres, fan);
-			}
-			out.next = q.next;
-			out.tail = q.tail;
-			out.buf.resize(q.tail);
-			return true;
-		}
-
-		// GSVertexTrace::CorrectDepthTrace (triangles): over the drawn vertices, [0, next) (the GS's KamiteTraceVertices)
-		bool ZBitsConst(const std::vector<Vtx>& buf, u32 tail)
-		{
-			if (tail == 0)
-				return true;
-			const u32 z0 = buf[0].z;
-			u32 z = z0;
-			for (u32 i = 0; i < tail; i++)
-				z = (z0 & 1) ? (z & buf[i].z) : (z | buf[i].z);
-			return z == z0;
-		}
-
-		// ---- the vertex trace (GSVertexTrace::Update with FindMinMax for triangles) ----
-		struct Trace
-		{
-			float pmin[4], pmax[4]; // x, y (pixels, XYOFFSET removed), z, fog
-			float tmin[4], tmax[4]; // s / q * width, t / q * height, q, q
-			int cmin[4], cmax[4];
-			struct
-			{
-				u32 rgba = 0; // 4 bits a channel (0xFFFF: all equal)
-				bool x = false, y = false, z = false, f = false, s = false, t = false, q = false;
-			} eq;
-			bool linear = false;     // m_filter.opt_linear
-			bool real_linear = false;
-			struct
-			{
-				int min = 0, max = 255, depth_min = 0, depth_max = 255;
-				bool valid = false;
-			} alpha;
-		};
-
-		void FindMinMax(const std::vector<Vtx>& buf, const std::vector<u16>& idx, Prim prim, Tex0 tex0, u64 xyoffset, Trace& t)
-		{
-			const bool iip = prim.IIP(), tme = prim.TME();
-			const bool color = !(prim.TME() && tex0.TFX() == TFX_DECAL && tex0.TCC());
-			float tmin[4] = {FLT_MAX, FLT_MAX, FLT_MAX, FLT_MAX}, tmax[4] = {-FLT_MAX, -FLT_MAX, -FLT_MAX, -FLT_MAX};
-			u8 cmin[4] = {255, 255, 255, 255}, cmax[4] = {0, 0, 0, 0};
-			u32 pmin[4] = {0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu}, pmax[4] = {0, 0, 0, 0};
-			for (size_t i = 0; i < idx.size(); i++)
-			{
-				const Vtx& v = buf[idx[i]];
-				const bool provoking = (i % 3) == 2; // a flat triangle's colour is its last vertex's
-				if (color && (iip || provoking))
-					for (int c = 0; c < 4; c++)
-					{
-						const u8 b = static_cast<u8>(v.rgba >> (8 * c));
-						cmin[c] = std::min(cmin[c], b);
-						cmax[c] = std::max(cmax[c], b);
-					}
-				if (tme)
-				{
-					float st[4];
-					st[0] = v.s / v.q; // (a texture by UV never gets past G_PRIM)
-					st[1] = v.t / v.q;
-					st[2] = v.q;
-					st[3] = v.q;
-					for (int c = 0; c < 4; c++)
-					{
-						if (st[c] != st[c])
-							continue; // NaN: not taken
-						tmin[c] = std::min(tmin[c], st[c]);
-						tmax[c] = std::max(tmax[c], st[c]);
-					}
-				}
-				const u32 p[4] = {v.xy & 0xFFFFu, v.xy >> 16, v.z, v.fog};
-				for (int c = 0; c < 4; c++)
-				{
-					pmin[c] = std::min(pmin[c], p[c]);
-					pmax[c] = std::max(pmax[c], p[c]);
-				}
-			}
-			const float ox = static_cast<float>(static_cast<u32>(xyoffset)), oy = static_cast<float>(static_cast<u32>(xyoffset >> 32));
-			t.pmin[0] = (static_cast<float>(static_cast<s32>(pmin[0])) - ox) * (1.0f / 16);
-			t.pmin[1] = (static_cast<float>(static_cast<s32>(pmin[1])) - oy) * (1.0f / 16);
-			t.pmax[0] = (static_cast<float>(static_cast<s32>(pmax[0])) - ox) * (1.0f / 16);
-			t.pmax[1] = (static_cast<float>(static_cast<s32>(pmax[1])) - oy) * (1.0f / 16);
-			t.pmin[2] = static_cast<float>(pmin[2]);
-			t.pmax[2] = static_cast<float>(pmax[2]);
-			t.pmin[3] = static_cast<float>(static_cast<s32>(pmin[3]));
-			t.pmax[3] = static_cast<float>(static_cast<s32>(pmax[3]));
-			if (tme)
-			{
-				const float s[4] = {static_cast<float>(1 << tex0.TW()), static_cast<float>(1 << tex0.TH()),
-					1.0f, 1.0f};
-				for (int c = 0; c < 4; c++)
-				{
-					t.tmin[c] = tmin[c] * s[c];
-					t.tmax[c] = tmax[c] * s[c];
-				}
-			}
-			else
-				for (int c = 0; c < 4; c++)
-					t.tmin[c] = t.tmax[c] = 0.0f;
-			for (int c = 0; c < 4; c++)
-			{
-				t.cmin[c] = color ? cmin[c] : 0;
-				t.cmax[c] = color ? cmax[c] : 0;
-			}
-		}
-
-		void TraceUpdate(const Queue& q, Prim prim, Tex0 tex0, Tex1 tex1, Test test, u64 xyoffset, int texture_filtering, Trace& t)
-		{
-			FindMinMax(q.buf, q.idx, prim, tex0, xyoffset, t);
-			t.eq.rgba = 0;
-			for (int c = 0; c < 4; c++)
-				if (t.cmin[c] == t.cmax[c])
-					t.eq.rgba |= 0xFu << (4 * c);
-			t.eq.x = t.pmin[0] == t.pmax[0];
-			t.eq.y = t.pmin[1] == t.pmax[1];
-			t.eq.z = t.pmin[2] == t.pmax[2];
-			t.eq.f = t.pmin[3] == t.pmax[3];
-			t.eq.s = t.tmin[0] == t.tmax[0];
-			t.eq.t = t.tmin[1] == t.tmax[1];
-			t.eq.q = t.tmin[2] == t.tmax[2];
-			t.alpha.valid = false;
-			if (test.ZTE() && test.ZTST() > ZTST_ALWAYS && t.eq.z)
-				t.eq.z = ZBitsConst(q.buf, q.next);
-			if (prim.TME())
-			{
-				const bool mmag = tex1.IsMagLinear();
-				bool linear = mmag;
-				if (tex1.MXL() != 0)
-					linear = mmag; // MXL > 0 (mipmaps) never reaches here: G_TEXTURE
-				t.real_linear = linear;
-				switch (texture_filtering)
-				{
-					case 0: t.linear = false; break;   // Nearest
-					case 1: t.linear = true; break;    // Forced
-					case 3: t.linear = true; break;    // Forced but sprites (triangles here)
-					default: t.linear = linear; break; // PS2
-				}
-			}
-		}
-
-		// PCSX2's kInvalidAlphaMinMax
-		constexpr int kInvalidAlphaMinMax = 500;
-
-		// GSClut::GetAlphaMinMax32 over the palette the draw reads
-		void PaletteAlpha(const u32* pal, u32 count, Tex0 tex0, Texa texa, int& amin, int& amax)
-		{
-			if (Psm(tex0.CPSM()).trbpp == 24 && !texa.AEM())
-			{
-				amin = amax = static_cast<int>(texa.TA0());
-				return;
-			}
-			amin = 255, amax = 0;
-			for (u32 i = 0; i < count; i++)
-			{
-				const int a = static_cast<int>(pal[i] >> 24);
-				amin = std::min(amin, a);
-				amax = std::max(amax, a);
-			}
-		}
-
-		struct Derive
-		{
-			Prim prim;
-			Tex0 tex0;   // the context's (ctx)
-			Test test;   // ctx
-			Alpha alpha; // ctx
-			Frame frame; // ctx
-			Texa texa;
-			Trace& t;
-			const Queue& q;
-			// GSRendererHW's m_cached_ctx (the registers Draw changes as it goes)
-			struct
-			{
-				Tex0 TEX0;
-				Texa TEXA;
-				Clamp CLAMP;
-				Test TEST;
-				Frame FRAME;
-				Zbuf ZBUF;
-				bool DepthWrite() const
-				{
-					if (TEST.ATE() && TEST.ATST() == ATST_NEVER && TEST.AFAIL() != AFAIL_ZB_ONLY)
-						return false;
-					if (TEST.ZTE() && TEST.ZTST() == ZTST_NEVER)
-						return false;
-					return !ZBUF.ZMSK() && TEST.ZTE();
-				}
-			} cc;
-			const u32* pal = nullptr;
-			u32 pal_count = 0;
-			bool scanmsk2 = false;
-
-			int TestBit(u64 v, u32 at) const { return static_cast<int>((v >> at) & 1u); }
-
-			void CalcAlpha(int tex_alpha_min, int tex_alpha_max)
-			{
-				if (t.alpha.valid && tex_alpha_min == 0 && tex_alpha_max == 255)
+				const u32 at[3] = {a, b, c};
+				const auto [x0, x1] = std::minmax({k[a].x, k[b].x, k[c].x});
+				const auto [y0, y1] = std::minmax({k[a].y, k[b].y, k[c].y});
+				if (x0 == x1 || y0 == y1)
 					return;
-				int min = tex_alpha_min, max = std::min(tex_alpha_max, 255);
-				int ax = t.cmin[3], ay = 0, az = t.cmax[3], aw = 0;
-				if (prim.TME() && tex0.TCC())
+				s32 box[4] = {x0, y0, x1, y1};
+				if (centres) // the first and the last pixel centre in it
+					box[0] = (x0 + 15) & ~15, box[1] = (y0 + 15) & ~15, box[2] = ((x1 - 1) & ~15) + 1, box[3] = ((y1 - 1) & ~15) + 1;
+				if (box[0] >= box[2] || box[1] >= box[3] || box[2] <= clip[0] || box[0] >= clip[2] || box[3] <= clip[1] || box[1] >= clip[3])
+					return;
+				for (int i = 0; i < 3; i++)
+					if (k[at[i]].x == k[at[(i + 1) % 3]].x && k[at[i]].y == k[at[(i + 1) % 3]].y)
+						return;
+				const bool own = flat && (k[a].rgba != k[c].rgba || k[b].rgba != k[c].rgba);
+				for (const u32 i : at)
 				{
-					switch (Psm(tex0.PSM()).fmt)
+					if (own || slot[i] < 0)
 					{
-						case 0:
-							ay = min, aw = max;
-							break;
-						case 1:
-							ay = (tex_alpha_max < kInvalidAlphaMinMax) ? min : (texa.AEM() ? 0 : static_cast<int>(texa.TA0()));
-							aw = (tex_alpha_max < kInvalidAlphaMinMax) ? max : static_cast<int>(texa.TA0());
-							break;
-						case 2:
-							ay = (tex_alpha_max < kInvalidAlphaMinMax) ? min : (texa.AEM() ? 0 : static_cast<int>(std::min(texa.TA0(), texa.TA1())));
-							aw = (tex_alpha_max < kInvalidAlphaMinMax) ? max : static_cast<int>(std::max(texa.TA0(), texa.TA1()));
-							break;
-						case 3:
-							if (tex_alpha_max < kInvalidAlphaMinMax)
-								ay = min, aw = max;
-							else
-							{
-								int amin = 0, amax = 0;
-								if (pal)
-									PaletteAlpha(pal, pal_count, tex0, texa, amin, amax);
-								ay = amin, aw = amax;
-							}
-							break;
-						default:
-							break;
+						slot[i] = own ? -1 : static_cast<s32>(verts.size());
+						idx.push_back(static_cast<u16>(verts.size()));
+						verts.push_back(ToVtx(k[i]));
+						if (own)
+							verts.back().rgba = k[c].rgba;
 					}
-					switch (tex0.TFX())
-					{
-						case TFX_MODULATE:
-							ax = std::min((ax * ay) >> 7, 0xff);
-							az = std::min((az * aw) >> 7, 0xff);
-							break;
-						case TFX_DECAL:
-							ax = ay, az = aw;
-							break;
-						case TFX_HIGHLIGHT:
-							ax = std::min(ax + ay, 0xff);
-							az = std::min(az + aw, 0xff);
-							break;
-						case TFX_HIGHLIGHT2:
-							ax = ay, az = aw;
-							break;
-						default:
-							break;
-					}
+					else
+						idx.push_back(static_cast<u16>(slot[i]));
 				}
-				min = ax;
-				max = az;
-				t.alpha.min = min;
-				t.alpha.max = max;
-				t.alpha.depth_min = min;
-				t.alpha.depth_max = max;
-				t.alpha.valid = true;
 			}
-			auto& Alpha_()
+			// A line (Gp_draw_line): a PS2 pixel wide
+			void AddLine(const ListVertex* k, u32 a, u32 b)
 			{
-				if (!t.alpha.valid)
-					CalcAlpha(0, kInvalidAlphaMinMax);
-				return t.alpha;
+				const bool across = std::abs(k[a].x - k[b].x) >= std::abs(k[a].y - k[b].y);
+				ListVertex q[4] = {k[a], k[a], k[b], k[b]};
+				for (int i = 0; i < 4; i++)
+					(across ? q[i].y : q[i].x) += (i & 1) ? 8 : -8;
+				for (int i = 0; flat && i < 4; i++)
+					q[i].rgba = k[b].rgba;
+				const s32 kept[4] = {slot[0], slot[1], slot[2], slot[3]};
+				std::fill_n(slot.begin(), 4, -1);
+				Add(q, 0, 1, 2), Add(q, 1, 2, 3);
+				std::copy_n(kept, 4, slot.begin());
 			}
-			void CorrectATEAlpha(u32 atst, int aref)
+			// False: points, line strips and sprites, which no packet of the game's reaches a draw with (the 2D's sprites are read as strips)
+			bool Build(const ListVertex* k, u32 n)
 			{
-				auto& am = Alpha_();
-				int amin = am.min, amax = am.max;
-				switch (atst)
+				verts.clear(), idx.clear();
+				slot.assign(std::max(n, 4u), -1);
+				u32 first = 0, type = 0;
+				for (u32 i = 0; i < n; i++)
 				{
-					case ATST_LESS:
-						amin = std::min(amin, std::max(aref - 1, amin));
-						amax = std::min(amax, std::max(aref - 1, amin));
-						break;
-					case ATST_LEQUAL:
-						amin = std::min(amin, std::max(aref, amin));
-						amax = std::min(amax, std::max(aref, amin));
-						break;
-					case ATST_EQUAL:
-						amax = aref;
-						amin = aref;
-						break;
-					case ATST_GEQUAL:
-						amax = std::max(amax, std::min(aref, amax));
-						amin = std::max(amin, std::min(aref, amax));
-						break;
-					case ATST_GREATER:
-						amax = std::max(amax, std::min(aref + 1, amax));
-						amin = std::max(amin, std::min(aref + 1, amax));
-						break;
-					default:
-						break;
+					const u8 flags = k[i].pad[0];
+					if (i == 0 || (flags & ps2x::gs::frame::kKickRestart))
+						first = i, type = (flags >> ps2x::gs::frame::kKickTypeShift) & 7u;
+					if (type != kStrip && type != kFan && type != kTriangle && type != kLine)
+						return false;
+					const u32 at = i - first;
+					if (flags & ps2x::gs::frame::kKickAdc)
+						continue;
+					if (type == kLine && at % 2u == 1u)
+						AddLine(k, i - 1, i);
+					else if (at >= 2 && (type == kStrip || type == kFan || (type == kTriangle && at % 3u == 2u)))
+						Add(k, type == kFan ? first : i - 2, i - 1, i);
 				}
-				t.alpha.min = amin;
-				t.alpha.max = amax;
-			}
-			// GSState::TryAlphaTest (on the context's TEST / FRAME)
-			bool TryAlpha(u32& fm, u32& zm)
-			{
-				if (test.ATST() == ATST_ALWAYS)
-					return true;
-				const u32 framemask = Psm(frame.PSM()).fmsk;
-				const u32 framemaskalpha = framemask & 0xFF000000u;
-				const u32 fail_type = test.GetAFAIL(frame.PSM());
-				switch (fail_type)
-				{
-					case AFAIL_KEEP: break;
-					case AFAIL_FB_ONLY:
-						if (zm == 0xFFFFFFFFu)
-							return true;
-						break;
-					case AFAIL_ZB_ONLY:
-						if ((fm & framemask) == framemask)
-							return true;
-						break;
-					case AFAIL_RGB_ONLY:
-						if (zm == 0xFFFFFFFFu && (fm & framemaskalpha) == framemaskalpha)
-							return true;
-						break;
-					default: break;
-				}
-				enum { UNKNOWN, ALL_PASS, ALL_FAIL } result, depth_result;
-				if (test.ATST() == ATST_NEVER)
-				{
-					result = ALL_FAIL;
-					depth_result = ALL_FAIL;
-				}
-				else
-				{
-					auto& am = Alpha_();
-					const int aref = static_cast<int>(test.AREF());
-					const auto get = [&](int amin, int amax) {
-						switch (test.ATST())
-						{
-							case ATST_NEVER: return ALL_FAIL;
-							case ATST_ALWAYS: return ALL_PASS;
-							case ATST_LESS: return amax < aref ? ALL_PASS : amin >= aref ? ALL_FAIL : UNKNOWN;
-							case ATST_LEQUAL: return amax <= aref ? ALL_PASS : amin > aref ? ALL_FAIL : UNKNOWN;
-							case ATST_EQUAL: return (amin == aref && amax == aref) ? ALL_PASS : (amin > aref || amax < aref) ? ALL_FAIL : UNKNOWN;
-							case ATST_GEQUAL: return amin >= aref ? ALL_PASS : amax < aref ? ALL_FAIL : UNKNOWN;
-							case ATST_GREATER: return amin > aref ? ALL_PASS : amax <= aref ? ALL_FAIL : UNKNOWN;
-							case ATST_NOTEQUAL: return (amin == aref && amax == aref) ? ALL_FAIL : (amin > aref || amax < aref) ? ALL_PASS : UNKNOWN;
-							default: return UNKNOWN;
-						}
-					};
-					result = get(am.min, am.max);
-					depth_result = (result != UNKNOWN) ? result : get(am.depth_min, am.depth_max);
-				}
-				const u32 fail_fm = (result == ALL_FAIL) ? 0xffffffffu : 0x0u;
-				const u32 fail_zm = (depth_result == ALL_FAIL) ? 0xffffffffu : 0x0u;
-				switch (fail_type)
-				{
-					case AFAIL_KEEP: fm |= fail_fm; zm |= fail_zm; break;
-					case AFAIL_FB_ONLY: zm |= fail_zm; break;
-					case AFAIL_ZB_ONLY: fm |= fail_fm; break;
-					case AFAIL_RGB_ONLY: fm |= (fail_fm & 0xff000000u); zm |= fail_zm; break;
-					default: break;
-				}
-				return result != UNKNOWN;
-			}
-			bool NeedsBlending() const
-			{
-				const u32 temp_fbmask = (Psm(cc.FRAME.PSM()).bpp == 16) ? 0x00F8F8F8u : 0x00FFFFFFu;
-				return prim.ABE() && !((cc.FRAME.FBMSK() & temp_fbmask) == temp_fbmask);
-			}
-			bool IsRTWritten()
-			{
-				const Test T = cc.TEST;
-				if (T.ATE() && T.ATST() == ATST_NEVER && T.AFAIL() == AFAIL_ZB_ONLY)
-					return false;
-				const u32 written_bits = (~cc.FRAME.FBMSK() & Psm(cc.FRAME.PSM()).fmsk);
-				const Alpha A = alpha;
-				return ((written_bits & 0xFF000000u) != 0) ||
-					   (((written_bits & 0x00FFFFFFu) != 0) &&
-						   (!prim.ABE() || A.D() != 1 ||
-							   (A.A() != A.B() && (A.C() == 1 || (A.C() == 2 && A.FIX() != 0) || (A.C() == 0 && Alpha_().max != 0)))));
-			}
-			bool DepthAlwaysPassing() const
-			{
-				const u32 max_z = (0xFFFFFFFFu >> (Psm(cc.ZBUF.PSM()).fmt * 8));
-				return (!cc.TEST.ZTE() || cc.TEST.ZTST() <= ZTST_ALWAYS) ||
-					   (cc.TEST.ZTST() == ZTST_GEQUAL && t.eq.z && std::min(q.buf[0].z, max_z) == max_z);
-			}
-			bool UsingCs()
-			{
-				const Alpha A = alpha;
-				const bool blend_zero = (A.A() == A.B() || (A.C() == 2 && A.FIX() == 0) || (A.C() == 0 && Alpha_().max == 0));
-				return (NeedsBlending() && ((A.IsUsingCs() && !blend_zero) || A.D() == 0));
-			}
-			bool UsingAs() { return NeedsBlending() && alpha.IsUsingAs() && Alpha_().max != 0; }
-			bool IsOpaque()
-			{
-				if (prim.AA1())
-					return false;
-				if (!prim.ABE())
-					return true;
-				const u32 fmsk = Psm(frame.PSM()).fmsk;
-				if ((frame.FBMSK() & fmsk) == (fmsk & 0x00FFFFFFu))
-					return true;
-				int amin = 0, amax = 0xff;
-				if (alpha.A() != alpha.B())
-				{
-					if (alpha.C() == 0)
-					{
-						amin = Alpha_().min;
-						amax = Alpha_().max;
-					}
-					else if (alpha.C() == 1)
-					{
-						if (frame.PSM() == 0x01 || frame.PSM() == 0x31)
-							amin = amax = 0x80;
-					}
-					else if (alpha.C() == 2)
-						amin = amax = static_cast<int>(alpha.FIX());
-				}
-				return alpha.IsOpaque(amin, amax);
-			}
-			bool DiscardingDstAlpha() const
-			{
-				return ((!prim.ABE() || alpha.C() != 1) && ((cc.FRAME.FBMSK() & Psm(cc.FRAME.PSM()).fmsk) & 0xFF000000u) == 0) &&
-					   (!cc.TEST.ATE() || !(cc.TEST.ATST() == ATST_NEVER && cc.TEST.AFAIL() == AFAIL_RGB_ONLY && cc.FRAME.PSM() == 0));
+				return true;
 			}
 		};
 
-		// GSState::PrimitiveOverlap for triangles without AA1: 3 vertices, or two triangles making a quad, cannot overlap
-		bool NoOverlap(const Queue& k)
+		// What the triangles' vertices span
+		struct Span
 		{
-			if (k.next < 4)
-				return true;
-			if (k.idx.size() != 6)
-				return false;
-			const auto xy = [&k](u16 i) { return k.buf[i].xy; };
-			const u32 v0[3] = {xy(k.idx[0]), xy(k.idx[1]), xy(k.idx[2])};
-			const u32 v1[3] = {xy(k.idx[3]), xy(k.idx[4]), xy(k.idx[5])};
-			for (int i = 0; i < 3; i++)
-				for (int j = 0; j < 3; j++)
+			int x0 = 0xFFFF, y0 = 0xFFFF, x1 = 0, y1 = 0; // XY, XYOFFSET in
+			u32 z0 = 0xFFFFFFFFu, z1 = 0;
+			int a0 = 255, a1 = 0; // alpha
+			float q0 = FLT_MAX, q1 = -FLT_MAX;
+			bool one_colour = true, s_inside = true, t_inside = true; // s / q and t / q within the texture
+
+			explicit Span(const std::vector<Vtx>& verts)
+			{
+				for (const Vtx& v : verts)
 				{
-					const u32 a0 = v0[i], a1 = v0[(i + 1) % 3], b0 = v1[j], b1 = v1[(j + 1) % 3];
-					if ((a0 == b0 && a1 == b1) || (a0 == b1 && a1 == b0))
-					{
-						const int xs0 = static_cast<int>(v0[(i + 0) % 3] & 0xFFFF), ys0 = static_cast<int>(v0[(i + 0) % 3] >> 16);
-						const int xs1 = static_cast<int>(v0[(i + 1) % 3] & 0xFFFF), ys1 = static_cast<int>(v0[(i + 1) % 3] >> 16);
-						const int xn0 = static_cast<int>(v0[(i + 2) % 3] & 0xFFFF), yn0 = static_cast<int>(v0[(i + 2) % 3] >> 16);
-						const int xn1 = static_cast<int>(v1[(j + 2) % 3] & 0xFFFF), yn1 = static_cast<int>(v1[(j + 2) % 3] >> 16);
-						const int dxs = xs1 - xs0, dys = ys1 - ys0;
-						const int cross0 = (xn0 - xs0) * dys - (yn0 - ys0) * dxs;
-						const int cross1 = (xn1 - xs0) * dys - (yn1 - ys0) * dxs;
-						return (cross0 < 0) != (cross1 < 0);
-					}
+					x0 = std::min<int>(x0, v.X()), x1 = std::max<int>(x1, v.X());
+					y0 = std::min<int>(y0, v.Y()), y1 = std::max<int>(y1, v.Y());
+					z0 = std::min(z0, v.z), z1 = std::max(z1, v.z);
+					const int a = static_cast<int>(v.rgba >> 24);
+					a0 = std::min(a0, a), a1 = std::max(a1, a);
+					q0 = std::min(q0, v.q), q1 = std::max(q1, v.q);
+					one_colour = one_colour && v.rgba == verts[0].rgba;
+					s_inside = s_inside && v.s / v.q >= 0.0f && v.s / v.q <= 1.0f;
+					t_inside = t_inside && v.t / v.q >= 0.0f && v.t / v.q <= 1.0f;
+				}
+			}
+		};
+
+		// A draw of one depth has its texture coordinates cut to what the PS2's divider keeps: a 2D picture's texels then start where
+		// the game put them
+		void CutTexels(std::vector<Vtx>& verts)
+		{
+			const auto cut = [](float f, int most) {
+				const u32 v = std::bit_cast<u32>(f);
+				const int e = static_cast<int>((v >> 23) & 0xFFu);
+				return std::bit_cast<float>(v & ~((1u << std::min(9 + std::max(e, most) - e, 23)) - 1u));
+			};
+			for (Vtx& v : verts)
+			{
+				const int q = static_cast<int>((std::bit_cast<u32>(v.q) >> 23) & 0xFFu);
+				v.s = cut(v.s, q);
+				v.t = cut(v.t, q);
+				v.q = std::bit_cast<float>(std::bit_cast<u32>(v.q) & ~0xFFu);
+			}
+		}
+
+		// No pixel is drawn twice: one triangle, or two on either side of an edge they share
+		bool Apart(const std::vector<Vtx>& verts, const std::vector<u16>& idx)
+		{
+			if (idx.size() != 6)
+				return idx.size() < 6;
+			const auto side = [](const Vtx& a, const Vtx& b, const Vtx& p) {
+				return static_cast<int64_t>(p.X() - a.X()) * (b.Y() - a.Y()) - static_cast<int64_t>(p.Y() - a.Y()) * (b.X() - a.X());
+			};
+			const auto v = [&](size_t i) -> const Vtx& { return verts[idx[i]]; };
+			for (size_t i = 0; i < 3; i++)
+				for (size_t j = 0; j < 3; j++)
+				{
+					const Vtx &a = v(i), &b = v((i + 1) % 3), &c = v(3 + j), &d = v(3 + (j + 1) % 3);
+					if ((a.xy == c.xy && b.xy == d.xy) || (a.xy == d.xy && b.xy == c.xy))
+						return (side(a, b, v((i + 2) % 3)) < 0) != (side(a, b, v(3 + (j + 2) % 3)) < 0);
 				}
 			return false;
 		}
@@ -610,9 +184,9 @@ namespace kamite::gpu
 		//   passes wherever its cut depth ties its surface's;
 		// - layers of one draw that write depth pass over each other in their order on the PS2 (hair: the alpha test's two passes):
 		//   each triangle a hair nearer than the one before; a draw of more than 128 triangles keeps whole depths, a step nearer.
-		enum PlanKind : u8 { PD_NONE, PD_STEP_UP, PD_WHOLE_TIE, PD_EXACT, PD_EXACT_ORDER };
+		enum PreciseDepth : u8 { PD_NONE, PD_STEP_UP, PD_WHOLE_TIE, PD_EXACT, PD_EXACT_ORDER };
 		constexpr u8 kFloatDepth = (1u << 1) | (1u << 2) | (1u << 3) | (1u << 4); // kNativeDrawScenery .. kNativeDrawClipScenery
-		PlanKind PreciseKind(const std::vector<Vtx>& verts, const std::vector<u16>& idx, u8 programs, bool tie, bool two_passes)
+		PreciseDepth PreciseKind(const std::vector<Vtx>& verts, const std::vector<u16>& idx, u8 programs, bool tie, bool two_passes)
 		{
 			const size_t triangles = idx.size() / 3;
 			if (two_passes && !tie && (triangles <= 1 || triangles > 128))
@@ -625,7 +199,7 @@ namespace kamite::gpu
 			return two_passes && !tie ? PD_EXACT_ORDER : PD_EXACT;
 		}
 		// The vertices' depths in the kind's own unit: whole steps, 1/256 (PD_WHOLE_TIE) or 1/65536 (PD_EXACT*)
-		void ApplyPrecise(PlanKind kind, bool tie, u32 max_depth, u32& order_tris, std::vector<Vtx>& verts, std::vector<u16>& idx)
+		void ApplyPrecise(PreciseDepth kind, bool tie, u32 max_depth, u32& order_tris, std::vector<Vtx>& verts, std::vector<u16>& idx)
 		{
 			switch (kind)
 			{
@@ -662,25 +236,7 @@ namespace kamite::gpu
 				}
 			}
 		}
-
-		enum AlphaResult : u8 { R_UNKNOWN, R_ALL_PASS, R_ALL_FAIL };
-		AlphaResult AlphaRange(u32 atst, int aref, int amin, int amax)
-		{
-			switch (atst)
-			{
-				case ATST_NEVER: return R_ALL_FAIL;
-				case ATST_ALWAYS: return R_ALL_PASS;
-				case ATST_GEQUAL: return amin >= aref ? R_ALL_PASS : (amax < aref ? R_ALL_FAIL : R_UNKNOWN);
-				case ATST_GREATER: return amin > aref ? R_ALL_PASS : (amax <= aref ? R_ALL_FAIL : R_UNKNOWN);
-				default: return R_UNKNOWN;
-			}
-		}
-
-		// GSVector4i(GSVector4) truncates; round<NearestInt> rounds half to even (cvtps)
-		int RoundNear(float f) { return static_cast<int>(std::nearbyint(f)); }
 	} // namespace
-
-	Planner::Planner() = default;
 
 	namespace
 	{
@@ -718,632 +274,266 @@ namespace kamite::gpu
 			++m_gaps[g];
 			return g;
 		};
-		plan = Plan{};
+		{
+			// a new plan in the old one's memory
+			std::vector<Vtx> verts = std::move(plan.verts);
+			std::vector<u16> idx = std::move(plan.idx);
+			plan = Plan{};
+			plan.verts = std::move(verts), plan.idx = std::move(idx);
+		}
 		const Prim prim{st.prim};
 		const Frame frame{st.frame};
-		const Zbuf zbuf{st.zbuf}; // the context's, also where depth isn't written (the list carries it: the frame check's)
+		const Zbuf zbuf{st.zbuf};
 		const Test test{st.test};
 		const Alpha alpha{st.alpha};
 		const Tex0 tex0{st.tex0};
 		const Tex1 tex1{st.tex1};
 		const Clamp clamp{st.clamp};
 		const Scissor sc{st.scissor};
-		const Texa texa{st.texa};
 		const bool hud = programs == (1u << 6);
 
-		// ---- the GS's queue, its culling, the vertex trace (FlushPrim) ----
-		const bool nativeres = m_set.scale == 1.0f;
-		const s32 xo = static_cast<s32>(static_cast<u32>(st.xyoffset) & 0xFFFFu), yo = static_cast<s32>((st.xyoffset >> 32) & 0xFFFFu);
-		const s32 cull[4] = {static_cast<s32>(sc.X0() << 4) - 8, static_cast<s32>(sc.Y0() << 4) - 8, static_cast<s32>(sc.X1() << 4) + 8,
-			static_cast<s32>(sc.Y1() << 4) + 8};
-		Queue q;
-		if (!BuildQueue(kicks, nkicks, xo, yo, cull, nativeres, q))
+		// ---- the triangles ----
+		const s32 xo = static_cast<s32>(st.xyoffset & 0xFFFFu), yo = static_cast<s32>((st.xyoffset >> 32) & 0xFFFFu);
+		const s32 clip[4] = {xo + static_cast<s32>(sc.X0() << 4) - 8, yo + static_cast<s32>(sc.Y0() << 4) - 8, xo + static_cast<s32>(sc.X1() << 4) + 8,
+			yo + static_cast<s32>(sc.Y1() << 4) + 8};
+		std::vector<Vtx>& verts = plan.verts;
+		std::vector<u16>& idx = plan.idx;
+		if (prim.TME() && prim.FST())
+			return gap(G_PRIM); // (the 2D's texel coordinates are read as ST)
+		if (!Triangles{verts, idx, clip, m_set.scale == 1.0f, !prim.IIP(), m_slot}.Build(kicks, nkicks))
 			return gap(G_PRIM);
-		if (q.idx.empty())
+		if (verts.size() > 0xFFFFu) // (its indices are 16 bits)
+			return gap(G_PRIM);
+		if (idx.empty() || (test.ZTE() && test.ZTST() == ZTST_NEVER))
 		{
 			plan.culled = true; // the census tripwire skips it (renderer MakeDraw)
-			return gap(G_NOTHING); // the GS's queue kept nothing: FlushPrim draws (and counts) nothing
-		}
-		if (test.ZTE() && test.ZTST() == ZTST_NEVER) // FlushPrim skips the draw
-		{
-			plan.culled = true;
 			return gap(G_NOTHING);
 		}
-		Trace t{};
-		TraceUpdate(q, prim, tex0, tex1, test, st.xyoffset, m_set.texture_filtering, t);
-		// FlushPrim's texel rounding of flat-depth STQ draws (the trace's lower texture bound moves with it)
-		if (prim.TME() && t.eq.z && !prim.FST())
-		{
-			const auto mask = [](int exp, int max_exp) { return static_cast<u32>((1 << std::min(9 + (max_exp - exp), 23)) - 1); };
-			for (size_t i = q.idx.size(); i-- > 0;)
-			{
-				Vtx& v = q.buf[q.idx[i]];
-				u32 S = std::bit_cast<u32>(v.s), T = std::bit_cast<u32>(v.t), Q = std::bit_cast<u32>(v.q);
-				const int expS = (S >> 23) & 0xff, expT = (T >> 23) & 0xff, expQ = (Q >> 23) & 0xff;
-				S &= ~mask(expS, std::max(expS, expQ));
-				T &= ~mask(expT, std::max(expT, expQ));
-				Q &= ~0xffu;
-				v.s = std::bit_cast<float>(S);
-				v.t = std::bit_cast<float>(T);
-				v.q = std::bit_cast<float>(Q);
-				t.tmin[0] = std::min(t.tmin[0], (v.s / v.q) * static_cast<float>(1 << tex0.TW()));
-				t.tmin[1] = std::min(t.tmin[1], (v.t / v.q) * static_cast<float>(1 << tex0.TH()));
-			}
-		}
+		const Span span(verts);
+		const bool flat_z = span.z0 == span.z1;
+		if (prim.TME() && flat_z)
+			CutTexels(verts);
 
-		// ---- Draw's entry (compat/NativeRender.cpp Derive) ----
-		Derive d{prim, tex0, test, alpha, frame, texa, t, q};
-		d.cc.TEX0 = tex0, d.cc.TEXA = texa, d.cc.CLAMP = clamp, d.cc.TEST = test, d.cc.FRAME = frame, d.cc.ZBUF = zbuf;
-		d.scanmsk2 = (st.scanmsk & 2u) != 0;
-		if ((prim.TME() ? prim.FST() : frame.FBP() == zbuf.ZBP()) || prim.AA1())
-			return gap(G_PRIM);
-		if (Psm(frame.PSM()).bpp == 16)
+		// ---- what it may write ----
+		if (prim.AA1() || (st.pabe & 1u) || (st.dthe & 1u) || !(st.colclamp & 1u) || (st.fba & 1u) || test.DATE())
 			return gap(G_STATE);
-		u32 fm = frame.FBMSK();
-		u32 zm = (zbuf.ZMSK() || !test.ZTE() || (test.ATE() && test.ATST() == ATST_NEVER && test.AFAIL() != AFAIL_ZB_ONLY)) ? 0xffffffffu : 0u;
-		const u32 fm_mask = Psm(frame.PSM()).fmsk;
+		const u32 mask = frame.FBMSK();
+		const bool keep_alpha = mask == 0xFF000000u;
+		bool colour = mask != 0xFFFFFFFFu;
+		bool zwe = test.ZTE() && !zbuf.ZMSK();
+
+		// ---- the alpha the test and the blend see: the vertices' x the texture's ----
 		TexInfo src{};
-		u32 pal[256];
+		int a0 = span.a0, a1 = span.a1;
 		if (prim.TME())
 		{
 			src = texq(user, st.tex0, st.texa, st.clamp);
-			if (src.pal && src.pal_count <= 256)
+			if (!src.known || tex1.MXL() > 0 || clamp.WMS() > CLAMP_CLAMP || clamp.WMT() > CLAMP_CLAMP)
+				return gap(G_TEXTURE);
+			if (tex0.TFX() != TFX_MODULATE && tex0.TFX() != TFX_HIGHLIGHT2)
+				return gap(G_TFX);
+			if (tex0.TCC())
 			{
-				std::memcpy(pal, src.pal, src.pal_count * 4u);
-				d.pal = pal;
-				d.pal_count = src.pal_count;
+				const bool modulate = tex0.TFX() == TFX_MODULATE;
+				a0 = modulate ? std::min((a0 * src.alpha_min) >> 7, 255) : src.alpha_min;
+				a1 = modulate ? std::min((a1 * src.alpha_max) >> 7, 255) : src.alpha_max;
 			}
 		}
-		// TryAlphaTest on the vertex / palette range
+
+		// ---- the alpha test: what its outcome leaves to do ----
+		enum { A_NONE, A_KEEP, A_FRAME_ONLY } tested = A_NONE; // a pixel that fails: draws all the same, nothing, its colour alone
+		if (test.ATE() && test.ATST() != ATST_ALWAYS)
 		{
-			Test tt = d.cc.TEST;
-			if (tt.ATE() && d.TryAlpha(fm, zm))
-				tt.v &= ~1ull;
-			d.cc.TEST = tt;
+			const int least = static_cast<int>(test.AREF()) + (test.ATST() == ATST_GREATER ? 1 : 0); // the least alpha that passes
+			const u32 fail = test.AFAIL();
+			if ((test.ATST() != ATST_NEVER && test.ATST() != ATST_GEQUAL && test.ATST() != ATST_GREATER) || fail == AFAIL_RGB_ONLY)
+				return gap(G_ALPHA_TEST);
+			if (test.ATST() == ATST_NEVER || a1 < least) // every pixel fails
+				colour = colour && fail == AFAIL_FB_ONLY, zwe = zwe && fail == AFAIL_ZB_ONLY;
+			else if (a0 < least) // some do
+			{
+				if (fail == AFAIL_ZB_ONLY && colour)
+					return gap(G_ALPHA_TEST); // (the game never tests this way but with NEVER)
+				if (fail == AFAIL_KEEP || (fail == AFAIL_FB_ONLY && zwe && !colour))
+					tested = A_KEEP, a0 = least;
+				else if (fail == AFAIL_FB_ONLY && zwe)
+					tested = A_FRAME_ONLY;
+			}
 		}
-		const int ate_amin = d.Alpha_().min, ate_amax = d.Alpha_().max;
-		d.cc.FRAME.v = (d.cc.FRAME.v & 0xFFFFFFFFull) | static_cast<u64>(fm) << 32;
-		d.cc.ZBUF.v = (d.cc.ZBUF.v & ~(1ull << 32)) | (zm != 0 ? (1ull << 32) : 0ull);
-		bool no_rt = (!d.cc.TEST.DATE() && !d.IsRTWritten());
-		const bool all_depth_tests_pass = d.DepthAlwaysPassing();
-		bool no_ds = (zm != 0 && all_depth_tests_pass) || (no_rt && zm != 0);
-		if (no_ds || all_depth_tests_pass)
-			d.cc.TEST.v = (d.cc.TEST.v & ~(3ull << 17)) | (static_cast<u64>(ZTST_ALWAYS) << 17);
-		if (no_rt && no_ds)
-			return gap(G_NOTHING);
-		int mr[4];
+
+		// ---- the blend: ((A - B) x C >> 7) + D (A, B, D: 0 the draw's colour, 1 the picture's, 2 none; C: 0 its alpha, 2 FIX) ----
+		Blend blend = B_NONE;
+		if (colour && prim.ABE())
 		{
-			const float bx0 = t.pmin[0] + 0.4f, by0 = t.pmin[1] + 0.4f, bx1 = t.pmax[0] + 0.4f, by1 = t.pmax[1] + 0.4f;
-			mr[0] = RoundNear(bx0), mr[1] = RoundNear(by0), mr[2] = RoundNear(bx1), mr[3] = RoundNear(by1);
-			if (mr[0] == mr[2])
-				mr[2] += 1;
-			if (mr[1] == mr[3])
-				mr[3] += 1;
-			const int sin[4] = {static_cast<int>(sc.X0()), static_cast<int>(sc.Y0()), static_cast<int>(sc.X1()) + 1, static_cast<int>(sc.Y1()) + 1};
-			mr[0] = std::max(mr[0], sin[0]), mr[1] = std::max(mr[1], sin[1]), mr[2] = std::min(mr[2], sin[2]), mr[3] = std::min(mr[3], sin[3]);
-			if (mr[0] >= mr[2] || mr[1] >= mr[3])
+			if (alpha.C() == 1 || alpha.A() > 2 || alpha.B() > 2 || alpha.D() > 2)
+				return gap(G_BLEND);
+			const bool fix = alpha.C() == 2;
+			const int c0 = fix ? static_cast<int>(alpha.FIX()) : a0, c1 = fix ? c0 : a1;
+			const bool whole = c0 == 128 && c1 == 128; // C is 1
+			const u32 abd = alpha.A() << 8 | alpha.B() << 4 | alpha.D();
+			if (keep_alpha && alpha.D() == 1 && (alpha.A() == alpha.B() || c1 == 0))
+				colour = false; // the picture as it is
+			else if (alpha.A() == alpha.B() ? alpha.D() == 0 : ((abd == 0x011 && whole) || (alpha.D() == 0 && c1 == 0)))
+				blend = B_NONE;
+			else if (whole && (abd == 0x120 || (abd == 0x021 && fix)))
+				blend = B_PLUS;
+			else if (!fix && abd == 0x021)
+				blend = B_ADD;
+			else if (!fix && abd == 0x201)
+				blend = B_SUB;
+			else if (!fix && c1 <= 128 && abd == 0x011)
+				blend = B_MIX;
+			else if (!fix && c1 <= 128 && abd == 0x121)
+				blend = B_MUL;
+			else if (!fix && c1 <= 128 && abd == 0x211)
+				blend = B_DARK;
+			else
+				blend = B_SUM, plan.sum = alpha.A() | alpha.B() << 2 | alpha.D() << 4 | (fix ? 0x40u | alpha.FIX() << 8 : 0u);
+		}
+		// ---- the depth ----
+		// a draw at the nearest depth passes every test
+		const bool ztested = test.ZTE() && test.ZTST() > ZTST_ALWAYS && !(test.ZTST() == ZTST_GEQUAL && flat_z && span.z0 >= 0xFFFFu);
+		if (!colour && !zwe)
+			return gap(G_NOTHING);
+		const bool uses_depth = zwe || ztested;
+
+		// ---- the buffers (buffers.h) ----
+		if (colour && (frame.PSM() != 0 || (mask != 0 && !keep_alpha)))
+			return gap(G_FRAME);
+		if (uses_depth && Psm(zbuf.PSM()).fmt != 2)
+			return gap(G_DEPTH);
+		if ((uses_depth && BufferAt(zbuf.Block(), true) < 0) || (colour && BufferAt(frame.Block(), false) < 0))
+			m_limits |= LIM_PAGE;
+		int uw = 0, uh = 0;
+		BufferSize(colour ? frame.Block() : zbuf.Block(), !colour, frame.FBW(), &uw, &uh);
+		if (std::min((span.x1 - xo) >> 4, static_cast<int>(sc.X1()) + 1) > uw || std::min((span.y1 - yo) >> 4, static_cast<int>(sc.Y1()) + 1) > uh)
+			m_limits |= LIM_TARGET_CLIP;
+		const float scale = m_set.scale;
+		const int rtw = static_cast<int>(std::ceil(static_cast<float>(uw) * scale)), rth = static_cast<int>(std::ceil(static_cast<float>(uh) * scale));
+		VsTransform(scale, uw, uh, xo, yo, plan.vertex_scale, plan.vertex_offset);
+		plan.scissor[0] = std::max(static_cast<int>(scale * static_cast<float>(sc.X0())), 0);
+		plan.scissor[1] = std::max(static_cast<int>(scale * static_cast<float>(sc.Y0())), 0);
+		plan.scissor[2] = std::min(static_cast<int>(scale * static_cast<float>(sc.X1() + 1)), rtw);
+		plan.scissor[3] = std::min(static_cast<int>(scale * static_cast<float>(sc.Y1() + 1)), rth);
+		if (blend == B_SUM)
+		{
+			// the pixels it can touch, read from a copy of the picture
+			const auto at = [&](int xy, int axis) {
+				return ((static_cast<float>(xy) - 0.05f) * plan.vertex_scale[axis] - plan.vertex_offset[axis] + 1.0f) * 0.5f * static_cast<float>(axis ? rth : rtw);
+			};
+			plan.read[0] = std::max(static_cast<int>(std::floor(at(span.x0, 0))) - 1, plan.scissor[0]);
+			plan.read[1] = std::max(static_cast<int>(std::floor(at(span.y0, 1))) - 1, plan.scissor[1]);
+			plan.read[2] = std::min(static_cast<int>(std::ceil(at(span.x1, 0))) + 1, plan.scissor[2]);
+			plan.read[3] = std::min(static_cast<int>(std::ceil(at(span.y1, 1))) + 1, plan.scissor[3]);
+			if (plan.read[0] >= plan.read[2] || plan.read[1] >= plan.read[3])
 				return gap(G_NOTHING);
 		}
-		const bool process_texture = prim.TME() && !(d.NeedsBlending() && alpha.IsBlack() && !d.cc.TEX0.TCC()) &&
-									 !(no_rt && (!d.cc.TEST.ATE() || d.cc.TEST.ATST() <= ATST_ALWAYS));
-		bool have_src = process_texture;
-		int ate2_amin = 0, ate2_amax = 255;
-		bool ate2_valid = false;
-		if (have_src)
+
+		// ---- the texture and how it is sampled (the port's options) ----
+		plan.tfx = 4;
+		plan.textured = prim.TME() && (colour || tested != A_NONE);
+		if (plan.textured)
 		{
-			if (tex1.MXL() > 0 && tex1.MMIN() >= 2 && tex1.MMIN() <= 5)
-				return gap(G_TEXTURE);
-			if (clamp.WMS() == CLAMP_REGION_REPEAT || clamp.WMT() == CLAMP_REGION_REPEAT)
-				return gap(G_TEXTURE);
-			const PsmInfo tp = Psm(d.cc.TEX0.PSM());
-			const bool need_aem_color = tp.trbpp <= 24 && tp.pal == 0 && ((d.NeedsBlending() && alpha.C() == 0) || d.DiscardingDstAlpha()) &&
-										d.cc.TEXA.AEM();
-			u32 color_mask = 0;
-			for (int c = 0; c < 4; c++)
-				if (t.cmax[c] > 0)
-					color_mask |= 0xFu << (4 * c);
-			const bool texture_function_color = d.cc.TEX0.TFX() == TFX_DECAL || (color_mask & 0xFFF) || (d.cc.TEX0.TFX() > TFX_DECAL && (color_mask & 0xF000));
-			const bool texture_function_alpha = d.cc.TEX0.TFX() != TFX_MODULATE || (color_mask & 0xF000);
-			const bool color_used = ((texture_function_color && (!prim.ABE() || (d.NeedsBlending() && d.UsingCs())) &&
-										 ((d.cc.FRAME.FBMSK() & (fm_mask & 0x00FFFFFFu)) != (fm_mask & 0x00FFFFFFu))) ||
-									 need_aem_color);
-			const bool alpha_used = (tex0.TCC() && texture_function_alpha) &&
-									((d.NeedsBlending() && d.UsingAs()) || (d.cc.TEST.ATE() && d.cc.TEST.ATST() > ATST_ALWAYS) ||
-										(d.cc.FRAME.FBMSK() & (fm_mask & 0xFF000000u)) != (fm_mask & 0xFF000000u));
-			const u32 chmask = tp.chmask;
-			const bool req_color = (chmask & 0x7) && color_used;
-			const bool req_alpha = (chmask == 0x8 && (color_used || alpha_used)) || ((chmask & 0x8) && alpha_used);
-			if (!req_color && !req_alpha)
-				have_src = false;
-			else
-			{
-				if (tp.depth)
-					return gap(G_TEXTURE);
-				if (!src.known)
-					return gap(G_TEXTURE);
-				d.CalcAlpha(src.alpha_min, src.alpha_max);
-				ate2_valid = d.cc.TEST.ATE();
-				ate2_amin = d.Alpha_().min;
-				ate2_amax = d.Alpha_().max;
-				u32 new_fm = frame.FBMSK();
-				u32 new_zm = (d.cc.ZBUF.ZMSK() || !d.cc.TEST.ZTE() || (d.cc.TEST.ATE() && d.cc.TEST.ATST() == ATST_NEVER && d.cc.TEST.AFAIL() != AFAIL_ZB_ONLY)) ? 0xffffffffu : 0u;
-				if (d.cc.TEST.ATE() && d.TryAlpha(new_fm, new_zm))
-				{
-					d.cc.TEST.v &= ~1ull;
-					d.cc.FRAME.v = (d.cc.FRAME.v & 0xFFFFFFFFull) | static_cast<u64>(new_fm) << 32;
-					d.cc.ZBUF.v = (d.cc.ZBUF.v & ~(1ull << 32)) | (new_zm != 0 ? (1ull << 32) : 0ull);
-					fm = new_fm;
-					zm = new_zm;
-					no_rt = no_rt || (!d.cc.TEST.DATE() && !d.IsRTWritten());
-					no_ds = no_ds || (zm != 0 && all_depth_tests_pass) || (no_rt && zm != 0);
-				}
-				else
-				{
-					no_rt = no_rt || (!d.cc.TEST.DATE() && !d.IsRTWritten());
-					no_ds = no_ds || (no_rt && zm != 0);
-				}
-				if (no_rt && no_ds)
-					return gap(G_NOTHING);
-			}
+			const bool unfiltered = m_set.crunchy != 0 && (m_set.crunchy >= 2 || !hud);
+			bool linear = !unfiltered && (m_set.texture_filtering == 2 ? tex1.IsMagLinear() : m_set.texture_filtering != 0);
+			int mips = 0; // GS_MIN_FILTER's mipmap filters (2 - 5)
+			if (m_set.trilinear == 2)
+				linear = !unfiltered, mips = 5;
+			int own = 0;
+			if (HdMips(src, m_set.trilinear, linear, &own))
+				mips = own;
+			if (unfiltered && mips >= 4)
+				mips -= 2;
+			plan.gen_mips = mips != 0;
+			// a 2D picture that stays within its texture never samples its far edge
+			const bool repeat_s = clamp.WMS() == CLAMP_REPEAT && !(hud && span.s_inside), repeat_t = clamp.WMT() == CLAMP_REPEAT && !(hud && span.t_inside);
+			plan.sampler = static_cast<u8>((repeat_s ? 1 : 0) | (repeat_t ? 2 : 0) | (linear ? 4 : 0) | mips << 3 | (mips == 0 ? 0x40 : 0));
+			plan.st_scale[0] = static_cast<float>(1 << tex0.TW()) / static_cast<float>(src.w);
+			plan.st_scale[1] = static_cast<float>(1 << tex0.TH()) / static_cast<float>(src.h);
+			plan.af = m_set.anisotropy > 1 ? static_cast<u32>(std::min(m_set.anisotropy, 31)) : 0u;
+			plan.lod = true;
+			plan.tfx = static_cast<u8>((tex0.TFX() == TFX_HIGHLIGHT2 ? 3 : 0) | (tex0.TCC() ? 0 : 8));
+			plan.tex0 = st.tex0, plan.texa = st.texa, plan.clamp = st.clamp;
 		}
 
-		// ---- the targets: God Hand's buffers (buffers.h kBuffers, each its code's own page and size) ----
-		// no_ds (GSRendererHW::Draw): no depth target is looked up or made; EmulateZbuffer: ZTST_ALWAYS, no write, no floor / clamp;
-		// ApplyPreciseDepth: off (m_conf.ds null)
-		if (!no_ds && BufferAt(zbuf.Block(), true) < 0)
-			m_limits |= LIM_PAGE;
-		if (!no_ds && Psm(zbuf.PSM()).fmt != 2)
-			return gap(G_DEPTH);
-		int uw = 0, uh = 0; // the buffer drawn into: the colour's, or the depth's when there's none
-		BufferSize(no_rt ? zbuf.Block() : frame.Block(), no_rt, frame.FBW(), &uw, &uh);
-		if (!no_rt && BufferAt(frame.Block(), false) < 0)
-			m_limits |= LIM_PAGE;
-		if ((!no_rt || !no_ds) && (mr[2] > uw || mr[3] > uh))
-			m_limits |= LIM_TARGET_CLIP;
-		if (d.cc.TEST.DATE())
-			return gap(G_STATE);
-		const bool alpha_masked = !no_rt && d.cc.FRAME.FBMSK() == 0xFF000000u && frame.FBMSK() == 0xFF000000u && d.cc.FRAME.PSM() == 0;
-		if (!no_rt && d.cc.FRAME.FBMSK() != 0 && !alpha_masked)
-			return gap(G_FRAME);
-		{
-			const u32 afail_type = d.cc.TEST.GetAFAIL(d.cc.FRAME.PSM());
-			if (d.cc.TEST.ATE() && ((afail_type != AFAIL_FB_ONLY && afail_type != AFAIL_RGB_ONLY) || !d.NeedsBlending() || !d.UsingAs()))
-				d.CorrectATEAlpha(d.cc.TEST.ATST(), static_cast<int>(d.cc.TEST.AREF()));
-		}
-		// EmulateTextureSampler
-		u8 sampler = 0;
-		u32 sw_aniso = 0;
-		bool automatic_lod = false, gen_mips = false;
-		float st_scale[2] = {0.0f, 0.0f};
-		const bool flat_hud = hud;
-		if (have_src)
-		{
-			const int unscaled_w = src.w, unscaled_h = src.h;
-			const auto effective = [](u32 c, bool has_region) -> u32 { return (c >= CLAMP_REGION_CLAMP && has_region) ? (c ^ 3u) : c; };
-			const auto redundant = [](u32 c, u32 cmin, u32 cmax, u32 tsize) {
-				const u32 textent = (1u << tsize) - 1u;
-				if (c == CLAMP_REGION_CLAMP)
-					return (cmin == 0 && cmax >= textent);
-				if (c == CLAMP_REGION_REPEAT)
-					return (cmax == 0 && cmin == textent);
-				return false;
-			};
-			// our textures carry no source region in these cases (the census: no region clamp / repeat)
-			const bool has_x = false, has_y = false;
-			const u32 wms = effective(clamp.WMS(), has_x || redundant(clamp.WMS(), clamp.MINU(), clamp.MAXU(), tex0.TW()));
-			const u32 wmt = effective(clamp.WMT(), has_y || redundant(clamp.WMT(), clamp.MINV(), clamp.MAXV(), tex0.TH()));
-			if ((wms | wmt) & 2u)
-				return gap(G_TEXTURE);
-			const bool need_mipmap = false;
-			const bool can_trilinear = true; // the palette is expanded on the CPU
-			const bool hw_mipmap = true;
-			bool bilinear = t.linear;
-			const int crunchy = m_set.crunchy;
-			const bool crunch = crunchy != 0 && (crunchy >= 2 || !hud);
-			if (crunch)
-				bilinear = false;
-			int trilinear = 0;
-			bool trilinear_auto = false;
-			switch (m_set.trilinear)
-			{
-				case 2: // Forced
-					bilinear = !crunch;
-					if (can_trilinear)
-					{
-						trilinear = 5; // Linear_Mipmap_Linear
-						trilinear_auto = !need_mipmap || !hw_mipmap;
-					}
-					break;
-				default:
-					break;
-			}
-			int hd_filter = 0;
-			if (HdMips(src, m_set.trilinear, bilinear, &hd_filter))
-			{
-				trilinear = hd_filter;
-				trilinear_auto = true;
-			}
-			if (crunch && trilinear >= 4)
-				trilinear -= 4 - 2;
-			st_scale[0] = static_cast<float>(1 << tex0.TW()) / static_cast<float>(unscaled_w);
-			st_scale[1] = static_cast<float>(1 << tex0.TH()) / static_cast<float>(unscaled_h);
-			const bool trilinear_manual = false;
-			if (trilinear_auto)
-			{
-				automatic_lod = true;
-				gen_mips = true;
-			}
-			const bool tau = (wms == CLAMP_REPEAT) && !(flat_hud && t.tmin[0] >= 0.0f && t.tmax[0] <= static_cast<float>(1 << tex0.TW()));
-			const bool tav = (wmt == CLAMP_REPEAT) && !(flat_hud && t.tmin[1] >= 0.0f && t.tmax[1] <= static_cast<float>(1 << tex0.TH()));
-			const bool biln = bilinear;
-			const bool anisotropic = !trilinear_manual; // triangles
-			sw_aniso = anisotropic ? static_cast<u32>(m_set.anisotropy) : 0u;
-			const u32 triln = static_cast<u32>(trilinear);
-			if (anisotropic && !trilinear_manual)
-				automatic_lod = true;
-			const bool lodclamp = !(trilinear_manual || trilinear_auto);
-			sampler = static_cast<u8>((tau ? 1u : 0u) | (tav ? 2u : 0u) | (biln ? 4u : 0u) | (triln << 3) | (lodclamp ? 0x40u : 0u));
-		}
-		// EmulateBlending: blending by Ad (ALPHA.C 1) is outside the census (God Hand blends by As or FIX only)
-		if (!no_rt && (!d.IsOpaque() || alpha.IsBlack()) && alpha.C() == 1)
-			return gap(G_BLEND_AD);
-		// DetermineVSConfig (Special half-pixel offset: the unscaled form at 1x, the scaled one above it, mod_xy 0)
-		const float rtscale = m_set.scale;
-		const int rtsize_x = static_cast<int>(std::ceil(static_cast<float>(uw) * rtscale));
-		const int rtsize_y = static_cast<int>(std::ceil(static_cast<float>(uh) * rtscale));
-		float vsx, vsy, vox, voy;
-		{
-			float vs[2], vo[2];
-			VsTransform(rtscale, uw, uh, xo, yo, vs, vo);
-			vsx = vs[0], vsy = vs[1], vox = vo[0], voy = vo[1];
-		}
-		int scissor[4] = {static_cast<int>(rtscale * static_cast<float>(sc.X0())), static_cast<int>(rtscale * static_cast<float>(sc.Y0())),
-			static_cast<int>(rtscale * static_cast<float>(sc.X1() + 1)), static_cast<int>(rtscale * static_cast<float>(sc.Y1() + 1))};
-		scissor[0] = std::max(scissor[0], 0), scissor[1] = std::max(scissor[1], 0);
-		scissor[2] = std::min(scissor[2], rtsize_x), scissor[3] = std::min(scissor[3], rtsize_y);
-		const int alpha_min = d.Alpha_().min, alpha_max = d.Alpha_().max;
-
-		// ---- the native draw (compat/NativeRenderVK.cpp Draw, live) ----
-		const bool no_tex = !have_src;
-		if (prim.TME() ? false : false)
-			return gap(G_PRIM);
-		if (st.pabe & 1u || st.dthe & 1u || !(st.colclamp & 1u) || (st.fba & 1u))
-			return gap(G_STATE);
-		const bool keep_alpha = !no_rt && frame.FBMSK() == 0xFF000000u;
-		if (!no_rt && (frame.PSM() != 0 || (frame.FBMSK() != 0 && !keep_alpha)))
-			return gap(G_FRAME);
-		if (!no_ds && (Psm(zbuf.PSM()).fmt != 2 || !test.ZTE() || test.ZTST() == ZTST_NEVER))
-			return gap(G_DEPTH);
-		if (!no_tex && tex0.TFX() != TFX_MODULATE && tex0.TFX() != TFX_HIGHLIGHT2)
-			return gap(G_TFX);
-		const bool over = alpha_max > 128 && !no_rt && prim.ABE() && alpha.A() == 0 && alpha.B() == 1 && alpha.C() == 0 && alpha.D() == 1;
-		// 1201 with As over 128 (EmulateBlending, BLEND_HW1): no primitive overlap: the barrier's sw blend; else the plain HW1
-		// blend (its factor As clamped at 1 as the GS's dual-source one)
-		const bool mul_over = alpha_max > 128 && !no_rt && prim.ABE() && alpha.A() == 1 && alpha.B() == 2 && alpha.C() == 0 && alpha.D() == 1;
-		// 1200, (Cd - 0) As + Cs (the town's and the arena's neon, HUD layers): the PS2's own sum, in the shader with Cd from a copy
-		// (B_ADDC). A constant As needs less: 128 is Cd + Cs, the fixed function's ONE / ONE (B_PLUS); 0 is Cs. Not when
-		// EmulateBlending would have zeroed Cs first (D becomes 0: 1202, a gap): a colour-less vertex under MODULATE, no fog colour
-		const bool cs_kept = (prim.TME() && tex0.TFX() == TFX_DECAL) || (prim.FGE() && (static_cast<u32>(st.fogcol) & 0xFFFFFFu) != 0u) ||
-							 t.cmax[0] > 0 || t.cmax[1] > 0 || t.cmax[2] > 0 || (prim.TME() && tex0.TFX() != TFX_MODULATE && t.cmax[3] > 0);
-		const bool add_cd = !no_rt && prim.ABE() && alpha.A() == 1 && alpha.B() == 2 && alpha.C() == 0 && alpha.D() == 0 && cs_kept;
-		Blend add_blend = B_NONE;
-		if (add_cd)
-		{
-			const bool constant = alpha_min == alpha_max;
-			add_blend = constant && alpha_max == 0 ? B_NONE : constant && alpha_max == 128 ? B_PLUS : B_ADDC;
-		}
-		const bool add_over = add_cd && alpha_max > 128;
-		if (alpha_max > 128 && !over && !mul_over && !add_over && !(alpha.A() != 0 && alpha.B() == 0) &&
-			!(prim.ABE() && alpha.A() == 0 && alpha.B() == 2 && alpha.C() == 0 && alpha.D() == 1))
-			return gap(G_ALPHA_OVER);
-		Blend blend = B_NONE;
-		if (prim.ABE() && !no_rt)
-		{
-			const Alpha& a = alpha;
-			if (a.A() == 0 && a.B() == 1 && a.C() == 0 && a.D() == 1)
-				blend = over ? B_OVER : (alpha_min == 128 && alpha_max == 128) ? B_NONE : B_MIX;
-			else if (a.A() == 0 && a.B() == 2 && a.C() == 0 && a.D() == 1)
-				blend = B_ADD;
-			else if (a.A() == 1 && a.B() == 2 && a.C() == 0 && a.D() == 1)
-				blend = mul_over && NoOverlap(q) ? B_MULO : B_MUL;
-			else if (add_cd)
-				blend = add_blend;
-			else if (a.A() == 2 && a.B() == 1 && a.C() == 0 && a.D() == 1)
-				blend = B_DARK;
-			else if (a.A() == 1 && a.B() == 0 && a.C() == 0 && a.D() == 1)
-				blend = B_BACK;
-			else if (a.A() == 2 && a.B() == 0 && a.C() == 0 && a.D() == 1)
-				blend = B_SUB;
-			else
-				return gap(G_BLEND);
-		}
-		// the GS's alpha test simplifications (TryAlphaTest, EmulateAlphaTest) on the context's TEST
-		const u32 afail = test.GetAFAIL(frame.PSM());
-		if (test.ATE() && test.ATST() != ATST_ALWAYS && test.ATST() != ATST_NEVER && test.ATST() != ATST_GEQUAL && test.ATST() != ATST_GREATER)
-			return gap(G_ALPHA_TEST);
-		if (test.ATE() && afail != AFAIL_KEEP && afail != AFAIL_FB_ONLY && !no_rt)
-			return gap(G_ALPHA_TEST);
-		bool zmask = zbuf.ZMSK() || !test.ZTE() || (test.ATE() && test.ATST() == ATST_NEVER && test.AFAIL() != AFAIL_ZB_ONLY);
-		bool fm_all = false;
-		bool ate = test.ATE();
-		if (ate)
-		{
-			bool known = test.ATST() == ATST_ALWAYS;
-			if (!known && afail == AFAIL_FB_ONLY && zmask)
-				known = true;
-			if (!known)
-			{
-				AlphaResult r = AlphaRange(test.ATST(), static_cast<int>(test.AREF()), ate_amin, ate_amax);
-				if (r == R_UNKNOWN && ate2_valid)
-					r = AlphaRange(test.ATST(), static_cast<int>(test.AREF()), ate2_amin, ate2_amax);
-				if (r == R_ALL_FAIL)
-				{
-					zmask = true;
-					if (afail == AFAIL_KEEP)
-						fm_all = true;
-				}
-				known = r != R_UNKNOWN;
-			}
-			ate = !known;
-		}
-		if (fm_all && zmask)
-			return gap(G_NOTHING);
-		if (fm_all)
-			return gap(G_ALPHA_TEST);
-		const bool depth_write = !no_ds && !(ate && test.ATST() == ATST_NEVER && test.AFAIL() != AFAIL_ZB_ONLY) && !zmask && test.ZTE();
-		const bool depth_read = !no_ds && test.ZTE() && (test.ZTST() == ZTST_GEQUAL || test.ZTST() == ZTST_GREATER);
-
-		// the draw's vertex trace for the plan (min / max over the indexed vertices; CorrectDepthTrace over the buffer)
-		bool eq_z = true, eq_rgba = true;
-		float qmin = FLT_MAX, qmax = -FLT_MAX;
-		u32 zmax = 0;
-		{
-			const Vtx& f = q.buf[q.idx[0]];
-			for (const u16 i : q.idx)
-			{
-				const Vtx& v = q.buf[i];
-				eq_z &= v.z == f.z;
-				eq_rgba &= v.rgba == f.rgba;
-				qmin = std::min(qmin, v.q);
-				qmax = std::max(qmax, v.q);
-				zmax = std::max(zmax, v.z);
-			}
-			if (eq_z && test.ZTE() && test.ZTST() > ZTST_ALWAYS)
-				eq_z = ZBitsConst(q.buf, q.next);
-		}
-		if (!prim.IIP() && !eq_rgba)
-			for (size_t i = 0; i + 2 < q.idx.size(); i += 3)
-			{
-				const u32 c = q.buf[q.idx[i]].rgba;
-				if (q.buf[q.idx[i + 1]].rgba != c || q.buf[q.idx[i + 2]].rgba != c)
-					return gap(G_FLAT);
-			}
-		std::vector<Vtx>& verts = plan.verts;
-		std::vector<u16>& idx = plan.idx;
-		verts.assign(q.buf.begin(), q.buf.begin() + q.next);
-		idx = q.idx;
-		if (eq_z)
-		{
-			// FlushPrim's texel rounding on the draw's own copy (as the live draw does: its trace ran before)
-			std::vector<u8> done(verts.size(), 0);
-			const auto mask = [](int exp, int max_exp) { return (1u << std::min(9 + (max_exp - exp), 23)) - 1; };
-			for (size_t n = idx.size(); n-- > 0;)
-			{
-				Vtx& v = verts[idx[n]];
-				if (done[idx[n]])
-					continue;
-				done[idx[n]] = 1;
-				u32 S = std::bit_cast<u32>(v.s), T = std::bit_cast<u32>(v.t), Q = std::bit_cast<u32>(v.q);
-				const int expS = (S >> 23) & 0xff, expT = (T >> 23) & 0xff, expQ = (Q >> 23) & 0xff;
-				S &= ~mask(expS, std::max(expS, expQ));
-				T &= ~mask(expT, std::max(expT, expQ));
-				Q &= ~0xffu;
-				v.s = std::bit_cast<float>(S);
-				v.t = std::bit_cast<float>(T);
-				v.q = std::bit_cast<float>(Q);
-			}
-		}
-		// the alpha test's mode
-		enum { A_NONE, A_KEEP, A_SIMPLE_FB_ONLY, A_PASS_THEN_FAIL } mode = A_NONE;
-		if (ate)
-		{
-			u32 atst = test.ATST();
-			u32 af = afail;
-			if (no_rt)
-			{
-				if (af == AFAIL_RGB_ONLY)
-					af = AFAIL_FB_ONLY;
-				if (!depth_write)
-					atst = ATST_NEVER;
-				if ((af == AFAIL_FB_ONLY && !depth_write) || af == AFAIL_ZB_ONLY)
-					atst = ATST_ALWAYS;
-				if (af == AFAIL_FB_ONLY)
-					af = AFAIL_KEEP;
-			}
-			if (af == AFAIL_FB_ONLY && !depth_write)
-				atst = ATST_ALWAYS;
-			if (atst == ATST_ALWAYS)
-				mode = A_NONE;
-			else if (atst == ATST_NEVER)
-				return gap(G_ALPHA_TEST);
-			else if (af == AFAIL_KEEP)
-				mode = A_KEEP;
-			else
-			{
-				const bool independent_z = (test.ZTST() == ZTST_GEQUAL && eq_z) || test.ZTST() == ZTST_ALWAYS || !depth_write || NoOverlap(q);
-				mode = independent_z ? A_SIMPLE_FB_ONLY : A_PASS_THEN_FAIL;
-			}
-		}
-		// depth: the clamp and the floor
-		const bool flat_z = eq_z;
-		const bool large_z = zmax > 0xFFFFu;
-		u32 max_depth = 0xFFFFFFFFu;
-		bool zclamp = false;
-		bool zfloor = !flat_z && (depth_write || (depth_read && test.ZTST() == ZTST_GREATER));
-		if (depth_write && large_z)
+		// ---- the depth's precision ----
+		// A pixel that fails the alpha test still draws its colour, without its depth: in two passes. Where no pixel's own depth can
+		// hide another of the draw's: the colour of all, then the depth of those that pass; else those that pass, then the rest.
+		const bool independent = tested == A_FRAME_ONLY && ((test.ZTST() == ZTST_GEQUAL && flat_z) || test.ZTST() == ZTST_ALWAYS || Apart(verts, idx));
+		const bool pass_then_fail = tested == A_FRAME_ONLY && !independent;
+		plan.zfloor = !flat_z && (zwe || (ztested && test.ZTST() == ZTST_GREATER));
+		if (zwe && span.z1 > 0xFFFFu) // the buffer holds 16 bits
 		{
 			if (flat_z)
-				max_depth = 0xFFFFu;
+				plan.max_depth = 0xFFFFu;
 			else
-				zclamp = true;
+				plan.zclamp = true;
 		}
-		float depth_scale = 1.0f;
 		if (m_set.precise_depth)
 		{
-			const bool applies = depth_read && q.next >= 3;
-			const bool tie = !depth_write && test.ZTST() == ZTST_GEQUAL;
-			const PlanKind kind = applies ? PreciseKind(verts, idx, programs, tie, mode == A_PASS_THEN_FAIL) : PD_NONE;
-			ApplyPrecise(kind, tie, max_depth, m_order_tris, verts, idx);
+			const bool tie = !zwe && test.ZTST() == ZTST_GEQUAL;
+			const PreciseDepth kind = ztested ? PreciseKind(verts, idx, programs, tie, pass_then_fail) : PD_NONE;
+			ApplyPrecise(kind, tie, plan.max_depth, m_order_tris, verts, idx);
 			++m_precise[kind];
 			if (kind == PD_WHOLE_TIE || kind == PD_EXACT || kind == PD_EXACT_ORDER)
 			{
 				const u32 unit = kind == PD_WHOLE_TIE ? 256u : 65536u;
-				depth_scale = 1.0f / static_cast<float>(unit);
-				if (max_depth != 0xFFFFFFFFu)
-					max_depth = static_cast<u32>(std::min<u64>(static_cast<u64>(max_depth) * unit + (unit - 1u), 0xFFFFFFFFull));
-				zfloor = false;
+				plan.depth_scale = 1.0f / static_cast<float>(unit);
+				if (plan.max_depth != 0xFFFFFFFFu)
+					plan.max_depth = static_cast<u32>(std::min<u64>(static_cast<u64>(plan.max_depth) * unit + (unit - 1u), 0xFFFFFFFFull));
+				plan.zfloor = false;
 			}
 		}
-		// Perspective Shading
-		const bool iip = prim.IIP() && !eq_rgba;
-		const bool persp = m_set.perspective_shading && iip && qmin > 0.0f && std::isfinite(qmax);
 
 		// ---- the passes ----
 		Pass base;
+		base.color = colour;
 		base.blend = blend;
-		base.color = true;
 		// the stored alpha As as it is: the fixed function's alpha ONE x the shader's As / 128 would store it x 255 / 128; CONSTANT
 		// (128 / 255) stores the byte (with the alpha kept, nothing is stored)
 		base.blend_const = (blend == B_MIX || blend == B_DARK) && !keep_alpha;
-		plan.npass = 1;
-		plan.pass[0] = base;
-		plan.pass[0].zwe = depth_write;
-		switch (mode)
+		base.zwe = zwe;
+		plan.npass = tested == A_FRAME_ONLY ? 2 : 1;
+		plan.pass[0] = plan.pass[1] = base;
+		if (tested == A_KEEP || pass_then_fail)
+			plan.pass[0].atst = 1;
+		if (pass_then_fail)
+			plan.pass[1].atst = 2, plan.pass[1].zwe = false;
+		if (independent)
 		{
-			case A_KEEP:
-				plan.pass[0].atst = 1;
-				break;
-			case A_PASS_THEN_FAIL:
-				plan.pass[0].atst = 1;
-				plan.pass[1] = base;
-				plan.pass[1].atst = 2;
-				plan.pass[1].zwe = false;
-				plan.npass = 2;
-				break;
-			case A_SIMPLE_FB_ONLY:
-				plan.pass[0].zwe = false;
-				if (depth_write)
-				{
-					plan.pass[1] = base;
-					plan.pass[1].atst = 1;
-					plan.pass[1].zwe = true;
-					plan.pass[1].color = false;
-					plan.pass[1].blend = B_NONE;
-					plan.pass[1].blend_const = false;
-					plan.npass = 2;
-				}
-				break;
-			default:
-				break;
+			plan.pass[0].zwe = false;
+			plan.pass[1] = Pass{};
+			plan.pass[1].atst = 1, plan.pass[1].zwe = true, plan.pass[1].color = false;
 		}
-		if (no_rt)
-			for (u32 i = 0; i < plan.npass; i++)
-			{
-				plan.pass[i].color = false;
-				plan.pass[i].blend = B_NONE;
-				plan.pass[i].blend_const = false;
-			}
-		++m_passes[mode == A_NONE ? 0 : plan.npass];
+		++m_passes[tested == A_NONE ? 0 : plan.npass];
 
-		// the draw's rectangle in render-target pixels (its vertices through the transform), for the read of B_OVER / B_BACK
-		const int rtw = rtsize_x, rth = rtsize_y;
-		float bx0 = FLT_MAX, by0 = FLT_MAX, bx1 = -FLT_MAX, by1 = -FLT_MAX;
-		for (const u16 i : q.idx)
-		{
-			const Vtx& v = q.buf[i];
-			const float nx = (static_cast<float>(v.X()) - 0.05f) * vsx - vox;
-			const float ny = (static_cast<float>(v.Y()) - 0.05f) * vsy - voy;
-			const float px = (nx + 1.0f) * 0.5f * static_cast<float>(rtw);
-			const float py = (ny + 1.0f) * 0.5f * static_cast<float>(rth);
-			bx0 = std::min(bx0, px), by0 = std::min(by0, py), bx1 = std::max(bx1, px), by1 = std::max(by1, py);
-		}
-		int rect[4] = {static_cast<int>(std::floor(bx0)) - 1, static_cast<int>(std::floor(by0)) - 1, static_cast<int>(std::ceil(bx1)) + 1,
-			static_cast<int>(std::ceil(by1)) + 1};
-		// the GS's draw area (the trace's box, a pixel each way, scaled: GSVector4i truncates), joined (runion as is)
-		{
-			const float dbox[4] = {(t.pmin[0] - 1.0f) * rtscale, (t.pmin[1] - 1.0f) * rtscale, (t.pmax[0] + 1.0f) * rtscale, (t.pmax[1] + 1.0f) * rtscale};
-			int da[4] = {static_cast<int>(dbox[0]), static_cast<int>(dbox[1]), static_cast<int>(dbox[2]), static_cast<int>(dbox[3])};
-			da[0] = std::max(da[0], 0), da[1] = std::max(da[1], 0), da[2] = std::min(da[2], rtw), da[3] = std::min(da[3], rth);
-			da[0] = std::max(da[0], scissor[0]), da[1] = std::max(da[1], scissor[1]);
-			da[2] = std::min(da[2], scissor[2]), da[3] = std::min(da[3], scissor[3]);
-			rect[0] = std::min(rect[0], da[0]), rect[1] = std::min(rect[1], da[1]);
-			rect[2] = std::max(rect[2], da[2]), rect[3] = std::max(rect[3], da[3]);
-		}
-		rect[0] = std::max({rect[0], scissor[0], 0}), rect[1] = std::max({rect[1], scissor[1], 0});
-		rect[2] = std::min({rect[2], scissor[2], rtw}), rect[3] = std::min({rect[3], scissor[3], rth});
-		if (rect[0] >= rect[2] || rect[1] >= rect[3])
-			return gap(G_NOTHING);
-
-		plan.vertex_scale[0] = vsx, plan.vertex_scale[1] = vsy;
-		plan.vertex_offset[0] = vox, plan.vertex_offset[1] = voy;
-		plan.max_depth = max_depth;
-		plan.depth_scale = depth_scale;
-		plan.st_scale[0] = st_scale[0], plan.st_scale[1] = st_scale[1];
 		const u32 fogcol = static_cast<u32>(st.fogcol);
 		plan.fog_aref[0] = static_cast<float>(fogcol & 0xFFu);
 		plan.fog_aref[1] = static_cast<float>((fogcol >> 8) & 0xFFu);
 		plan.fog_aref[2] = static_cast<float>((fogcol >> 16) & 0xFFu);
 		constexpr float small_val = 0x100p-23f;
-		plan.fog_aref[3] = test.ATST() == ATST_GREATER ? static_cast<float>(test.AREF()) - small_val + 1.0f : static_cast<float>(test.AREF()) - small_val;
+		plan.fog_aref[3] = static_cast<float>(test.AREF()) - small_val + (test.ATST() == ATST_GREATER ? 1.0f : 0.0f);
 		plan.max_depth_ps = static_cast<float>(0xFFFFu) * 0x1p-32f;
-		plan.iip = iip;
-		plan.persp = persp;
-		plan.zfloor = zfloor;
-		plan.zclamp = zclamp;
+		plan.iip = prim.IIP() && !span.one_colour;
+		plan.persp = m_set.perspective_shading && plan.iip && span.q0 > 0.0f && std::isfinite(span.q1);
 		plan.fog = prim.FGE();
-		plan.af = sw_aniso > 1 ? std::min<u32>(sw_aniso, 31) : 0;
-		plan.lod = automatic_lod;
-		plan.tfx = no_tex ? 4 : static_cast<u8>((tex0.TFX() == TFX_HIGHLIGHT2 ? 3 : 0) | (tex0.TCC() ? 0 : 8)); // 8: TCC 0
-		plan.ztst = no_ds ? ZTST_ALWAYS : test.ZTST();
-		plan.no_ds = no_ds;
+		plan.ztst = uses_depth ? test.ZTST() : static_cast<u32>(ZTST_ALWAYS);
+		plan.no_ds = !uses_depth;
 		plan.keep_alpha = keep_alpha;
-		plan.no_rt = no_rt;
-		plan.textured = !no_tex;
-		plan.tex0 = st.tex0, plan.texa = st.texa, plan.clamp = st.clamp;
-		plan.sampler = sampler;
-		plan.gen_mips = gen_mips;
+		plan.no_rt = !colour;
 		plan.rt = TargetRef{frame.Block(), frame.FBW(), frame.PSM()};
 		plan.ds = TargetRef{zbuf.Block(), frame.FBW(), zbuf.PSM()};
 		plan.rt_w = rtw, plan.rt_h = rth;
-		std::memcpy(plan.scissor, scissor, sizeof(scissor));
-		if (blend == B_OVER || blend == B_BACK || blend == B_MULO || blend == B_ADDC)
-			std::memcpy(plan.read, rect, sizeof(rect));
-		(void)prim.Type();
 		return gap(G_NONE);
 	}
 
 	void VsTransform(float scale, int uw, int uh, s32 ofx, s32 ofy, float vs[2], float vo[2])
 	{
-		const int rtsize_x = static_cast<int>(std::ceil(static_cast<float>(uw) * scale));
-		const int rtsize_y = static_cast<int>(std::ceil(static_cast<float>(uh) * scale));
-		const float ox = static_cast<float>(static_cast<int>(ofx)), oy = static_cast<float>(static_cast<int>(ofy));
-		float sx, sy, ox2, oy2;
-		if (scale > 1.0f)
-		{
-			sx = 2.0f * scale / static_cast<float>(rtsize_x << 4);
-			sy = 2.0f * scale / static_cast<float>(rtsize_y << 4);
-			ox2 = -1.0f / static_cast<float>(rtsize_x);
-			oy2 = -1.0f / static_cast<float>(rtsize_y);
-		}
-		else
-		{
-			sx = 2.0f / static_cast<float>(uw << 4);
-			sy = 2.0f / static_cast<float>(uh << 4);
-			ox2 = -1.0f / static_cast<float>(uw);
-			oy2 = -1.0f / static_cast<float>(uh);
-		}
-		vs[0] = sx, vs[1] = sy;
-		vo[0] = ox * sx + ox2 + 1, vo[1] = oy * sy + oy2 + 1;
+		const float w = std::ceil(static_cast<float>(uw) * scale), h = std::ceil(static_cast<float>(uh) * scale);
+		vs[0] = 2.0f * scale / (w * 16.0f);
+		vs[1] = 2.0f * scale / (h * 16.0f);
+		vo[0] = static_cast<float>(ofx) * vs[0] - 1.0f / w + 1;
+		vo[1] = static_cast<float>(ofy) * vs[1] - 1.0f / h + 1;
 	}
 
 	std::string Planner::Report() const
