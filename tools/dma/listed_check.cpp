@@ -52,6 +52,7 @@ void ps2x::savestate::onLoaded(std::function<void()>) {}
 void kamite::native::screen_draws::loaded() {}
 bool kamite::native::screen_draws::readable(const uint8_t *, uint32_t, uint32_t) { return false; }
 void kamite::native::screen_draws::reloaded(uint32_t, uint32_t, uint64_t, uint32_t) {}
+uint32_t kamite::native::screen_draws::beforeOurs(const uint8_t *, uint32_t, uint32_t) { return 0u; }
 bool kamite::native::hud_draws::readable(const uint8_t *, uint32_t, uint32_t) { return false; }
 void kamite::native::hud_draws::reloaded(uint32_t, uint32_t, uint64_t, uint32_t) {}
 bool kamite::native::effect_draws::reloaded(const uint8_t *, uint32_t, uint32_t) { return false; }

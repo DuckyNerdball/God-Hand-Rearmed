@@ -11,6 +11,7 @@ Newest first, one line per change; the code comments say how.
 - Fix: a new Graphics API in OPTIONS says again that it applies from the next start.
 - Removed: the GIF dump and Draw dump keys (they did nothing since the new renderer).
 - Internal: PCSX2's GS can no longer be switched back on; the game talks to the renderer and its overlays directly.
+- Internal: the screen filters and the glow are no longer read from PS2 packets, also right after loading an older save state.
 
 ## December 20, 2026
 

@@ -886,5 +886,5 @@ cActionButton_setCommandList,0x001F7900,decomp,cActionButton_setCommandList,src/
 TimedButton_tick,0x001F6F58,decomp,TimedButton_tick,src/cod/00129ba0.c,722a0cf,65346551c075,action buttons (game/events/action_buttons.cpp)
 func_0013BD40,0x0013BD40,decomp,func_0013BD40,src/cod/0013bd40.c,722a0cf,8ffc214f4b03,action buttons (game/events/action_buttons.cpp)
 StepPlayerMode1ByPhase_11A820,0x0011A820,decomp,StepPlayerMode1ByPhase_11A820,src/cod/0011a820.c,722a0cf,1e98c090170a,Gene's mode 1 (game/gene/states_c.cpp)
-classCFILTER_TAG_Filter_main,0x002A0940,decomp,classCFILTER_TAG_Filter_main,src/cod/002a0940.c,722a0cf,c896b054e842,the screen passes (native/screen_passes.cpp): the pass's numbers queued in the packet's place, no GS packet; only with our renderer alone
-Panel_setupOnce,0x002E8318,decomp,Panel_setupOnce,src/cod/001df890.c,722a0cf,eb1da8550884,the screen passes (native/screen_passes.cpp): the pass's numbers queued in the packet's place, no GS packet; only with our renderer alone
+classCFILTER_TAG_Filter_main,0x002A0940,decomp,classCFILTER_TAG_Filter_main,src/cod/002a0940.c,722a0cf,c896b054e842,the screen passes (native/screen_passes.cpp): the pass's numbers queued in the packet's place, no GS packet
+Panel_setupOnce,0x002E8318,decomp,Panel_setupOnce,src/cod/001df890.c,722a0cf,eb1da8550884,the screen passes (native/screen_passes.cpp): the pass's numbers queued in the packet's place, no GS packet

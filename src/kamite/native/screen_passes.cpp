@@ -117,11 +117,8 @@ namespace kamite::native::screen_passes
         }
     }
 
-    bool readGlow(const uint8_t *ram, uint32_t object, Glow &out)
+    static bool readTaps(const uint8_t *ram, Glow &out)
     {
-        if (read<uint32_t>(ram, object + 0x2B0u) != 0u || read<uint32_t>(ram, 0x3C1180u) != 512u || read<uint32_t>(ram, 0x3C118Cu) != 448u)
-            return false;
-        out.strength = static_cast<uint32_t>(static_cast<int32_t>(read<float>(ram, object + 0x194u) * 128.0f)) & 0xFFu;
         for (uint32_t i = 0u; i < 25u; ++i) // WaveObj_initFromParam's tables
         {
             const int32_t offset = read<int32_t>(ram, 0x61B540u + 4u * i);
@@ -130,6 +127,13 @@ namespace kamite::native::screen_passes
             out.weight[i] = static_cast<uint8_t>(static_cast<int32_t>(read<float>(ram, 0x61B5C0u + 4u * i) * 256.0f)), out.offset[i] = static_cast<int8_t>(-offset);
         }
         return true;
+    }
+    bool readGlow(const uint8_t *ram, uint32_t object, Glow &out)
+    {
+        if (read<uint32_t>(ram, object + 0x2B0u) != 0u || read<uint32_t>(ram, 0x3C1180u) != 512u || read<uint32_t>(ram, 0x3C118Cu) != 448u)
+            return false;
+        out.strength = static_cast<uint32_t>(static_cast<int32_t>(read<float>(ram, object + 0x194u) * 128.0f)) & 0xFFu;
+        return readTaps(ram, out);
     }
     void glowOps(const Glow &glow, std::vector<NativeScreenOp> &source, std::vector<NativeScreenOp> &add)
     {
@@ -182,5 +186,33 @@ namespace kamite::native::screen_passes
         if (kind == kGlowAdd)
             out.after = {0x1000000000008005ull, 0xEull, 0x8000000068ull, 0x42ull, 0x3000Aull, 0x47ull, 0x80070ull, 0x4Cull, 0x3A0000F8ull, 0x4Eull, 0x20000005DC00BB00ull, 6ull};
         return true;
+    }
+
+    uint32_t beforeOurs(const uint8_t *ram, uint32_t at, uint32_t index, uint8_t *packet)
+    {
+        constexpr uint32_t kFilterContext = 0x586C00u; // Filter_main builds its packet at its context
+        if (isPacket(ram + (at & 0x1FFFFFFu)))
+            return 0u;
+        if (at == kFilterContext && index == 4u)
+        {
+            Filters filters;
+            if (!readFilters(ram, at, filters))
+                return 0u;
+            writePacket(packet, kFilters, &filters, sizeof(filters));
+            return kFilters;
+        }
+        // the glow's: one tag, its first GIF tag's FRAME_1 the scratch image it draws to, or the picture
+        const uint64_t frame = read<uint64_t>(ram, at + 0x30u);
+        const bool picture = frame == 0xFF00000000080070ull;
+        if (index < 9u || index > 12u || read<uint64_t>(ram, at + 0x38u) != 0x4Cu || read<uint64_t>(ram, at + 0x20u) != 0x1000000000008004ull ||
+            (index == 9u ? !picture : frame != 0x201C8u && frame != 0x201D0u && frame != 0x201D8u))
+            return 0u;
+        Glow glow;
+        if (!readTaps(ram, glow))
+            return 0u;
+        glow.strength = read<uint8_t>(ram, at + 0xA8u); // (its object isn't known here: the packet's colour)
+        const uint32_t kind = index == 9u ? kGlowAdd : index == 11u ? kGlowSource : kGlowRest;
+        writePacket(packet, kind, &glow, sizeof(glow));
+        return kind;
     }
 }

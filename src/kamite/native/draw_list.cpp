@@ -220,7 +220,7 @@ namespace kamite::native::draw_list
     namespace
     {
         // The last tag of the packet at `at`: its first NEXT, past cnt / ref tags. func_0014FF00 made that NEXT when it linked the
-        // packet; every packet the natives' readers take has its tags so (walkDirects, walkInline, the movie's: cnt and ref, the last
+        // packet; every packet the natives' readers take has its tags so (walkDirects, the movie's: cnt and ref, the last
         // one a NEXT). 0xFFFFFFFF: another tag first.
         uint32_t lastTag(const uint8_t *ram, uint32_t at)
         {
@@ -273,7 +273,10 @@ namespace kamite::native::draw_list
                                 break;
                             uint64_t tag;
                             std::memcpy(&tag, ram + at, 8);
-                            if (screen_draws::readable(ram, at, tail))
+                            const uint32_t record = bucket == 4u && at == tail ? screen_draws::beforeOurs(ram, at, n - i) : 0u;
+                            if (record != 0u)
+                                listPackets(half, &at, &tail, &tag, 1u, Source::Proven, &record);
+                            else if (screen_draws::readable(ram, at, tail))
                                 screen_draws::reloaded(at, tail, tag, half);
                             else if (!(at == tail && effect_draws::reloaded(ram, at, half)) && hud_draws::readable(ram, at, tail))
                                 hud_draws::reloaded(at, tail, tag, half);

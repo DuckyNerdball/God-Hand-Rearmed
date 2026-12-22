@@ -1559,7 +1559,7 @@ namespace kamite::native::packet
 
         // ---- the screen filters (classCFILTER_TAG_Filter_main 0x2A0940, decomp src/cod/002a0940.c) and the glow (Panel_setupOnce 0x2E8318,
         // src/cod/001df890.c): their numbers in a packet of one quadword each (screen_passes.h) instead of the GS packets theirs write.
-        // Only with the new renderer alone: the GS beside it draws the game's own packets. The EE time is the original's.
+        // The EE time is the original's.
         constexpr uint32_t kFilterMain = 0x2A0940u, kGlowMain = 0x2E8318u;
         bool queuePass(RealEnv &env, R5900Context *ctx, uint32_t index, uint32_t packet, uint32_t kind, const void *numbers, uint32_t bytes)
         {
@@ -1582,7 +1582,7 @@ namespace kamite::native::packet
                 const uint32_t context = e::u32(ctx, e::a0);
                 uint32_t at;
                 screen_passes::Filters filters;
-                if (!env.atEnd || !screen_draws::alone() || !plainRam(context, 0x14340u, at))
+                if (!env.atEnd || !screen_draws::drawn() || !plainRam(context, 0x14340u, at))
                     return false;
                 if ((e::read32(env, 0x747A80u) & 0x4000000u) == 0u)
                 {
@@ -1611,7 +1611,7 @@ namespace kamite::native::packet
                 const uint32_t object = e::u32(ctx, e::a0);
                 uint32_t at;
                 screen_passes::Glow glow;
-                if (!env.atEnd || !screen_draws::alone() || !plainRam(object, 0x2C0u, at))
+                if (!env.atEnd || !screen_draws::drawn() || !plainRam(object, 0x2C0u, at))
                     return false;
                 if ((e::read32(env, at + 0x11Cu) & 0x800000u) == 0u)
                 {

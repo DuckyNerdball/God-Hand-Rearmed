@@ -33,11 +33,15 @@ namespace kamite::native::screen_passes
     bool readGlow(const uint8_t *ram, uint32_t object, Glow &out);
 
     // The packets: their bytes, and what draws them.
-    enum : uint32_t { kFilters = 1u, kGlowSource, kGlowAdd };
+    enum : uint32_t { kFilters = 1u, kGlowSource, kGlowAdd, kGlowRest };
     constexpr uint32_t kPacketBytes = 0x80u; // each
     void writePacket(uint8_t *packet, uint32_t kind, const void *numbers, uint32_t bytes);
     bool isPacket(const uint8_t *packet);
     bool ops(const uint8_t *packet, screen_draws::Packet &out);
+    // A packet the game's own functions queued in bucket 4 before these replaced them (a state saved until Dec 21): which of ours stands
+    // for it, written to packet out of the settings in the same memory. kGlowRest: nothing does (the glow's clears and blurs: its source's
+    // passes are all of them). 0: another writer's.
+    uint32_t beforeOurs(const uint8_t *ram, uint32_t at, uint32_t index, uint8_t *packet);
 
     void filterOps(const Filters &filters, std::vector<NativeScreenOp> &ops);
     void glowOps(const Glow &glow, std::vector<NativeScreenOp> &source, std::vector<NativeScreenOp> &add);
