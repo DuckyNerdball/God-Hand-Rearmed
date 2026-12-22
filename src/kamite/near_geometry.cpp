@@ -51,7 +51,7 @@
 
 // xxHash, header only (PCSX2's copy): the microcode's content hash for the analysis cache.
 #define XXH_INLINE_ALL
-#include "../../thirdparty/pcsx2/3rdparty/include/xxhash.h"
+#include "../../thirdparty/xxhash/xxhash.h"
 
 namespace kamite
 {
@@ -687,7 +687,7 @@ namespace kamite
         thread_local uint32_t t_prim = 0;   // PRIM as the GS has it (this thread's PATH1)
         thread_local bool t_primKnown = false;
 
-        // What a packet draws, for the GS's see-through oval (pcsx2gs GSState::GIFRegHandlerNOP, ApplySeeThrough):
+        // What a packet draws, for the GS's see-through oval (the renderer's see_through):
         // 1 = the stage (a kick of the big renderers with their own clipper, findStageKicks), 0 = anything else
         // (characters, their coats and chains, the simple objects). Told to the GS by a NOP write carrying "KMSE" (nothing to the PS2) in front of the first packet of
         // each run of one class: Gene's arms reaching towards the camera and the enemies between it and him were

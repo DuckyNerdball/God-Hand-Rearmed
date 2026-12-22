@@ -112,8 +112,8 @@ namespace ps2x::host
     {
         // A message box at the top left (background rgba, fade) and the FPS line at the bottom left; empty: none
         void (*osd)(const char *top, uint32_t topRgba, float topAlpha, const char *bottom);
-        void (*menu)(void *draw, void *user);  // the F2 menu (a Pcsx2GsMenuFn; nullptr hides it)
-        void (*menuInput)(const void *input);  // a Pcsx2GsMenuInput
+        void (*menu)(void *draw, void *user);  // the F2 menu (a Ps2xMenuFn; nullptr hides it)
+        void (*menuInput)(const void *input);  // a Ps2xMenuInput
     };
     void SetOverlays(const Overlays *overlays);
     void SetOsd(const char *top, uint32_t topRgba, float topAlpha, const char *bottom);

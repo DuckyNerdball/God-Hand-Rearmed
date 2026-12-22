@@ -1,4 +1,4 @@
-// PCSX2's convert.glsl passes the new renderer needs, the same arithmetic (thirdparty/pcsx2-gs/resources/shaders/vulkan/convert.glsl):
+// PCSX2's convert.glsl passes the new renderer needs, the same arithmetic (its bin/resources/shaders/vulkan/convert.glsl, 695e267):
 // merge.glsl's circuit 1 (GSDeviceVK::DoMerge): a triangle over the viewport, the source read at the pixel drawn (StretchRect with a
 // nearest sampler, 1:1). STRETCH: ps_copy as Target::Update draws GS memory into a target (DrawMultiStretchRects): GSDeviceVK::
 // DoMultiStretchRects' quad, the source sampled at its texture coordinate. Targets keep the PS2's 8-bit alpha as it is (no RTA).

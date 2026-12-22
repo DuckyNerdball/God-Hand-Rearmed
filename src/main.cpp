@@ -12,9 +12,7 @@
 #include "runtime/ps2_pnach.h"
 #include "runtime/ps2_save_state.h"
 #include "ps2_runtime.h"
-#include "runtime/gs/gs_gpu_backend.h"
 #include "ps2_host.h"
-#include "runtime/gs/gs_threaded_backend.h"
 #include "kamite/olivia_player.h"
 #include "kamite/taunt_voice.h"
 #include "kamite/gene_costume.h"
@@ -133,8 +131,8 @@ void registerGeneratedVu1Programs(); // generated/vu1/vu1_programs.cpp (VU1 micr
 namespace
 {
     // The end of the process (Oct 26): output flushed, then gone without the DLLs' unload. std::_Exit skips our own
-    // static destructors, but ExitProcess still detaches every DLL, and pcsx2gs.dll's statics (the renderer, the
-    // texture cache, the device) were torn down there in an order they do not survive: a crash on closing the window.
+    // static destructors, but ExitProcess still detaches every DLL, and PCSX2's renderer (its DLL's statics: the
+    // texture cache, the device) was torn down there in an order it did not survive: a crash on closing the window.
     // Nothing in a DLL holds data that must reach the disk (saves are written when the game saves).
     [[noreturn]] void endProcess(int code)
     {
@@ -527,7 +525,6 @@ namespace
         {"PS2X_DUMP_RAM_ON_MISSING", PathUse::File},
         {"PS2X_BRANCH_TRACE_FILE", PathUse::File},
         {"PS2X_FRAME_TIMES", PathUse::File},
-        {"PS2X_SCREENSHOT_DIR", PathUse::Directory},
         {"PS2X_GS_SHADER_CACHE_DIR", PathUse::Directory},
     };
 
@@ -1203,9 +1200,6 @@ int main(int argc, char *argv[])
     // bursts seldom switch it on. Switching on costs one cut of ~50-80 ms: the queue is short by then and the stretch
     // needs 55 ms of sound before it plays (it takes the queue's tail back as its first input, which shortens the cut
     // only where the queue still held most of that). PS2X_AUDIO_STRETCH=0 still turns it off.
-    GSThreadedBackend::SetEnabledByDefault(true);
-    GSThreadedBackend::SetGpuByDefault(true);
-    GSGpuBackend::SetAsyncPresentDefault(true);
     // MTVU (VU1 and the GIF on threads of their own, as PCSX2's MTVU) on by default since 2026-10-22: in gameplay the EE
     // thread spent ~27% in VU1 and ~5% in VIF/GIF and had speed drops into the 80s at 60 FPS with widescreen; with
     // MTVU it waits ~70% of the time and held 100%. PS2X_MTVU=0 (GHR.ini [Runtime]) runs VU1 on the EE thread.

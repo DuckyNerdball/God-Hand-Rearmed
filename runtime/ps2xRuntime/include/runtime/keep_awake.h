@@ -19,8 +19,7 @@
 // game runs.
 //
 //   - a Wayland compositor with neither D-Bus service (sway with swayidle and the like): Wayland's idle-inhibit
-//     protocol, below (startWaylandInhibit). The game window is X11 (GLFW is put on X11 for the renderer:
-//     gs_pcsx2_backend.cpp), so it runs under Xwayland, and neither XResetScreenSaver on Xwayland nor a D-Bus call
+//     protocol, below (startWaylandInhibit). The game window is X11 (SDL3 is built without Wayland), so it runs under Xwayland, and neither XResetScreenSaver on Xwayland nor a D-Bus call
 //     reaches the compositor's idle timer. Its window's wl_surface is Xwayland's, not ours, so the inhibitor goes on a
 //     surface of our own: a 1x1 transparent layer-shell surface on the background layer that takes no input. Sway
 //     (1.12, sway/desktop/idle_inhibit_v1.c) counts an inhibitor only on a visible window or a mapped layer surface on

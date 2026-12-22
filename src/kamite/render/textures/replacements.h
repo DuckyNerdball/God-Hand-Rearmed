@@ -3,7 +3,7 @@
 // with a palette, a region and a mip level, PNG, DDS uncompressed / BC1-3 / BC7 with their own mips, the generated mip
 // chain, the alpha snapped to the game's palette levels, async loading, the precache, the live folder switch), and
 // the port's own images handed over from memory (the button prompts: no files, no texture_add; a pack never replaces
-// them). API-neutral: the new renderer (src/kamite/render/gpu/renderer.cpp) makes the GPU textures. Outlives pcsx2gs.
+// them). API-neutral: the new renderer (src/kamite/render/gpu/renderer.cpp) makes the GPU textures.
 //
 // Where it goes past PCSX2: a DDS in a BC format the GPU can't sample is decoded on the CPU (PCSX2 leaves it out).
 #pragma once
@@ -89,7 +89,7 @@ namespace kamite::tex::replace
 		Loader();
 		~Loader();
 
-		// The GS's open options (gs_pcsx2_backend.cpp EnsureOpen, through the frame list's option tap): texture_dir,
+		// The start's options (gs_settings.cpp, through the frame list's option tap): texture_dir,
 		// texture_extra, texture_first ('|' between), texture_sync, texture_precache. Set before Open.
 		void OpenOption(const std::string& key, const std::string& value);
 		// GSTextureReplacements::Initialize: the folders listed (when any is set)
@@ -109,7 +109,7 @@ namespace kamite::tex::replace
 		const Image* Lookup(const Name& n, bool want_mips, bool* pending);
 		// MatchOriginalAlpha: a palette texture whose alpha is used (TCC) snaps its replacement's alpha to the levels of
 		// the game's palette (clut: the expanded 32-bit palette, entries 16 / 256), the game texture's own alpha per texel
-		// (cover, w x h; null: none) making half-opaque edges opaque where the game's texel is (pcsx2gs's rule)
+		// (cover, w x h; null: none) making half-opaque edges opaque where the game's texel is (PCSX2's rule)
 		void MatchOriginalAlpha(const Name& n, const u32* clut, u32 entries, const u8* cover, u32 cover_w, u32 cover_h);
 		// ProcessAsyncLoadedTextures: names loaded since the last call that a lookup waits for (to inject)
 		std::vector<Name> TakeLoaded();

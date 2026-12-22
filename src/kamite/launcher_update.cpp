@@ -713,6 +713,14 @@ namespace kamite::launcher::update
 
     void cleanup(const std::filesystem::path &exeDir)
     {
+        // What versions up to 0.6.9.x put beside GHR for PCSX2's renderer (its library, its shader compiler, their files and
+        // cache): nothing reads it any more, and an update only adds files.
+        for (const char *gone : {"pcsx2gs.dll", "shaderc_shared.dll", "libpcsx2gs.so", "libshaderc_shared.so.1", "resources/shaders",
+                                 "resources/gs_warm", "shadercache_pcsx2"})
+        {
+            std::error_code ignored;
+            fs::remove_all(exeDir / gone, ignored);
+        }
         const fs::path listPath = exeDir / kCleanupList;
         std::error_code error;
         if (!fs::exists(listPath, error))

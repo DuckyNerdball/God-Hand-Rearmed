@@ -10,10 +10,7 @@
 #include "ps2_runtime.h"
 #include "ps2_runtime_macros.h"
 #include "runtime/ps2_game_menu.h"
-#if __has_include("pcsx2gs_api.h")
-#include "pcsx2gs_api.h"
-#define KAMITE_HAS_GS_MENU 1 // set per file, as in npc_poses.cpp: without it the Money panel is compiled out
-#endif
+#include "runtime/ps2_ui.h"
 
 #include <array>
 #include <atomic>
@@ -594,11 +591,10 @@ namespace kamite::bone_tweaks
         }
     }
 
-#if defined(KAMITE_HAS_GS_MENU)
     namespace
     {
         // A slider kept in GHR.ini ([Game] <key>) once it has rested half a second (K, Nov 7: no Save button).
-        void restingSlider(const Pcsx2GsUi *ui, const char *id, const char *format, float lo, float hi, const char *key,
+        void restingSlider(const Ps2xUi *ui, const char *id, const char *format, float lo, float hi, const char *key,
                            std::atomic<float> &value, void (*set)(float), int64_t &changedMs)
         {
             float percent = value.load(std::memory_order_relaxed) * 100.0f;
@@ -620,7 +616,7 @@ namespace kamite::bone_tweaks
         }
 
         // The bottom of F2's NPCs tab (installed after npc_poses): Money and Cash, just the sliders (K: easter eggs).
-        void drawMoneyPanel(const Pcsx2GsUi *ui)
+        void drawMoneyPanel(const Ps2xUi *ui)
         {
             static int64_t moneyMs = -1, cashMs = -1;
             ui->separator_text("Money");
@@ -628,13 +624,10 @@ namespace kamite::bone_tweaks
             restingSlider(ui, "##money", "Money %.0f%%", 85.0f, 130.0f, "Money", g_money, &setMoney, moneyMs);
         }
     }
-#endif
 
     void install(PS2Runtime &runtime)
     {
-#if defined(KAMITE_HAS_GS_MENU)
         ps2x::menu::addPanel("NPCs", &drawMoneyPanel);
-#endif
         if (!runtime.hasFunction(kGetMeshPtr))
             return;
         FunctionHooks::instance().observeEntry(kGetMeshPtr, "bone_tweaks_pack", &onGetMeshPtr);

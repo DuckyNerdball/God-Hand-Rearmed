@@ -165,10 +165,7 @@
 #include <cstring>
 #include "runtime/ps2_save_state.h"
 
-#if __has_include("pcsx2gs_api.h")
-#include "pcsx2gs_api.h"
-#define KAMITE_HAS_GS_MENU 1
-#endif
+#include "runtime/ps2_ui.h"
 
 namespace kamite
 {
@@ -780,7 +777,6 @@ namespace kamite
             std::memcpy(rdram + at, t, sizeof(t));
         }
 
-#ifdef KAMITE_HAS_GS_MENU
         // The new carriable Gene holds now (Gene +0x6A0 / +0x698, held: +0x5B0 bit 2, its parent +0x644 = Gene), or -1.
         int heldProp()
         {
@@ -798,11 +794,11 @@ namespace kamite
             return -1;
         }
 
-        void drawChairPanel(const Pcsx2GsUi *ui)
+        void drawChairPanel(const Ps2xUi *ui)
         {
             if (!g_liftChairs.load(std::memory_order_relaxed) && heldProp() < 0)
                 return; // off, and no chair built liftable in Gene's hands
-            if (ui->version >= 4u && !ui->collapsing_header("Held items (Wild Curry Funk)", 0))
+            if (!ui->collapsing_header("Held items (Wild Curry Funk)", 0))
                 return;
             const int pi = heldProp();
             if (pi < 0)
@@ -852,7 +848,6 @@ namespace kamite
                               "last until the game closes; tell Claude the ones that look right to make them the "
                               "defaults.");
         }
-#endif
 
         // Before daddu a0,s2,zero at 0x3125B4 (the object exists): the prop's id back for +0x2FE / +0x300 / the data.
         void liftChairsId(uint8_t *, R5900Context *ctx, PS2Runtime *)
@@ -1648,9 +1643,7 @@ namespace kamite
         ps2xRegisterHostHook("km_lift_chairs_switch", &liftChairsSwitch);
         ps2xRegisterHostHook("km_lift_chairs_id", &liftChairsId);
         ps2xRegisterHostHook("km_lift_chairs_hold", &liftChairsHold);
-#ifdef KAMITE_HAS_GS_MENU
         ps2x::menu::addPanel("Gameplay", &drawChairPanel);
-#endif
         g_liftChairs.store(liftChairs, std::memory_order_relaxed);
         ps2xSetPatchFlag("lift_chairs", true); // the switch, the id and the hold pair up: never flipped between them
         ps2xSetPatchFlag("skip_intro", skipIntro);

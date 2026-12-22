@@ -9,9 +9,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # runtime/: the PS2Recomp runtime (EE/IOP/VU/GS emulation), recompiler and offline tools (LightVelox/PS2Recomp
-# sotc-port ac9efa0 + the Urban Reign port's changes). thirdparty/: PCSX2's GS and what it needs (optional below).
+# sotc-port ac9efa0 + the Urban Reign port's changes). thirdparty/: single files from other projects (its README.md).
 option(KAMITE_BUILD_RECOMP "Build ps2_recomp from runtime/ps2xRecomp" OFF)
-# runtime/ps2xTest holds the offline tools: vu1_recomp (VU1 microcode AOT), gs_replay, vu0_audit.
+# runtime/ps2xTest holds the offline tools: vu1_recomp (VU1 microcode AOT), vu0_audit.
 option(KAMITE_BUILD_TOOLS "Build the offline tools in runtime/ps2xTest (vu1_recomp...)" OFF)
 # runtime/CMakeLists.txt (Urban's) reads these two names.
 set(URBAN_BUILD_RECOMP ${KAMITE_BUILD_RECOMP})
@@ -37,15 +37,14 @@ set(PS2X_ENABLE_FFMPEG ${KAMITE_FFMPEG} CACHE BOOL "" FORCE)
 # PlayStation, Switch and Steam controllers, vibration. OFF (or PS2X_SDL_INPUT=0 at run time): GLFW's gamepads.
 option(KAMITE_SDL_INPUT "Read controllers through SDL3" ON)
 set(PS2X_ENABLE_SDL_INPUT ${KAMITE_SDL_INPUT} CACHE BOOL "" FORCE)
-# The new renderer (the SDL_GPU swap, step 3: the tech deck's claude/swap-plan.md): drawn beside the GS on SDL_GPU in dev replays
-# (KAMITE_GPU_CHECK=1), play unchanged until the swap goes live. Builds SDL3 with its GPU and video subsystems (Linux: no
-# window system yet, offscreen and dummy only) and the shaders while the game builds (src/kamite/render/gpu/shaderc). Windows and Linux.
+# The renderer (src/kamite/render/gpu, on SDL_GPU). Builds SDL3 with its GPU and video subsystems and the shaders while the game
+# builds (src/kamite/render/gpu/shaderc). Windows and Linux.
 if(WIN32 OR (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID))
     set(KAMITE_GPU_DEFAULT ON)
 else()
     set(KAMITE_GPU_DEFAULT OFF)
 endif()
-option(KAMITE_GPU "The new renderer beside the GS (SDL_GPU)" ${KAMITE_GPU_DEFAULT})
+option(KAMITE_GPU "The renderer (SDL_GPU)" ${KAMITE_GPU_DEFAULT})
 set(PS2X_ENABLE_SDL_GPU ${KAMITE_GPU} CACHE BOOL "" FORCE)
 # The swap's step 5: OpenGL ES 3.0 behind SDL_GPU's names (src/kamite/render/gpu/gpu_gles.*), the renderer's last fallback and the
 # Graphics API "OpenGL ES (compatibility)"; SDL3 built with OpenGL ES and EGL (its own Khronos headers)
@@ -71,7 +70,7 @@ if(NOT MSVC AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
 endif()
 
 # No build machine's folders in the shipped binaries (issue #22's assert showed the builder's user folder): __FILE__
-# (assert messages) relative to the repository, and GHR.exe / pcsx2gs.dll naming their .pdb without its folder.
+# (assert messages) relative to the repository, and GHR.exe naming its .pdb without its folder.
 if(MSVC)
     file(TO_NATIVE_PATH "${CMAKE_SOURCE_DIR}/" KAMITE_SOURCE_PREFIX)
     add_compile_options("/d1trimfile:${KAMITE_SOURCE_PREFIX}" "/d1trimfile:${CMAKE_SOURCE_DIR}/")
@@ -81,8 +80,8 @@ else()
 endif()
 
 # The tests, run with ctest: runtime/ps2xRuntime/test (the vblank lock on simulated displays, issue #1; the audio's
-# time-stretch on a PC below full speed, issue #5), tests/unit (the operating-system layer's pure logic; also builds on
-# its own, see tests/unit/CMakeLists.txt) and, further down, the PCSX2 renderer's on Linux.
+# time-stretch on a PC below full speed, issue #5) and tests/unit (the operating-system layer's pure logic; also builds on
+# its own, see tests/unit/CMakeLists.txt).
 option(KAMITE_BUILD_TESTS "Build and register the tests (ctest)" OFF)
 if(KAMITE_BUILD_TESTS)
     enable_testing()
@@ -95,36 +94,15 @@ if(KAMITE_BUILD_TESTS)
     add_subdirectory(tests/unit)
 endif()
 
-# PCSX2's GS (hardware renderer) as pcsx2gs.dll (DX11), loaded at run time when [Video] Renderer=pcsx2 (the default).
-# ON by default: its wrapper carries the game's GameIndex fixes and serial (thirdparty/pcsx2-gs/compat/Bridge.cpp,
-# HostStubs.cpp). Nothing loads it since stage B's first step (the tech deck's claude/stage-b-plan.md): it goes with step B3;
-# -DKAMITE_PCSX2_GS=OFF builds without it.
-option(KAMITE_PCSX2_GS "Build PCSX2's GS (pcsx2gs.dll)" ON)
-# Linux: libpcsx2gs.so with the Vulkan renderer only, presenting into an X11 child window (Xwayland under Wayland,
-# gamescope's on the Steam Deck); libshaderc_shared.so.1 and resources/ next to GHR, as on Windows.
-if(KAMITE_PCSX2_GS AND (WIN32 OR (CMAKE_SYSTEM_NAME STREQUAL "Linux" AND NOT ANDROID)))
-    if(NOT EXISTS "${CMAKE_SOURCE_DIR}/thirdparty/pcsx2-gs/CMakeLists.txt")
-        message(FATAL_ERROR "KAMITE_PCSX2_GS=ON needs thirdparty/pcsx2-gs (copy it from the Urban Reign port)")
-    endif()
-    add_subdirectory(thirdparty/pcsx2-gs EXCLUDE_FROM_ALL)
-    if(TARGET kamite)
-        add_dependencies(kamite pcsx2gs)
-        target_link_libraries(kamite PRIVATE pcsx2gs_api) # the F2 menu's UI table (src/kamite/camera.cpp)
-    endif()
-    target_link_libraries(ps2_runtime PRIVATE pcsx2gs_api)
-endif()
-
-# The new renderer's shaders (src/kamite/render/gpu/shaders/shaders.txt) into gpu_shaders.h, with the shaderc the GS compiles
-# its own with (thirdparty/pcsx2-gs/shaderc.cmake: the same version and options); SPIR-V for Vulkan, and on Windows DXBC for
+# The new renderer's shaders (src/kamite/render/gpu/shaders/shaders.txt) into gpu_shaders.h, with
+# shaderc built from source (src/kamite/render/gpu/shaderc/shaderc.cmake); SPIR-V for Vulkan, and on Windows DXBC for
 # D3D12 (SPIRV-Cross's HLSL through D3DCompile: src/kamite/render/gpu/shaderc/spirv_cross.cmake)
 if(KAMITE_GPU AND TARGET kamite)
     if(KAMITE_GPU_SHADERC)
         set(KAMITE_GPU_SHADERC_EXE "${KAMITE_GPU_SHADERC}")
         set(KAMITE_GPU_SHADERC_DEP "")
     else()
-        if(NOT TARGET shaderc)
-            include("${CMAKE_SOURCE_DIR}/thirdparty/pcsx2-gs/shaderc.cmake")
-        endif()
+        include("${CMAKE_SOURCE_DIR}/src/kamite/render/gpu/shaderc/shaderc.cmake")
         include("${CMAKE_SOURCE_DIR}/src/kamite/render/gpu/shaderc/spirv_cross.cmake")
         add_executable(gpu_shaderc EXCLUDE_FROM_ALL src/kamite/render/gpu/shaderc/gpu_shaderc.cpp)
         kamite_gpu_shaderc_link(gpu_shaderc)
@@ -158,19 +136,6 @@ if(KAMITE_GPU AND TARGET kamite)
     target_include_directories(kamite PRIVATE "${CMAKE_BINARY_DIR}/generated_gpu")
 endif()
 
-# Tests registered with CTest (ctest --test-dir <build dir>). pcsx2_gs_smoke: libpcsx2gs.so rendering and presenting
-# on an X11 window (thirdparty/pcsx2-gs/test/SmokeTest.cpp, run_smoke.sh: Xvfb when there is no display; the Vulkan
-# driver comes from the environment, e.g. Mesa's lavapipe through VK_DRIVER_FILES).
-if(KAMITE_BUILD_TESTS)
-    if(TARGET pcsx2_gs_smoke)
-        add_custom_target(kamite_test_programs ALL)
-        add_dependencies(kamite_test_programs pcsx2_gs_smoke)
-        add_test(NAME pcsx2_gs_smoke
-            COMMAND "${CMAKE_SOURCE_DIR}/thirdparty/pcsx2-gs/test/run_smoke.sh" "$<TARGET_FILE:pcsx2_gs_smoke>" 30)
-        set_tests_properties(pcsx2_gs_smoke PROPERTIES TIMEOUT 300)
-    endif()
-endif()
-
 # KAMITE_LTO: also /GL for ps2_iop and the port sources (linked with /LTCG). ps2_runtime always gets /GL in
 # RelWithDebInfo/Release from the runtime's own EnableFastReleaseMode, and GHR.exe links /LTCG in RelWithDebInfo
 # (src/CMakeLists.txt). The generated code (~10k files) never gets /GL.
@@ -182,19 +147,15 @@ if(MSVC AND KAMITE_LTO AND TARGET kamite)
     set_property(TARGET ps2_runtime ps2_iop APPEND PROPERTY STATIC_LIBRARY_OPTIONS $<$<CONFIG:RelWithDebInfo,Release>:/LTCG>)
     target_link_options(kamite PRIVATE $<$<CONFIG:RelWithDebInfo,Release>:/LTCG>)
 endif()
-# KAMITE_LINUX_LTO: the same on Linux with the portable (zig / clang) toolchain, as ThinLTO: the runtime, the IOP, the
-# port sources and PCSX2's GS (pcsx2gs.so; PCSX2's own release builds use LTO too). The generated code stays out, as on
+# KAMITE_LINUX_LTO: the same on Linux with the portable (zig / clang) toolchain, as ThinLTO: the runtime, the IOP and the
+# port sources. The generated code stays out, as on
 # Windows. Float results don't change: no fast-math, and the native files' -ffp-contract=off lives in their IR.
-option(KAMITE_LINUX_LTO "ThinLTO of the runtime, the IOP, the port and the GS on Linux (not the generated code)" ON)
+option(KAMITE_LINUX_LTO "ThinLTO of the runtime, the IOP and the port on Linux (not the generated code)" ON)
 if(KAMITE_LINUX_PORTABLE AND KAMITE_LINUX_LTO AND TARGET kamite)
     set(KAMITE_THIN_LTO $<$<CONFIG:RelWithDebInfo,Release>:-flto=thin>)
     foreach(target ps2_runtime ps2_iop kamite)
         target_compile_options(${target} PRIVATE ${KAMITE_THIN_LTO})
     endforeach()
     target_link_options(kamite PRIVATE ${KAMITE_THIN_LTO})
-    if(TARGET pcsx2_flags AND TARGET pcsx2gs)
-        target_compile_options(pcsx2_flags INTERFACE ${KAMITE_THIN_LTO})
-        target_link_options(pcsx2gs PRIVATE ${KAMITE_THIN_LTO})
-    endif()
-    message(STATUS "Kamite: ThinLTO for the runtime, the IOP, the port and the GS")
+    message(STATUS "Kamite: ThinLTO for the runtime, the IOP and the port")
 endif()

@@ -4,9 +4,7 @@
 // (gs_frontend.cpp) turns the GIF stream it already reads into a renderer-neutral list in the game's order: draws (our
 // batching: a run of primitives with the same GPU state, ended by a state change, a transfer or palette load over what
 // the draw uses, a screen op or a read back), transfers, palette loads, screen ops, the vsync's display
-// registers, resets. Step 2 builds it in dev replays only (render.txt) and hands it to the GS inside the GIF stream as
-// GIF NOP packets (any GS ignores them), where pcsx2gs's check (compat/NativeFrame.cpp) holds every primitive the GS
-// draws against it. Not in the precompiled header's includes (keep it so: the cloud lab's cache).
+// registers, resets. The renderer (src/kamite/render/gpu) gets it through the tap. Not in the precompiled header's includes (keep it so: the cloud lab's cache).
 #include "runtime/ps2_native_draw.h"
 
 #include <cstdint>
@@ -132,10 +130,9 @@ namespace ps2x::gs::frame
     using OptionTap = void (*)(const char *key, const char *value);
     void setOptionTap(OptionTap tap);
     void option(const char *key, const char *value);
-    // The swap's step 4 B (claude/swap-plan.md "Step 4 B"): a setting the GS applies at its next vsync (the texture options,
-    // texture_first / texture_reload / texture_add) changed while the list is built goes into the stream instead of the GS's
-    // side door: the front end puts it right before the next K_VSYNC, pcsx2gs reads it there (compat/NativeFrame.cpp) and so
-    // does the new renderer, so both apply it at the same vsync. False (nothing done) while the list is off or for another key.
+    // The swap's step 4 B (claude/swap-plan.md "Step 4 B"): a setting applied at the next vsync (the texture options,
+    // texture_first / texture_reload / texture_add) changed while the list is built goes into the stream right before the next
+    // K_VSYNC. False (nothing done) while the list is off or for another key.
     bool liveOption(const char *key, const char *value);
 
     // The swap's step 4, A (the tech deck's claude/swap-plan.md "Step 4 grilled"): the depth read back answered by the new renderer.

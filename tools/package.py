@@ -91,9 +91,6 @@ GLIBC_FLOOR = (2, 31)
 # Libraries every glibc system has: the only ones a shipped binary may need from outside the package.
 SYSTEM_LIBRARIES = {"libc.so.6", "libm.so.6", "libpthread.so.0", "libdl.so.2", "librt.so.1", "ld-linux-x86-64.so.2"}
 ICON_SIZES = (16, 24, 32, 48, 64, 128, 256)
-# Libraries next to GHR that it opens with dlopen (so no DT_NEEDED names them): shipped when the build made them.
-# (VKShaderCache.cpp opens shaderc by its versioned name, GetVersionedFilename("shaderc_shared", 1).)
-DLOPENED = ("libpcsx2gs.so", "libshaderc_shared.so.1")
 
 DESKTOP_ENTRY = """[Desktop Entry]
 Type=Application
@@ -338,8 +335,7 @@ def program_files(bin_dir: Path) -> list[Path]:
     # The libraries shipped are the ones GHR loads, directly or through another shipped library (DT_NEEDED), under the
     # name it loads them by (libSDL3.so.0), as regular files: the build's symlink chain (libSDL3.so -> libSDL3.so.0 ->
     # libSDL3.so.0.4.10) is resolved at staging, because the launcher's updater (update_archive.cpp) writes regular
-    # files only and would drop a symlink, leaving an updated install without the library. Libraries loaded at run
-    # time with dlopen are not in DT_NEEDED: they go in DLOPENED.
+    # files only and would drop a symlink, leaving an updated install without the library.
     wanted, queue = set(), [exe]
     while queue:
         needed, _ = elf_requirements(queue.pop().resolve())
@@ -348,7 +344,6 @@ def program_files(bin_dir: Path) -> list[Path]:
             if name not in wanted and path.exists():
                 wanted.add(name)
                 queue.append(path)
-    wanted |= {name for name in DLOPENED if (bin_dir / name).exists()}
     files += [bin_dir / name for name in sorted(wanted)]
     return files
 
@@ -693,7 +688,7 @@ def _pe_imports(name: str, data: bytes):
 # DLLs GHR opens at run time (LoadLibrary), so no import table names them: shipped when the build made them.
 # ANGLE (OpenGL ES on Direct3D 11, the new renderer's last fallback: tools/win/angle.ps1) is loaded by SDL when OpenGL ES is
 # used; shipped with its licence (ANGLE_LICENSE) when the build has it.
-RUNTIME_LOADED = ("pcsx2gs.dll", "shaderc_shared.dll", "libegl.dll", "libglesv2.dll")
+RUNTIME_LOADED = ("libegl.dll", "libglesv2.dll")
 ANGLE_DLLS = ("libegl.dll", "libglesv2.dll")
 ANGLE_LICENSE = "LICENSE-ANGLE.txt"
 # Windows' own DLLs that graphics and input overlays replace by sitting beside the program (ReShade, DXVK, Special K,

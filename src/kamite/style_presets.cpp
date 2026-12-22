@@ -35,10 +35,7 @@
 #include <utility>
 #include <vector>
 
-#if __has_include("pcsx2gs_api.h")
-#include "pcsx2gs_api.h"
-#define KAMITE_HAS_GS_MENU 1
-#endif
+#include "runtime/ps2_ui.h"
 
 namespace kamite::style_presets
 {
@@ -1526,10 +1523,9 @@ namespace kamite::style_presets
             hudTextSlot(entry, GPR_U32(ctx, 16) & PS2_RAM_MASK);
         }
 
-#if defined(KAMITE_HAS_GS_MENU)
-        void drawPanel(const Pcsx2GsUi *ui)
+        void drawPanel(const Ps2xUi *ui)
         {
-            if (ui->version >= 4u && !ui->collapsing_header("Styles", 0))
+            if (!ui->collapsing_header("Styles", 0))
                 return; // a fold-out section of the Gameplay tab (K, Oct 27)
             std::lock_guard<std::mutex> lock(g_mutex);
             if (!g_enabled.load(std::memory_order_relaxed))
@@ -1580,7 +1576,6 @@ namespace kamite::style_presets
                 ui->text(g_status.c_str());
             }
         }
-#endif
     }
 
     void padFilter(uint32_t player, ps2x::iop::PadInputState &state)
@@ -1724,8 +1719,6 @@ namespace kamite::style_presets
         FunctionHooks::instance().observeEntry(0x16DC18u, "cSubScrWaza draw (style list)", &onWazaDraw);
         ps2xRegisterHostHook("km_styles_text", &onTextSetup);
         ps2xSetPatchFlag("styles", g_enabled);
-#if defined(KAMITE_HAS_GS_MENU)
         ps2x::menu::addPanel("Gameplay", &drawPanel); // a section of the Gameplay tab
-#endif
     }
 }

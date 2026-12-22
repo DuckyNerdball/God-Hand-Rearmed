@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 God Hand: Rearmed (K)
 // SPDX-License-Identifier: GPL-3.0+
 //
-// The new renderer's screen effects (src/kamite/render/gpu; the tech deck's claude/swap-plan.md "Step 3 part 2"): pcsx2gs's
-// resources/shaders/vulkan/native_screen.glsl as it is (the same arithmetic, the same picture), on SDL_GPU's resource layout:
+// The new renderer's screen effects (src/kamite/render/gpu; the tech deck's claude/swap-plan.md "Step 3 part 2"): the passes
+// we first built on PCSX2's Vulkan renderer (native_screen.glsl), the same arithmetic, on SDL_GPU's resource layout:
 // its push constants as a uniform block (vertex set 1, fragment set 3), its four textures fragment set 2. One SCR_ macro a pass.
 // A pass fills its viewport, from 0, 0; "PS2 pixels" are the game's 512 x 448, whatever the resolution.
 

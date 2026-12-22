@@ -5,11 +5,11 @@
 #   dav1d, libavif              src/CMakeLists.txt (the launcher's saloon)
 #   SDL3                        runtime/ps2xRuntime/CMakeLists.txt (controllers; a release tarball, fetchzip)
 #   libchdr                     runtime/ps2xRuntime/CMakeLists.txt (CHD disc images)
-#   shaderc, glslang, SPIRV-*   thirdparty/pcsx2-gs/shaderc.cmake (the Vulkan renderer's shader compiler; zips)
+#   shaderc, glslang, SPIRV-*   src/kamite/render/gpu/shaderc/shaderc.cmake (the shader compiler of the build; zips)
 #   SPIRV-Cross                 src/kamite/render/gpu/shaderc/spirv_cross.cmake (the new renderer's HLSL / DXBC for D3D12; a zip)
 #   ELFIO, toml11, fmt, libdwarf, rabbitizer   runtime/ps2xRecomp/CMakeLists.txt (the recompiler, built by
 #                               `build.py generate`: the tags it names, pinned here to the commits they point at)
-# stb_image.h is no FetchContent: thirdparty/pcsx2-gs/CMakeLists.txt downloads it into KAMITE_STB_DIR (stbDir below).
+# stb_image.h is no FetchContent: src/CMakeLists.txt downloads it into KAMITE_STB_DIR (stbDir below).
 # A changed revision there and here together; the hash comes from
 #   nix-prefetch-url --unpack https://github.com/<owner>/<repo>/archive/<rev>.tar.gz
 #

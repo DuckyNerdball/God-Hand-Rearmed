@@ -21,7 +21,7 @@ namespace kamite::host_ui
     // place (x0 y0 x1 y1, pixels; all 0: no picture this time, the last place kept); native_w / _h: its size in GS pixels
     void Frame(SDL_GPUCommandBuffer *cb, SDL_GPUTexture *swapchain, uint32_t width, uint32_t height, const float rect[4], float native_w,
                float native_h);
-    // The render thread: the scene draws' XYOFFSET (pixels), for the hitbox lines (pcsx2gs: GSRendererHW's SetSceneOffset)
+    // The render thread: the scene draws' XYOFFSET (pixels), for the hitbox lines
     void NoteSceneOffset(float ox, float oy);
 
     // What the game layer draws over the picture (any thread; overlay_ui.h). False: the overlays aren't up (or not in the build).
@@ -29,7 +29,7 @@ namespace kamite::host_ui
     // its 0), a colour each with R in the low byte; count 0 clears.
     bool SetLines(const float *lines, const uint32_t *colors, uint32_t count);
     bool SetLabels(const float *xy, const uint32_t *colors, const char *texts, uint32_t count);
-    // The port's own screen (Options, Controls): Pcsx2GsScreenItem items and their strings; count 0 clears
+    // The port's own screen (Options, Controls): Ps2xScreenItem items and their strings; count 0 clears
     bool SetScreen(const void *items, uint32_t count, const char *strings, uint32_t bytes);
     // Where the last present put the picture / SetScreen's item (x0 y0 x1 y1, client pixels). False: nowhere
     bool PictureRect(float *out);

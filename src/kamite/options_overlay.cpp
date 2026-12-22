@@ -98,7 +98,6 @@ namespace kamite::options_overlay
         g_titleDir = titleDir;
     }
 
-#if defined(KAMITE_HAS_SCREEN_OVERLAY)
     namespace
     {
         constexpr uint32_t rgba(uint32_t r, uint32_t g, uint32_t b, uint32_t a = 255u) { return r | (g << 8) | (b << 16) | (a << 24); }
@@ -293,7 +292,7 @@ namespace kamite::options_overlay
 
         struct Builder
         {
-            std::vector<Pcsx2GsScreenItem> &items;
+            std::vector<Ps2xScreenItem> &items;
             std::string &strings;
             const Space space;
             float fade;
@@ -339,9 +338,9 @@ namespace kamite::options_overlay
                 const float a = static_cast<float>(colour >> 24) * std::clamp(fade * alpha * dim, 0.0f, 1.0f);
                 return (colour & 0x00FFFFFFu) | (static_cast<uint32_t>(a + 0.5f) << 24);
             }
-            Pcsx2GsScreenItem base() const
+            Ps2xScreenItem base() const
             {
-                Pcsx2GsScreenItem item{};
+                Ps2xScreenItem item{};
                 item.blur = Space::y(kBlur);
                 item.shadow = faded(rgba(0, 0, 0), kShadowAlpha);
                 item.shadow_x = item.shadow_y = Space::y(kShadowOffset);
@@ -350,12 +349,12 @@ namespace kamite::options_overlay
 
             // One line: x in units, the baseline in lines.
             void text(const char *line, size_t length, uint32_t font, float x, float baseline, float cap, float scaleX,
-                      float tracking, uint32_t fill, uint32_t stroke, float maxWidth = 0.0f, uint32_t align = PCSX2GS_ALIGN_LEFT)
+                      float tracking, uint32_t fill, uint32_t stroke, float maxWidth = 0.0f, uint32_t align = PS2X_UI_ALIGN_LEFT)
             {
                 if (length == 0u)
                     return;
-                Pcsx2GsScreenItem item = base();
-                item.kind = PCSX2GS_SCREEN_TEXT;
+                Ps2xScreenItem item = base();
+                item.kind = PS2X_UI_SCREEN_TEXT;
                 item.align = align;
                 item.text = add(line, length);
                 item.font = font;
@@ -378,7 +377,7 @@ namespace kamite::options_overlay
                      on ? kLabelOn : kLabel, on ? kLabelOnStroke : 0u, maxWidth);
             }
 
-            void value(const char *name, float x, float centre, bool on, float maxWidth = 0.0f, uint32_t align = PCSX2GS_ALIGN_LEFT)
+            void value(const char *name, float x, float centre, bool on, float maxWidth = 0.0f, uint32_t align = PS2X_UI_ALIGN_LEFT)
             {
                 text(name, std::strlen(name), labelFont, x, centre + 0.5f * kValueCap, kValueCap, kNewLabel.scaleX,
                      kNewLabel.tracking, on ? kValueOn : kValue, on ? kValueOnStroke : 0u, maxWidth, align);
@@ -387,8 +386,8 @@ namespace kamite::options_overlay
             // A small arrow either side of a value with more than three choices.
             void arrow(float x, float centre, bool right, bool on)
             {
-                Pcsx2GsScreenItem item = base();
-                item.kind = PCSX2GS_SCREEN_TRIANGLE;
+                Ps2xScreenItem item = base();
+                item.kind = PS2X_UI_SCREEN_TRIANGLE;
                 item.fill = faded(on ? kValueOn : kValue);
                 item.stroke = on ? faded(kValueOnStroke) : 0u;
                 item.stroke_width = Space::y(kStroke);
@@ -403,9 +402,9 @@ namespace kamite::options_overlay
             }
 
             // A shape in the text's look: the same softening and drop shadow (base()).
-            void textLook(Pcsx2GsScreenItem &item) const
+            void textLook(Ps2xScreenItem &item) const
             {
-                const Pcsx2GsScreenItem look = base();
+                const Ps2xScreenItem look = base();
                 item.blur = look.blur;
                 item.shadow = look.shadow;
                 item.shadow_x = look.shadow_x;
@@ -414,9 +413,9 @@ namespace kamite::options_overlay
 
             void rect(float x0, float y0, float x1, float y1, uint32_t colour, bool afterText = false)
             {
-                Pcsx2GsScreenItem item{};
-                item.kind = PCSX2GS_SCREEN_RECT;
-                item.align = afterText ? PCSX2GS_ALIGN_AFTER_TEXT : PCSX2GS_ALIGN_LEFT;
+                Ps2xScreenItem item{};
+                item.kind = PS2X_UI_SCREEN_RECT;
+                item.align = afterText ? PS2X_UI_ALIGN_AFTER_TEXT : PS2X_UI_ALIGN_LEFT;
                 item.fill = faded(colour);
                 item.x = afterText ? Space::h(x0) : space.x(x0);
                 item.x1 = space.x(x1);
@@ -427,8 +426,8 @@ namespace kamite::options_overlay
 
             void bar(uint32_t path, float x0, float y0, float x1, float y1)
             {
-                Pcsx2GsScreenItem item{};
-                item.kind = PCSX2GS_SCREEN_IMAGE;
+                Ps2xScreenItem item{};
+                item.kind = PS2X_UI_SCREEN_IMAGE;
                 item.text = path;
                 item.fill = faded(rgba(255, 255, 255));
                 item.size = 0.25f; // the rounded ends (tools/options/make_scrollbar.py)
@@ -447,7 +446,7 @@ namespace kamite::options_overlay
                 const int c = std::clamp(row.choice, 0, row.valueCount - 1);
                 char number[24];
                 std::snprintf(number, sizeof(number), "%d%s", row.values[c], row.unit ? row.unit : "");
-                value(number, x + kValueBlock, centre, true, kSliderNumber - 4.0f, PCSX2GS_ALIGN_RIGHT);
+                value(number, x + kValueBlock, centre, true, kSliderNumber - 4.0f, PS2X_UI_ALIGN_RIGHT);
                 // The bar's length is the number's share of the largest (from 0, not from the smallest stop: a field
                 // of view of 100 % of 150 shows two thirds, not an empty bar).
                 const float x1 = x + kValueBlock - kSliderNumber;
@@ -455,13 +454,13 @@ namespace kamite::options_overlay
                 const float f = std::clamp(static_cast<float>(row.values[c]) / top, 0.0f, 1.0f);
                 const float border = kSliderBorder * kLinesToUnits;
                 rect(x - border, centre - kSliderHalf - kSliderBorder, x1 + border, centre + kSliderHalf + kSliderBorder, kSliderBack);
-                Pcsx2GsScreenItem &back = items.back(); // the text's drop shadow, setting the bar off from the wall (K)
+                Ps2xScreenItem &back = items.back(); // the text's drop shadow, setting the bar off from the wall (K)
                 back.shadow = faded(rgba(0, 0, 0), kShadowAlpha);
                 back.shadow_x = back.shadow_y = Space::y(kShadowOffset);
                 if (f > 0.0f && !g_sliderFill.empty())
                 {
-                    Pcsx2GsScreenItem item{};
-                    item.kind = PCSX2GS_SCREEN_IMAGE;
+                    Ps2xScreenItem item{};
+                    item.kind = PS2X_UI_SCREEN_IMAGE;
                     item.text = add(g_sliderFill.data(), g_sliderFill.size());
                     item.fill = faded(rgba(255, 255, 255));
                     item.x = space.x(x);
@@ -493,8 +492,8 @@ namespace kamite::options_overlay
 
             void cursor(float centre, float x = kCursorX)
             {
-                Pcsx2GsScreenItem item = base();
-                item.kind = PCSX2GS_SCREEN_TRIANGLE;
+                Ps2xScreenItem item = base();
+                item.kind = PS2X_UI_SCREEN_TRIANGLE;
                 item.fill = faded(kLabelOn);
                 item.stroke = faded(kLabelOnStroke);
                 item.stroke_width = Space::y(kStroke);
@@ -515,7 +514,7 @@ namespace kamite::options_overlay
                 dim *= alpha;
                 text(name, std::strlen(name), labelFont, cx + shift, kPresetNameY + 0.5f * kLabelCap, kLabelCap,
                      kNewLabel.scaleX, kNewLabel.tracking, open ? kLabelOn : kLabel, open ? kLabelOnStroke : 0u, artW,
-                     PCSX2GS_ALIGN_CENTRE);
+                     PS2X_UI_ALIGN_CENTRE);
                 picture(art, cx + shift - 0.5f * artW, kPresetArtTop, cx + shift + 0.5f * artW, kPresetArtTop + kPresetArtFull,
                         rgba(255, 255, 255));
                 dim = keep;
@@ -564,8 +563,8 @@ namespace kamite::options_overlay
                 if (open)
                     for (int side = -1; side <= 1; side += 2)
                     {
-                        Pcsx2GsScreenItem item = base();
-                        item.kind = PCSX2GS_SCREEN_TRIANGLE;
+                        Ps2xScreenItem item = base();
+                        item.kind = PS2X_UI_SCREEN_TRIANGLE;
                         item.fill = faded(kLabelOn);
                         item.stroke = faded(kLabelOnStroke);
                         item.stroke_width = Space::y(kStroke);
@@ -581,24 +580,24 @@ namespace kamite::options_overlay
                     }
                 if (v.inUse)
                     text(v.inUseWord, std::strlen(v.inUseWord), labelFont, cx, kPresetInUseY + 0.5f * kPresetInUseCap,
-                         kPresetInUseCap, kNewLabel.scaleX, kHeaderTracking, kValueOn, kValueOnStroke, 0.0f, PCSX2GS_ALIGN_CENTRE);
+                         kPresetInUseCap, kNewLabel.scaleX, kHeaderTracking, kValueOn, kValueOnStroke, 0.0f, PS2X_UI_ALIGN_CENTRE);
                 if (v.asking)
                 {
                     const float at = artBottom + kPresetTaglineGap + 0.5f * kValueCap;
                     text("YES", 3, labelFont, cx - 0.5f * kValueGap, at + 0.5f * kValueCap, kValueCap, kNewLabel.scaleX,
-                         kNewLabel.tracking, v.yes ? kValueOn : kValue, v.yes ? kValueOnStroke : 0u, 0.0f, PCSX2GS_ALIGN_CENTRE);
+                         kNewLabel.tracking, v.yes ? kValueOn : kValue, v.yes ? kValueOnStroke : 0u, 0.0f, PS2X_UI_ALIGN_CENTRE);
                     text("NO", 2, labelFont, cx + 0.5f * kValueGap, at + 0.5f * kValueCap, kValueCap, kNewLabel.scaleX,
-                         kNewLabel.tracking, !v.yes ? kValueOn : kValue, !v.yes ? kValueOnStroke : 0u, 0.0f, PCSX2GS_ALIGN_CENTRE);
+                         kNewLabel.tracking, !v.yes ? kValueOn : kValue, !v.yes ? kValueOnStroke : 0u, 0.0f, PS2X_UI_ALIGN_CENTRE);
                     target(Target::Kind::PresetYes, -1, -1, cx - kValueGap, at - 0.5f * kPageStep, cx, at + 0.5f * kPageStep);
                     target(Target::Kind::PresetNo, -1, -1, cx, at - 0.5f * kPageStep, cx + kValueGap, at + 0.5f * kPageStep);
                     return;
                 }
                 const float tc = v.taglineCap > 0.0f ? v.taglineCap : kHelpCap;
                 text(v.tagline, std::strlen(v.tagline), helpFont, cx, artBottom + kPresetTaglineGap + tc, tc, kHelpScaleX, 0.0f,
-                     kHelp, 0u, x1 - x0 - 2.0f * kPresetTextMargin, PCSX2GS_ALIGN_CENTRE);
+                     kHelp, 0u, x1 - x0 - 2.0f * kPresetTextMargin, PS2X_UI_ALIGN_CENTRE);
                 if (v.tagline && *v.tagline)
                 {
-                    Pcsx2GsScreenItem &item = items.back();
+                    Ps2xScreenItem &item = items.back();
                     item.shadow = faded(kHelpShadow);
                     item.shadow_x = Space::y(0.12f * tc);
                     item.shadow_y = Space::y(0.11f * tc);
@@ -634,7 +633,7 @@ namespace kamite::options_overlay
                     const char *end = std::strchr(line, '\n');
                     const size_t length = end ? static_cast<size_t>(end - line) : std::strlen(line);
                     const auto shadowed = [&]() {
-                        Pcsx2GsScreenItem &item = items.back();
+                        Ps2xScreenItem &item = items.back();
                         item.shadow = faded(kHelpShadow);
                         item.shadow_x = Space::y((0.12f * hc));
                         item.shadow_y = Space::y((0.11f * hc));
@@ -656,9 +655,9 @@ namespace kamite::options_overlay
                                 const char *path = icons[*at == '\x01' ? 0 : 1];
                                 if (path && *path)
                                 {
-                                    Pcsx2GsScreenItem item{};
-                                    item.kind = PCSX2GS_SCREEN_IMAGE;
-                                    item.align = PCSX2GS_ALIGN_AFTER_TEXT;
+                                    Ps2xScreenItem item{};
+                                    item.kind = PS2X_UI_SCREEN_IMAGE;
+                                    item.align = PS2X_UI_ALIGN_AFTER_TEXT;
                                     item.text = add(path, std::strlen(path));
                                     item.fill = faded(rgba(255, 255, 255));
                                     item.x = Space::y(kHelpIconGap);
@@ -677,7 +676,7 @@ namespace kamite::options_overlay
                                  kHelpScaleX, 0.0f, kHelp, 0u);
                             if (!first)
                             {
-                                items.back().align = PCSX2GS_ALIGN_AFTER_TEXT;
+                                items.back().align = PS2X_UI_ALIGN_AFTER_TEXT;
                                 items.back().x = Space::y(kHelpIconGap);
                             }
                             shadowed();
@@ -710,7 +709,7 @@ namespace kamite::options_overlay
                     {
                         text(row.name, std::strlen(row.name), labelFont, names, centre + 0.5f * kHeaderCap, kHeaderCap, kNewLabel.scaleX,
                              kHeaderTracking, kHelp, 0u, right - names);
-                        Pcsx2GsScreenItem &item = items.back();
+                        Ps2xScreenItem &item = items.back();
                         item.shadow = faded(kHelpShadow);
                         item.shadow_x = Space::y(0.12f * kHeaderCap);
                         item.shadow_y = Space::y(0.11f * kHeaderCap);
@@ -766,13 +765,13 @@ namespace kamite::options_overlay
                         const float slot = kValueBlock / static_cast<float>(row.choiceCount);
                         for (int c = 0; c < row.choiceCount; ++c)
                             value(row.choices[c], values + slot * (static_cast<float>(c) + 0.5f), centre, c == row.choice,
-                                  slot - 8.0f, PCSX2GS_ALIGN_CENTRE);
+                                  slot - 8.0f, PS2X_UI_ALIGN_CENTRE);
                     }
                     else
                     {
                         const int c = std::clamp(row.choice, 0, row.choiceCount - 1);
                         arrow(values + 5.0f, centre, false, on);
-                        value(row.choices[c], values + 0.5f * kValueBlock, centre, true, kValueBlock - 40.0f, PCSX2GS_ALIGN_CENTRE);
+                        value(row.choices[c], values + 0.5f * kValueBlock, centre, true, kValueBlock - 40.0f, PS2X_UI_ALIGN_CENTRE);
                         arrow(values + kValueBlock - 5.0f, centre, true, on);
                     }
                 }
@@ -801,9 +800,9 @@ namespace kamite::options_overlay
                 const size_t length = std::strlen(word);
                 if (length == 0u)
                     return;
-                Pcsx2GsScreenItem item = base();
-                item.kind = PCSX2GS_SCREEN_TEXT;
-                item.align = right < 0.0f ? PCSX2GS_ALIGN_BEFORE_LAST : PCSX2GS_ALIGN_RIGHT;
+                Ps2xScreenItem item = base();
+                item.kind = PS2X_UI_SCREEN_TEXT;
+                item.align = right < 0.0f ? PS2X_UI_ALIGN_BEFORE_LAST : PS2X_UI_ALIGN_RIGHT;
                 item.text = add(word, length);
                 item.font = helpFont;
                 item.fill = faded(lit ? kLabelOn : kHelp);
@@ -822,9 +821,9 @@ namespace kamite::options_overlay
             // A button image gap units before the last text or image drawn.
             void hintArt(const char *path, float gap, float y = kHintY)
             {
-                Pcsx2GsScreenItem item{};
-                item.kind = PCSX2GS_SCREEN_IMAGE;
-                item.align = PCSX2GS_ALIGN_BEFORE_LAST;
+                Ps2xScreenItem item{};
+                item.kind = PS2X_UI_SCREEN_IMAGE;
+                item.align = PS2X_UI_ALIGN_BEFORE_LAST;
                 item.text = add(path, std::strlen(path));
                 item.fill = faded(rgba(255, 255, 255));
                 item.x = Space::h(gap);
@@ -867,9 +866,9 @@ namespace kamite::options_overlay
             {
                 static constexpr char kWord[] = "< BACK";
                 const int first = static_cast<int>(items.size());
-                Pcsx2GsScreenItem item = base();
-                item.kind = PCSX2GS_SCREEN_TEXT;
-                item.align = PCSX2GS_ALIGN_LEFT;
+                Ps2xScreenItem item = base();
+                item.kind = PS2X_UI_SCREEN_TEXT;
+                item.align = PS2X_UI_ALIGN_LEFT;
                 item.text = add(kWord, sizeof(kWord) - 1u);
                 item.font = helpFont;
                 item.fill = faded(lit ? kLabelOn : kHelp);
@@ -900,8 +899,8 @@ namespace kamite::options_overlay
                 const float art = kTitleHintArt * kLinesToUnits;
                 const auto image = [&](const char *path, float x0)
                 {
-                    Pcsx2GsScreenItem item{};
-                    item.kind = PCSX2GS_SCREEN_IMAGE;
+                    Ps2xScreenItem item{};
+                    item.kind = PS2X_UI_SCREEN_IMAGE;
                     item.text = add(path, std::strlen(path));
                     item.fill = faded(rgba(255, 255, 255));
                     item.x = space.x(x0);
@@ -923,7 +922,7 @@ namespace kamite::options_overlay
                     const float x0 = lettersLeft - kTitleHintGap - art;
                     if (prev.art[0] && *prev.art[0])
                         image(prev.art[0], x0);
-                    label(prev.word, x0 - kTitleNameGap, PCSX2GS_ALIGN_RIGHT, x0 - kTitleNameGap - kTitleNameMargin, prev.lit);
+                    label(prev.word, x0 - kTitleNameGap, PS2X_UI_ALIGN_RIGHT, x0 - kTitleNameGap - kTitleNameMargin, prev.lit);
                     targetItems(Target::Kind::Prev, first, static_cast<int>(items.size()) - 1);
                 }
                 if (*next.word)
@@ -932,7 +931,7 @@ namespace kamite::options_overlay
                     const float x0 = lettersRight + kTitleHintGap;
                     if (next.art[0] && *next.art[0])
                         image(next.art[0], x0);
-                    label(next.word, x0 + art + kTitleNameGap, PCSX2GS_ALIGN_LEFT,
+                    label(next.word, x0 + art + kTitleNameGap, PS2X_UI_ALIGN_LEFT,
                           space.area - kTitleNameMargin - (x0 + art + kTitleNameGap), next.lit);
                     targetItems(Target::Kind::Next, first, static_cast<int>(items.size()) - 1);
                 }
@@ -940,8 +939,8 @@ namespace kamite::options_overlay
 
             void title(uint32_t path)
             {
-                Pcsx2GsScreenItem item = base();
-                item.kind = PCSX2GS_SCREEN_IMAGE;
+                Ps2xScreenItem item = base();
+                item.kind = PS2X_UI_SCREEN_IMAGE;
                 item.text = path;
                 item.fill = faded(rgba(255, 255, 255));
                 const float width = kTitleWidth / kTitlePixelsPerUnit, centre = 0.5f * space.area;
@@ -960,8 +959,8 @@ namespace kamite::options_overlay
                 {
                     if (a <= 0.0f)
                         return;
-                    Pcsx2GsScreenItem item = base();
-                    item.kind = PCSX2GS_SCREEN_IMAGE;
+                    Ps2xScreenItem item = base();
+                    item.kind = PS2X_UI_SCREEN_IMAGE;
                     item.text = add(path.data(), path.size());
                     item.fill = faded(rgba(255, 255, 255), std::min(a, 1.0f));
                     item.x = space.x(centre - (0.5f + pad) * width);
@@ -994,8 +993,8 @@ namespace kamite::options_overlay
             {
                 if (!path || !*path)
                     return;
-                Pcsx2GsScreenItem item{};
-                item.kind = PCSX2GS_SCREEN_IMAGE;
+                Ps2xScreenItem item{};
+                item.kind = PS2X_UI_SCREEN_IMAGE;
                 item.text = add(path, std::strlen(path));
                 item.fill = faded(fill);
                 item.x = space.x(x0);
@@ -1011,8 +1010,8 @@ namespace kamite::options_overlay
                 const float dx = (x1 - x0) * 7.0f / 6.0f, dy = y1 - y0;
                 if (dx * dx + dy * dy < 0.25f)
                     return;
-                Pcsx2GsScreenItem item{};
-                item.kind = PCSX2GS_SCREEN_LINE;
+                Ps2xScreenItem item{};
+                item.kind = PS2X_UI_SCREEN_LINE;
                 item.text = add(brush, std::strlen(brush));
                 item.fill = faded(fill);
                 item.x = space.x(x0);
@@ -1033,8 +1032,8 @@ namespace kamite::options_overlay
                 const auto found = g_titleLetters.find(key);
                 const float l = found != g_titleLetters.end() ? found->second.first : kLettersLeft * kTitleWidth;
                 const float r = found != g_titleLetters.end() ? found->second.second : kLettersRight * kTitleWidth;
-                Pcsx2GsScreenItem item = base();
-                item.kind = PCSX2GS_SCREEN_IMAGE;
+                Ps2xScreenItem item = base();
+                item.kind = PS2X_UI_SCREEN_IMAGE;
                 item.text = path;
                 item.fill = faded(rgba(255, 255, 255));
                 const float ppu = kTitlePixelsPerUnit / scale, left = 0.5f * space.area - 0.5f * (l + r) / ppu;
@@ -1224,8 +1223,8 @@ namespace kamite::options_overlay
                 if (m.padNote && *m.padNote)
                 {
                     text(m.padNote, std::strlen(m.padNote), helpFont, cx, kMapNoteY, kHelpCap, kHelpScaleX, 0.0f, kHelp, 0u, 0.0f,
-                         PCSX2GS_ALIGN_CENTRE);
-                    Pcsx2GsScreenItem &item = items.back();
+                         PS2X_UI_ALIGN_CENTRE);
+                    Ps2xScreenItem &item = items.back();
                     item.shadow = faded(kHelpShadow);
                     item.shadow_x = Space::y(kHelpShadowX);
                     item.shadow_y = Space::y(kHelpShadowY);
@@ -1327,8 +1326,8 @@ namespace kamite::options_overlay
                 {
                     if (y1 - y0 < 1.0f)
                         continue;
-                    Pcsx2GsScreenItem shade{};
-                    shade.kind = PCSX2GS_SCREEN_RECT;
+                    Ps2xScreenItem shade{};
+                    shade.kind = PS2X_UI_SCREEN_RECT;
                     shade.fill = faded(kMapDrumShade);
                     shade.blur = Space::y(kMapDrumShadeSoft);
                     shade.x = space.x(colL - 2.0f);
@@ -1380,9 +1379,9 @@ namespace kamite::options_overlay
                          std::max(colR + lean - kMapTextMargin - tx - arrowRoom, 8.0f));
                     if (arrow)
                     {
-                        Pcsx2GsScreenItem item{};
-                        item.kind = PCSX2GS_SCREEN_IMAGE;
-                        item.align = PCSX2GS_ALIGN_AFTER_TEXT;
+                        Ps2xScreenItem item{};
+                        item.kind = PS2X_UI_SCREEN_IMAGE;
+                        item.align = PS2X_UI_ALIGN_AFTER_TEXT;
                         item.text = add(arrowPath, std::strlen(arrowPath));
                         item.fill = faded(rgba(255, 255, 255));
                         item.x = Space::y(arrowGap);
@@ -1431,7 +1430,7 @@ namespace kamite::options_overlay
                         const char *name = waiting ? "..." : r.keyText && *r.keyText ? r.keyText : "\xE2\x80\x94";
                         const float c = cap * 0.8f;
                         text(name, std::strlen(name), labelFont, 0.5f * (boxL + boxR), mid + 0.5f * c, c, kNewLabel.scaleX,
-                             kMapTracking * c, on ? kLabelOn : kMapText, on ? kLabelOnStroke : kMapStroke, 0.0f, PCSX2GS_ALIGN_CENTRE);
+                             kMapTracking * c, on ? kLabelOn : kMapText, on ? kLabelOnStroke : kMapStroke, 0.0f, PS2X_UI_ALIGN_CENTRE);
                     }
                     const float x0 = boxR + kMapTextGap;
                     const uint32_t fill = on ? kLabelOn : r.fixed ? kMapFixedText : kMapText, edge = on ? kLabelOnStroke : kMapStroke;
@@ -1444,9 +1443,9 @@ namespace kamite::options_overlay
                          edge, room);
                     if (arrow)
                     {
-                        Pcsx2GsScreenItem item{};
-                        item.kind = PCSX2GS_SCREEN_IMAGE;
-                        item.align = PCSX2GS_ALIGN_AFTER_TEXT;
+                        Ps2xScreenItem item{};
+                        item.kind = PS2X_UI_SCREEN_IMAGE;
+                        item.align = PS2X_UI_ALIGN_AFTER_TEXT;
                         item.text = add(arrowPath, std::strlen(arrowPath));
                         item.fill = faded(rgba(255, 255, 255));
                         item.x = Space::y(arrowGap);
@@ -1470,9 +1469,9 @@ namespace kamite::options_overlay
                 }
                 text(line, static_cast<size_t>(mark - line), labelFont, x, baseline, cap, kNewLabel.scaleX, kMapTracking * cap, fill, edge);
                 const float size = kMapInlineIcon * cap;
-                Pcsx2GsScreenItem item{};
-                item.kind = PCSX2GS_SCREEN_IMAGE;
-                item.align = PCSX2GS_ALIGN_AFTER_TEXT;
+                Ps2xScreenItem item{};
+                item.kind = PS2X_UI_SCREEN_IMAGE;
+                item.align = PS2X_UI_ALIGN_AFTER_TEXT;
                 item.text = add(icon, std::strlen(icon));
                 item.fill = faded(rgba(255, 255, 255));
                 item.x = Space::y(kMapInlineIconGap * cap);
@@ -1482,17 +1481,17 @@ namespace kamite::options_overlay
                 items.push_back(item);
                 const char *rest = mark + 1;
                 text(rest, std::strlen(rest), labelFont, 0.0f, baseline, cap, kNewLabel.scaleX, kMapTracking * cap, fill, edge, 0.0f,
-                     PCSX2GS_ALIGN_AFTER_TEXT);
+                     PS2X_UI_ALIGN_AFTER_TEXT);
                 items.back().x = Space::y(kMapInlineIconGap * cap);
             }
         };
     }
 
-    void appendBlackout(float alpha, std::vector<Pcsx2GsScreenItem> &items)
+    void appendBlackout(float alpha, std::vector<Ps2xScreenItem> &items)
     {
-        Pcsx2GsScreenItem item{};
-        item.kind = PCSX2GS_SCREEN_RECT;
-        item.align = PCSX2GS_ALIGN_LEFT;
+        Ps2xScreenItem item{};
+        item.kind = PS2X_UI_SCREEN_RECT;
+        item.align = PS2X_UI_ALIGN_LEFT;
         item.fill = rgba(0, 0, 0, static_cast<uint32_t>(std::clamp(alpha, 0.0f, 1.0f) * 255.0f + 0.5f));
         item.x = -0.01f;
         item.x1 = 1.01f;
@@ -1675,7 +1674,7 @@ namespace kamite::options_overlay
         return fit;
     }
 
-    void build(const View &view, std::vector<Pcsx2GsScreenItem> &items, std::string &strings, Targets *targets)
+    void build(const View &view, std::vector<Ps2xScreenItem> &items, std::string &strings, Targets *targets)
     {
         items.clear();
         strings.clear();
@@ -1763,7 +1762,7 @@ namespace kamite::options_overlay
         }
         else
             b.text(title, std::strlen(title), b.labelFont, 0.5f * b.space.area, kTitleY, kTitleCap, kNewLabel.scaleX,
-                   kNewLabel.tracking, kLabelOn, kLabelOnStroke, 0.0f, PCSX2GS_ALIGN_CENTRE);
+                   kNewLabel.tracking, kLabelOn, kLabelOnStroke, 0.0f, PS2X_UI_ALIGN_CENTRE);
         if (open)
             b.titleHints(title, view.prevHint, view.nextHint);
         if (view.back)
@@ -1856,7 +1855,7 @@ namespace kamite::options_overlay
         b.hints(view.confirmHint, view.cancelHint);
     }
 
-    void buildHints(float aspect, float fade, const Hint &confirm, const Hint &cancel, std::vector<Pcsx2GsScreenItem> &items,
+    void buildHints(float aspect, float fade, const Hint &confirm, const Hint &cancel, std::vector<Ps2xScreenItem> &items,
                     std::string &strings, HintItems *where)
     {
         if (where)
@@ -1872,7 +1871,7 @@ namespace kamite::options_overlay
     }
 
     void buildLineHints(float aspect, float fade, float width2d, const LineHint *hints, int count,
-                        std::vector<Pcsx2GsScreenItem> &items, std::string &strings, std::vector<std::pair<int, int>> *where)
+                        std::vector<Ps2xScreenItem> &items, std::string &strings, std::vector<std::pair<int, int>> *where)
     {
         if (where)
             where->assign(static_cast<size_t>(std::max(count, 0)), {-1, -1});
@@ -1897,21 +1896,21 @@ namespace kamite::options_overlay
                 const LineHint::Part &part = hint.parts[p];
                 if (part.art && *part.art)
                 {
-                    Pcsx2GsScreenItem item{};
-                    item.kind = PCSX2GS_SCREEN_IMAGE;
+                    Ps2xScreenItem item{};
+                    item.kind = PS2X_UI_SCREEN_IMAGE;
                     item.text = b.add(part.art, std::strlen(part.art));
                     item.fill = b.faded(rgba(255, 255, 255));
                     item.y = Space::y(hint.y - 0.5f * kHelpIcon);
                     item.y1 = Space::y(hint.y + 0.5f * kHelpIcon);
                     if (words)
                     {
-                        item.align = PCSX2GS_ALIGN_AFTER_TEXT;
+                        item.align = PS2X_UI_ALIGN_AFTER_TEXT;
                         item.x = Space::y(kHelpIconGap);
                         item.x1 = Space::y(kHelpIcon);
                     }
                     else
                     {
-                        item.align = PCSX2GS_ALIGN_LEFT;
+                        item.align = PS2X_UI_ALIGN_LEFT;
                         item.x = at;
                         item.x1 = at + iconW;
                         at += iconW + gapW;
@@ -1920,9 +1919,9 @@ namespace kamite::options_overlay
                 }
                 else if (part.text && *part.text)
                 {
-                    Pcsx2GsScreenItem item = b.base();
-                    item.kind = PCSX2GS_SCREEN_TEXT;
-                    item.align = words ? PCSX2GS_ALIGN_AFTER_TEXT : PCSX2GS_ALIGN_LEFT;
+                    Ps2xScreenItem item = b.base();
+                    item.kind = PS2X_UI_SCREEN_TEXT;
+                    item.align = words ? PS2X_UI_ALIGN_AFTER_TEXT : PS2X_UI_ALIGN_LEFT;
                     item.text = b.add(part.text, std::strlen(part.text));
                     item.font = b.helpFont;
                     item.fill = b.faded(hint.lit ? kLabelOn : kHelp);
@@ -1943,13 +1942,4 @@ namespace kamite::options_overlay
                 (*where)[static_cast<size_t>(h)] = {first, static_cast<int>(items.size()) - 1};
         }
     }
-#endif
-#if !defined(KAMITE_HAS_SCREEN_OVERLAY)
-    PresetFit fitPresetText(const char *, const char *band, float, bool)
-    {
-        PresetFit fit;
-        fit.band = band ? band : "";
-        return fit;
-    }
-#endif
 }

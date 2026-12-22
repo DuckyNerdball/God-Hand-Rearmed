@@ -13,10 +13,7 @@
 #include <mutex>
 #include <vector>
 
-#if __has_include("pcsx2gs_api.h")
-#include "pcsx2gs_api.h"
-#define PS2X_HAS_GAME_MENU 1
-#endif
+#include "runtime/ps2_ui.h"
 
 namespace ps2x::menu
 {
@@ -56,9 +53,8 @@ namespace ps2x::menu
             return on;
         }
 
-#if defined(PS2X_HAS_GAME_MENU)
         // GS thread, at every present while the menu is open.
-        void drawMenu(const Pcsx2GsUi *ui, void *)
+        void drawMenu(const Ps2xUi *ui, void *)
         {
             std::lock_guard<std::mutex> lock(g_mutex);
             int open = 1;
@@ -103,9 +99,9 @@ namespace ps2x::menu
         }
 
         // Keyboard, mouse and any controller, for the menu's navigation.
-        Pcsx2GsMenuInput readInput()
+        Ps2xMenuInput readInput()
         {
-            Pcsx2GsMenuInput input{};
+            Ps2xMenuInput input{};
             const Vector2 mouse = ps2x::host::GetMousePosition();
             input.mouse_x = mouse.x;
             input.mouse_y = mouse.y;
@@ -113,11 +109,11 @@ namespace ps2x::menu
                                   (ps2x::host::IsMouseButtonDown(MOUSE_BUTTON_MIDDLE) ? 4u : 0u);
             input.wheel = ps2x::host::GetMouseWheelMove();
             const struct { int key; uint32_t bit; } keys[] = {
-                {KEY_UP, PCSX2GS_KEY_UP}, {KEY_DOWN, PCSX2GS_KEY_DOWN}, {KEY_LEFT, PCSX2GS_KEY_LEFT},
-                {KEY_RIGHT, PCSX2GS_KEY_RIGHT}, {KEY_ENTER, PCSX2GS_KEY_ENTER}, {KEY_KP_ENTER, PCSX2GS_KEY_ENTER},
-                {KEY_SPACE, PCSX2GS_KEY_SPACE}, {KEY_ESCAPE, PCSX2GS_KEY_ESCAPE}, {KEY_TAB, PCSX2GS_KEY_TAB},
-                {KEY_LEFT_SHIFT, PCSX2GS_KEY_SHIFT}, {KEY_RIGHT_SHIFT, PCSX2GS_KEY_SHIFT},
-                {KEY_LEFT_CONTROL, PCSX2GS_KEY_CTRL}, {KEY_RIGHT_CONTROL, PCSX2GS_KEY_CTRL}};
+                {KEY_UP, PS2X_UI_KEY_UP}, {KEY_DOWN, PS2X_UI_KEY_DOWN}, {KEY_LEFT, PS2X_UI_KEY_LEFT},
+                {KEY_RIGHT, PS2X_UI_KEY_RIGHT}, {KEY_ENTER, PS2X_UI_KEY_ENTER}, {KEY_KP_ENTER, PS2X_UI_KEY_ENTER},
+                {KEY_SPACE, PS2X_UI_KEY_SPACE}, {KEY_ESCAPE, PS2X_UI_KEY_ESCAPE}, {KEY_TAB, PS2X_UI_KEY_TAB},
+                {KEY_LEFT_SHIFT, PS2X_UI_KEY_SHIFT}, {KEY_RIGHT_SHIFT, PS2X_UI_KEY_SHIFT},
+                {KEY_LEFT_CONTROL, PS2X_UI_KEY_CTRL}, {KEY_RIGHT_CONTROL, PS2X_UI_KEY_CTRL}};
             for (const auto &entry : keys)
                 if (ps2x::host::IsKeyDown(entry.key))
                     input.keys |= entry.bit;
@@ -129,21 +125,21 @@ namespace ps2x::menu
                 const float x = axis(device, LeftX);
                 const float y = axis(device, LeftY);
                 if (button(device, DPadUp) || y < -0.5f)
-                    input.pad |= PCSX2GS_PAD_UP;
+                    input.pad |= PS2X_UI_PAD_UP;
                 if (button(device, DPadDown) || y > 0.5f)
-                    input.pad |= PCSX2GS_PAD_DOWN;
+                    input.pad |= PS2X_UI_PAD_DOWN;
                 if (button(device, DPadLeft) || x < -0.5f)
-                    input.pad |= PCSX2GS_PAD_LEFT;
+                    input.pad |= PS2X_UI_PAD_LEFT;
                 if (button(device, DPadRight) || x > 0.5f)
-                    input.pad |= PCSX2GS_PAD_RIGHT;
+                    input.pad |= PS2X_UI_PAD_RIGHT;
                 if (button(device, South))
-                    input.pad |= PCSX2GS_PAD_ACCEPT;
+                    input.pad |= PS2X_UI_PAD_ACCEPT;
                 if (button(device, East))
-                    input.pad |= PCSX2GS_PAD_BACK;
+                    input.pad |= PS2X_UI_PAD_BACK;
                 if (button(device, LeftShoulder))
-                    input.pad |= PCSX2GS_PAD_L1;
+                    input.pad |= PS2X_UI_PAD_L1;
                 if (button(device, RightShoulder))
-                    input.pad |= PCSX2GS_PAD_R1;
+                    input.pad |= PS2X_UI_PAD_R1;
             }
             return input;
         }
@@ -164,7 +160,6 @@ namespace ps2x::menu
             ps2x::host::SetMenu(open ? reinterpret_cast<void *>(&drawMenu) : nullptr, nullptr);
             std::fprintf(stderr, "[menu] %s\n", open ? "opened" : "closed");
         }
-#endif
     }
 
     namespace
@@ -227,7 +222,6 @@ namespace ps2x::menu
 
     void hostTick()
     {
-#if defined(PS2X_HAS_GAME_MENU)
         if (!enabled() || !ps2x::host::sdl())
             return;
         const bool capturing = isOpen() && g_captureState.load(std::memory_order_relaxed) == 1;
@@ -273,7 +267,7 @@ namespace ps2x::menu
             g_captureState.store(0, std::memory_order_relaxed);
         if (isOpen())
         {
-            Pcsx2GsMenuInput input = readInput();
+            Ps2xMenuInput input = readInput();
             if (g_keepPlaying.load(std::memory_order_relaxed))
             {
                 input.keys = 0u; // they go to the game
@@ -281,7 +275,6 @@ namespace ps2x::menu
             }
             ps2x::host::SetMenuInput(&input);
         }
-#endif
     }
 
     namespace

@@ -9,7 +9,7 @@
 
 // xxHash, header only: PCSX2's copy (hd_textures.cpp includes it the same way).
 #define XXH_INLINE_ALL
-#include "../../thirdparty/pcsx2/3rdparty/include/xxhash.h"
+#include "../../thirdparty/xxhash/xxhash.h"
 
 #include <algorithm>
 #include <cctype>

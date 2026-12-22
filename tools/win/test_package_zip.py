@@ -93,8 +93,7 @@ def fake_bin(folder: Path, imports=RELEASE_IMPORTS) -> Path:
     folder.mkdir(parents=True)
     (folder / "GHR.exe").write_bytes(make_pe(imports, delayed=("dbghelp.dll",), codeview=GUID))
     (folder / "SDL3.dll").write_bytes(make_pe(("KERNEL32.dll",)))
-    (folder / "pcsx2gs.dll").write_bytes(make_pe(("KERNEL32.dll", "d3d11.dll"), delayed=("dxcompiler.dll",)))
-    (folder / "shaderc_shared.dll").write_bytes(make_pe(("KERNEL32.dll",)))
+    (folder / "pcsx2gs.dll").write_bytes(make_pe(("KERNEL32.dll", "d3d11.dll")))  # an older build's: not shipped
     (folder / "recomplauncher.json").write_text("{}\n")
     (folder / "resources" / "fonts").mkdir(parents=True)
     (folder / "resources" / "fonts" / "a.ttf").write_bytes(b"font")
@@ -171,7 +170,7 @@ class Pe(unittest.TestCase):
         problems, outside = package.check_windows(package.program_files_windows(bin_dir))
         self.assertEqual(problems, [])
         self.assertNotIn("sdl3.dll", outside)  # shipped beside GHR.exe
-        for name in ("kernel32.dll", "msvcp140.dll", "vcruntime140.dll", "dbghelp.dll", "dxcompiler.dll"):
+        for name in ("kernel32.dll", "msvcp140.dll", "vcruntime140.dll", "dbghelp.dll"):
             self.assertIn(name, outside)
         self.assertEqual([n for n in outside if package.VC_REDIST.match(n)], ["msvcp140.dll", "vcruntime140.dll"])
 
@@ -261,8 +260,7 @@ class Zip(unittest.TestCase):
     def test_only_program_files_are_shipped(self):
         bin_dir = fake_bin(self.tmp / "bin")
         names = sorted(p.name for p in package.program_files_windows(bin_dir))
-        self.assertEqual(names, ["GHR.exe", "SDL3.dll", "pcsx2gs.dll", "recomplauncher.json", "resources",
-                                 "shaderc_shared.dll"])
+        self.assertEqual(names, ["GHR.exe", "SDL3.dll", "recomplauncher.json", "resources"])
 
     def test_angle_ships_with_its_licence(self):
         bin_dir = fake_bin(self.tmp / "bin")
@@ -323,14 +321,14 @@ class Zip(unittest.TestCase):
         self.assertEqual(zips[0].name, "GHR-v1-Windows-x64.zip")
         self.assertEqual(outs[0][1].name, "GHR-v1.pdb")  # the symbols, beside the zip and not in it
         inside = updater_reads(zips[0])
-        for name in ("GHR.exe", "SDL3.dll", "pcsx2gs.dll", "shaderc_shared.dll", "recomplauncher.json", "README.txt",
+        for name in ("GHR.exe", "SDL3.dll", "recomplauncher.json", "README.txt",
                      "LICENSE", "resources/fonts/a.ttf", "resources/characters/xavier/character.ini"):
             self.assertIn(name, inside)
         self.assertTrue(any(name.startswith("docs/licenses/") for name in inside))
         self.assertFalse(any(name.endswith("/") for name in inside))  # files only, as the maintainer's zips
         # Never the player's settings (an update unpacked over the folder must keep them), symbols, logs or saves.
         for name in inside:
-            self.assertNotIn(name.split("/")[0], {"GHR.ini", "controls.ini", "GHR.pdb", "pcsx2gs.pdb", "SDL3.ilk",
+            self.assertNotIn(name.split("/")[0], {"GHR.ini", "controls.ini", "GHR.pdb", "pcsx2gs.dll", "pcsx2gs.pdb", "SDL3.ilk",
                                                   "kamite.exe", "ps2_recomp.exe", "logs", "memcards", "states",
                                                   "cases", "mods", "cache", "shadercache_pcsx2"})
         with zipfile.ZipFile(zips[0]) as archive:

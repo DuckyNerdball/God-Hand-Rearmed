@@ -4,13 +4,12 @@
 #include <algorithm>
 #include <cstring>
 
-// XXH3, the hash PCSX2's pack names use (thirdparty/pcsx2/3rdparty/include/xxhash.h, 0.8.3, BSD 2-clause; it moves with
-// this code when pcsx2gs goes).
+// XXH3, the hash PCSX2's pack names use (thirdparty/xxhash/xxhash.h, 0.8.3, BSD 2-clause).
 #ifndef XXH_INLINE_ALL
 #define XXH_STATIC_LINKING_ONLY 1
 #define XXH_INLINE_ALL 1
 #endif
-#include <xxhash.h>
+#include "../../../../thirdparty/xxhash/xxhash.h"
 
 namespace kamite::tex
 {

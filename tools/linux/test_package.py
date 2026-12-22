@@ -142,11 +142,6 @@ class Program(unittest.TestCase):
         for name in ("libSDL3.so.0.4.10", "libSDL3.so", "libunused.so", "GHR.ini", "logs"):
             self.assertFalse((dest / name).exists(), name)
 
-    def test_dlopened_libraries_ship(self):
-        bin_dir = fake_bin(self.tmp / "bin")
-        compile_elf(bin_dir, package.DLOPENED[0], source="int gs(void){return 0;}\n", extra=("-shared", "-fPIC"))
-        self.assertIn(package.DLOPENED[0], [p.name for p in package.program_files(bin_dir)])
-
     def test_read_only_build_folder_is_staged_writable(self):
         bin_dir = fake_bin(self.tmp / "ro")
         for path in [bin_dir, *bin_dir.rglob("*")]:

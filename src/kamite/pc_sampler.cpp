@@ -137,7 +137,7 @@ namespace kamite::pcsampler
 #if defined(_WIN32)
     namespace
     {
-        // KAMITE_PC_SAMPLE_ALL=1: every thread of the process (the GS thread of pcsx2gs.dll, the VU1 thread, the IOP,
+        // KAMITE_PC_SAMPLE_ALL=1: every thread of the process (the render thread, the VU1 thread, the IOP,
         // the window loop...) sampled about 250 times a second, reported with the main thread's report: per thread its
         // share of time busy (not inside a kernel wait) and its hottest host functions. For finding the frame's
         // bottleneck when the EE thread itself is mostly waiting (the casino, Oct 26).

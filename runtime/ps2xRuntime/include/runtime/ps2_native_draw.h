@@ -17,7 +17,7 @@ struct NativeDrawVertex
     uint32_t z;     // 24 bits (PACKED XYZF2 bits 68-91)
     uint8_t fog;    // PACKED XYZF2 bits 100-107
     uint8_t adc;    // 1: the vertex kicks no primitive (XYZF3; PACKED bit 111)
-    uint16_t pad;
+    uint16_t zFraction; // the depth's part below 1, of 65536 (native/vu_vec.h depthFraction); the PS2 has none
 };
 static_assert(sizeof(NativeDrawVertex) == 28, "NativeDrawVertex layout");
 
@@ -57,7 +57,7 @@ constexpr uint32_t kNativeDrawHeadWords = 6u;
 
 // Step 6b: the packet a record stands for, rebuilt (the tag, then PACKED STQ / RGBAQ / XYZF2 per vertex, every bit the
 // GS reads: ST, Q, RGBA's four low bytes, X, Y, Z (bits 68-91), F (100-107), ADC (111)); for the front end when the
-// stream needs the packet's bytes after all (a GIF continuation open, the full parse). pcsx2gs builds the same.
+// stream needs the packet's bytes after all (a GIF continuation open, the full parse).
 inline void appendNativeDrawRebuiltPacket(std::vector<uint8_t> &out, const NativeDraw &draw)
 {
     const size_t at = out.size();

@@ -3,7 +3,7 @@
 // What can change while the game runs (and how):
 //   HUD layout, menu width         hud_layout: applied at the next game frame
 //   full screen                    the window thread's F11 handling (ps2_runtime), asked for with the hotkey action
-//   depth of field and the other   camera.cpp's Graphics section (pcsx2gs_set_option)
+//   depth of field and the other   camera.cpp's Graphics section (ps2x::gs::setOption)
 //   renderer switches
 //   60 FPS                         frame_patches: the patch bits, VU1 timing, roulette period and frame divider,
 //                                  switched between two game frames
@@ -27,10 +27,7 @@
 #include "runtime/ps2_game_menu.h"
 #include "runtime/ps2_hotkeys.h"
 
-#if __has_include("pcsx2gs_api.h")
-#include "pcsx2gs_api.h"
-#define KAMITE_HAS_GS_MENU 1
-#endif
+#include "runtime/ps2_ui.h"
 
 #include <cstdlib>
 #include <cstring>
@@ -72,21 +69,20 @@ namespace kamite::dev_menu
             status = ini.save() ? "Saved to GHR.ini." : "Could not write GHR.ini.";
         }
 
-#if defined(KAMITE_HAS_GS_MENU)
-        void launcherOnly(const Pcsx2GsUi *ui, const char *label, const std::string &value)
+        void launcherOnly(const Ps2xUi *ui, const char *label, const std::string &value)
         {
             const std::string line = std::string(label) + ": " + value + "  (set in the launcher; a restart applies it)";
             ui->text_disabled(line.c_str());
         }
 
         // Live in the OPTIONS screen (Nov 13): shown here, changed there.
-        void inOptions(const Pcsx2GsUi *ui, const char *label, const std::string &value)
+        void inOptions(const Ps2xUi *ui, const char *label, const std::string &value)
         {
             const std::string line = std::string(label) + ": " + value + "  (OPTIONS > Display changes it while playing)";
             ui->text_disabled(line.c_str());
         }
 
-        void status(const Pcsx2GsUi *ui, const std::string &text)
+        void status(const Ps2xUi *ui, const std::string &text)
         {
             if (!text.empty())
             {
@@ -95,7 +91,7 @@ namespace kamite::dev_menu
             }
         }
 
-        void drawDisplay(const Pcsx2GsUi *ui)
+        void drawDisplay(const Ps2xUi *ui)
         {
             ui->separator_text("HUD");
             static const char *const kHud[] = {"16:9: the HUD at the screen's edges", "4:3: the HUD where the PS2 had it"};
@@ -137,7 +133,7 @@ namespace kamite::dev_menu
             ui->text_disabled("The HUD layout and the menu width. The camera and the renderer switches save from their own tabs.");
         }
 
-        void drawGraphicsExtras(const Pcsx2GsUi *ui)
+        void drawGraphicsExtras(const Ps2xUi *ui)
         {
             ui->separator_text("At start");
             launcherOnly(ui, "Renderer", env("PS2X_GS_RENDERER", "pcsx2"));
@@ -150,7 +146,7 @@ namespace kamite::dev_menu
             launcherOnly(ui, "Character", env("KAMITE_CHARACTER", "gene"));
         }
 
-        void drawGameplay(const Pcsx2GsUi *ui)
+        void drawGameplay(const Ps2xUi *ui)
         {
             ui->separator_text("Frame rate");
             int sixty = fps60() ? 1 : 0;
@@ -246,7 +242,6 @@ namespace kamite::dev_menu
             }
             status(ui, g_gameplayStatus);
         }
-#endif
     }
 
     bool saveIniValue(const char *section, const char *key, const std::string &value)
@@ -263,13 +258,11 @@ namespace kamite::dev_menu
     void install(const std::filesystem::path &iniPath)
     {
         g_iniPath = iniPath;
-#if defined(KAMITE_HAS_GS_MENU)
         ps2x::menu::setTitle("God Hand: Rearmed dev menu", "F2 (or the Dev menu hotkey) closes this. The game keeps running behind it.");
         ps2x::menu::setTabOrder({"Display", "Graphics", "Gameplay", "Camera", "Controls", "NPCs", "Debug"});
         ps2x::menu::addPanel("Display", &drawDisplay);
         ps2x::menu::addPanel("Graphics", &drawGraphicsExtras);
         ps2x::menu::addPanel("Gameplay", &drawGameplay);
-#endif
         KM_INFO(Game, "dev menu: Display, Gameplay tabs registered");
     }
 }

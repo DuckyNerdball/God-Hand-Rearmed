@@ -1,5 +1,5 @@
-// The new renderer's ImGui on SDL_GPU (host_ui.h; the swap's step 4 D2). Without Dear ImGui or pcsx2gs_api.h's types in the
-// build (KAMITE_HAS_HOST_UI unset: src/CMakeLists.txt) the picture is shown without overlays.
+// The new renderer's ImGui on SDL_GPU (host_ui.h; the swap's step 4 D2). Without Dear ImGui in the build
+// (KAMITE_HAS_HOST_UI unset: src/CMakeLists.txt) the picture is shown without overlays.
 #include "kamite/render/ui/host_ui.h"
 
 #if defined(KAMITE_HAS_HOST_UI)
@@ -43,12 +43,12 @@ namespace kamite::host_ui
 		bool g_failed = false;
 		std::atomic<bool> g_raw{false}; // the host UI (F12) open: the window's events go to ImGui (main thread writes, events read)
 		std::chrono::steady_clock::time_point g_last;
-		std::atomic<float> g_sceneX{2048.0f - 320.0f}, g_sceneY{2048.0f - 224.0f}; // pcsx2gs's start values (HostStubs.cpp)
+		std::atomic<float> g_sceneX{2048.0f - 320.0f}, g_sceneY{2048.0f - 224.0f}; // before the first scene draw
 		float g_rect[4] = {};
 		bool g_rectSet = false;
 		uint64_t g_frames = 0;
 
-		// The screen's PNGs: the replacement loader's decode (PCSX2's PNG loader's output, as pcsx2gs reads them)
+		// The screen's PNGs: the replacement loader's decode
 		bool LoadPng(const char* path, std::vector<uint8_t>& rgba, int& width, int& height)
 		{
 			std::ifstream file(std::filesystem::path(reinterpret_cast<const char8_t*>(path)), std::ios::binary); // UTF-8 paths
@@ -76,8 +76,8 @@ namespace kamite::host_ui
 
 		// The runtime's side (ps2x::host::SetOsd, SetMenu, SetMenuInput)
 		void Osd(const char* top, uint32_t rgba, float alpha, const char* bottom) { overlay_ui::SetOsd(top, rgba, alpha, bottom); }
-		void Menu(void* draw, void* user) { overlay_ui::SetMenu(reinterpret_cast<Pcsx2GsMenuFn>(draw), user); }
-		void MenuInput(const void* input) { overlay_ui::MenuInput(static_cast<const Pcsx2GsMenuInput*>(input)); }
+		void Menu(void* draw, void* user) { overlay_ui::SetMenu(reinterpret_cast<Ps2xMenuFn>(draw), user); }
+		void MenuInput(const void* input) { overlay_ui::MenuInput(static_cast<const Ps2xMenuInput*>(input)); }
 		constexpr ps2x::host::Overlays kOverlays = {Osd, Menu, MenuInput};
 
 #if KAMITE_GLES
@@ -245,7 +245,7 @@ namespace kamite::host_ui
 	bool SetScreen(const void* items, uint32_t count, const char* strings, uint32_t bytes)
 	{
 		if (g_open)
-			overlay_ui::SetScreen(static_cast<const Pcsx2GsScreenItem*>(items), count, strings, bytes);
+			overlay_ui::SetScreen(static_cast<const Ps2xScreenItem*>(items), count, strings, bytes);
 		return g_open;
 	}
 	bool PictureRect(float* out) { return g_open && overlay_ui::PresentRect(out); }

@@ -58,7 +58,7 @@ void kamite::native::hud_draws::reloaded(uint32_t, uint32_t, uint64_t, uint32_t)
 bool kamite::native::effect_draws::reloaded(const uint8_t *, uint32_t, uint32_t) { return false; }
 
 #define XXH_INLINE_ALL
-#include "../../thirdparty/pcsx2/3rdparty/include/xxhash.h"
+#include "../../thirdparty/xxhash/xxhash.h"
 
 #include <chrono>
 #include <cstdio>

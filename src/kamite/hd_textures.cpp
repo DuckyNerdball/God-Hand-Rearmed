@@ -11,7 +11,7 @@
 
 // xxHash, header only: PCSX2's copy (the same XXH3-64 its texture cache hashes with).
 #define XXH_INLINE_ALL
-#include "../../thirdparty/pcsx2/3rdparty/include/xxhash.h"
+#include "../../thirdparty/xxhash/xxhash.h"
 
 #include <algorithm>
 #include <atomic>

@@ -174,7 +174,7 @@ bool trailBody(T &t, uint32_t self, effect_draws::Draw &draw, NativeDrawVertex *
                                  none ? 0xDu : 5u};
         t.write(to, 16u, xyz);
         out.x = static_cast<uint16_t>(xyz[0]), out.y = static_cast<uint16_t>(xyz[0] >> 16), out.z = static_cast<uint32_t>(xyz[0] >> 32);
-        out.fog = 0u, out.adc = none, out.pad = 0u;
+        out.fog = 0u, out.adc = none, out.zFraction = 0u;
         return true;
     };
 

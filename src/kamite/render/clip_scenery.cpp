@@ -96,7 +96,7 @@ namespace kamite::render
             d.z = (laneBits<2>(xyzf) >> 4) & 0xFFFFFFu;
             d.fog = static_cast<uint8_t>(w >> 4);
             d.adc = static_cast<uint8_t>((w >> 15) & 1u);
-            d.pad = depthFraction(depth);
+            d.zFraction = depthFraction(depth);
             return d;
         }
 

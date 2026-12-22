@@ -5,10 +5,7 @@
 #include "runtime/ps2_game_menu.h"
 #include "runtime/ps2_hotkeys.h"
 
-#if __has_include("pcsx2gs_api.h")
-#include "pcsx2gs_api.h"
-#define KAMITE_HAS_GS_MENU 1
-#endif
+#include "runtime/ps2_ui.h"
 
 #include <cstdio>
 #include <string>
@@ -84,14 +81,8 @@ namespace kamite::hotkeys
         return saved;
     }
 
-#if defined(KAMITE_HAS_GS_MENU)
-    void drawSection(const Pcsx2GsUi *ui)
+    void drawSection(const Ps2xUi *ui)
     {
-        if (ui->version < 4u)
-        {
-            ui->text_wrapped("This pcsx2gs.dll is older than the game: build again to get the hotkeys here.");
-            return;
-        }
         if (!ui->collapsing_header("Hotkeys", 0))
             return;
         ui->text_disabled("The port's own keys. Click one, then press the key (with Shift or Ctrl held if you want); "
@@ -177,7 +168,4 @@ namespace kamite::hotkeys
         if (!g_status.empty())
             ui->text_disabled(g_status.c_str());
     }
-#else
-    void drawSection(const Pcsx2GsUi *) {}
-#endif
 }

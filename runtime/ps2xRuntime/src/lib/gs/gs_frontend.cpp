@@ -2,9 +2,6 @@
 #include "runtime/gs/gs_frontend.h"
 #include "runtime/ps2_native_draw.h"
 #include "runtime/ps2_native_screen.h"
-#include "runtime/gs/gs_cpu_backend.h"
-#include "runtime/gs/gs_recording.h"
-#include "runtime/gs/gs_threaded_backend.h"
 #include "ps2_log.h"
 #include "runtime/ps2_memory.h"
 #include "runtime/ps2_async_vif.h"
@@ -28,7 +25,7 @@
 // submitted afterwards are deferred; ps2xGsReleaseStall() replays them in order once the EE clears the bit.
 // PS2X_GS_SIGNAL_STALL=0 disables it. The state is file-local so gs_frontend.h (in the generated-code PCH) is unchanged.
 uint32_t g_gsTraceSrc = 0xFFFFFFFFu; // guest address of the submitted GIF packet (copy for path 3)
-thread_local int g_gsTracePath = -1; // GIF path being processed (set by GifArbiter), shown in PS2X_GS_TRACE draws
+thread_local int g_gsTracePath = -1; // GIF path being processed (set by GifArbiter), shown in the MTVU trace
 // Incremented on every local->host (TRXDIR=1) transfer; ps2_memory.cpp only touches the GS for VIF1 FIFO reads
 // while a download is pending, so VIF1_STAT polls stay cheap.
 std::atomic<uint32_t> g_gsDownloadSerial{0u};
@@ -136,114 +133,6 @@ namespace
 
 namespace
 {
-    struct GsTraceConfig
-    {
-        uint64_t firstTick = 0;
-        uint64_t endTick = 0;
-        uint64_t lastTick = UINT64_MAX;
-        std::FILE *file = nullptr;
-        std::string vramPath;
-    };
-
-    GsTraceConfig &gsTrace()
-    {
-        static GsTraceConfig config = []
-        {
-            GsTraceConfig result;
-            const char *value = std::getenv("PS2X_GS_TRACE");
-            unsigned long long first = 0;
-            unsigned long long count = 0;
-            char path[512]{};
-            if (value && std::sscanf(value, "%llu:%llu:%511[^\n]", &first, &count, path) == 3)
-            {
-                result.firstTick = first;
-                result.endTick = first + count;
-                result.file = std::fopen(path, "w");
-                result.vramPath = std::string(path) + ".vram";
-            }
-            return result;
-        }();
-        return config;
-    }
-
-    std::FILE *gsTraceFile(const GSRegisters *regs, const uint8_t *vram = nullptr, uint32_t vramSize = 0u)
-    {
-        GsTraceConfig &config = gsTrace();
-        if (!config.file || !regs)
-            return nullptr;
-        const uint64_t tick = regs->vsyncTick.load(std::memory_order_acquire);
-        if (tick < config.firstTick)
-            return nullptr;
-        if (tick >= config.endTick)
-        {
-            std::fclose(config.file);
-            config.file = nullptr;
-            return nullptr;
-        }
-        if (tick != config.lastTick)
-        {
-            if (config.lastTick == UINT64_MAX && vram && vramSize)
-            {
-                if (std::FILE *dump = std::fopen(config.vramPath.c_str(), "wb"))
-                {
-                    std::fwrite(vram, 1, vramSize, dump);
-                    std::fclose(dump);
-                }
-            }
-            config.lastTick = tick;
-            std::fprintf(config.file,
-                         "V tick=%llu pmode=%llx smode2=%llx dispfb1=%llx display1=%llx dispfb2=%llx display2=%llx bgcolor=%llx\n",
-                         static_cast<unsigned long long>(tick),
-                         static_cast<unsigned long long>(regs->pmode),
-                         static_cast<unsigned long long>(regs->smode2),
-                         static_cast<unsigned long long>(regs->dispfb1),
-                         static_cast<unsigned long long>(regs->display1),
-                         static_cast<unsigned long long>(regs->dispfb2),
-                         static_cast<unsigned long long>(regs->display2),
-                         static_cast<unsigned long long>(regs->bgcolor));
-        }
-        return config.file;
-    }
-
-    void traceDraw(std::FILE *file, const GSPrimitiveBatch &batch)
-    {
-        std::fprintf(file, "P%d src=%08x ", g_gsTracePath, g_gsTraceSrc);
-        const GSDrawState &st = batch.state;
-        const GSContext &c = st.context;
-        const GSPrimReg &p = st.prim;
-        std::fprintf(file,
-                     "D prim=%u iip=%d tme=%d fge=%d abe=%d aa1=%d fst=%d ctxt=%d fix=%d"
-                     " frame=%x/%u/%02x/%08x zbuf=%x/%02x/%d"
-                     " tex0=%x/%u/%02x/%ux%u/tcc%u/tfx%u/cbp%x/cpsm%02x/csm%u/csa%u/cld%u"
-                     " tex1=%llx clamp=%llx alpha=%llx test=%llx fba=%llx scissor=%u-%u,%u-%u ofs=%u,%u"
-                     " texa=%u/%d/%u pabe=%d dthe=%llx colclamp=%llx",
-                     static_cast<unsigned>(p.type), p.iip, p.tme, p.fge, p.abe, p.aa1, p.fst, p.ctxt, p.fix,
-                     c.frame.fbp, c.frame.fbw, c.frame.psm, c.frame.fbmsk, c.zbuf.zbp, c.zbuf.psm, c.zbuf.zmask,
-                     c.tex0.tbp0, c.tex0.tbw, c.tex0.psm, 1u << c.tex0.tw, 1u << c.tex0.th, c.tex0.tcc, c.tex0.tfx,
-                     c.tex0.cbp, c.tex0.cpsm, c.tex0.csm, c.tex0.csa, c.tex0.cld,
-                     static_cast<unsigned long long>(c.tex1), static_cast<unsigned long long>(c.clamp),
-                     static_cast<unsigned long long>(c.alpha), static_cast<unsigned long long>(c.test),
-                     static_cast<unsigned long long>(c.fba), c.scissor.x0, c.scissor.x1, c.scissor.y0, c.scissor.y1,
-                     c.xyoffset.ofx, c.xyoffset.ofy, st.texa.ta0, st.texa.aem, st.texa.ta1, st.pabe,
-                     static_cast<unsigned long long>(st.dthe), static_cast<unsigned long long>(st.colclamp));
-        for (uint32_t i = 0; i < batch.vertexCount; ++i)
-        {
-            const GSVertex &v = batch.vertices[i];
-            std::fprintf(file, " | %.2f,%.2f z=%.0f rgba=%02x%02x%02x%02x uv=%.2f,%.2f st=%g,%g q=%g",
-                         v.x, v.y, v.z, v.r, v.g, v.b, v.a, v.u / 16.0, v.v / 16.0, v.s, v.t, v.q);
-        }
-        std::fputc('\n', file);
-    }
-
-    void traceTransfer(std::FILE *file, const GSBitBltBuf &b, const GSTrxPos &pos, const GSTrxReg &reg, uint32_t dir)
-    {
-        std::fprintf(file, "T dir=%u src=%x/%u/%02x dst=%x/%u/%02x ss=%u,%u ds=%u,%u size=%ux%u\n",
-                     dir, b.sbp, b.sbw, b.spsm, b.dbp, b.dbw, b.dpsm, pos.ssax, pos.ssay, pos.dsax, pos.dsay, reg.rrw, reg.rrh);
-    }
-}
-
-namespace
-{
     GSPrimReg decodePrimRegister(uint64_t value)
     {
         GSPrimReg prim{};
@@ -324,10 +213,10 @@ namespace
                                     { return true; });
     }
 
-    // Raw GIF back end (pcsx2gs draws from the bytes): the front end follows the stream only for what the runtime
-    // itself needs (A+D writes: SIGNAL / FINISH / LABEL and the SIGNAL stall, the transfer registers, the draw state
+    // With no renderer behind the frame list (gs_frame_list.h off) the front end follows the stream only for what the
+    // runtime itself needs (A+D writes: SIGNAL / FINISH / LABEL and the SIGNAL stall, the transfer registers, the draw state
     // the debug panel shows; the PRIM / TEX0 / CLAMP descriptors) and steps over vertex data by its size instead of
-    // building vertices nobody draws. Same tags, continuations, back end calls and register state as the full parse;
+    // building vertices nobody draws. Same tags, continuations and register state as the full parse;
     // only the vertex being built (colour / ST / UV / XYZ / fog) is not kept. PS2X_GS_FULL_PARSE=1: the full parse.
     bool gsFullParse()
     {
@@ -362,9 +251,7 @@ namespace
 
 
 GS::GS()
-    : m_backend(GSThreadedBackend::MakeDefault())
 {
-    m_rawGif = m_backend && m_backend->WantsRawGif();
     reset();
 }
 
@@ -373,12 +260,7 @@ void GS::init(uint8_t *vram, uint32_t vramSize, GSRegisters *privRegs)
     m_localMemoryStorage = vram;
     m_localMemorySize = vramSize;
     m_privRegs = privRegs;
-    if (!m_backend)
-        m_backend = GSThreadedBackend::MakeDefault();
-    if (!dynamic_cast<GSRecordingBackend *>(m_backend.get()))
-        m_backend = GSRecordingBackend::WrapFromEnvironment(std::move(m_backend), privRegs);
-    m_rawGif = m_backend->WantsRawGif();
-    m_backend->Initialize(vram, vramSize);
+    m_backend.Initialize(vram, vramSize);
     reset();
 }
 
@@ -420,22 +302,7 @@ void GS::reset()
     m_preferredDisplaySourceFrame = {};
     m_preferredDisplayDestFbp = 0;
     m_hasPreferredDisplaySource = false;
-    if (m_backend)
-    {
-        m_backend->Flush();
-        m_backend->Sync(GSSyncReason::Reset);
-        m_backend->Reset();
-    }
-    {
-        std::lock_guard<std::mutex> presentationLock(m_presentationMutex);
-        m_hostPresentationFrame.clear();
-        m_hostPresentationWidth = 0u;
-        m_hostPresentationHeight = 0u;
-        m_hostPresentationDisplayFbp = 0u;
-        m_hostPresentationSourceFbp = 0u;
-        m_hostPresentationUsedPreferred = false;
-        m_hasHostPresentationFrame = false;
-    }
+    m_backend.Reset();
 
     m_debugHistoryWrite = 0;
     m_debugHistoryCount = 0;
@@ -449,39 +316,6 @@ void GS::reset()
         m_ctx[i].scissor = {0, 639, 0, 447};
         m_ctx[i].xyoffset = {0, 0};
     }
-}
-
-GSContext &GS::activeContext()
-{
-    return m_ctx[m_prim.ctxt ? 1 : 0];
-}
-
-void GS::snapshotVRAM()
-{
-    // Presentation/debug snapshots run outside m_stateMutex so the EE can keep
-    // feeding the GS while a backend performs host-side conversion. Keep the
-    // selected backend alive and unswappable for the duration of the call.
-    std::lock_guard<std::mutex> backendLock(m_backendLifetimeMutex);
-    if (!m_backend)
-        return;
-    std::vector<uint8_t> snapshot;
-    m_backend->Sync(GSSyncReason::DebugReadback);
-    m_backend->SnapshotVram(snapshot);
-    std::lock_guard<std::mutex> lock(m_snapshotMutex);
-    m_displaySnapshot.swap(snapshot);
-}
-
-const uint8_t *GS::lockDisplaySnapshot(uint32_t &outSize)
-{
-    m_snapshotMutex.lock();
-    if (m_displaySnapshot.empty())
-    {
-        outSize = 0;
-        return nullptr;
-    }
-
-    outSize = static_cast<uint32_t>(m_displaySnapshot.size());
-    return m_displaySnapshot.data();
 }
 
 GSDebugSnapshot GS::getDebugSnapshot() const
@@ -501,25 +335,12 @@ GSDebugSnapshot GS::getDebugSnapshot() const
     snapshot.bitbltbuf = m_bitbltbuf;
     snapshot.trxpos = m_trxpos;
     snapshot.trxreg = m_trxreg;
-    const GSTransferSnapshot transfer = m_backend ? m_backend->GetTransferSnapshot() : GSTransferSnapshot{};
+    const GSTransferSnapshot transfer = m_backend.GetTransferSnapshot();
     snapshot.trxdir = transfer.direction;
     snapshot.transferX = transfer.x;
     snapshot.transferY = transfer.y;
     snapshot.transferTotalPixels = transfer.totalPixels;
     snapshot.transferCopiedPixels = transfer.copiedPixels;
-    snapshot.lastDisplayBaseBytes = m_lastDisplayBaseBytes;
-    snapshot.preferredDisplaySourceFrame = m_preferredDisplaySourceFrame;
-    snapshot.preferredDisplayDestFbp = m_preferredDisplayDestFbp;
-    snapshot.hasPreferredDisplaySource = m_hasPreferredDisplaySource;
-    {
-        std::lock_guard<std::mutex> presentationLock(m_presentationMutex);
-        snapshot.hostPresentationWidth = m_hostPresentationWidth;
-        snapshot.hostPresentationHeight = m_hostPresentationHeight;
-        snapshot.hostPresentationDisplayFbp = m_hostPresentationDisplayFbp;
-        snapshot.hostPresentationSourceFbp = m_hostPresentationSourceFbp;
-        snapshot.hostPresentationUsedPreferred = m_hostPresentationUsedPreferred;
-        snapshot.hasHostPresentationFrame = m_hasHostPresentationFrame;
-    }
     snapshot.localToHostPendingBytes = transfer.localToHostPendingBytes;
     return snapshot;
 }
@@ -575,7 +396,7 @@ GSDebugHistoryEntry GS::makeDebugEventUnlocked(GSDebugEventKind kind) const
     entry.bitbltbuf = m_bitbltbuf;
     entry.trxpos = m_trxpos;
     entry.trxreg = m_trxreg;
-    const GSTransferSnapshot transfer = m_backend ? m_backend->GetTransferSnapshot() : GSTransferSnapshot{};
+    const GSTransferSnapshot transfer = m_backend.GetTransferSnapshot();
     entry.trxdir = transfer.direction;
     entry.transferPixels = transfer.totalPixels;
     return entry;
@@ -669,43 +490,6 @@ void GS::recordRegisterDebugEventUnlocked(uint8_t regAddr, uint64_t value)
     recordDebugEventUnlocked(entry);
 }
 
-void GS::recordDrawDebugEventUnlocked(int vertexCount)
-{
-    if (m_debugHistoryPaused)
-    {
-        return;
-    }
-
-    if (vertexCount <= 0)
-    {
-        return;
-    }
-
-    GSDebugHistoryEntry entry = makeDebugEventUnlocked(GSDebugEventKind::Draw);
-    entry.vertexCount = static_cast<uint32_t>(vertexCount);
-
-    const int count = std::min(vertexCount, kMaxVerts);
-    entry.xMin = entry.xMax = m_vtxQueue[0].x;
-    entry.yMin = entry.yMax = m_vtxQueue[0].y;
-    entry.zMin = entry.zMax = m_vtxQueue[0].z;
-    entry.aMin = entry.aMax = m_vtxQueue[0].a;
-
-    for (int i = 1; i < count; ++i)
-    {
-        const GSVertex &v = m_vtxQueue[i];
-        entry.xMin = std::min(entry.xMin, v.x);
-        entry.xMax = std::max(entry.xMax, v.x);
-        entry.yMin = std::min(entry.yMin, v.y);
-        entry.yMax = std::max(entry.yMax, v.y);
-        entry.zMin = std::min(entry.zMin, v.z);
-        entry.zMax = std::max(entry.zMax, v.z);
-        entry.aMin = std::min(entry.aMin, v.a);
-        entry.aMax = std::max(entry.aMax, v.a);
-    }
-
-    recordDebugEventUnlocked(entry);
-}
-
 void GS::recordTransferDebugEventUnlocked()
 {
     if (m_debugHistoryPaused)
@@ -714,189 +498,17 @@ void GS::recordTransferDebugEventUnlocked()
     }
 
     GSDebugHistoryEntry entry = makeDebugEventUnlocked(GSDebugEventKind::Transfer);
-    entry.transferPixels = m_backend ? m_backend->GetTransferSnapshot().totalPixels : 0u;
+    entry.transferPixels = m_backend.GetTransferSnapshot().totalPixels;
     recordDebugEventUnlocked(entry);
-}
-
-void GS::recordPresentDebugEventUnlocked(uint32_t displayFbp, uint32_t sourceFbp, uint32_t width, uint32_t height, bool usedPreferred)
-{
-    if (m_debugHistoryPaused)
-    {
-        return;
-    }
-
-    GSDebugHistoryEntry entry = makeDebugEventUnlocked(GSDebugEventKind::Present);
-    entry.displayFbp = displayFbp;
-    entry.sourceFbp = sourceFbp;
-    entry.width = width;
-    entry.height = height;
-    entry.usedPreferred = usedPreferred;
-    recordDebugEventUnlocked(entry);
-}
-
-bool GS::getPreferredDisplaySource(GSFrameReg &outSource, uint32_t &outDestFbp) const
-{
-    std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
-    if (!m_hasPreferredDisplaySource)
-    {
-        outSource = {};
-        outDestFbp = 0u;
-        return false;
-    }
-
-    outSource = m_preferredDisplaySourceFrame;
-    outDestFbp = m_preferredDisplayDestFbp;
-    return true;
-}
-
-void GS::unlockDisplaySnapshot()
-{
-    m_snapshotMutex.unlock();
-}
-
-uint32_t GS::getLastDisplayBaseBytes() const
-{
-    return m_lastDisplayBaseBytes;
-}
-
-void GS::refreshDisplaySnapshot()
-{
-    snapshotVRAM();
-}
-
-GSPresentationRequest GS::buildPresentationRequestUnlocked() const
-{
-    GSPresentationRequest request{};
-    if (!m_privRegs)
-        return request;
-    request.pmode = m_privRegs->pmode;
-    request.smode2 = m_privRegs->smode2;
-    request.dispfb1 = m_privRegs->dispfb1;
-    request.display1 = m_privRegs->display1;
-    request.dispfb2 = m_privRegs->dispfb2;
-    request.display2 = m_privRegs->display2;
-    request.bgcolor = m_privRegs->bgcolor;
-    request.vsyncTick = m_privRegs->vsyncTick.load(std::memory_order_acquire);
-    request.contextFrames[0] = m_ctx[0].frame;
-    request.contextFrames[1] = m_ctx[1].frame;
-    request.preferredSource = m_preferredDisplaySourceFrame;
-    request.preferredDestFbp = m_preferredDisplayDestFbp;
-    request.hasPreferredSource = m_hasPreferredDisplaySource;
-    return request;
-}
-
-void GS::latchHostPresentationFrame()
-{
-    GSPresentationRequest request{};
-    {
-        std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
-        if (!m_backend || !m_privRegs)
-        {
-            std::lock_guard<std::mutex> presentationLock(m_presentationMutex);
-            m_hostPresentationFrame.clear();
-            m_hasHostPresentationFrame = false;
-            m_hostPresentationWidth = m_hostPresentationHeight = 0u;
-            return;
-        }
-        request = buildPresentationRequestUnlocked();
-    }
-
-    PresentationFrame frame{};
-    {
-        std::lock_guard<std::mutex> backendLock(m_backendLifetimeMutex);
-        if (m_backend)
-        {
-            m_backend->Flush();
-            m_backend->Sync(GSSyncReason::Presentation);
-            frame = m_backend->Present(request);
-        }
-    }
-
-    const bool hasFrame = static_cast<bool>(frame);
-    const uint32_t displayFbp = frame.displayFbp;
-    const uint32_t sourceFbp = frame.sourceFbp;
-    const uint32_t width = frame.width;
-    const uint32_t height = frame.height;
-    const bool usedPreferred = frame.usedPreferred;
-    {
-        std::lock_guard<std::mutex> presentationLock(m_presentationMutex);
-        m_hostPresentationFrame = std::move(frame.pixels);
-        m_hostPresentationWidth = width;
-        m_hostPresentationHeight = height;
-        m_hostPresentationDisplayFbp = displayFbp;
-        m_hostPresentationSourceFbp = sourceFbp;
-        m_hostPresentationUsedPreferred = usedPreferred;
-        m_hasHostPresentationFrame = hasFrame;
-    }
-
-    if (hasFrame)
-    {
-        std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
-        recordPresentDebugEventUnlocked(displayFbp, sourceFbp, width, height, usedPreferred);
-    }
-}
-
-bool GS::copyLatchedHostPresentationFrame(std::vector<uint8_t> &outPixels,
-                                          uint32_t &outWidth,
-                                          uint32_t &outHeight,
-                                          uint32_t *outDisplayFbp,
-                                          uint32_t *outSourceFbp,
-                                          bool *outUsedPreferred) const
-{
-    std::lock_guard<std::mutex> lock(m_presentationMutex);
-    if (!m_hasHostPresentationFrame || m_hostPresentationFrame.empty())
-    {
-        outPixels.clear();
-        outWidth = 0u;
-        outHeight = 0u;
-        if (outDisplayFbp)
-            *outDisplayFbp = 0u;
-        if (outSourceFbp)
-            *outSourceFbp = 0u;
-        if (outUsedPreferred)
-            *outUsedPreferred = false;
-        return false;
-    }
-
-    outWidth = m_hostPresentationWidth;
-    outHeight = m_hostPresentationHeight;
-    if (outDisplayFbp)
-        *outDisplayFbp = m_hostPresentationDisplayFbp;
-    if (outSourceFbp)
-        *outSourceFbp = m_hostPresentationSourceFbp;
-    if (outUsedPreferred)
-        *outUsedPreferred = m_hostPresentationUsedPreferred;
-
-    const size_t packedBytes = static_cast<size_t>(outWidth) * static_cast<size_t>(outHeight) * 4u;
-    if (packedBytes > m_hostPresentationFrame.size())
-    {
-        outPixels.clear();
-        outWidth = 0u;
-        outHeight = 0u;
-        if (outDisplayFbp)
-            *outDisplayFbp = 0u;
-        if (outSourceFbp)
-            *outSourceFbp = 0u;
-        if (outUsedPreferred)
-            *outUsedPreferred = false;
-        return false;
-    }
-    outPixels.assign(m_hostPresentationFrame.begin(), m_hostPresentationFrame.begin() + static_cast<std::ptrdiff_t>(packedBytes));
-    return true;
 }
 
 void GS::processGIFPacket(const uint8_t *data, uint32_t sizeBytes)
 {
     std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
-    if (!data || sizeBytes < 16 || !m_backend)
+    if (!data || sizeBytes < 16)
         return;
-    // The swap's step 2 (runtime/gs/gs_frame_list.h): the frame list's finished chunks reach the back end in the stream
-    if (m_rawGif && ps2x::gs::frame::on())
-    {
-        thread_local std::vector<uint8_t> chunk;
-        while (ps2x::gs::frame::take(chunk, false))
-            m_backend->RawGif(chunk.data(), static_cast<uint32_t>(chunk.size()));
-    }
+    m_backend.Settle();
+    handOn(false); // the frame list's finished chunks reach the renderer
 
     if (gsSignalStallEnabled())
     {
@@ -910,8 +522,8 @@ void GS::processGIFPacket(const uint8_t *data, uint32_t sizeBytes)
         }
     }
 
-    // Rung 5: a native draw's side packet in front of its own packet (runtime/ps2_native_draw.h): the back end gets the
-    // draw, then the packet as usual, then the end of the pair; nothing else sees the side packet.
+    // Rung 5: a native draw's side packet in front of its own packet (runtime/ps2_native_draw.h): the frame list gets the
+    // draw, then the packet as usual; nothing else sees the side packet.
     {
         NativeDraw draw;
         if (const uint32_t side = nativeDrawPacketSize(data, sizeBytes, &draw))
@@ -927,20 +539,17 @@ void GS::processGIFPacket(const uint8_t *data, uint32_t sizeBytes)
             {
                 // Step 6b: no packet behind the record. The skim's whole work for its tag (a PACKED tag of vertex data
                 // only): Q, PRE's PRIM, the debug history. A GIF continuation still open or the full parse needs the
-                // packet's bytes: it is rebuilt and goes as before (the back end told a packet follows).
+                // packet's bytes: it is rebuilt and goes as before.
                 const uint64_t tagLo = draw.tag[0];
                 const uint32_t nloop = static_cast<uint32_t>(tagLo & 0x7FFFu);
-                if (draw.program != kNativeDrawScreen && (g_gifCont.active || !m_rawGif || gsFullParse()))
+                if (draw.program != kNativeDrawScreen && (g_gifCont.active || gsFullParse()))
                 {
                     thread_local std::vector<uint8_t> rebuilt;
                     rebuilt.clear();
                     appendNativeDrawRebuiltPacket(rebuilt, draw);
-                    draw.packetOmitted = false;
-                    m_backend->NativeDrawBegin(draw);
                     ps2x::gs::frame::recordPacket(true);
                     processGIFPacket(rebuilt.data(), static_cast<uint32_t>(rebuilt.size()));
                     ps2x::gs::frame::recordPacket(false);
-                    m_backend->NativeDrawEnd();
                     return;
                 }
                 m_curQ = 1.0f;
@@ -948,28 +557,18 @@ void GS::processGIFPacket(const uint8_t *data, uint32_t sizeBytes)
                                                static_cast<uint32_t>((tagLo >> 60) & 0xFu));
                 if (((tagLo >> 46) & 1u) != 0u)
                     writeRegisterUnlocked(GS_REG_PRIM, (tagLo >> 47) & 0x7FF);
-                m_backend->NativeDrawRaw(data, side, draw);
-                m_backend->NativeDrawEnd();
-                m_backend->Flush();
                 return;
             }
-            m_backend->NativeDrawRaw(data, side, draw);
             ps2x::gs::frame::recordPacket(draw.program != kNativeDrawScreen);
             if (sizeBytes > side)
                 processGIFPacket(data + side, sizeBytes - side);
             ps2x::gs::frame::recordPacket(false);
-            m_backend->NativeDrawEnd();
             return;
         }
     }
 
     if (!g_gifCont.active && tryProcessNativeImageUploadPacket(data, sizeBytes))
-    {
-        if (m_rawGif)
-            m_backend->RawGif(data, sizeBytes);
-        m_backend->Flush();
         return;
-    }
 
     PS2_IF_AGRESSIVE_LOGS({
         const uint32_t packetIndex = s_debugGifPacketCount.fetch_add(1, std::memory_order_relaxed);
@@ -992,7 +591,7 @@ void GS::processGIFPacket(const uint8_t *data, uint32_t sizeBytes)
         }
     });
 
-    const bool skim = m_rawGif && !gsFullParse() && !ps2x::gs::frame::on();
+    const bool skim = !gsFullParse() && !ps2x::gs::frame::on();
     uint32_t offset = 0;
     while (offset + 16 <= sizeBytes)
     {
@@ -1039,7 +638,7 @@ void GS::processGIFPacket(const uint8_t *data, uint32_t sizeBytes)
         uint8_t regs[16];
         for (uint32_t i = 0; i < nreg; ++i)
             regs[i] = static_cast<uint8_t>((tagHi >> (i * 4)) & 0xF);
-        // Skim (raw back end): registers to decode; a tag of vertex data only is stepped over as a whole.
+        // Skim: registers to decode; a tag of vertex data only is stepped over as a whole.
         const uint32_t decodeMask = skim ? gifTagDecodeMask(regs, nreg) : 0xFFFFu;
 
         if ((flg == GIF_FMT_PACKED || flg == GIF_FMT_REGLIST) && decodeMask == 0u)
@@ -1057,8 +656,6 @@ void GS::processGIFPacket(const uint8_t *data, uint32_t sizeBytes)
             // Cut inside the tag: resume where the full parse would.
             const uint32_t at = startReg + avail;
             saveGifContinuation(tagLo, tagHi, nloop - at / nreg, at % nreg, flg == GIF_FMT_REGLIST ? regPadOdd : false);
-            m_backend->RawGif(data, sizeBytes); // only the raw back end skims
-            m_backend->Flush();
             return;
         }
 
@@ -1071,9 +668,6 @@ void GS::processGIFPacket(const uint8_t *data, uint32_t sizeBytes)
                     if (offset + 16 > sizeBytes)
                     {
                         saveGifContinuation(tagLo, tagHi, nloop - loop, r, false);
-                        if (m_rawGif)
-                            m_backend->RawGif(data, sizeBytes);
-                        m_backend->Flush();
                         return;
                     }
                     if (((decodeMask >> r) & 1u) == 0u)
@@ -1086,66 +680,21 @@ void GS::processGIFPacket(const uint8_t *data, uint32_t sizeBytes)
                     if (regs[r] == 0xEu && (hi & 0xFFu) == GS_REG_SIGNAL && gsSignalStallEnabled() && m_privRegs &&
                         ps2xGsSignalBlocked(*m_privRegs))
                     {
-                        // Stall: keep everything from this SIGNAL on, re-tagged, plus the rest of the packet.
+                        // Stall: everything from this SIGNAL on waits as it is, and the tag resumes from a continuation.
                         if (!t_stallReplaying)
                             ps2x::asyncvif::traceEvent('J', static_cast<uint32_t>(g_gsTracePath) | 0x100u);
-                        if (m_rawGif)
-                        {
-                            // Raw GIF back end: the rest waits as it is and the tag resumes from a continuation, so
-                            // the back end receives the original byte stream (a re-tagged rest would not continue
-                            // the tag it is in the middle of).
-                            g_gifCont = {true, tagLo, tagHi, nloop - loop, r, false};
-                            bool releaseNow = false;
-                            {
-                                std::lock_guard<std::mutex> stallLock(g_stallMutex);
-                                g_stall.queue.emplace_front(data + offset, data + sizeBytes);
-                                g_stall.active = true;
-                                t_stalledAgain = true;
-                                releaseNow = !ps2xGsSignalBlocked(*m_privRegs) && !t_stallReplaying;
-                            }
-                            if (gsSignalLogEnabled())
-                                gsSignalLog("SIGNAL stalled", hi, m_privRegs->csr.load());
-                            if (offset != 0u)
-                                m_backend->RawGif(data, offset);
-                            m_backend->Flush();
-                            if (releaseNow)
-                                ps2xGsReleaseStall();
-                            return;
-                        }
-                        const bool eop = ((tagLo >> 15) & 1u) != 0u;
-                        std::vector<uint8_t> rest;
-                        uint32_t restLoops = nloop - loop;
-                        if (r != 0u)
-                        {
-                            appendGifTag(rest, 1u, false, GIF_FMT_PACKED, nreg - r, tagHi >> (4u * r));
-                            rest.insert(rest.end(), data + offset, data + offset + (nreg - r) * 16u);
-                            --restLoops;
-                        }
-                        const uint32_t from = r != 0u ? offset + (nreg - r) * 16u : offset;
-                        if (restLoops != 0u)
-                        {
-                            const uint32_t to = std::min<uint32_t>(sizeBytes, from + restLoops * nreg * 16u);
-                            appendGifTag(rest, restLoops, eop, GIF_FMT_PACKED, nreg, tagHi);
-                            rest.insert(rest.end(), data + std::min(from, sizeBytes), data + to);
-                        }
-                        const uint32_t tagEnd = std::min<uint32_t>(sizeBytes, from + restLoops * nreg * 16u);
-                        rest.insert(rest.end(), data + tagEnd, data + sizeBytes);
+                        g_gifCont = {true, tagLo, tagHi, nloop - loop, r, false};
                         bool releaseNow = false;
                         {
                             std::lock_guard<std::mutex> stallLock(g_stallMutex);
-                            g_stall.queue.push_front(std::move(rest));
+                            g_stall.queue.emplace_front(data + offset, data + sizeBytes);
                             g_stall.active = true;
                             t_stalledAgain = true;
-                            // The EE may have cleared CSR.SIGNAL while we were building the remainder.
+                            // The EE may have cleared CSR.SIGNAL meanwhile.
                             releaseNow = !ps2xGsSignalBlocked(*m_privRegs) && !t_stallReplaying;
                         }
                         if (gsSignalLogEnabled())
                             gsSignalLog("SIGNAL stalled", hi, m_privRegs->csr.load());
-                        if (gsSignalTraceAll())
-                            std::fprintf(stderr, "[gs-sig2] stall at SIGNAL id=%x mask=%x (deferred %zu bytes, replay=%d)\n",
-                                         static_cast<uint32_t>(lo), static_cast<uint32_t>(lo >> 32), g_stall.queue.front().size(),
-                                         t_stallReplaying ? 1 : 0);
-                        m_backend->Flush();
                         if (releaseNow)
                             ps2xGsReleaseStall();
                         return;
@@ -1164,9 +713,6 @@ void GS::processGIFPacket(const uint8_t *data, uint32_t sizeBytes)
                     if (offset + 8 > sizeBytes)
                     {
                         saveGifContinuation(tagLo, tagHi, nloop - loop, r, regPadOdd);
-                        if (m_rawGif)
-                            m_backend->RawGif(data, sizeBytes);
-                        m_backend->Flush();
                         return;
                     }
                     if (((decodeMask >> r) & 1u) != 0u)
@@ -1189,65 +735,28 @@ void GS::processGIFPacket(const uint8_t *data, uint32_t sizeBytes)
             offset += imageBytes;
         }
     }
-    if (m_rawGif)
-        m_backend->RawGif(data, sizeBytes);
-    m_backend->Flush();
+}
+
+// The frame list's chunks to the renderer, through the list's tap inside take(). all: the open one too.
+void GS::handOn(bool all)
+{
+    if (!ps2x::gs::frame::on())
+        return;
+    thread_local std::vector<uint8_t> chunk;
+    while (ps2x::gs::frame::take(chunk, all))
+    {
+    }
 }
 
 bool GS::processNativePackedGIFPacket(const uint8_t *data, uint32_t sizeBytes)
 {
     std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
-    if (!data || sizeBytes < 16u || !m_backend)
+    if (!data || sizeBytes < 16u)
         return false;
 
-    if (g_gifCont.active)
-    {
-        processGIFPacket(data, sizeBytes);
-        ++m_nativePackedGIFPacketCount;
-        return true;
-    }
-
-    if (!validatePackedGifPacket(data, sizeBytes))
+    if (!g_gifCont.active && !validatePackedGifPacket(data, sizeBytes))
         return false;
-
-    if (gsSignalStallEnabled() || m_rawGif)
-    {
-        // One implementation of the SIGNAL stall (and of the raw GIF forwarding): PACKED packets go through
-        // processGIFPacket.
-        processGIFPacket(data, sizeBytes);
-        ++m_nativePackedGIFPacketCount;
-        return true;
-    }
-
-    const bool processed = visitPackedGifPacket(data, sizeBytes, [&](const PackedGifPacketTag &tag)
-                                                {
-        m_curQ = 1.0f;
-
-        recordGifTagDebugEventUnlocked(sizeBytes, tag.nloop, GIF_FMT_PACKED, tag.nreg);
-
-        const bool pre = ((tag.lo >> 46u) & 1u) != 0u;
-        if (pre)
-            writeRegisterUnlocked(GS_REG_PRIM, (tag.lo >> 47u) & 0x7FFu);
-
-        uint32_t offset = tag.payloadOffset;
-        for (uint32_t loop = 0u; loop < tag.nloop; ++loop)
-        {
-            for (uint32_t r = 0u; r < tag.nreg; ++r)
-            {
-                const uint64_t lo = loadLE64(data + offset);
-                const uint64_t hi = loadLE64(data + offset + 8u);
-                offset += 16u;
-                writeRegisterPacked(tag.regs[r], lo, hi);
-            }
-        }
-
-        return true; });
-
-    m_backend->Flush();
-    if (!processed)
-        return false;
-
-    ++m_nativePackedGIFPacketCount;
+    processGIFPacket(data, sizeBytes);
     return true;
 }
 
@@ -1259,22 +768,17 @@ void GS::uploadImageNative(uint64_t bitbltbuf,
                            uint32_t sizeBytes)
 {
     std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
-    if (m_rawGif && data && sizeBytes >= 16u)
-    {
-        // As the GIF packet it stands for, so the raw GIF back end gets it too (and in order with a SIGNAL stall).
-        std::vector<uint8_t> packet;
-        packet.reserve(96u + sizeBytes);
-        const uint64_t setup[4][2] = {{bitbltbuf, GS_REG_BITBLTBUF}, {trxpos, GS_REG_TRXPOS}, {trxreg, GS_REG_TRXREG}, {trxdir, GS_REG_TRXDIR}};
-        appendGifTag(packet, 4u, false, GIF_FMT_PACKED, 1u, 0xEull);
-        packet.insert(packet.end(), reinterpret_cast<const uint8_t *>(setup), reinterpret_cast<const uint8_t *>(setup) + sizeof(setup));
-        appendGifTag(packet, sizeBytes / 16u, true, GIF_FMT_IMAGE, 0u, 0u);
-        packet.insert(packet.end(), data, data + (sizeBytes & ~15u));
-        processGIFPacket(packet.data(), static_cast<uint32_t>(packet.size()));
+    if (!data || sizeBytes < 16u)
         return;
-    }
-    uploadImageNativeUnlocked(bitbltbuf, trxpos, trxreg, trxdir, data, sizeBytes);
-    if (m_backend)
-        m_backend->Flush();
+    // As the GIF packet it stands for (in order with a SIGNAL stall).
+    std::vector<uint8_t> packet;
+    packet.reserve(96u + sizeBytes);
+    const uint64_t setup[4][2] = {{bitbltbuf, GS_REG_BITBLTBUF}, {trxpos, GS_REG_TRXPOS}, {trxreg, GS_REG_TRXREG}, {trxdir, GS_REG_TRXDIR}};
+    appendGifTag(packet, 4u, false, GIF_FMT_PACKED, 1u, 0xEull);
+    packet.insert(packet.end(), reinterpret_cast<const uint8_t *>(setup), reinterpret_cast<const uint8_t *>(setup) + sizeof(setup));
+    appendGifTag(packet, sizeBytes / 16u, true, GIF_FMT_IMAGE, 0u, 0u);
+    packet.insert(packet.end(), data, data + (sizeBytes & ~15u));
+    processGIFPacket(packet.data(), static_cast<uint32_t>(packet.size()));
 }
 
 void GS::uploadImageNativeUnlocked(uint64_t bitbltbuf,
@@ -1284,7 +788,7 @@ void GS::uploadImageNativeUnlocked(uint64_t bitbltbuf,
                                    const uint8_t *data,
                                    uint32_t sizeBytes)
 {
-    if (!data || sizeBytes == 0 || !m_backend)
+    if (!data || sizeBytes == 0)
         return;
 
     writeRegisterUnlocked(GS_REG_BITBLTBUF, bitbltbuf);
@@ -1292,7 +796,6 @@ void GS::uploadImageNativeUnlocked(uint64_t bitbltbuf,
     writeRegisterUnlocked(GS_REG_TRXREG, trxreg);
     writeRegisterUnlocked(GS_REG_TRXDIR, trxdir);
     processImageData(data, sizeBytes);
-    ++m_nativeImageUploadCount;
 }
 
 bool GS::tryProcessNativeImageUploadPacket(const uint8_t *data, uint32_t sizeBytes)
@@ -1433,7 +936,7 @@ void GS::writeRegisterPacked(uint8_t regDesc, uint64_t lo, uint64_t hi)
         vtx.u = m_curU;
         vtx.v = m_curV;
         vtx.fog = f;
-        vertexKick(!adk);
+        vertexKick();
         break;
     }
     case 0x05:
@@ -1470,7 +973,7 @@ void GS::writeRegisterPacked(uint8_t regDesc, uint64_t lo, uint64_t hi)
         vtx.u = m_curU;
         vtx.v = m_curV;
         vtx.fog = m_curFog;
-        vertexKick(!adk);
+        vertexKick();
         break;
     }
     case 0x0A:
@@ -1504,7 +1007,7 @@ void GS::writeRegisterPacked(uint8_t regDesc, uint64_t lo, uint64_t hi)
         vtx.u = m_curU;
         vtx.v = m_curV;
         vtx.fog = static_cast<uint8_t>((hi >> 36) & 0xFF);
-        vertexKick(false);
+        vertexKick();
         break;
     }
     case 0x0D:
@@ -1535,7 +1038,7 @@ void GS::writeRegisterPacked(uint8_t regDesc, uint64_t lo, uint64_t hi)
         vtx.u = m_curU;
         vtx.v = m_curV;
         vtx.fog = m_curFog;
-        vertexKick(false);
+        vertexKick();
         break;
     }
     case 0x0E:
@@ -1555,46 +1058,30 @@ void GS::writeRegisterPacked(uint8_t regDesc, uint64_t lo, uint64_t hi)
 void GS::writeRegister(uint8_t regAddr, uint64_t value)
 {
     std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
-    if (m_rawGif)
-    {
-        // An A+D packet, so the raw GIF back end sees the write too.
-        std::vector<uint8_t> packet;
-        appendGifTag(packet, 1u, true, GIF_FMT_PACKED, 1u, 0xEull);
-        const uint64_t ad[2] = {value, regAddr};
-        packet.insert(packet.end(), reinterpret_cast<const uint8_t *>(ad), reinterpret_cast<const uint8_t *>(ad) + sizeof(ad));
-        processGIFPacket(packet.data(), static_cast<uint32_t>(packet.size()));
-        return;
-    }
-    writeRegisterUnlocked(regAddr, value);
+    // An A+D packet, in order with the rest.
+    std::vector<uint8_t> packet;
+    appendGifTag(packet, 1u, true, GIF_FMT_PACKED, 1u, 0xEull);
+    const uint64_t ad[2] = {value, regAddr};
+    packet.insert(packet.end(), reinterpret_cast<const uint8_t *>(ad), reinterpret_cast<const uint8_t *>(ad) + sizeof(ad));
+    processGIFPacket(packet.data(), static_cast<uint32_t>(packet.size()));
 }
 
 void GS::vblank()
 {
-    if (!m_rawGif || !m_backend || !m_privRegs)
+    if (!m_privRegs)
+        return;
+    m_backend.Settle();
+    if (!ps2x::gs::frame::on())
         return;
     const GSRegisters &p = *m_privRegs;
-    GSVSyncRegs regs;
     const uint64_t regset1[15] = {p.pmode, p.smode1, p.smode2, p.srfsh, p.synch1, p.synch2, p.syncv, p.dispfb1,
                                   p.display1, p.dispfb2, p.display2, p.extbuf, p.extdata, p.extwrite, p.bgcolor};
-    std::memcpy(regs.regset1, regset1, sizeof(regset1));
-    regs.csr = p.csr.load(std::memory_order_acquire);
-    regs.imr = p.imr;
-    regs.busdir = p.busdir;
-    regs.siglblid = p.siglblid;
-    // the swap's step 2: the frame list's frame ends; all of it reaches the back end before the vsync, and the vsync
-    // reaches it under the same lock as the list's K_VSYNC (the GIF stage's packets and the EE's reads take that lock:
-    // the list and the GS get them in one order)
-    if (ps2x::gs::frame::on())
-    {
-        std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
-        ps2x::gs::frame::vsync(regs.regset1, regs.csr);
-        thread_local std::vector<uint8_t> chunk;
-        while (ps2x::gs::frame::take(chunk, true))
-            m_backend->RawGif(chunk.data(), static_cast<uint32_t>(chunk.size()));
-        m_backend->VSync(regs);
-        return;
-    }
-    m_backend->VSync(regs);
+    const uint64_t csr = p.csr.load(std::memory_order_acquire);
+    // The frame list's frame ends; all of it reaches the renderer now, under the lock the GIF stage's packets and the EE's
+    // reads take.
+    std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
+    ps2x::gs::frame::vsync(regset1, csr);
+    handOn(true);
 }
 
 void GS::writeRegisterUnlocked(uint8_t regAddr, uint64_t value)
@@ -1732,7 +1219,7 @@ void GS::writeRegisterUnlocked(uint8_t regAddr, uint64_t value)
         vtx.t = m_curT;
         vtx.u = m_curU;
         vtx.v = m_curV;
-        vertexKick(regAddr == GS_REG_XYZF2);
+        vertexKick();
         break;
     }
     case GS_REG_XYZ2:
@@ -1752,7 +1239,7 @@ void GS::writeRegisterUnlocked(uint8_t regAddr, uint64_t value)
         vtx.u = m_curU;
         vtx.v = m_curV;
         vtx.fog = m_curFog;
-        vertexKick(regAddr == GS_REG_XYZ2);
+        vertexKick();
         break;
     }
     case GS_REG_TEX0_1:
@@ -1772,8 +1259,6 @@ void GS::writeRegisterUnlocked(uint8_t regAddr, uint64_t value)
         t.csm = static_cast<uint8_t>((value >> 55) & 0x1);
         t.csa = static_cast<uint8_t>((value >> 56) & 0x1F);
         t.cld = static_cast<uint8_t>((value >> 61) & 0x7);
-        if (!m_rawGif)
-            m_backend->LoadClut(t, m_texclut);
         break;
     }
     case GS_REG_CLAMP_1:
@@ -1804,8 +1289,6 @@ void GS::writeRegisterUnlocked(uint8_t regAddr, uint64_t value)
         t.csm = static_cast<uint8_t>((value >> 55) & 0x1);
         t.csa = static_cast<uint8_t>((value >> 56) & 0x1F);
         t.cld = static_cast<uint8_t>((value >> 61) & 0x7);
-        if (!m_rawGif)
-            m_backend->LoadClut(t, m_texclut);
         break;
     }
     case GS_REG_XYOFFSET_1:
@@ -1920,8 +1403,6 @@ void GS::writeRegisterUnlocked(uint8_t regAddr, uint64_t value)
     case GS_REG_TRXDIR:
     {
         m_trxdir = static_cast<uint32_t>(value & 0x3);
-        if (std::FILE *trace = gsTraceFile(m_privRegs))
-            traceTransfer(trace, m_bitbltbuf, m_trxpos, m_trxreg, m_trxdir);
         // PS2X_GS_DOWNLOAD_LOG=1: log every local->host (TRXDIR=1) transfer with the field it happened in.
         static const bool downloadLog = [] { const char *v = std::getenv("PS2X_GS_DOWNLOAD_LOG"); return v && *v == '1'; }();
         if (m_trxdir == 1u)
@@ -1932,15 +1413,12 @@ void GS::writeRegisterUnlocked(uint8_t regAddr, uint64_t value)
                          m_bitbltbuf.sbp, m_bitbltbuf.sbw, m_bitbltbuf.spsm, m_trxpos.ssax, m_trxpos.ssay,
                          m_trxreg.rrw, m_trxreg.rrh);
 
-        if (m_backend)
-        {
-            GSTransferCommand command{};
-            command.bitbltbuf = m_bitbltbuf;
-            command.trxpos = m_trxpos;
-            command.trxreg = m_trxreg;
-            command.direction = m_trxdir;
-            m_backend->BeginTransfer(command);
-        }
+        GSTransferCommand command{};
+        command.bitbltbuf = m_bitbltbuf;
+        command.trxpos = m_trxpos;
+        command.trxreg = m_trxreg;
+        command.direction = m_trxdir;
+        m_backend.BeginTransfer(command);
         recordTransferDebugEventUnlocked();
         break;
     }
@@ -1960,8 +1438,6 @@ void GS::writeRegisterUnlocked(uint8_t regAddr, uint64_t value)
         m_fogB = static_cast<uint8_t>((value >> 16) & 0xFFu);
         break;
     case GS_REG_TEXFLUSH:
-        if (m_backend && !m_rawGif)
-            m_backend->TextureFlush();
         break;
     case GS_REG_SCANMSK:
         m_scanmsk = value;
@@ -2015,11 +1491,6 @@ void GS::writeRegisterUnlocked(uint8_t regAddr, uint64_t value)
             ps2x::asyncvif::traceEvent('J', static_cast<uint32_t>(g_gsTracePath));
         if (gsSignalLogEnabled() && m_privRegs)
             gsSignalLog("SIGNAL", value, m_privRegs->csr.load());
-        if (m_backend)
-        {
-            m_backend->Flush();
-            m_backend->Sync(GSSyncReason::Finish);
-        }
         if (m_privRegs)
             ps2xGsSignal(*m_privRegs, static_cast<uint32_t>(value & 0xFFFFFFFF), static_cast<uint32_t>(value >> 32));
         break;
@@ -2029,11 +1500,6 @@ void GS::writeRegisterUnlocked(uint8_t regAddr, uint64_t value)
         ps2x::asyncvif::traceEvent('M', static_cast<uint32_t>(g_gsTracePath));
         if (gsSignalLogEnabled() && m_privRegs)
             gsSignalLog("FINISH", value, m_privRegs->csr.load());
-        if (m_backend)
-        {
-            m_backend->Flush();
-            m_backend->Sync(GSSyncReason::Finish);
-        }
         if (m_privRegs)
             ps2xGsFinish(*m_privRegs);
         break;
@@ -2042,11 +1508,6 @@ void GS::writeRegisterUnlocked(uint8_t regAddr, uint64_t value)
     {
         if (gsSignalLogEnabled() && m_privRegs)
             gsSignalLog("LABEL", value, m_privRegs->csr.load());
-        if (m_backend)
-        {
-            m_backend->Flush();
-            m_backend->Sync(GSSyncReason::Finish);
-        }
         if (m_privRegs)
         {
             uint32_t id = static_cast<uint32_t>(value & 0xFFFFFFFF);
@@ -2084,7 +1545,7 @@ void GS::writeRegisterUnlocked(uint8_t regAddr, uint64_t value)
     recordRegisterDebugEventUnlocked(regAddr, value);
 }
 
-void GS::vertexKick(bool drawing)
+void GS::vertexKick()
 {
     ++m_vtxCount;
     ++m_vtxIndex;
@@ -2094,7 +1555,6 @@ void GS::vertexKick(bool drawing)
         if (debugIndex < 96u)
         {
             RUNTIME_LOG("[gs:kick] idx=" << debugIndex
-                                         << " drawing=" << static_cast<uint32_t>(drawing ? 1u : 0u)
                                          << " prim=" << static_cast<uint32_t>(m_prim.type)
                                          << " vtxCount=" << m_vtxCount
                                          << std::endl);
@@ -2132,35 +1592,6 @@ void GS::vertexKick(bool drawing)
     if (m_vtxCount < needed)
         return;
 
-    if (drawing && m_backend && !m_rawGif)
-    {
-        GSPrimitiveBatch batch = buildDrawBatch(needed);
-        updatePreferredDisplaySourceForDraw(batch);
-        m_backend->Submit(batch);
-        if (gsTrace().file && gsTrace().lastTick == UINT64_MAX)
-        {
-            m_backend->Flush();
-            m_backend->Sync(GSSyncReason::DebugReadback);
-        }
-        if (std::FILE *trace = gsTraceFile(m_privRegs, m_localMemoryStorage, m_localMemorySize))
-        {
-            traceDraw(trace, batch);
-            static uint32_t tracedDraws = 0u;
-            static const long dumpDraw = std::getenv("PS2X_GS_TRACE_DUMP_DRAW") ? std::atol(std::getenv("PS2X_GS_TRACE_DUMP_DRAW")) : -1;
-            if (static_cast<long>(tracedDraws++) == dumpDraw)
-            {
-                m_backend->Flush();
-                m_backend->Sync(GSSyncReason::DebugReadback);
-                if (std::FILE *raw = std::fopen((gsTrace().vramPath + ".draw").c_str(), "wb"))
-                {
-                    std::fwrite(m_localMemoryStorage, 1, m_localMemorySize, raw);
-                    std::fclose(raw);
-                }
-            }
-        }
-        recordDrawDebugEventUnlocked(needed);
-    }
-
     switch (m_prim.type)
     {
     case GS_PRIM_LINE:
@@ -2190,150 +1621,19 @@ void GS::vertexKick(bool drawing)
 
 void GS::processImageData(const uint8_t *data, uint32_t sizeBytes)
 {
-    if (std::FILE *trace = gsTraceFile(m_privRegs))
-    {
-        std::fprintf(trace, "I %u ", sizeBytes);
-        for (uint32_t i = 0; i < sizeBytes; ++i)
-            std::fprintf(trace, "%02x", data[i]);
-        std::fputc(0x0A, trace);
-    }
-    ps2x::gs::frame::image(data, sizeBytes); // the swap's step 3: the new renderer's own GS memory
-    if (m_backend && !m_rawGif)
-        m_backend->UploadImage(data, sizeBytes);
-}
-
-
-bool GS::clearFramebufferContext(uint32_t contextIndex, uint32_t rgba)
-{
-    std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
-    return m_backend && m_backend->ClearFramebuffer(m_ctx[(contextIndex != 0u) ? 1 : 0], rgba);
-}
-
-bool GS::clearActiveFramebuffer(uint32_t rgba)
-{
-    std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
-    return m_backend && m_backend->ClearFramebuffer(activeContext(), rgba);
+    ps2x::gs::frame::image(data, sizeBytes); // the renderer's own GS memory
 }
 
 uint32_t GS::consumeLocalToHostBytes(uint8_t *dst, uint32_t maxBytes)
 {
     std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
-    if (!m_backend)
-        return 0u;
-    // step 4, A: the new renderer answers the read too (gs_frame_list.h ReadHook): the list so far reaches it now, then the
-    // GS's bytes go to its hook (compared; live: its own in their place)
-    if (m_rawGif && ps2x::gs::frame::readHooked())
-    {
-        thread_local std::vector<uint8_t> chunk;
-        while (ps2x::gs::frame::take(chunk, true))
-            m_backend->RawGif(chunk.data(), static_cast<uint32_t>(chunk.size()));
-    }
-    const uint32_t got = m_backend->ConsumeLocalToHostBytes(dst, maxBytes);
+    // The renderer answers the read (gs_frame_list.h ReadHook): the list so far reaches it now, then its answer goes over the
+    // back end's zeros.
+    if (ps2x::gs::frame::readHooked())
+        handOn(true);
+    const uint32_t got = m_backend.ConsumeLocalToHostBytes(dst, maxBytes);
     ps2x::gs::frame::readServed(dst, got);
     return got;
-}
-
-void GS::setRasterBackend(std::unique_ptr<GSRasterBackend> backend)
-{
-    if (!backend)
-        backend = GSThreadedBackend::MakeDefault();
-
-    std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
-    std::lock_guard<std::mutex> backendLock(m_backendLifetimeMutex);
-    if (m_backend)
-    {
-        m_backend->Flush();
-        m_backend->Sync(GSSyncReason::Reset);
-
-        // The external 4 MiB GS allocation is the backend hand-off format.
-        // This keeps hot backend replacement deterministic even when a future
-        // GPU backend keeps a private/mirrored local-memory representation.
-        if (m_localMemoryStorage && m_localMemorySize != 0u)
-        {
-            std::vector<uint8_t> localMemory;
-            m_backend->SnapshotVram(localMemory);
-            const size_t bytes = std::min<size_t>(localMemory.size(), m_localMemorySize);
-            if (bytes != 0u)
-                std::memcpy(m_localMemoryStorage, localMemory.data(), bytes);
-        }
-    }
-
-    m_backend = std::move(backend);
-    m_rawGif = m_backend->WantsRawGif();
-    m_backend->Initialize(m_localMemoryStorage, m_localMemorySize);
-}
-
-uint32_t GS::ReadVram(uint32_t psm, uint32_t base, uint32_t bw, uint32_t x, uint32_t y) const
-{
-    std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
-    return m_backend ? m_backend->ReadVram(psm, base, bw, x, y) : 0u;
-}
-
-void GS::WriteVram(uint32_t psm, uint32_t base, uint32_t bw, uint32_t x, uint32_t y, uint32_t value)
-{
-    std::lock_guard<std::recursive_mutex> lock(m_stateMutex);
-    if (m_backend)
-        m_backend->WriteVram(psm, base, bw, x, y, value);
-}
-
-GSPrimitiveBatch GS::buildDrawBatch(int vertexCount) const
-{
-    GSPrimitiveBatch batch{};
-    batch.vertexCount = static_cast<uint8_t>(std::min(vertexCount, 3));
-    for (int i = 0; i < batch.vertexCount; ++i)
-        batch.vertices[static_cast<size_t>(i)] = m_vtxQueue[i];
-    batch.state.context = m_ctx[m_prim.ctxt ? 1 : 0];
-    batch.state.prim = m_prim;
-    batch.state.texa = m_texa;
-    batch.state.texclut = m_texclut;
-    batch.state.pabe = m_pabe;
-    batch.state.scanmsk = m_scanmsk;
-    batch.state.dimx = m_dimx;
-    batch.state.dthe = m_dthe;
-    batch.state.colclamp = m_colclamp;
-    batch.state.fogR = m_fogR;
-    batch.state.fogG = m_fogG;
-    batch.state.fogB = m_fogB;
-    batch.state.textureWidth = static_cast<uint16_t>(1u << std::min<uint32_t>(batch.state.context.tex0.tw, 10u));
-    batch.state.textureHeight = static_cast<uint16_t>(1u << std::min<uint32_t>(batch.state.context.tex0.th, 10u));
-    const uint64_t tex1 = batch.state.context.tex1;
-    const uint8_t mmag = static_cast<uint8_t>((tex1 >> 5u) & 0x1u);
-    const uint8_t mmin = static_cast<uint8_t>((tex1 >> 6u) & 0x7u);
-    batch.state.linearFilter = mmag != 0u || mmin == 1u || (mmin & 0x4u) != 0u;
-    return batch;
-}
-
-void GS::updatePreferredDisplaySourceForDraw(const GSPrimitiveBatch &batch)
-{
-    const GSDrawState &state = batch.state;
-    const GSContext &ctx = state.context;
-    if (m_hasPreferredDisplaySource && ctx.frame.fbp == m_preferredDisplayDestFbp)
-        m_hasPreferredDisplaySource = false;
-    if (state.prim.type != GS_PRIM_SPRITE || batch.vertexCount < 2u)
-        return;
-
-    const GSVertex &v0 = batch.vertices[0];
-    const GSVertex &v1 = batch.vertices[1];
-    int x0 = static_cast<int>(v0.x) - (ctx.xyoffset.ofx >> 4);
-    int y0 = static_cast<int>(v0.y) - (ctx.xyoffset.ofy >> 4);
-    int x1 = static_cast<int>(v1.x) - (ctx.xyoffset.ofx >> 4);
-    int y1 = static_cast<int>(v1.y) - (ctx.xyoffset.ofy >> 4);
-    if (x0 > x1) std::swap(x0, x1);
-    if (y0 > y1) std::swap(y0, y1);
-    const int xEnd = x0 + std::max(1, x1 - x0) - 1;
-    const int yEnd = y0 + std::max(1, y1 - y0) - 1;
-    const uint8_t alphaMode = static_cast<uint8_t>(ctx.alpha & 0xFFu);
-    const uint8_t alphaFix = static_cast<uint8_t>((ctx.alpha >> 32u) & 0xFFu);
-    const bool displayCopy = state.prim.tme && state.prim.abe && state.prim.fst && state.prim.ctxt &&
-                             ctx.frame.fbp != ctx.tex0.tbp0 && alphaMode == 0x64u &&
-                             (alphaFix == 0x60u || alphaFix == 0x80u) &&
-                             x0 <= 0 && y0 <= 0 && xEnd >= 639 && yEnd >= 447;
-    if (displayCopy)
-    {
-        m_preferredDisplaySourceFrame = {ctx.tex0.tbp0, ctx.tex0.tbw, ctx.tex0.psm, 0u};
-        m_preferredDisplayDestFbp = ctx.frame.fbp;
-        m_hasPreferredDisplaySource = true;
-    }
 }
 
 // Save states (ps2_save_state.cpp): GIF data deferred at a stalled SIGNAL is not part of the state, so a save waits
@@ -2351,8 +1651,8 @@ void ps2xGsResetStall()
     std::lock_guard<std::mutex> stallLock(g_stallMutex);
     g_stall.active = false;
     g_stall.queue.clear();
-    // A tag cut by the stall (raw GIF back end) or by a transfer boundary belongs to the session before the load: the
-    // next packet starts with a GIFtag (PCSX2's GS clears its paths in load_vram too).
+    // A tag cut by the stall or by a transfer boundary belongs to the session before the load: the
+    // next packet starts with a GIFtag.
     g_gifCont.active = false;
 }
 

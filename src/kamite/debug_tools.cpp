@@ -54,10 +54,7 @@
 #include "runtime/ps2_hotkeys.h"
 #include "runtime/ps2_save_state.h"
 #include "runtime/ps2_time_control.h"
-#if __has_include("pcsx2gs_api.h")
-#include "pcsx2gs_api.h"
-#define KAMITE_HAS_GS_MENU 1
-#endif
+#include "runtime/ps2_ui.h"
 
 #include <algorithm>
 #include <array>
@@ -458,7 +455,6 @@ namespace kamite::debug_tools
             return true;
         }
 
-#if defined(KAMITE_HAS_GS_MENU)
         // Save states (K, Nov 14): ten slots, slot 1 the quick slot (F5 / F9 and the controller's QUICK SAVE / QUICK
         // LOAD), slots 2..10 files beside it, and the quick save the last one replaced (ps2_save_state's backup). No
         // thumbnails. Test cases keep their own states.
@@ -495,7 +491,7 @@ namespace kamite::debug_tools
             return text;
         }
 
-        void drawSaveStates(const Pcsx2GsUi *ui)
+        void drawSaveStates(const Ps2xUi *ui)
         {
             // The files' times, read twice a second while the menu is open.
             static std::array<std::string, 11> times;
@@ -539,13 +535,8 @@ namespace kamite::debug_tools
             ui->pop_id();
         }
 
-        void drawPanel(const Pcsx2GsUi *ui)
+        void drawPanel(const Ps2xUi *ui)
         {
-            if (ui->version < 2u)
-            {
-                ui->text_wrapped("This pcsx2gs.dll is older than the game: build again.");
-                return;
-            }
             drawSaveStates(ui);
 
             ui->separator_text("Cheats");
@@ -636,7 +627,7 @@ namespace kamite::debug_tools
             hitbox_overlay::drawPanel(ui);
 
             ui->spacing();
-            if (ui->version >= 4u ? ui->collapsing_header("Hide", 0) != 0 : true)
+            if (ui->collapsing_header("Hide", 0))
             {
                 ui->text_disabled("The game's own display switches (names from the preview disc's debug menu).");
                 uint32_t hide = g_hide.wanted.load();
@@ -651,7 +642,6 @@ namespace kamite::debug_tools
                     g_hide.wanted.store(0);
             }
         }
-#endif
     }
 
     void install(PS2Runtime &)
@@ -664,9 +654,7 @@ namespace kamite::debug_tools
         ps2xRegisterHostHook("km_dbg_em_dizzy", &dizzyHook);
         ps2xRegisterHostHook("km_dbg_room_reset", &roomResetHook);
         ps2xSetPatchFlag("debug_cheats", true); // the hooks test their switches themselves
-#if defined(KAMITE_HAS_GS_MENU)
         ps2x::menu::addPanel("Debug", &drawPanel);
-#endif
     }
 
     void onFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)

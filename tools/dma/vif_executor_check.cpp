@@ -25,7 +25,7 @@ bool ps2x::asyncvif::waitVuIdle(std::chrono::microseconds) { return true; } // (
 #include "kamite/native/draw_list.cpp"
 
 #define XXH_INLINE_ALL
-#include "../../thirdparty/pcsx2/3rdparty/include/xxhash.h"
+#include "../../thirdparty/xxhash/xxhash.h"
 
 #include <chrono>
 #include <cstdio>

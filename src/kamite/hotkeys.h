@@ -2,7 +2,7 @@
 
 #include <filesystem>
 
-struct Pcsx2GsUi;
+struct Ps2xUi;
 
 namespace kamite::hotkeys
 {
@@ -13,5 +13,5 @@ namespace kamite::hotkeys
     bool save(std::string &status);
 
     // The F2 menu's "Hotkeys" section (GS thread).
-    void drawSection(const Pcsx2GsUi *ui);
+    void drawSection(const Ps2xUi *ui);
 }

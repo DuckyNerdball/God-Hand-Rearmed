@@ -388,7 +388,7 @@ namespace kamite::render::chr
                                : laneBits<3>(v.xyzf);
         d.fog = static_cast<uint8_t>(w >> 4);
         d.adc = static_cast<uint8_t>((w >> 15) & 1u);
-        d.pad = depthFraction(lane<2>(v.screen));
+        d.zFraction = depthFraction(lane<2>(v.screen));
         return d;
     }
 

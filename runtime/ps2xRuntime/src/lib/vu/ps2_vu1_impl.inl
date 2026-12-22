@@ -1008,7 +1008,7 @@ inline bool readNativeDraw(const uint8_t *packet, uint32_t bytes, uint32_t kickP
         v.z = static_cast<uint32_t>((w[5] >> 4) & 0xFFFFFFu);
         v.fog = static_cast<uint8_t>(w[5] >> 36);
         v.adc = static_cast<uint8_t>((w[5] >> 47) & 1u);
-        v.pad = 0u;
+        v.zFraction = 0u;
     }
     out.draw = NativeDraw{};
     out.draw.program = kNativeDrawRead;

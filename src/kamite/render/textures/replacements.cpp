@@ -1,5 +1,5 @@
 // Replacement textures of the port's own (replacements.h). Follows PCSX2's GSTextureReplacements.cpp and the port's
-// loaders (thirdparty/pcsx2-gs/compat/GSTextureReplacementLoaders.cpp, PngStb.inl), GPL-3.0+ as the port, step by step:
+// loaders (GSTextureReplacementLoaders.cpp at 2954ebe), GPL-3.0+ as the port, step by step:
 // the same folders in the same order, the same names, the same images, the same alpha snapping, so the new renderer's
 // pictures equal the GS's with a pack.
 #include "kamite/render/textures/replacements.h"

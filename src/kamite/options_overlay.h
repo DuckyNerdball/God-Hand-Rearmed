@@ -1,6 +1,6 @@
 #pragma once
 
-// The OPTIONS screen's text and cursor as a list for the renderer's overlay (pcsx2gs_set_screen). No game state here:
+// The OPTIONS screen's text and cursor as a list for the renderer's overlay (host_ui's SetScreen). No game state here:
 // options_screen.cpp fills a View each frame and sends what build() makes. The look of the game's own Options screen,
 // measured from the disc (claude/rearmed-options.md "Style of the original"), in the layout's units: x in 512ths of a
 // 4:3 picture (one unit = 7/6 of a line), y in its 448 lines.
@@ -10,10 +10,7 @@
 #include <utility>
 #include <vector>
 
-#if __has_include("pcsx2gs_api.h")
-#include "pcsx2gs_api.h"
-#define KAMITE_HAS_SCREEN_OVERLAY 1
-#endif
+#include "runtime/ps2_ui.h"
 
 namespace kamite::options_overlay
 {
@@ -227,7 +224,7 @@ namespace kamite::options_overlay
     };
     // Where build() put what the mouse can point at (K, Nov 29; options_screen.cpp optionsMouse), in draw order. A
     // target is a rectangle in fractions of the picture (the screen items' own x / y), or overlay items (first..last:
-    // their drawn boxes, pcsx2gs_get_screen_item_rect) where the renderer measures the text (the hints).
+    // their drawn boxes, host_ui's ScreenItemRect) where the renderer measures the text (the hints).
     struct Target
     {
         enum class Kind : uint8_t
@@ -287,20 +284,18 @@ namespace kamite::options_overlay
     // The rows a page shows at once (scrolling keeps the cursor among them).
     int pageRowsShown(const Page &page, int scroll);
 
-    // The PRESETS band text fitted to the picture. Without the renderer's overlay (no pcsx2gs_api.h: the built-in GS)
+    // The PRESETS band text fitted to the picture. Without the renderer's overlay (a build without Dear ImGui)
     // nothing draws it, and the band comes back unwrapped at the help text's size.
     // two: a band that fits on one line split over two anyway (the presets; K, Nov 28), else left on one (Custom).
     PresetFit fitPresetText(const char *tagline, const char *band, float aspect, bool two = true);
-#if defined(KAMITE_HAS_SCREEN_OVERLAY)
-    void build(const View &view, std::vector<Pcsx2GsScreenItem> &items, std::string &strings, Targets *targets = nullptr);
+    void build(const View &view, std::vector<Ps2xScreenItem> &items, std::string &strings, Targets *targets = nullptr);
     // A line of the help font's text at this cap height (lines), in layout units (calibrated against the renderer).
     float helpTextWidth(const char *text, size_t length, float cap);
     // Black over the whole picture at this strength (0..1): the fade behind an OPTIONS change.
-    void appendBlackout(float alpha, std::vector<Pcsx2GsScreenItem> &items);
+    void appendBlackout(float alpha, std::vector<Ps2xScreenItem> &items);
     // Only the confirm / cancel hints, where the OPTIONS screen has them (the pause menu's, K Nov 26).
-    void buildHints(float aspect, float fade, const Hint &confirm, const Hint &cancel, std::vector<Pcsx2GsScreenItem> &items,
+    void buildHints(float aspect, float fade, const Hint &confirm, const Hint &cancel, std::vector<Ps2xScreenItem> &items,
                     std::string &strings, HintItems *where = nullptr);
-#endif
 
     // A game screen's hint line drawn as ours (K, Nov 29: the Techniques screen's hints, always ours there, lit when the
     // mouse points at them as the OPTIONS hints are): buttons and words in the game's order, starting at the game's
@@ -318,9 +313,7 @@ namespace kamite::options_overlay
         float x = 0.0f, y = 0.0f;
         bool lit = false;
     };
-#if defined(KAMITE_HAS_SCREEN_OVERLAY)
     // The hints as the overlay's items (aspect: the picture's). where (optional): each hint's first and last item.
     void buildLineHints(float aspect, float fade, float width2d, const LineHint *hints, int count,
-                        std::vector<Pcsx2GsScreenItem> &items, std::string &strings, std::vector<std::pair<int, int>> *where = nullptr);
-#endif
+                        std::vector<Ps2xScreenItem> &items, std::string &strings, std::vector<std::pair<int, int>> *where = nullptr);
 }

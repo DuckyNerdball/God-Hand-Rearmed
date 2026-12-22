@@ -1,6 +1,5 @@
 // gpu_shaderc: the new renderer's shaders compiled while the game builds (src/kamite/render/gpu/shaders/shaders.txt), with
-// the shaderc the GS compiles its own shaders with at run time and the same options (VKShaderCache::CompileShaderToSPV:
-// GLSL, Vulkan 1.0, optimised for performance), so the arithmetic comes out the same. K (Dec 10): no shader compilation at
+// shaderc (GLSL, Vulkan 1.0, optimised for performance: PCSX2's options, whose arithmetic the shaders keep). K (Dec 10): no shader compilation at
 // run time, no stutter; nothing generated is committed.
 //
 // D3D12 (the swap's step 3 part 3; the tech deck's claude/swap-plan.md): every SPIR-V module is turned into HLSL shader

@@ -25,7 +25,7 @@ python -I tools\snr2\snr2.py --iso "game\your-disc.iso" extract
 python -I tools\snr2\gen_modules.py
 python -I build.py modules
 python -I build.py vu
-python -I build.py configure -DKAMITE_PCSX2_GS=ON -DKAMITE_SDL_INPUT=ON
+python -I build.py configure -DKAMITE_SDL_INPUT=ON
 python -I build.py build
 ```
 
@@ -76,8 +76,8 @@ build/port/bin/GHR              # or: python3 -I build.py run
 - `--toolchain cmake/toolchains/linux-portable.cmake` builds with zig against glibc 2.31 and a static libc++: the
   result runs on any x86-64 Linux with glibc 2.31 or newer (SteamOS, Debian 11+, Ubuntu 20.04+), not only on the
   machine that built it. Leave it out to build with your system's compiler for that machine alone.
-- The renderer on Linux is PCSX2's Vulkan renderer (`libpcsx2gs.so`), drawn into the game window through X11 (on a
-  Wayland desktop through Xwayland; the Steam Deck's Game Mode is Xwayland too). Direct3D 11 does not exist there.
+- The game window is an X11 one (on a Wayland desktop through Xwayland; the Steam Deck's Game Mode is Xwayland too), drawn
+  with Vulkan or OpenGL ES.
 - Settings, saves and logs are in `build/port/bin`, like on Windows.
 
 To make the files players download (what a release attaches next to the Windows zip):
@@ -113,7 +113,6 @@ launcher, renderer, platform code) is compiled, linked and started, and the arti
 | `launcher-smoke` | the tar.gz's GHR opens its launcher on a 1280x800 virtual screen and draws it (`tools/linux/smoke_launcher.py`) |
 | `launcher-glibc-2-31` | the same on a 2020 userland (nixos-20.09: glibc 2.31, its X11 and Mesa 20.1), the oldest system the package claims |
 | `window-errors` | no display, and an X server without GLX: GHR ends with exit code 1 and says why, instead of crashing |
-| `tfx-variants` | the Vulkan `tfx.glsl` compiles with the game's shaderc in the variants `tools/linux/check_tfx_variants.py` derives (rule and limits: its docstring) |
 
 Run them all locally with `nix flake check -L`, one with `nix build .#checks.x86_64-linux.<name> -L`.
 
@@ -163,9 +162,6 @@ Any PCSX2 texture pack for the game (USA, SLUS-21503) works: put it in `mods/` a
 | Problem | What to do |
 |---------|------------|
 | "Wrong disc" message | Your image is a different version. Compare it with [DISC_HASHES.md](../DISC_HASHES.md). |
-| Black screen on the very first start | Wait: the graphics are being prepared. Later starts are fast. On Linux a "Preparing shaders" notice shows instead (`PS2X_SHADER_NOTICE=0` turns it off, `=1` also turns it on on Windows); the log's `[gs] PCSX2 GS: first frame ... ms after opening, N shaders compiled` line says how long it took. |
-| Short pauses the first time an effect appears | Its shaders are being prepared; they do not come back once seen. |
-| Controls screen (F1) does not draw | With the PCSX2 renderer it cannot be drawn yet: use the launcher's Controls tab. |
 | The game crashes or freezes | Please report it with the log (next section). |
 
 ## Reporting bugs
@@ -181,7 +177,7 @@ options were on (60 FPS, aspect ratio, character).
 - **How it works:** the main program (`SLUS_215.03`) is recompiled to C++ with the recompiler in `runtime/ps2xRecomp`;
   the 81 code overlays the game loads (rooms, events, memory card) are relocated and recompiled by `tools/snr2`, and
   `src/kamite` installs the right one as the game loads it. The PS2 hardware (graphics, sound, I/O processor) is in
-  `runtime/`; graphics go through PCSX2's renderer (`thirdparty/pcsx2-gs`). Every game-specific fix is commented where
+  `runtime/`; the renderer is in `src/kamite/render`. Every game-specific fix is commented where
   it is made.
 - **Function names:** `recomp/kamite_functions.csv` carries the boundaries and names of the game's functions; the names
   come from the [decomp](https://github.com/LucasPicoli/god-hand-decomp) and are refreshed with
@@ -219,7 +215,7 @@ options were on (60 FPS, aspect ratio, character).
   with the maintainer), on Linux the tar.gz, the
   AppImage and the .flatpak ([Linux and Steam Deck](#linux-and-steam-deck): add `--toolchain cmake/toolchains/linux-portable.cmake` to
   the configure). It ships files by name, never "the bin folder minus what a run left there" (on Windows: GHR.exe and
-  the DLLs it loads, found from the import tables plus `pcsx2gs.dll` and `shaderc_shared.dll`). It refuses a build on
+  the DLLs it loads, found from the import tables, plus ANGLE's two). It refuses a build on
   the stand-in game code, and on Windows a Debug build (one needing the debug C runtime, which no player has), a
   truncated or structurally damaged program, a 32-bit one, and an overlay DLL left in the bin folder under a Windows name (ReShade's or DXVK's
   `dxgi.dll`...). It prints what the programs need from outside the zip (Windows' own DLLs and the Visual C++ Redistributable's).

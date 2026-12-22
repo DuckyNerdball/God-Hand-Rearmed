@@ -34,7 +34,7 @@
 extern char **environ;
 
 // The launcher's window is raylib's GLFW window (no GLFW headers on the include path): the two functions the portal's
-// parent_window needs, declared as GLFW does (as gs_pcsx2_backend.cpp does). glfwGetX11Window is weak: a GLFW built
+// parent_window needs, declared as GLFW does. glfwGetX11Window is weak: a GLFW built
 // without X11 leaves it null.
 extern "C"
 {

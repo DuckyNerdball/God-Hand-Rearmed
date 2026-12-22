@@ -7,20 +7,14 @@ rem window of its own to steal the focus); a replay that ends with an error is t
 rem the case is not stamped, so the next double-click replays it.
 rem Each run also appends the SHA-256 of its CSV / RAM / snapshot files (and, in dev builds, the DMA chains' digest
 rem <case>.<rate>.chain.bin: what the game sent to VU1 / the GS, and the GS-input digest <case>.<rate>.gs.bin: what the GS
-rem received, claude/native-next.md rung 3; with native draws sent, the picture digest <case>.<rate>.pic.bin: each frame's
-rem output, rung 5) to cases\fingerprints.txt
+rem would have received, claude/native-next.md rung 3) to cases\fingerprints.txt
 rem (one line per case and run): identical lines across builds = the game ran exactly the same. RUNS replays every case that many times
-rem per build (1 normally; 2 to check memory / determinism work: Replay-Cases-Twice.cmd; 2 with AB=1: Replay-Cases-AB.cmd, run 2 GS-only). With 2, the whole-RAM snapshots of the previous build
+rem per build (1 normally; 2 to check memory / determinism work: Replay-Cases-Twice.cmd). With 2, the whole-RAM snapshots of the previous build
 rem (.snap.prev.bin) are compared with this build's, leaving out the words that differ between this build's own two
 rem runs (tools\fps60\snap_compare.py; its verdicts go to fingerprints.txt too). Run 1's CSV stays as <case>.<rate>.csv.run1,
 rem so a run whose CSV differs can be compared frame by frame.
-rem GPUCHECK (Replay-Cases-Twice.cmd, K's Build-And-Replay.ps1 -Twice; the tech deck's claude/swap-plan.md, step 3 part 3): the new
-rem renderer draws beside the GS in both runs (KAMITE_GPU_CHECK=1), run 1 on Direct3D 12, run 2 on Vulkan; its pictures
-rem <case>.<rate>.gpupic.bin (run 1's kept as .gpupic.run1.bin) are held against the GS's by replay_verdict.py's "gpu" lines.
-rem Step 4, A: both runs compare the depth read backs' answers with the GS's; run 2's game takes the new renderer's (KAMITE_GPU_READ=1),
-rem so run 1 = run 2 in ram proves them (replay_verdict.py's "read backs" lines).
-rem Step 4 E (the digest handover): every replay but the speed runs (AB, ABTEX) draws the new renderer beside the GS, its
-rem pictures the verdict's "pic"; with one run (RUNS=1) on Vulkan, taking its read backs, as the Twice's run 2. GPUCHECK=0: off.
+rem The renderer's picture digest is <case>.<rate>.gpupic.bin (run 1's kept as .gpupic.run1.bin; after Shade Boost / FXAA:
+rem gpupostpic). A Twice draws run 1 on Direct3D 12 and run 2 on Vulkan; one run is on Vulkan.
 setlocal enabledelayedexpansion
 cd /d "%~dp0"
 if not defined RUNS set RUNS=1
@@ -29,11 +23,6 @@ if not exist cases\*.case (
     goto :end
 )
 for %%e in (GHR.exe) do set "BUILD=%%~te %%~ze"
-rem AB is a speed run: live without its per-draw dev checks (play never pays them; plain replays keep them)
-if defined AB set KAMITE_NATIVE_CHECKS=0
-if defined ABTEX set KAMITE_NATIVE_CHECKS=0
-if not defined AB if not defined ABTEX if not defined GPUCHECK set GPUCHECK=1
-if "%GPUCHECK%"=="0" set "GPUCHECK="
 for %%f in (cases\*.case) do (
     set "OLD="
     if exist "%%f.build" set /p OLD=<"%%f.build"
@@ -43,19 +32,12 @@ for %%f in (cases\*.case) do (
             if exist "%%f.%%r.snap.bin" move /y "%%f.%%r.snap.bin" "%%f.%%r.snap.prev.bin" >nul
             if exist "%%f.%%r.chain.bin" move /y "%%f.%%r.chain.bin" "%%f.%%r.chain.prev.bin" >nul
             if exist "%%f.%%r.gs.bin" move /y "%%f.%%r.gs.bin" "%%f.%%r.gs.prev.bin" >nul
-            if exist "%%f.%%r.pic.bin" move /y "%%f.%%r.pic.bin" "%%f.%%r.pic.prev.bin" >nul
             del /q "%%f.%%r.snap.run1.bin" "%%f.%%r.snapdiff.txt" "%%f.%%r.csv.run1" "%%f.%%r.chain.run1.bin" "%%f.%%r.gs.run1.bin" "%%f.%%r.pic.run1.bin" "%%f.%%r.render.run1.txt" 2>nul
             del /q "%%f.%%r.gpupic.bin" "%%f.%%r.gpupic.run1.bin" "%%f.%%r.postpic.bin" "%%f.%%r.postpic.run1.bin" "%%f.%%r.gpupostpic.bin" "%%f.%%r.gpupostpic.run1.bin" 2>nul
         )
         for /l %%n in (1,1,%RUNS%) do (
-            rem AB (Replay-Cases-AB.cmd): run 1 as GHR.ini says (live in dev replays), run 2 GS-only, back to back per case
-            if defined AB if %%n==2 (set "KAMITE_NATIVE_RENDER=0") else (set "KAMITE_NATIVE_RENDER=")
-            rem ABTEX (Replay-Cases-AB-Textures.cmd): both runs live, run 1 with the port's own textures, run 2 with the GS cache's
-            if defined ABTEX if %%n==2 (set "KAMITE_NATIVE_TEXTURES=0") else (set "KAMITE_NATIVE_TEXTURES=2")
-            rem GPUCHECK: the new renderer beside the GS; the last run on Vulkan taking its read backs, run 1 of a Twice on Direct3D 12
-            if defined GPUCHECK set "KAMITE_GPU_CHECK=1"
-            if defined GPUCHECK if %%n==%RUNS% (set "KAMITE_GPU_DRIVER=vulkan") else (set "KAMITE_GPU_DRIVER=direct3d12")
-            if defined GPUCHECK if %%n==%RUNS% (set "KAMITE_GPU_READ=1") else (set "KAMITE_GPU_READ=")
+            set "KAMITE_GPU_CHECK=1"
+            if %%n==%RUNS% (set "KAMITE_GPU_DRIVER=vulkan") else (set "KAMITE_GPU_DRIVER=direct3d12")
             del /q "%%f.30.csv" "%%f.60.csv" "%%f.30.shapes.csv" "%%f.60.shapes.csv" "%%f.report.txt" 2>nul
             del /q "%%f.30.ram.bin" "%%f.60.ram.bin" "%%f.30.snap.bin" "%%f.60.snap.bin" "%%f.30.rolls.csv" "%%f.60.rolls.csv" 2>nul
             del /q "%%f.30.chain.bin" "%%f.60.chain.bin" "%%f.30.gs.bin" "%%f.60.gs.bin" "%%f.30.pic.bin" "%%f.60.pic.bin" 2>nul
@@ -70,7 +52,7 @@ for %%f in (cases\*.case) do (
                 )
             )
             set "LINE=!BUILD!;run %%n;%%~nxf"
-            for %%r in (30 60) do for %%k in (csv ram.bin snap.bin chain.bin gs.bin pic.bin) do (
+            for %%r in (30 60) do for %%k in (csv ram.bin snap.bin chain.bin gs.bin) do (
                 set "H=missing"
                 if exist "%%f.%%r.%%k" (
                     set "H="
@@ -84,12 +66,8 @@ for %%f in (cases\*.case) do (
                 if exist "%%f.%%r.snap.bin" move /y "%%f.%%r.snap.bin" "%%f.%%r.snap.run1.bin" >nul
                 if exist "%%f.%%r.chain.bin" move /y "%%f.%%r.chain.bin" "%%f.%%r.chain.run1.bin" >nul
                 if exist "%%f.%%r.gs.bin" move /y "%%f.%%r.gs.bin" "%%f.%%r.gs.run1.bin" >nul
-                if exist "%%f.%%r.pic.bin" move /y "%%f.%%r.pic.bin" "%%f.%%r.pic.run1.bin" >nul
                 if exist "%%f.%%r.gpupic.bin" move /y "%%f.%%r.gpupic.bin" "%%f.%%r.gpupic.run1.bin" >nul
-                rem the swap's step 4 C: the second digest, after Shade Boost / FXAA (replay_verdict.py's "post")
-                if exist "%%f.%%r.postpic.bin" move /y "%%f.%%r.postpic.bin" "%%f.%%r.postpic.run1.bin" >nul
                 if exist "%%f.%%r.gpupostpic.bin" move /y "%%f.%%r.gpupostpic.bin" "%%f.%%r.gpupostpic.run1.bin" >nul
-                rem and run 1 render.txt (AB: run 1 is the live one; rung5-map.md "No texture built")
                 if exist "%%f.%%r.render.txt" move /y "%%f.%%r.render.txt" "%%f.%%r.render.run1.txt" >nul
                 if exist "%%f.%%r.csv" copy /y "%%f.%%r.csv" "%%f.%%r.csv.run1" >nul
             )

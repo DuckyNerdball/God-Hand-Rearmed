@@ -15,7 +15,6 @@
 
 #if defined(PS2X_ENABLE_DEBUG_UI) && !defined(PLATFORM_VITA)
 #include "imgui.h"
-#include "rlImGui.h"
 #include "raylib.h"
 #endif
 
@@ -237,12 +236,8 @@ namespace
             return "GIF";
         case GSDebugEventKind::Register:
             return "REG";
-        case GSDebugEventKind::Draw:
-            return "DRAW";
         case GSDebugEventKind::Transfer:
             return "XFER";
-        case GSDebugEventKind::Present:
-            return "PRESENT";
         default:
             return "?";
         }
@@ -461,7 +456,6 @@ namespace
                           const GSDebugSnapshot &gs,
                           const std::vector<GSDebugHistoryEntry> &history,
                           bool currentFrameOnly,
-                          bool drawsOnly,
                           uint32_t latestFrame,
                           std::string &error)
     {
@@ -478,8 +472,7 @@ namespace
             out << "PS2 Runtime GS debug dump\n";
             out << "path: " << path.string() << "\n";
             out << "latestFrame: " << latestFrame << "\n";
-            out << "filters: currentFrameOnly=" << (currentFrameOnly ? 1u : 0u)
-                << " drawsOnly=" << (drawsOnly ? 1u : 0u) << "\n\n";
+            out << "filters: currentFrameOnly=" << (currentFrameOnly ? 1u : 0u) << "\n\n";
 
             out << "[GS private registers]\n";
             out << std::hex << std::setfill('0');
@@ -525,18 +518,7 @@ namespace
                 << " TRXDIR=" << gs.trxdir
                 << " copied=" << gs.transferCopiedPixels << "/" << gs.transferTotalPixels
                 << " at=(" << gs.transferX << "," << gs.transferY << ")\n";
-            out << "Host presentation has=" << (gs.hasHostPresentationFrame ? 1u : 0u)
-                << " size=" << gs.hostPresentationWidth << "x" << gs.hostPresentationHeight
-                << " displayFbp=" << gs.hostPresentationDisplayFbp
-                << " sourceFbp=" << gs.hostPresentationSourceFbp
-                << " preferred=" << (gs.hostPresentationUsedPreferred ? 1u : 0u)
-                << " lastDisplayBaseBytes=0x" << std::hex << gs.lastDisplayBaseBytes << std::dec
-                << " localToHostPending=" << gs.localToHostPendingBytes << "\n";
-            out << "Preferred source has=" << (gs.hasPreferredDisplaySource ? 1u : 0u)
-                << " frame fbp=" << gs.preferredDisplaySourceFrame.fbp
-                << " fbw=" << gs.preferredDisplaySourceFrame.fbw
-                << " psm=0x" << std::hex << static_cast<unsigned int>(gs.preferredDisplaySourceFrame.psm) << std::dec
-                << " destFbp=" << gs.preferredDisplayDestFbp << "\n\n";
+            out << "localToHostPending=" << gs.localToHostPendingBytes << "\n\n";
 
             out << "[GS context state]\n";
             dumpGsContext(out, "Context 0", gs.ctx[0]);
@@ -544,15 +526,11 @@ namespace
             out << "\n";
 
             out << "[GS history]\n";
-            out << "seq\tframe\ttick\tkind\tprim\tctx\tframe\tzbuf\ttest\talpha\ttex0\txy\tz\ta\tdetail\tpresent\n";
+            out << "seq\tframe\ttick\tkind\tprim\tctx\tframe\tzbuf\ttest\talpha\ttex0\tdetail\n";
             for (auto it = history.rbegin(); it != history.rend(); ++it)
             {
                 const GSDebugHistoryEntry &row = *it;
                 if (currentFrameOnly && row.frameIndex != latestFrame)
-                {
-                    continue;
-                }
-                if (drawsOnly && row.kind != GSDebugEventKind::Draw)
                 {
                     continue;
                 }
@@ -569,17 +547,6 @@ namespace
                     << "0x" << std::hex << row.alpha << std::dec << '\t'
                     << "tbp=" << row.tex0.tbp0 << "/psm=0x" << std::hex << static_cast<unsigned int>(row.tex0.psm) << std::dec << "/size=" << (1u << row.tex0.tw) << "x" << (1u << row.tex0.th) << "/cbp=" << row.tex0.cbp << '\t';
 
-                if (row.kind == GSDebugEventKind::Draw)
-                {
-                    out << row.xMin << ".." << row.xMax << "/" << row.yMin << ".." << row.yMax << '\t'
-                        << row.zMin << ".." << row.zMax << '\t'
-                        << static_cast<unsigned int>(row.aMin) << ".." << static_cast<unsigned int>(row.aMax) << '\t';
-                }
-                else
-                {
-                    out << "-\t-\t-\t";
-                }
-
                 if (row.kind == GSDebugEventKind::GifTag)
                 {
                     out << gifFormatName(row.gifFlg) << " nloop=" << row.gifNloop << " nreg=" << row.gifNreg << " size=" << row.gifSizeBytes;
@@ -592,18 +559,6 @@ namespace
                 {
                     out << "TRXDIR=" << row.trxdir << " " << row.trxreg.rrw << "x" << row.trxreg.rrh
                         << " pix=" << row.transferPixels << " sbp=" << row.bitbltbuf.sbp << " dbp=" << row.bitbltbuf.dbp;
-                }
-                else
-                {
-                    out << "-";
-                }
-                out << '\t';
-                if (row.kind == GSDebugEventKind::Present)
-                {
-                    out << row.width << "x" << row.height
-                        << " display=" << row.displayFbp
-                        << " source=" << row.sourceFbp
-                        << " pref=" << (row.usedPreferred ? 1u : 0u);
                 }
                 else
                 {
@@ -1566,21 +1521,7 @@ namespace
                     gs.trxpos.ssax, gs.trxpos.ssay, gs.trxpos.dsax, gs.trxpos.dsay, gs.trxpos.dir,
                     gs.trxreg.rrw, gs.trxreg.rrh, gs.trxdir, gs.transferCopiedPixels, gs.transferTotalPixels,
                     gs.transferX, gs.transferY);
-        ImGui::Text("Host presentation: has=%u size=%ux%u displayFbp=%u sourceFbp=%u preferred=%u lastDisplayBaseBytes=0x%08X localToHostPending=%zu",
-                    gs.hasHostPresentationFrame ? 1u : 0u,
-                    gs.hostPresentationWidth,
-                    gs.hostPresentationHeight,
-                    gs.hostPresentationDisplayFbp,
-                    gs.hostPresentationSourceFbp,
-                    gs.hostPresentationUsedPreferred ? 1u : 0u,
-                    gs.lastDisplayBaseBytes,
-                    gs.localToHostPendingBytes);
-        ImGui::Text("Preferred source: has=%u frame fbp=%u fbw=%u psm=0x%02X destFbp=%u",
-                    gs.hasPreferredDisplaySource ? 1u : 0u,
-                    gs.preferredDisplaySourceFrame.fbp,
-                    gs.preferredDisplaySourceFrame.fbw,
-                    gs.preferredDisplaySourceFrame.psm,
-                    gs.preferredDisplayDestFbp);
+        ImGui::Text("localToHostPending=%zu", gs.localToHostPendingBytes);
 
         drawGsContext("Context 0", gs.ctx[0]);
         drawGsContext("Context 1", gs.ctx[1]);
@@ -1595,7 +1536,6 @@ namespace
         }
 
         static bool s_gsHistoryCurrentFrameOnly = false;
-        static bool s_gsHistoryDrawsOnly = false;
         static std::string s_lastGsDumpPath;
         static std::string s_lastGsDumpError;
 
@@ -1617,7 +1557,7 @@ namespace
         {
             s_lastGsDumpError.clear();
             const std::filesystem::path dumpPath = makeDebugDumpPath("gs_history", latestFrame);
-            if (writeGsDebugDump(dumpPath, regs, gs, history, s_gsHistoryCurrentFrameOnly, s_gsHistoryDrawsOnly, latestFrame, s_lastGsDumpError))
+            if (writeGsDebugDump(dumpPath, regs, gs, history, s_gsHistoryCurrentFrameOnly, latestFrame, s_lastGsDumpError))
             {
                 s_lastGsDumpPath = dumpPath.string();
                 ImGui::SetClipboardText(s_lastGsDumpPath.c_str());
@@ -1634,8 +1574,6 @@ namespace
         }
 
         ImGui::Checkbox("Current frame only", &s_gsHistoryCurrentFrameOnly);
-        ImGui::SameLine();
-        ImGui::Checkbox("Draws only", &s_gsHistoryDrawsOnly);
         if (!s_lastGsDumpPath.empty())
         {
             ImGui::TextDisabled("Last dump copied to clipboard: %s", s_lastGsDumpPath.c_str());
@@ -1645,7 +1583,7 @@ namespace
             ImGui::TextColored(ImVec4(1.0f, 0.35f, 0.35f, 1.0f), "Dump failed: %s", s_lastGsDumpError.c_str());
         }
 
-        if (ImGui::BeginTable("gs_history", 16, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_ScrollX, ImVec2(0, 260)))
+        if (ImGui::BeginTable("gs_history", 12, ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable | ImGuiTableFlags_ScrollY | ImGuiTableFlags_ScrollX, ImVec2(0, 260)))
         {
             ImGui::TableSetupColumn("Seq");
             ImGui::TableSetupColumn("Frame");
@@ -1658,21 +1596,13 @@ namespace
             ImGui::TableSetupColumn("TEST");
             ImGui::TableSetupColumn("ALPHA");
             ImGui::TableSetupColumn("TEX0");
-            ImGui::TableSetupColumn("XY");
-            ImGui::TableSetupColumn("Z");
-            ImGui::TableSetupColumn("A");
             ImGui::TableSetupColumn("GIF/REG/XFER");
-            ImGui::TableSetupColumn("Present");
             ImGui::TableHeadersRow();
 
             for (auto it = history.rbegin(); it != history.rend(); ++it)
             {
                 const GSDebugHistoryEntry &row = *it;
                 if (s_gsHistoryCurrentFrameOnly && row.frameIndex != latestFrame)
-                {
-                    continue;
-                }
-                if (s_gsHistoryDrawsOnly && row.kind != GSDebugEventKind::Draw)
                 {
                     continue;
                 }
@@ -1715,21 +1645,6 @@ namespace
                             row.tex0.cbp,
                             row.tex0.cpsm);
                 ImGui::TableNextColumn();
-                if (row.kind == GSDebugEventKind::Draw)
-                    ImGui::Text("%.1f..%.1f / %.1f..%.1f", row.xMin, row.xMax, row.yMin, row.yMax);
-                else
-                    ImGui::TextUnformatted("-");
-                ImGui::TableNextColumn();
-                if (row.kind == GSDebugEventKind::Draw)
-                    ImGui::Text("%.0f..%.0f", row.zMin, row.zMax);
-                else
-                    ImGui::TextUnformatted("-");
-                ImGui::TableNextColumn();
-                if (row.kind == GSDebugEventKind::Draw)
-                    ImGui::Text("%u..%u", row.aMin, row.aMax);
-                else
-                    ImGui::TextUnformatted("-");
-                ImGui::TableNextColumn();
                 if (row.kind == GSDebugEventKind::GifTag)
                 {
                     ImGui::Text("%s nloop=%u nreg=%u size=%u", gifFormatName(row.gifFlg), row.gifNloop, row.gifNreg, row.gifSizeBytes);
@@ -1741,15 +1656,6 @@ namespace
                 else if (row.kind == GSDebugEventKind::Transfer)
                 {
                     ImGui::Text("TRXDIR=%u %ux%u pix=%u sbp=%u dbp=%u", row.trxdir, row.trxreg.rrw, row.trxreg.rrh, row.transferPixels, row.bitbltbuf.sbp, row.bitbltbuf.dbp);
-                }
-                else
-                {
-                    ImGui::TextUnformatted("-");
-                }
-                ImGui::TableNextColumn();
-                if (row.kind == GSDebugEventKind::Present)
-                {
-                    ImGui::Text("%ux%u display=%u source=%u pref=%u", row.width, row.height, row.displayFbp, row.sourceFbp, row.usedPreferred ? 1u : 0u);
                 }
                 else
                 {
@@ -2184,9 +2090,7 @@ void PS2DebugPanel::initialize()
 #if defined(PS2X_ENABLE_DEBUG_UI) && !defined(PLATFORM_VITA)
     if (!m_initialized)
     {
-        if (!ps2x::host::sdl()) // the new renderer's window: the overlays' ImGui (kamite/render/ui/host_ui.cpp) is set up there
-            rlImGuiSetup(true);
-        m_initialized = true;
+        m_initialized = true; // (the overlays' ImGui: kamite/render/ui/host_ui.cpp)
     }
 #endif
 }
@@ -2196,8 +2100,6 @@ void PS2DebugPanel::shutdown()
 #if defined(PS2X_ENABLE_DEBUG_UI) && !defined(PLATFORM_VITA)
     if (m_initialized)
     {
-        if (!ps2x::host::sdl())
-            rlImGuiShutdown();
         m_initialized = false;
     }
 #endif
@@ -2219,17 +2121,10 @@ void PS2DebugPanel::draw(PS2Runtime &runtime)
         return;
     }
 
-    const bool sdl = ps2x::host::sdl(); // the new renderer's window: inside its ImGui frame, the toggle polled by the host
-    if (!sdl)
-        pollToggle();
-
     if (!m_visible)
     {
         return;
     }
-
-    if (!sdl)
-        rlImGuiBegin();
 
     ImGui::SetNextWindowSize(ImVec2(780.0f, 620.0f), ImGuiCond_FirstUseEver);
     if (ImGui::Begin("Runtime Debugger", &m_visible, ImGuiWindowFlags_MenuBar))
@@ -2316,8 +2211,6 @@ void PS2DebugPanel::draw(PS2Runtime &runtime)
     }
     ImGui::End();
 
-    if (!sdl)
-        rlImGuiEnd();
 #else
     (void)runtime;
 #endif

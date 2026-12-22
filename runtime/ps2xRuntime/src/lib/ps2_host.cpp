@@ -173,7 +173,7 @@ namespace ps2x::host
         if (g_window)
             return true;
 #if defined(__linux__)
-        // PCSX2's GS presents beside ours into an X11 child window (gs_pcsx2_backend.cpp), as GLFW was forced onto X11 for it
+        // SDL3 is built without Wayland (CMakeLists.txt); GLFW's launcher window is put on X11 too (PreferX11)
         SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11");
 #endif
         if (!SDL_WasInit(SDL_INIT_VIDEO) && !SDL_InitSubSystem(SDL_INIT_VIDEO))

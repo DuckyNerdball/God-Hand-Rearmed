@@ -12,7 +12,7 @@ constexpr uint32_t kNativeDrawScreen = 7u; // NativeDraw::program: no vertices, 
 
 // A screen effect (the screen-copies rung, the tech deck's claude/copies-map.md): a full-screen pass over the finished 3D
 // picture, as what it does rather than the PS2's draws for it. Travels as a side packet of kNativeDrawScreenUnits
-// "vertices" (program 7, no GS packet behind it). pcsx2gs_api.h has the same layout.
+// "vertices" (program 7, no GS packet behind it).
 enum : uint32_t
 {
     kScreenDepthBlur = 1, // the depth of field: table[distance step] = the blurred picture's share, 0..128. Steps: 223 - (z >> 5) below

@@ -732,7 +732,7 @@ namespace ps2x::gs::frame
             g.q = g.mq;
             g.fog = r.fog;
             Vertex v = g.vertex(r.x, r.y, r.z & 0xFFFFFFu);
-            std::memcpy(&v.pad[1], &r.pad, 2); // the depth's part below 1 (native/vu_vec.h depthFraction; stage B names the field)
+            std::memcpy(&v.pad[1], &r.zFraction, 2); // the depth's part below 1 (native/vu_vec.h depthFraction)
             g.kick(v, r.adc != 0u);
         }
         g.fromRecord = false;

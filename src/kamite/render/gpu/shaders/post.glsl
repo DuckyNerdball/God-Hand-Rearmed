@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 
 // The frame's last passes (the swap's step 4 C), PCSX2's own, after GSRenderer::Merge (and the picture digest):
-// SHADEBOOST: thirdparty/pcsx2-gs/resources/shaders/vulkan/shadeboost.glsl's fragment shader (GSDevice::ShadeBoost: params =
+// SHADEBOOST: PCSX2's shadeboost.glsl's fragment shader (GSDevice::ShadeBoost: params =
 //   brightness, contrast, saturation, gamma / 50; a point sampler, 1:1); FXAA: shaders/common/fxaa.fx as GSDeviceVK compiles it
 //   (FXAA_GLSL_VK; a linear sampler), copied unchanged but the sampler's set. Both drawn by convert.glsl's STRETCH_VERTEX_SHADER
 //   over the whole target (DrawStretchRect (0, 0, 1, 1)).

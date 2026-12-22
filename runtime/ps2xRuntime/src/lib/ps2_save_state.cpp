@@ -236,7 +236,6 @@ struct GSStateAccess
     {
         using namespace ps2x::state;
         std::lock_guard<std::recursive_mutex> lock(gs.m_stateMutex);
-        std::lock_guard<std::mutex> lifetime(gs.m_backendLifetimeMutex);
         ar.section(fourcc("GSFE"));
         fields(ar, gs.m_ctx, gs.m_prim, gs.m_primRegister, gs.m_prmodeRegister, gs.m_curR, gs.m_curG, gs.m_curB, gs.m_curA, gs.m_curQ,
                gs.m_curS, gs.m_curT, gs.m_curU, gs.m_curV, gs.m_curFog, gs.m_fogR, gs.m_fogG, gs.m_fogB, gs.m_prmodecont, gs.m_pabe,
@@ -246,22 +245,10 @@ struct GSStateAccess
 
         ar.section(fourcc("GSVR"));
         std::vector<uint8_t> vram;
-        GSBackendState backendState;
-        auto *access = dynamic_cast<GSBackendStateAccess *>(gs.m_backend.get());
+        GSBackendState backendState; // (the old back ends': the format keeps its place)
         if constexpr (!Ar::kLoading)
-        {
-            if (gs.m_backend)
-            {
-                gs.m_backend->Flush();
-                gs.m_backend->SnapshotVram(vram);
-                if (access)
-                    access->ExportState(backendState);
-            }
-            else if (gs.m_localMemoryStorage)
-            {
-                vram.assign(gs.m_localMemoryStorage, gs.m_localMemoryStorage + gs.m_localMemorySize);
-            }
-        }
+            gs.m_backend.SnapshotVram(vram);
+
         fields(ar, vram, backendState.clut, backendState.clutCbp, backendState.cachePageBase, backendState.cacheBytes,
                backendState.transfer, backendState.transferState, backendState.localToHost, backendState.localToHostReadPos);
         if constexpr (Ar::kLoading)
@@ -269,14 +256,9 @@ struct GSStateAccess
             if (!gs.m_localMemoryStorage || vram.size() != gs.m_localMemorySize)
                 throw Error("state VRAM size does not match");
             std::memcpy(gs.m_localMemoryStorage, vram.data(), vram.size());
-            if (gs.m_backend)
-            {
-                ps2x::gs::frame::reset(); // the swap's step 2: the GS starts over (runtime/gs/gs_frame_list.h)
-                ps2x::gs::frame::memory(vram.data(), static_cast<uint32_t>(vram.size())); // step 3: and its memory
-                gs.m_backend->Initialize(gs.m_localMemoryStorage, gs.m_localMemorySize);
-                if (access)
-                    access->ImportState(backendState);
-            }
+            ps2x::gs::frame::reset(); // the frame list starts over (runtime/gs/gs_frame_list.h)
+            ps2x::gs::frame::memory(vram.data(), static_cast<uint32_t>(vram.size())); // and its memory
+            gs.m_backend.Initialize(gs.m_localMemoryStorage, gs.m_localMemorySize);
         }
     }
 };

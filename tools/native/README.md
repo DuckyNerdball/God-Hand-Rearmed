@@ -136,8 +136,8 @@ context words and RAM.
 Rung 3's batch 2 adds `<vectors>.b2` (the FPU scalar ops, VU0 max / min, cvt.w.s, VU0 mul by 1.0 / add, against the
 runtime's own ops in the natives' domains). A constant 1.0 lets the compiler fold x * 1 to x (no flush of a denormal),
 so the vectors take it through a volatile, as the game does from a register. Where the network refuses GitHub's archive
-zips (the configure step fetches glslang, SPIRV-Headers, SPIRV-Tools and shaderc that way: thirdparty/pcsx2-gs/
-shaderc.cmake), fetch each pinned commit / tag with git and pass -DFETCHCONTENT_SOURCE_DIR_KAMITE_<NAME>=<dir>.
+zips (the configure step fetches glslang, SPIRV-Headers, SPIRV-Tools and shaderc that way: src/kamite/render/
+gpu/shaderc/shaderc.cmake), fetch each pinned commit / tag with git and pass -DFETCHCONTENT_SOURCE_DIR_KAMITE_<NAME>=<dir>.
 
 ## The decomp feed (rung 3+)
 

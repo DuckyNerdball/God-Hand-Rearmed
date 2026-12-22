@@ -46,19 +46,15 @@ namespace kamite::settings
         constexpr Choice kMenuLayouts[] = {{"4:3", "4:3: as on the PS2, with side bars", "4:3"},
                                            {"stretch", "Stretched to the screen", "STRETCHED"}};
 #if defined(_WIN32)
-        // d3d12 (the swap's step 4 E; K, Dec 12): the new renderer's default, Vulkan its fallback; PCSX2's GS has no Direct3D 12
-        // and draws d3d12 on Vulkan until step 5. dx11: the GS's Direct3D 11 (goes at step 5; the new renderer takes it as d3d12).
-        // gles (the swap's step 5, K Dec 14): the new renderer's OpenGL ES 3.0 (ANGLE on Windows), the last automatic fallback
-        // too; the GS beside it keeps Vulkan (Direct3D 11 when Vulkan can't start)
+        // d3d12 (K, Dec 12): the default, Vulkan its fallback; gles (K, Dec 14): OpenGL ES 3.0 (ANGLE on Windows), the last
+        // automatic fallback too. An old GHR.ini's dx11 is taken as d3d12 (main.cpp)
         constexpr Choice kGraphicsApis[] = {{"d3d12", "Direct3D 12", "D3D12"},
                                             {"vulkan", "Vulkan", "VULKAN"},
-                                            {"gles", "OpenGL ES (compatibility)", "OPENGL ES"},
-                                            {"dx11", "Direct3D 11", "DX11"}};
+                                            {"gles", "OpenGL ES (compatibility)", "OPENGL ES"}};
         constexpr const char *kGraphicsApiHelp = "Default: Direct3D 12 | Fallback: Vulkan, then OpenGL ES";
         constexpr const char *kGraphicsApiDefault = "d3d12";
 #else
-        // Direct3D 11 is Windows only: Linux renders with Vulkan (a GHR.ini copied from Windows that says dx11 gets
-        // Vulkan too).
+        // (a GHR.ini copied from Windows that says d3d12 or dx11 gets Vulkan)
         constexpr Choice kGraphicsApis[] = {{"vulkan", "Vulkan", "VULKAN"}, {"gles", "OpenGL ES (compatibility)", "OPENGL ES"}};
         constexpr const char *kGraphicsApiHelp = "Default: Vulkan | Fallback: OpenGL ES";
         constexpr const char *kGraphicsApiDefault = "vulkan";
@@ -67,7 +63,7 @@ namespace kamite::settings
                                            {"3", "3x  1536x1344", "3X"},        {"4", "4x  2048x1792", "4X"},
                                            {"5", "5x  2560x2240", "5X"},        {"6", "6x  3072x2688", "6X"},
                                            {"8", "8x  4096x3584", "8X"}};
-        // GRAPHICS (K, Nov 15; claude/graphics-options.md). The values are the renderer's own (pcsx2gs options).
+        // GRAPHICS (K, Nov 15; claude/graphics-options.md). The values are the renderer's own (gs_settings.h).
         constexpr Choice kTextureFilters[] = {{"0", "PS2 (Bilinear)", "PS2"},
                                               {"1", "Crunchy (Unfiltered 3D)", "CRUNCHY"},
                                               {"2", "Dangerously Crunchy (3D+UI)", "CRUNCHY+UI"}};

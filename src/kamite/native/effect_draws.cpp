@@ -126,7 +126,7 @@ namespace kamite::native::effect_draws
                     std::memcpy(&v.s, st, 12);
                     v.rgba = static_cast<uint32_t>(reg[1]);
                     v.x = static_cast<uint16_t>(w[0]), v.y = static_cast<uint16_t>(w[0] >> 16), v.z = static_cast<uint32_t>(w[0] >> 32);
-                    v.fog = 0u, v.pad = 0u;
+                    v.fog = 0u, v.zFraction = 0u;
                     v.adc = r == 0xDu || ((prim & 7u) == 3u && n % 3u != 2u); // (a list as a strip: each third vertex draws)
                     ++n;
                 }

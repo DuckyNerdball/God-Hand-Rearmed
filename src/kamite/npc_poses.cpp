@@ -48,10 +48,7 @@
 
 #include "runtime/ee_scheduler.h"
 #include "runtime/ps2_game_menu.h"
-#if __has_include("pcsx2gs_api.h")
-#include "pcsx2gs_api.h"
-#define KAMITE_HAS_GS_MENU 1
-#endif
+#include "runtime/ps2_ui.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -1015,15 +1012,9 @@ namespace kamite::npc_poses
             return static_cast<bool>(out);
         }
 
-#if defined(KAMITE_HAS_GS_MENU)
-        void drawPanel(const Pcsx2GsUi *ui)
+        void drawPanel(const Ps2xUi *ui)
         {
-            if (ui->version < 3u)
-            {
-                ui->text_wrapped("This pcsx2gs.dll is older than the game: build again.");
-                return;
-            }
-            if (ui->version >= 4u && !ui->collapsing_header("Pose NPC", 0))
+            if (!ui->collapsing_header("Pose NPC", 0))
                 return; // a fold-out section at the bottom of the NPCs tab (K, Oct 27)
             std::lock_guard<std::mutex> lock(g_mutex);
             if (!g_enabled)
@@ -1176,7 +1167,6 @@ namespace kamite::npc_poses
                 ui->text(g_status.c_str());
             }
         }
-#endif
     }
 
     void install(PS2Runtime &, const fs::path &exeDir)
@@ -1222,9 +1212,7 @@ namespace kamite::npc_poses
         if (hooked)
             g_start = FunctionHooks::instance().original(kStartMotion);
         KM_INFO(Game, "NPC poses: " << g_poses.size() << " set in npc_poses.txt" << (hooked ? "" : " (could not hook the motion start)"));
-#if defined(KAMITE_HAS_GS_MENU)
         ps2x::menu::addPanel("NPCs", &drawPanel);
-#endif
     }
 
     void onFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)

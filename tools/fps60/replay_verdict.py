@@ -15,27 +15,10 @@ a build is accepted; without it the previous build's .prev files and fingerprint
               how many jobs differ from which test frame on; "-" while the reference has none (promote a batch that
               wrote gs.bin first). Live, chain.bin hashes the chain with the listed packets' bytes put back, so both
               chain and gs must stay "=".
-  pic         the picture digest, by the same rule over the frames both runs have: "=" or how many frames differ from which
-              on; "+N" / "-N": frames one side has and the other hasn't; "-" when either side has none. Since the SDL_GPU
-              swap's step 4 E (the tech deck's claude/swap-plan.md) the new renderer's (gpupic.bin, drawn in every replay but
-              the speed runs: Replay-Cases.cmd) wherever the reference has it too; a frame counts only where the GS's own
-              picture is the same in both runs of both builds (ours = the GS's: "gpu" below; a Twice draws ours on D3D12 in
-              run 1, on Vulkan in run 2), or, without the GS's, where ours is. "pic(GS)": the GS's (pic.bin, rung 5's live
-              grill), where the reference has none of ours; "gspic": the GS's beside ours, shown only when it moved.
-              Without the GS in the batch (stage A on): "pic(Vulkan)" / "pic(D3D12)", each run against the reference's run on
-              the same API (K, Q13), the pictures in the order they were shown (shown_verdict)
-  promote     --promote takes the new renderer's pictures (gpupic*.bin) only from a Twice (run 1's file there) and only
-              where its Vulkan run equals the GS's ("gpu ... | Vulkan ="); it lists the others. A batch without the GS (the
-              swap's step 5 item 4, stage A on: pic.bin missing) gives both runs' pictures, each its API's reference. D3D12 is read for big moves
-              only until step 5 (K, Dec 14: its 1-2 pixel class, swap-plan.md "Step 4 E")
-  runs        this build's run 1 = run 2 (ram, csv, chain, gs, pic); only with RUNS=2
-  gpu         the new renderer's pictures against the GS's of the same run (gpupic.bin, the SDL_GPU swap's step 3: the Twice
-              draws it beside the GS, run 1 on Direct3D 12, run 2 on Vulkan): per API "=" or how many pictures differ from
-              which on; "(R replaced)": pictures it drew without a replacement texture the GS had (still loading, or
-              unreadable; kind bit 0x100; step 4 B: 0 expected), counted apart; "none": its device didn't open (render.txt's
-              "gpu" line says why)
-  post        the same after Shade Boost (Brightness) / FXAA, the frame's last passes (postpic.bin against gpupostpic.bin,
-              the swap's step 4 C); a frame where neither ran is equal on both sides
+  pic         the renderer's pictures (gpupic.bin): "pic(Vulkan)" / "pic(D3D12)", each run against the reference's run on the same
+              API (K, Q13: a Twice draws run 1 on Direct3D 12, run 2 on Vulkan), in the order they were shown (shown_verdict)
+  promote     --promote takes the pictures of a Twice only (both runs'); it lists the cases without a run 1
+  runs        this build's run 1 = run 2 (ram, csv, chain, gs); only with RUNS=2
   settings    (one block under the header) every GHR.ini setting whose value differs from the reference batch's
               (<case>.<rate>.settings.txt, cases/ref/ref-settings.txt): render settings are no case setting (Nov 28)
   snap        snap_compare.py's verdict against the previous build (fingerprints.txt), when it ran
@@ -93,32 +76,8 @@ def chain_verdict(cur, cur1, ref, ref1, kind="chain"):
     return f"{kind} != {len(diff)} from frame {diff[0]} to {diff[-1]}"
 
 
-def pic_verdict(cur, cur1, ref, ref1, label="pic", stable=None):
-    """pic.bin / gpupic.bin (frame, kind, sum 1, sum 2) over the frames both sides have; a frame counts only where run 1 =
-    run 2 in both builds (as chain_verdict), or, with stable = (cur, cur1, ref, ref1) of other digests (the GS's beside
-    ours, index by index), only where those are."""
-    a, b = chain_records(ref, "pic"), chain_records(cur, "pic")
-    if a is None or b is None:
-        return f"{label} -"
-    if stable:
-        sa, sb = chain_records(stable[2], "pic") or [], chain_records(stable[0], "pic") or []
-        sa1, sb1 = chain_records(stable[3], "pic") or sa, chain_records(stable[1], "pic") or sb
-        def kept(i):
-            return all(i < len(x) and i < len(y) and x[i] == y[i] for x, y in ((sa, sa1), (sb, sb1)))
-    else:
-        a1, b1 = chain_records(ref1, "pic") or a, chain_records(cur1, "pic") or b
-        def kept(i):
-            return (i >= len(a1) or a1[i] == a[i]) and (i >= len(b1) or b1[i] == b[i])
-    n = min(len(a), len(b))
-    diff = [b[i][0] for i in range(n) if a[i] != b[i] and kept(i)]
-    extra = f" ({len(b) - len(a):+d} frames)" if len(a) != len(b) else ""
-    if not diff:
-        return f"{label} ={extra}"
-    return f"{label} != {len(diff)} from frame {diff[0]} to {diff[-1]}{extra}"
-
-
 def shown_verdict(cur, ref, label):
-    """gpupic.bin of two builds with no GS beside: the pictures in the order they were shown. A picture stays up for one vsync or
+    """gpupic.bin of two builds: the pictures in the order they were shown. A picture stays up for one vsync or
     more, and the boot has a vsync more or less from run to run (host timing), so neither the numbers nor the places are compared:
     the digests alone, repeats dropped. "=" or how many of this build's pictures the reference hasn't at their place, by this
     build's frames; "(N -> M)": the counts, where they differ."""
@@ -142,32 +101,6 @@ def shown_verdict(cur, ref, label):
     n = sum(max(o[2] - o[1], o[4] - o[3]) for o in moved)
     first, last = b[min(moved[0][3], len(b) - 1)][1], b[min(max(moved[-1][4] - 1, moved[-1][3]), len(b) - 1)][1]
     return f"{label} != {n} from frame {first} to {last}" + (f" ({len(a)} -> {len(b)})" if len(a) != len(b) else "")
-
-
-def gpu_verdict(pic, gpupic, totals):
-    """The new renderer's pictures (gpupic.bin) against the GS's of the same run (pic.bin), index by index as the kit's
-    gpucmp.py: the GS's lost frames (kind 3) skipped; kind bit 0x100 = a texture the GS replaces drawn for it (counted
-    apart). totals: [equal, differ, replaced] summed in place."""
-    a, b = chain_records(pic, "pic"), chain_records(gpupic, "pic")
-    if a is None or b is None:
-        return "-"
-    if not b:
-        return "none"
-    same, diff, repl = 0, [], 0
-    for i in range(min(len(a), len(b))):
-        x, y = a[i], b[i]
-        if x[1] == 3:
-            continue
-        if x[1] == (y[1] & 0xFF) and x[2:] == y[2:]:
-            same += 1
-        elif y[1] & 0x100:
-            repl += 1
-        else:
-            diff.append(x[0])
-    for k, v in enumerate((same, len(diff), repl)):
-        totals[k] += v
-    r = f" ({repl} replaced)" if repl else ""
-    return f"!= {len(diff)} from {diff[0]} to {diff[-1]}{r}" if diff else f"={r}"
 
 
 def gpu_report(path):
@@ -204,18 +137,6 @@ def lost_report(path):
             n, _, detail = rest.partition(" ")
             out[key] = (int(n), detail.strip("()"))
     return out or None
-
-
-def read_report(path):
-    """render.txt's "gpu read back answers" line (the SDL_GPU swap's step 4, A): (live, equal, differ, not answered, timed out, served)."""
-    try:
-        with open(path, encoding="utf-8", errors="replace") as f:
-            line = next((l for l in f if l.startswith("gpu read back answers ")), None)
-    except OSError:
-        return None
-    m = line and re.search(r"\(step 4, A; (live|check)[^)]*\): equal to the GS's (\d+), differ (\d+), not answered (\d+), "
-                           r"timed out (\d+), ours served (\d+)", line)
-    return (m.group(1) == "live",) + tuple(int(m.group(i)) for i in range(2, 7)) if m else None
 
 
 def drawlist_totals(paths):
@@ -378,31 +299,20 @@ def main():
         not_ours = []
         for case in cases:
             for rate in ("30", "60"):
-                for suffix in ("chain.bin", "chain.run1.bin", "gs.bin", "gs.run1.bin", "pic.bin", "pic.run1.bin"):
+                for suffix in ("chain.bin", "chain.run1.bin", "gs.bin", "gs.run1.bin"):
                     p = os.path.join(CASES, f"{case}.{rate}.{suffix}")
                     if os.path.exists(p):
                         shutil.copy2(p, REF)
                         kept.add(os.path.basename(p))
-                # step 4 E: ours from a Twice only (run 1's file there), where its Vulkan run (run 2) equals the GS's
+                # both runs' pictures from a Twice, each its API's reference (run 1 Direct3D 12, run 2 Vulkan)
                 base = os.path.join(CASES, f"{case}.{rate}")
-                # stage A (no GS in the batch, K's Q13): both runs' pictures from a Twice, each its API's reference
-                if not os.path.exists(base + ".pic.bin") and os.path.exists(base + ".gpupic.bin"):
+                if os.path.exists(base + ".gpupic.bin"):
                     if os.path.exists(base + ".gpupic.run1.bin"):
                         for suffix in ("gpupic.bin", "gpupic.run1.bin"):
                             shutil.copy2(base + "." + suffix, REF)
                             kept.add(f"{case}.{rate}.{suffix}")
                     else:
-                        not_ours.append(f"{case} {rate}: not a Twice (no run 1)")
-                elif os.path.exists(base + ".gpupic.bin") or os.path.exists(base + ".gpupic.run1.bin"):
-                    scratch = [0, 0, 0]
-                    both = (gpu_verdict(base + ".pic.run1.bin", base + ".gpupic.run1.bin", scratch),
-                            gpu_verdict(base + ".pic.bin", base + ".gpupic.bin", scratch))
-                    if both[1] == "=" and os.path.exists(base + ".gpupic.run1.bin"):
-                        for suffix in ("gpupic.bin", "gpupic.run1.bin"):
-                            shutil.copy2(base + "." + suffix, REF)
-                            kept.add(f"{case}.{rate}.{suffix}")
-                    else:
-                        not_ours.append(f"{case} {rate}: D3D12 {both[0]} | Vulkan {both[1]}")
+                        not_ours.append(f"{case} {rate}")
         with open(os.path.join(CASES, "fingerprints.txt"), encoding="utf-8", errors="replace") as f, \
                 open(os.path.join(REF, "ref-fingerprints.txt"), "w", encoding="utf-8") as out:
             out.writelines(line for line in f if line.startswith(now + ";"))
@@ -424,9 +334,9 @@ def main():
                     left.append(os.path.basename(p))
         ours = sum(1 for k in kept if k.endswith(".gpupic.bin"))
         print(f"reference = {now} ({len(kept - {'ref-fingerprints.txt', 'ref-settings.txt'})} chain / gs / pic files"
-              f"{', its settings' if 'ref-settings.txt' in kept else ''}; the new renderer's pictures: {ours} case/rates)")
+              f"{', its settings' if 'ref-settings.txt' in kept else ''}; pictures: {ours} case/rates)")
         if not_ours:
-            print(f"the new renderer's pictures not taken (not a Twice, or its Vulkan run not equal to the GS's): {len(not_ours)}")
+            print(f"pictures not taken (not a Twice: no run 1): {len(not_ours)}")
             for line in not_ours:
                 print("  " + line)
         if left:
@@ -455,10 +365,7 @@ def main():
     print()
     moved = 0
     lost_cases = []  # the gap-closure tripwires: (case, rate, api, kind, n, detail)
-    gpu_totals = {"D3D12": [0, 0, 0], "Vulkan": [0, 0, 0]}
-    post_totals = {"D3D12": [0, 0, 0], "Vulkan": [0, 0, 0]}
     gpu_runs = {"D3D12": [], "Vulkan": []}
-    gpu_reads = {"D3D12": [], "Vulkan": []}
     for case in cases:
         cur = last_run(builds[now], case)
         ref = last_run(ref_build, case) if ref_build else None
@@ -486,48 +393,17 @@ def main():
             else:
                 out.append(chain_verdict(base + ".gs.bin", base + ".gs.run1.bin", base + ".gs.prev.bin", "", "gs"))
             rbase = os.path.join(REF, f"{case}.{rate}")
-            gs_pic = None
-            if os.path.exists(base + ".pic.bin"):
-                if os.path.exists(rbase + ".pic.bin"):
-                    gs_pic = pic_verdict(base + ".pic.bin", base + ".pic.run1.bin", rbase + ".pic.bin", rbase + ".pic.run1.bin")
-                else:
-                    gs_pic = pic_verdict(base + ".pic.bin", base + ".pic.run1.bin", base + ".pic.prev.bin", "")
-            # the swap's step 5 item 4, stage A (no GS in this batch): ours against the reference's ours of the same API (K, Q13: run
-            # 2 Vulkan, run 1 of a Twice Direct3D 12). Until Dec 22 by index, and only where the GS's own old pictures in cases/ref agreed in
-            # their two runs: CHAIR_TABLE_GLASS 60 compared 25 of 342 and said "="
-            if not os.path.exists(base + ".pic.bin") and os.path.exists(base + ".gpupic.bin") and os.path.exists(rbase + ".gpupic.bin"):
+            # each API against the reference's (K, Q13: run 2 Vulkan, run 1 of a Twice Direct3D 12)
+            if os.path.exists(base + ".gpupic.bin") and os.path.exists(rbase + ".gpupic.bin"):
                 out.append(shown_verdict(base + ".gpupic.bin", rbase + ".gpupic.bin", "pic(Vulkan)"))
                 if os.path.exists(base + ".gpupic.run1.bin") and os.path.exists(rbase + ".gpupic.run1.bin"):
                     out.append(shown_verdict(base + ".gpupic.run1.bin", rbase + ".gpupic.run1.bin", "pic(D3D12)"))
-            # step 4 E: ours is the picture wherever both this batch and the reference have it
-            elif os.path.exists(base + ".gpupic.bin") and os.path.exists(rbase + ".gpupic.bin"):
-                stable = ((base + ".pic.bin", base + ".pic.run1.bin", rbase + ".pic.bin", rbase + ".pic.run1.bin")
-                          if os.path.exists(base + ".pic.bin") and os.path.exists(rbase + ".pic.bin") else None)
-                out.append(pic_verdict(base + ".gpupic.bin", base + ".gpupic.run1.bin", rbase + ".gpupic.bin",
-                                       rbase + ".gpupic.run1.bin", stable=stable))
-                if gs_pic and gs_pic.startswith("pic !="):
-                    out.append("gs" + gs_pic)
-            elif gs_pic:
-                out.append(gs_pic.replace("pic", "pic(GS)", 1))
-            if os.path.exists(base + ".gpupic.bin") or os.path.exists(base + ".gpupic.run1.bin"):
-                # the Twice: run 1 Direct3D 12 (its files .run1), run 2 Vulkan; no GS beside (stage A): no "gpu" line
-                d3d = gpu_verdict(base + ".pic.run1.bin", base + ".gpupic.run1.bin", gpu_totals["D3D12"])
-                vk = gpu_verdict(base + ".pic.bin", base + ".gpupic.bin", gpu_totals["Vulkan"])
-                if os.path.exists(base + ".pic.bin"):
-                    out.append(f"gpu D3D12 {d3d} | Vulkan {vk}")
-                if os.path.exists(base + ".gpupostpic.bin") or os.path.exists(base + ".gpupostpic.run1.bin"):
-                    d3d = gpu_verdict(base + ".postpic.run1.bin", base + ".gpupostpic.run1.bin", post_totals["D3D12"])
-                    vk = gpu_verdict(base + ".postpic.bin", base + ".gpupostpic.bin", post_totals["Vulkan"])
-                    out.append(f"post D3D12 {d3d} | Vulkan {vk}")
-                for api, rpt in (("D3D12", base + ".render.run1.txt"), ("Vulkan", base + ".render.txt")):
-                    r = gpu_report(rpt)
-                    if r:
-                        gpu_runs[api].append(r)
-                    rd = read_report(rpt)
-                    if rd:
-                        gpu_reads[api].append(rd)
+            for api, rpt in (("D3D12", base + ".render.run1.txt"), ("Vulkan", base + ".render.txt")):
+                r = gpu_report(rpt)
+                if r:
+                    gpu_runs[api].append(r)
             if run1 and cur and run1 is not cur:
-                fields = [f for f in ("ram.bin", "csv", "chain.bin", "gs.bin", "pic.bin") if f"{rate}.{f}" in run1]
+                fields = [f for f in ("ram.bin", "csv", "chain.bin", "gs.bin") if f"{rate}.{f}" in run1]
                 same = [f for f in fields if run1.get(f"{rate}.{f}") == cur.get(f"{rate}.{f}")]
                 out.append("runs " + ("=" if len(same) == len(fields) else "differ: " + ",".join(
                     f for f in fields if f not in same)))
@@ -541,31 +417,21 @@ def main():
                         out.append(f"{TRIP_TAGS[kind]}({api}) {lr[kind][0]}")
                         lost_cases.append((case, rate, api, kind, lr[kind][0], lr[kind][1]))
             line = "  ".join(out)
-            if any(o.startswith(("LEFT OUT", "OUTSIDE THE MODEL", "OUTSIDE THE CENSUS", "ram !=", "csv !=", "chain !=", "gs !=", "pic !=", "pic(GS) !=", "gspic !=", "pic(Vulkan) !=",
+            if any(o.startswith(("LEFT OUT", "OUTSIDE THE MODEL", "OUTSIDE THE CENSUS", "ram !=", "csv !=", "chain !=", "gs !=", "pic(Vulkan) !=",
                                  "pic(D3D12) !=")) for o in out):
                 moved += 1
             print(f"{case[:48]:48} {rate}  {line}")
     print()
     if gpu_runs["D3D12"] or gpu_runs["Vulkan"]:
-        print("the new renderer beside the GS (SDL_GPU, step 3): pictures equal / differ / with a texture the GS replaces (step 4's)")
+        print("the renderer")
         for api in ("D3D12", "Vulkan"):
-            t, runs = gpu_totals[api], gpu_runs[api]
+            runs = gpu_runs[api]
             if not runs:
                 continue
             bad = sorted({r[0] for r in runs if r[0] != "ok"})
-            print(f"  {api:6} {t[0]} / {t[1]} / {t[2]} in {len(runs)} replays; pipelines built at start {max(r[1] for r in runs):.0f} ms at most, "
+            print(f"  {api:6} {len(runs)} replays; pipelines built at start {max(r[1] for r in runs):.0f} ms at most, "
                   f"after it {sum(r[2] for r in runs)} (0 expected); its thread {sum(r[3] for r in runs) / len(runs):.2f} ms a frame on average"
                   + (f"; errors: {'; '.join(bad)}" if bad else ""))
-        for api in ("D3D12", "Vulkan"):
-            t = post_totals[api]
-            if sum(t):
-                print(f"  {api:6} after Shade Boost / FXAA (step 4 C): {t[0]} / {t[1]} / {t[2]}")
-        for api in ("D3D12", "Vulkan"):
-            rd = gpu_reads[api]
-            if rd:
-                s5 = [sum(r[i] for r in rd) for i in range(1, 6)]
-                print(f"  {api:6} read backs ({'live: the game took ours' if any(r[0] for r in rd) else 'check'}): equal to the GS's {s5[0]}, "
-                      f"differ {s5[1]} (0 expected), not answered {s5[2]}, timed out {s5[3]}, ours served {s5[4]}")
         print()
     drawlists, stale_drawlists = batch_files(cases, "drawlist.txt")
     if drawlists:

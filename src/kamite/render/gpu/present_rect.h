@@ -6,7 +6,7 @@
 namespace kamite::gpu
 {
 	// PCSX2's CalculateDrawDstRect (GSRenderer.cpp) for the port's settings: the whole picture (Crop 0), StretchY 100, no
-	// integer scaling, centred; the aspect as pcsx2gs_set_aspect's mode and options "aspect" set it (Bridge.cpp
+	// integer scaling, centred; the aspect as gs_aspect.h's number and options "aspect" set it (Bridge.cpp
 	// ApplyAspectMode). x0, y0, x1, y1 in window pixels.
 	inline void PresentRect(float ww, float wh, int mode, float custom, float out[4])
 	{

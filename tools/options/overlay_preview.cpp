@@ -3,7 +3,7 @@
 // rasterised in software over the wall. Built and run by overlay_preview.py.
 #include "imgui.h"
 #include "imgui_internal.h"
-#include "pcsx2gs_api.h"
+#include "runtime/ps2_ui.h"
 #include "kamite/ini_file.h"
 #include "kamite/options_overlay.h"
 #include "kamite/options_pages.h"
@@ -34,7 +34,7 @@ namespace
 {
     float g_presentRect[4] = {};
     std::mutex g_screenMutex;
-    std::vector<Pcsx2GsScreenItem> g_screenItems;
+    std::vector<Ps2xScreenItem> g_screenItems;
     std::vector<float> g_screenDrawn; // each item's drawn box (x0 y0 x1 y1, pixels; HostStubs.cpp's, e3a747d)
     std::string g_screenStrings;
     uint32_t g_screenStale = 0;
@@ -413,7 +413,7 @@ int main(int argc, char **argv)
         mouseOutline = atoi(spec.substr(b + 1, c == std::string::npos ? std::string::npos : c - b - 1).c_str());
         v.back = c != std::string::npos && atoi(spec.substr(c + 1).c_str()) != 0;
     }
-    std::vector<Pcsx2GsScreenItem> items;
+    std::vector<Ps2xScreenItem> items;
     std::string strings;
     Targets targets;
     build(v, items, strings, &targets);
@@ -451,15 +451,15 @@ int main(int argc, char **argv)
     // BUTTON MAPPING checks (stderr): leaders that cross, and leaders passing over another line's button.
     if (v.mapping)
     {
-        const Pcsx2GsScreenItem *pad = nullptr;
-        std::vector<const Pcsx2GsScreenItem *> leaders;
-        for (const Pcsx2GsScreenItem &it : items)
+        const Ps2xScreenItem *pad = nullptr;
+        std::vector<const Ps2xScreenItem *> leaders;
+        for (const Ps2xScreenItem &it : items)
         {
             const char *path = strings.c_str() + it.text;
-            if (it.kind == PCSX2GS_SCREEN_IMAGE && strstr(path, "/pad_"))
+            if (it.kind == PS2X_UI_SCREEN_IMAGE && strstr(path, "/pad_"))
                 pad = &it;
             // Leaders, and the second leg of a bent one (an underscore image that is not level).
-            if (it.kind == PCSX2GS_SCREEN_LINE && (strstr(path, "/leader") || (strstr(path, "/underscore") && std::fabs(it.y1 - it.y) > 1e-4f)))
+            if (it.kind == PS2X_UI_SCREEN_LINE && (strstr(path, "/leader") || (strstr(path, "/underscore") && std::fabs(it.y1 - it.y) > 1e-4f)))
                 leaders.push_back(&it);
         }
         const auto P = [&](float x, float y) { return std::pair<float, float>(x * W, y * H); };
@@ -476,10 +476,10 @@ int main(int argc, char **argv)
             }
         // Leaders through the paddle block (its labels' underscores mark each one's bottom and width; a label's top is
         // taken 30 lines over it).
-        for (const Pcsx2GsScreenItem &it : items)
+        for (const Ps2xScreenItem &it : items)
         {
             const char *path = strings.c_str() + it.text;
-            if (it.kind != PCSX2GS_SCREEN_LINE || !strstr(path, "/underscore") || std::fabs(it.y1 - it.y) > 1e-4f)
+            if (it.kind != PS2X_UI_SCREEN_LINE || !strstr(path, "/underscore") || std::fabs(it.y1 - it.y) > 1e-4f)
                 continue;
             const float x0 = std::min(it.x, it.x1) * W, x1 = std::max(it.x, it.x1) * W, y1 = it.y * H, y0 = y1 - 30.0f / 448.0f * H;
             bool block = false;
@@ -524,8 +524,8 @@ int main(int argc, char **argv)
     g_screenStrings = strings;
     g_screenStrings.push_back('\0');
     DrawScreen();
-    // KAMITE_PREVIEW_DRAWN=1: every item's drawn box (the swap's step 4 D2: built against each ImGui, pcsx2gs's and GHR's,
-    // the boxes the menus' mouse targets come from compare between the two; overlay_preview.py's OVERLAY_PREVIEW_IMGUI)
+    // KAMITE_PREVIEW_DRAWN=1: every item's drawn box, the ones the menus' mouse targets come from (to compare two ImGui versions:
+    // overlay_preview.py's OVERLAY_PREVIEW_IMGUI)
     if (const char *drawn = getenv("KAMITE_PREVIEW_DRAWN"); drawn && *drawn == '1')
         for (size_t i = 0; 4u * i + 3u < g_screenDrawn.size(); ++i)
             fprintf(stderr, "DRAWN %zu %.3f %.3f %.3f %.3f\n", i, g_screenDrawn[4u * i], g_screenDrawn[4u * i + 1u], g_screenDrawn[4u * i + 2u],
@@ -615,7 +615,7 @@ int main(int argc, char **argv)
             int count = 0;
             for (size_t i = 0; i < items.size() && 4u * i + 3u < g_screenDrawn.size(); ++i)
             {
-                if (items[i].kind != PCSX2GS_SCREEN_TEXT)
+                if (items[i].kind != PS2X_UI_SCREEN_TEXT)
                     continue;
                 const float *d = g_screenDrawn.data() + 4u * i;
                 const float cx = 0.5f * (d[0] + d[2]), cy = 0.5f * (d[1] + d[3]);
@@ -679,8 +679,8 @@ int main(int argc, char **argv)
             case Target::Kind::PresetRight:
             {
                 int tris = 0;
-                for (const Pcsx2GsScreenItem &it : items)
-                    if (it.kind == PCSX2GS_SCREEN_TRIANGLE)
+                for (const Ps2xScreenItem &it : items)
+                    if (it.kind == PS2X_UI_SCREEN_TRIANGLE)
                     {
                         const float cx = (it.x + it.x1 + it.x2) / 3.0f * W, cy = (it.y + it.y1 + it.y2) / 3.0f * H;
                         tris += cx >= b[0] && cx < b[2] && cy >= b[1] && cy < b[3];
@@ -693,8 +693,8 @@ int main(int argc, char **argv)
             {
                 // The dark band: a RECT item whose y spans the row's centre and whose x encloses a..b.
                 bool found = false;
-                for (const Pcsx2GsScreenItem &it : items)
-                    if (it.kind == PCSX2GS_SCREEN_RECT && it.y < 0.5f * (t.y0 + t.y1) && it.y1 > 0.5f * (t.y0 + t.y1) &&
+                for (const Ps2xScreenItem &it : items)
+                    if (it.kind == PS2X_UI_SCREEN_RECT && it.y < 0.5f * (t.y0 + t.y1) && it.y1 > 0.5f * (t.y0 + t.y1) &&
                         std::fabs(it.x - t.a) < 0.01f && std::fabs(it.x1 - t.b) < 0.01f)
                     {
                         found = true;

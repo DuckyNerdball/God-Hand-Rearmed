@@ -1,7 +1,7 @@
 // The port's own GS memory (the tech deck's claude/swap-plan.md step 1, "Textures of our own"): the 4 MB the game uploads
 // its textures and palettes into, kept in the GS's own layout, so textures can be named (PCSX2's pack names: XXH3 over
-// these bytes), decoded and cached without PCSX2's GS. Fed with the same writes the GS gets, in the same order (during the
-// hybrid from pcsx2gs's GSState; after the swap from our own frame).
+// these bytes), decoded and cached without PCSX2's GS. Fed with the same writes the GS got, in the same order (the
+// frame list's transfers).
 //
 // The layout (blocks in pages, columns in blocks) follows GT3 Revisited's src/formats/gs_memory.cpp (MIT,
 // github.com/matt-pulsipher/GT3-revisited), extended with the formats it leaves out (CT16S, the high-bit formats); a

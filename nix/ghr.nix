@@ -25,7 +25,7 @@ pkgs.stdenv.mkDerivation {
 
   configurePhase = ''
     runHook preConfigure
-    patchShebangs thirdparty/pcsx2-gs/test tools/linux
+    patchShebangs tools/linux
     export ZIG_GLOBAL_CACHE_DIR=$TMPDIR/zig-cache ZIG_LOCAL_CACHE_DIR=$TMPDIR/zig-cache
     python3 -I tools/linux/stub_game_code.py $TMPDIR/generated
     mkdir -p $TMPDIR/no-modules
@@ -45,8 +45,6 @@ pkgs.stdenv.mkDerivation {
   '';
 
   doCheck = buildTests;
-  # The renderer's tests (pcsx2_gs_smoke) open an X11 window and render with Vulkan: a fresh
-  # Xvfb and Mesa's lavapipe (software Vulkan), with the X / GL / Vulkan libraries GLFW and the loader dlopen.
   # The keep-awake tests (issue #12) talk to a private dbus-daemon through libdbus, with fake desktop services in
   # python3 + jeepney (checkPython), read the X server's idle time through libXss, kill an Xvfb of their own, and hold
   # a Wayland idle inhibit under a headless sway with swayidle as the judge (libwayland-client dlopen'ed);

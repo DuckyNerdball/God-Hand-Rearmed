@@ -4,14 +4,14 @@
 #include <string>
 #include <vector>
 
-struct Pcsx2GsUi; // pcsx2gs_api.h: the UI calls a panel draws with
+struct Ps2xUi; // ps2_ui.h: the UI calls a panel draws with
 
-// In-game menu (F2) over the image of PCSX2's GS: one window with a tab per registered panel. The game keeps running;
+// In-game menu (F2) over the picture: one window with a tab per registered panel. The game keeps running;
 // while the menu is open the controllers and the keyboard drive the menu instead of the game. Panels draw on the GS
-// thread with the DLL's UI table (Pcsx2GsUi). PS2X_GAME_MENU=0 turns it off.
+// thread with the DLL's UI table (Ps2xUi). PS2X_GAME_MENU=0 turns it off.
 namespace ps2x::menu
 {
-    using DrawPanel = std::function<void(const Pcsx2GsUi *ui)>;
+    using DrawPanel = std::function<void(const Ps2xUi *ui)>;
 
     // Register before the game loop starts. A title registered again adds a section to that tab, drawn after the
     // earlier ones; tabs appear in setTabOrder's order (the rest after, in registration order).

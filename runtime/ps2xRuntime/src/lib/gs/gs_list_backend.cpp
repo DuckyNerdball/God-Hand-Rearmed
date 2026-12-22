@@ -53,11 +53,6 @@ void GSListBackend::Settle()
     ps2x::gs::settleRenderer();
 }
 
-void GSListBackend::VSync(const GSVSyncRegs &)
-{
-    Settle();
-}
-
 void GSListBackend::BeginTransfer(const GSTransferCommand &command)
 {
     Settle();
@@ -81,7 +76,7 @@ uint32_t GSListBackend::ConsumeLocalToHostBytes(uint8_t *dst, uint32_t maxBytes)
     return count;
 }
 
-// Save states (ps2_save_state.cpp GSVR): the renderer's GS memory, its targets written back, as PCSX2's save_vram
+// Save states (ps2_save_state.cpp GSVR): the renderer's GS memory, its targets written back,
 void GSListBackend::SnapshotVram(std::vector<uint8_t> &out) const
 {
     if (ps2x::gs::frame::on())

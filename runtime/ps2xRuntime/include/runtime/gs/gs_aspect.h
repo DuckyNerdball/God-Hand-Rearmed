@@ -1,6 +1,6 @@
 #pragma once
 
-// The aspect ratio of the picture while the game runs (PCSX2's GS only; nothing with the built-in GS).
+// The aspect ratio of the picture while the game runs.
 // Its own header so that changing it does not rebuild the generated code.
 namespace ps2x::gs
 {
@@ -13,7 +13,7 @@ namespace ps2x::gs
     };
 
     void setAspect(Aspect aspect);
-    // The last setAspect as pcsx2gs_set_aspect's mode (0 the game's shape, 1 16:9, 2 stretch, 3 forced 4:3); before any, the
-    // GS open's choice (PS2X_PCSX2_STRETCH: 2, else 0). The new renderer's present rect (the swap's step 4 D) reads it.
+    // The last setAspect as a number (0 the game's shape, 1 16:9, 2 stretch, 3 forced 4:3); before any,
+    // PS2X_PCSX2_STRETCH's (2, else 0). The renderer's present rect reads it.
     int aspectMode();
 }

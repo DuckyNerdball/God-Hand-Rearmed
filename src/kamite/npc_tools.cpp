@@ -26,10 +26,7 @@
 
 #include "runtime/ps2_game_menu.h"
 
-#if __has_include("pcsx2gs_api.h")
-#include "pcsx2gs_api.h"
-#define KAMITE_HAS_GS_MENU 1
-#endif
+#include "runtime/ps2_ui.h"
 
 #include <algorithm>
 #include <atomic>
@@ -372,14 +369,8 @@ namespace kamite::npc_tools
             return best;
         }
 
-#if defined(KAMITE_HAS_GS_MENU)
-        void drawPanel(const Pcsx2GsUi *ui)
+        void drawPanel(const Ps2xUi *ui)
         {
-            if (ui->version < 4u)
-            {
-                ui->text_wrapped("This pcsx2gs.dll is older than the game: build again.");
-                return;
-            }
             ui->separator_text("Enemies");
             int path = debug_tools::pathfindingOff() ? 1 : 0;
             if (ui->checkbox("Enemy pathfinding off (PATHFINDING OFF, the same switch as in Debug)##npcpath", &path))
@@ -438,7 +429,6 @@ namespace kamite::npc_tools
                 g_cantDie = cant != 0;
             ui->text_disabled("Locked: it stands where it is, turns to face Gene and still attacks when it decides to.");
         }
-#endif
     }
 
     bool aiOff() { return g_aiOff.load(); }
@@ -482,9 +472,7 @@ namespace kamite::npc_tools
         ok = replace(kMove, "Move (the NPCs tab's calls)", &moveHook, g_origMove) && ok;
         if (!ok)
             KM_WARN(Game, "npc tools: some hooks missing");
-#if defined(KAMITE_HAS_GS_MENU)
         ps2x::menu::addPanel("NPCs", &drawPanel);
-#endif
     }
 
     void onFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)

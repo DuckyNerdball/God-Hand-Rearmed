@@ -519,15 +519,18 @@ add_dependencies(kamite kamite_git_commit)
 if(KAMITE_MODULE_LIBRARIES)
     target_link_libraries(kamite PRIVATE ${KAMITE_MODULE_LIBRARIES})
 endif()
-# The port's own resources (resources/images/logo.png: the launcher's logo, npc_motions, prompts) next to the exe,
-# merged into the resources/ folder pcsx2gs.dll also fills (shaders, OSD font). A target of its own that runs at every
-# build of kamite (the build script builds --target kamite): as a POST_BUILD step it ran only when GHR.exe was
+# The port's own resources (resources/images/logo.png: the launcher's logo, npc_motions, prompts, the overlays' font) next to the exe.
+# A target of its own that runs at every build of kamite (the build script builds --target kamite): as a POST_BUILD step it ran only when GHR.exe was
 # linked again, so a change to resources/ alone never reached the build (Oct 26: the counter idle takes).
 # The built-in characters' own work (assets/characters/<id>: their nodes, textures, painted layers, character.ini) goes
 # to resources/characters: GHR makes their player files from the player's disc at boot (builtin_characters.h).
 # recomplauncher.json (tools/recomplauncher/gen_manifest.py) goes next to GHR.exe: a release zip carries it at the top,
 # where RecompLauncher looks for it.
+# (rm: what a build before December 22, 2026 left there for PCSX2's renderer, which a package would ship)
 add_custom_target(kamite_resources
+    COMMAND ${CMAKE_COMMAND} -E rm -rf "$<TARGET_FILE_DIR:kamite>/resources/shaders" "$<TARGET_FILE_DIR:kamite>/resources/gs_warm"
+        "$<TARGET_FILE_DIR:kamite>/pcsx2gs.dll" "$<TARGET_FILE_DIR:kamite>/shaderc_shared.dll"
+        "$<TARGET_FILE_DIR:kamite>/libpcsx2gs.so" "$<TARGET_FILE_DIR:kamite>/libshaderc_shared.so.1"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/resources" "$<TARGET_FILE_DIR:kamite>/resources"
     COMMAND ${CMAKE_COMMAND} -E copy_directory "${CMAKE_SOURCE_DIR}/assets/characters" "$<TARGET_FILE_DIR:kamite>/resources/characters"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${CMAKE_SOURCE_DIR}/recomplauncher.json" "$<TARGET_FILE_DIR:kamite>/recomplauncher.json"
@@ -588,21 +591,18 @@ if(KAMITE_GPU)
     target_sources(kamite PRIVATE kamite/render/gpu/draw_plan.cpp kamite/render/gpu/renderer.cpp
         kamite/render/textures/gs_memory.cpp kamite/render/textures/gs_clut.cpp kamite/render/textures/texture.cpp)
     target_link_libraries(kamite PRIVATE SDL3::SDL3-shared)
-    # XXH3 for texture.cpp (pack names): PCSX2's copy, the one the GS's cache names with
-    set_source_files_properties(kamite/render/textures/texture.cpp PROPERTIES INCLUDE_DIRECTORIES
-        "${CMAKE_SOURCE_DIR}/thirdparty/pcsx2/3rdparty/include")
-    # The swap's step 4 B: replacement textures of our own (replacements.cpp): PNG by stb_image (the GS's pinned v2.30, from
-    # KAMITE_STB_DIR as thirdparty/pcsx2-gs/CMakeLists.txt gets it; nix/deps.nix pins the folder), BC blocks by PCSX2's
-    # common/TextureDecompress.cpp (MIT)
+    # The swap's step 4 B: replacement textures of our own (replacements.cpp): PNG by stb_image (github.com/nothings/stb v2.30,
+    # public domain / MIT: one header, downloaded at configure time with its hash checked; an offline build, a Nix sandbox, points
+    # KAMITE_STB_DIR at a folder that has it: nix/deps.nix), BC blocks by thirdparty/bc (MIT)
     set(KAMITE_STB_DIR "${CMAKE_BINARY_DIR}/stb" CACHE PATH "Folder with stb_image.h v2.30 (downloaded if missing)")
     if(NOT EXISTS "${KAMITE_STB_DIR}/stb_image.h")
         file(DOWNLOAD "https://raw.githubusercontent.com/nothings/stb/f58f558c120e9b32c217290b80bad1a0729fbb2c/stb_image.h"
             "${KAMITE_STB_DIR}/stb_image.h"
             EXPECTED_HASH SHA256=594c2fe35d49488b4382dbfaec8f98366defca819d916ac95becf3e75f4200b3)
     endif()
-    target_sources(kamite PRIVATE kamite/render/textures/replacements.cpp "${CMAKE_SOURCE_DIR}/thirdparty/pcsx2/common/TextureDecompress.cpp")
+    target_sources(kamite PRIVATE kamite/render/textures/replacements.cpp "${CMAKE_SOURCE_DIR}/thirdparty/bc/TextureDecompress.cpp")
     set_source_files_properties(kamite/render/textures/replacements.cpp PROPERTIES INCLUDE_DIRECTORIES
-        "${KAMITE_STB_DIR};${CMAKE_SOURCE_DIR}/thirdparty/pcsx2/common")
+        "${KAMITE_STB_DIR};${CMAKE_SOURCE_DIR}/thirdparty/bc")
     target_compile_definitions(kamite PRIVATE KAMITE_HAS_GPU=1)
     # The swap's step 5: the OpenGL ES 3.0 back end (gpu_gles.*; its GL headers: thirdparty/khronos, functions from the context)
     if(KAMITE_GLES)
@@ -623,15 +623,15 @@ if(KAMITE_GPU)
         endif()
     endif()
     # The swap's step 4 D2: the overlays on the new renderer's window (kamite/render/ui): one Dear ImGui (GHR's, the
-    # launcher's and F12's) on SDL_GPU through ImGui's own SDL3 / SDLGPU3 backends; overlay_ui.cpp is the source pcsx2gs
-    # compiles too (its types: pcsx2gs_api.h). Without them (no ImGui, no GS API header) the picture shows without overlays.
+    # launcher's and F12's) on SDL_GPU through ImGui's own SDL3 / SDLGPU3 backends; without ImGui the picture shows
+    # without overlays.
     target_sources(kamite PRIVATE kamite/render/ui/host_ui.cpp)
-    if(KAMITE_DEBUG_UI AND TARGET imgui AND EXISTS "${CMAKE_SOURCE_DIR}/thirdparty/pcsx2-gs/include/pcsx2gs_api.h")
+    if(KAMITE_DEBUG_UI AND TARGET imgui)
         get_target_property(KAMITE_IMGUI_DIR imgui INTERFACE_INCLUDE_DIRECTORIES)
         target_sources(kamite PRIVATE kamite/render/ui/overlay_ui.cpp
             "${KAMITE_IMGUI_DIR}/backends/imgui_impl_sdl3.cpp" "${KAMITE_IMGUI_DIR}/backends/imgui_impl_sdlgpu3.cpp")
         set_source_files_properties(kamite/render/ui/overlay_ui.cpp kamite/render/ui/host_ui.cpp PROPERTIES INCLUDE_DIRECTORIES
-            "${CMAKE_SOURCE_DIR}/thirdparty/pcsx2-gs/include;${KAMITE_IMGUI_DIR}/backends")
+            "${KAMITE_IMGUI_DIR}/backends")
         set_source_files_properties(kamite/render/ui/host_ui.cpp PROPERTIES COMPILE_DEFINITIONS KAMITE_HAS_HOST_UI=1)
         # the swap's step 5: on OpenGL ES the overlays go through ImGui's OpenGL ES 3 backend (imgui_gl.cpp compiles it, its GL
         # calls from the context)

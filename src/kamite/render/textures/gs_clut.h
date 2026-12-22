@@ -17,7 +17,7 @@ namespace kamite::tex
 	public:
 		Clut() { Reset(); }
 		void Reset(); // as PCSX2's GSClut::Reset (a GS reset or a save state's load): zeros, CBP0 = CBP1 = 0
-		// Started from another model's state (pcsx2gs's, when the port's own textures are switched on mid-run)
+		// Started from another model's state (when the port's own textures are switched on mid-run)
 		void Set(const u16 halves[512], u32 cbp0, u32 cbp1);
 
 		// A TEX0 the GS applies (TEX0_1 / TEX0_2, or TEX2 merged into one): when its CLD loads the CLUT (and moves

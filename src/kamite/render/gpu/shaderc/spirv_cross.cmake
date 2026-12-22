@@ -16,7 +16,7 @@ foreach(option SPIRV_CROSS_SHARED SPIRV_CROSS_CLI SPIRV_CROSS_ENABLE_TESTS SPIRV
 endforeach()
 FetchContent_MakeAvailable(kamite_spirv_cross)
 
-# gpu_shaderc's libraries: SPIRV-Cross's HLSL compiler, and on Windows D3DCompile (the Windows SDK's d3dcompiler, as pcsx2gs's DX11 links it)
+# gpu_shaderc's libraries: SPIRV-Cross's HLSL compiler, and on Windows D3DCompile (the Windows SDK's d3dcompiler)
 function(kamite_gpu_shaderc_link target)
     target_link_libraries(${target} PRIVATE shaderc spirv-cross-hlsl)
     if(WIN32)

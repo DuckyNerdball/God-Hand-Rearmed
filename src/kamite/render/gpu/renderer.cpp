@@ -1,7 +1,7 @@
 // The new renderer on SDL_GPU (gpu.h; the tech deck's claude/swap-plan.md "Step 3 part 2"): the frame list's records in order,
-// on a thread of its own. Draws (draw_plan.h's plans) batched into render passes; the screen effects as pcsx2gs's
-// compat/NativeScreen.cpp makes them; the merge as PCSX2's GSRenderer::Merge for this game (one circuit, a copy); every merged
-// picture hashed as pcsx2gs's PIC_HASH (native_diff.glsl) into <base>.gpupic.bin, the same records as <base>.pic.bin.
+// on a thread of its own. Draws (draw_plan.h's plans) batched into render passes; the screen effects
+// (screen.glsl); the merge as PCSX2's GSRenderer::Merge for this game (one circuit, a copy); every merged
+// picture hashed into <base>.gpupic.bin (frame, kind, two sums).
 #include "kamite/render/gpu/gpu.h"
 
 #include "kamite/render/gpu/buffers.h"
@@ -76,8 +76,7 @@ namespace kamite::gpu
 		}
 
 		// step 4 E: the SDL_GPU drivers to try, in order. KAMITE_GPU_DRIVER (dev: the replays' check, the picture dump, CI's pipeline
-		// check) alone, as asked; otherwise [Video] GraphicsAPI (PS2X_PCSX2_API): on Windows Direct3D 12 (d3d12, the default; dx11,
-		// the GS's Direct3D 11, too) or Vulkan (vulkan), the other one the fallback when the first doesn't open (K, Dec 12: D3D12 is
+		// check) alone, as asked; otherwise [Video] GraphicsAPI (PS2X_PCSX2_API): on Windows Direct3D 12 (d3d12, the default) or Vulkan (vulkan), the other one the fallback when the first doesn't open (K, Dec 12: D3D12 is
 		// Windows' default unless step 5's AB shows it more than 5% slower); elsewhere Vulkan alone
 		// The swap's step 5, option C (K, Dec 14; swap-plan.md "Step 5: GLES built, stages 1-2"): before play's window is made,
 		// whether a Direct3D 12 / Vulkan device would open on this PC (SDL_GPUSupportsShaderFormats: SDL_CreateGPUDevice's own
@@ -2928,7 +2927,7 @@ namespace kamite::gpu
 			}
 			if (gap == G_NONE)
 			{
-				if (m_play && m_cls == 2u && !m_plan.no_ds) // the hitbox lines' mapping (pcsx2gs: GSRendererHW's SetSceneOffset)
+				if (m_play && m_cls == 2u && !m_plan.no_ds) // the hitbox lines' mapping
 					kamite::host_ui::NoteSceneOffset(static_cast<float>(st.xyoffset & 0xFFFFu) / 16.0f,
 						static_cast<float>((st.xyoffset >> 32) & 0xFFFFu) / 16.0f);
 				Draw(m_plan);
@@ -3046,7 +3045,7 @@ namespace kamite::gpu
 					}
 					case K_OPTION:
 					{
-						// step 4 B: a setting changed while drawing; applied at the K_VSYNC that follows, as pcsx2gs does
+						// step 4 B: a setting changed while drawing; applied at the K_VSYNC that follows
 						u32 bytes;
 						std::memcpy(&bytes, p, 4);
 						p += 4;
@@ -3283,8 +3282,7 @@ namespace kamite::gpu
 							static_cast<unsigned long long>(m_n.screens_skipped[k]));
 				std::fputc('\n', report);
 			}
-			// the digest, as pcsx2gs writes <base>.pic.bin; kind bit 0x100: a texture the GS replaces was drawn for that picture
-			// (gpucmp.py and replay_verdict.py count those apart: replacements are step 4's)
+			// the digest; kind bit 0x100: a replacement texture not there yet was drawn for that picture
 			u64 replaced = 0;
 			std::FILE* file = m_base.empty() ? nullptr : std::fopen((m_base + ".gpupic.bin").c_str(), "wb");
 			if (file)
@@ -3316,7 +3314,7 @@ namespace kamite::gpu
 					m_bc7 ? "on the GPU" : "decoded", static_cast<unsigned long long>(m_hdBytes), static_cast<unsigned long long>(m_hdNotDrawn),
 					static_cast<unsigned long long>(m_liveApplied), static_cast<unsigned long long>(m_livePurges));
 			}
-			// step 4 C: the second digest, after Shade Boost / FXAA, as pcsx2gs writes <base>.postpic.bin (kind 4: neither ran); its
+			// step 4 C: the second digest, after Shade Boost / FXAA (kind 4: neither ran); its
 			// replaced flag is the first's
 			if (std::FILE* post = m_base.empty() ? nullptr : std::fopen((m_base + ".gpupostpic.bin").c_str(), "wb"))
 			{
@@ -3832,7 +3830,7 @@ namespace kamite::gpu
 				return;
 			s.chunks.emplace_back(bytes, bytes + size);
 			s.cv.notify_one();
-			// the swap's step 5 item 4, stage A: no GS thread's queue holds the game back any more (GSThreadedBackend's 64 chunks): a
+			// the swap's step 5 item 4, stage A: no GS thread's queue holds the game back any more: a
 			// render thread behind waits the front end here, so the list can't pile up (ELVIS_1MINUTE on lavapipe: 3.9 GB, killed).
 			// Not before the settings: records wait for them (Run), and the first chunk comes before them (gs_list_backend.cpp)
 			if (s.settled && s.chunks.size() >= kMaxChunks)
@@ -3847,7 +3845,7 @@ namespace kamite::gpu
 			Shared& s = S();
 			if (std::strcmp(key, "settled") == 0)
 			{
-				// the GS's open gave every setting (gs_pcsx2_backend.cpp EnsureOpen): the render thread may draw
+				// every setting is given (gs_settings.cpp settleRenderer): the render thread may draw
 				std::lock_guard<std::mutex> lock(s.m);
 				s.settled = true;
 				s.cv.notify_one();
@@ -3914,7 +3912,7 @@ namespace kamite::gpu
 		}
 
 		// the GS's settings: the image options at its open (the option tap), and three it reads from the environment itself at
-		// start, as pcsx2gs's Bridge.cpp does (g_drawDof, g_preciseDepth, g_perspectiveShading); a change while playing (the F2
+		// start (depth of field, precise depth, perspective shading); a change while playing (the F2
 		// menu) reaches the tap but not a renderer already drawing (replays don't change them)
 		const bool g_optionTapInstalled = [] {
 			ps2x::gs::frame::setOptionTap(&OptionTap);

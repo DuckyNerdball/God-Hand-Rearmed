@@ -10,6 +10,9 @@ Newest first, one line per change; the code comments say how.
 - Fix: looping animations no longer twitch for one frame each time they start over at 60 FPS.
 - Fix: a new Graphics API in OPTIONS says again that it applies from the next start.
 - Removed: the GIF dump and Draw dump keys (they did nothing since the new renderer).
+- Removed: PCSX2's renderer and what came with it (pcsx2gs.dll, shaderc_shared.dll, their shaders and cache); the launcher deletes an older version's leftovers.
+- Graphics API: Direct3D 11 is gone from the list (it already drew with Direct3D 12).
+- Internal: the runtime's own old renderers are gone; GHR draws with its own renderer alone.
 - Internal: PCSX2's GS can no longer be switched back on; the game talks to the renderer and its overlays directly.
 - Internal: the screen filters and the glow are no longer read from PS2 packets, also right after loading an older save state.
 

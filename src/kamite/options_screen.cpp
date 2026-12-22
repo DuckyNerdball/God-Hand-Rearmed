@@ -14,7 +14,7 @@
 // Start, then up / down / left / right (menuKey.h); menu_buttons sets which buttons OK and Cancel
 // are), the game's menu sounds (0x15E OK, 0x15F move, 0x161 back) and every entry hidden but the backdrop. The game
 // draws only the backdrop (K's wall); the title, the text, the cursor and the Yes / No are the renderer's overlay
-// (options_overlay.cpp, pcsx2gs_set_screen), sent every frame (faded with the game's screen fade) and cleared when
+// (options_overlay.cpp, host_ui's SetScreen), sent every frame (faded with the game's screen fade) and cleared when
 // the screen closes.
 //
 // Aspect ratio: while our list is up the screen is the port's own (hud::claimOwnScreen): nothing is narrowed or
@@ -1404,11 +1404,9 @@ namespace kamite::options_screen
         }
 
         // ---- the overlay (options_overlay.cpp) ----------------------------------------------------------------
-#if defined(KAMITE_HAS_SCREEN_OVERLAY)
         options_overlay::Targets g_targets; // what the mouse can point at in the last list sent (optionsMouse)
-        std::vector<Pcsx2GsScreenItem> g_items;
+        std::vector<Ps2xScreenItem> g_items;
         std::string g_strings;
-#endif
 
         // The confirm / cancel hints' images: the menu buttons (menu_buttons' style) in the prompts' art set and
         // bindings (button_prompts), looked up again only when one of those changes.
@@ -1898,7 +1896,6 @@ namespace kamite::options_screen
 
         void sendOverlay(int kind, Screen &s, float fade)
         {
-#if defined(KAMITE_HAS_SCREEN_OVERLAY)
             const Kind &k = kKinds[kind];
             options_overlay::View view;
             view.aspect = g_aspect;
@@ -1998,9 +1995,6 @@ namespace kamite::options_screen
             kamite::host_ui::SetScreen(g_items.data(), static_cast<uint32_t>(g_items.size()), g_strings.data(),
                                       static_cast<uint32_t>(g_strings.size()));
             g_lineHintsShown = false; // the overlay is the OPTIONS screen's now
-#else
-            (void)kind, (void)s, (void)fade;
-#endif
         }
 
         void clearOverlay() { kamite::host_ui::SetScreen(nullptr, 0u, nullptr, 0u); }
@@ -2366,7 +2360,6 @@ namespace kamite::options_screen
         // up after: that click may be the binding); the Reset hint is the reset button (twice); PRESETS: < / > turn,
         // the name / photo uses it (or opens the carousel beside the list), Yes / No while it asks. pressed / repeat:
         // the menu's command words for this move (buttons OR'd in).
-#if defined(KAMITE_HAS_SCREEN_OVERLAY)
         void optionsMouse(int kind, Screen &s, uint64_t &pressed, uint64_t &repeat, uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
             using T = options_overlay::Target;
@@ -2703,9 +2696,6 @@ namespace kamite::options_screen
                 break;
             }
         }
-#else
-        void optionsMouse(int, Screen &, uint64_t &, uint64_t &, uint8_t *, R5900Context *, PS2Runtime *) {}
-#endif
 
         // Entry 2 (open), wrapped: our list starts at its top.
         template <int N>
@@ -3248,7 +3238,6 @@ namespace kamite::options_screen
         void pauseDrawHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
             g_pauseOriginal[4](rdram, ctx, runtime);
-#if defined(KAMITE_HAS_SCREEN_OVERLAY)
             if (!g_pauseMoved)
             {
                 if (g_pauseShown)
@@ -3274,7 +3263,6 @@ namespace kamite::options_screen
                                       static_cast<uint32_t>(g_strings.size()));
             g_pauseShown = true;
             g_lineHintsShown = false;
-#endif
         }
 
         template <int N>
@@ -3355,7 +3343,6 @@ namespace kamite::options_screen
     bool showLineHints(const options_overlay::LineHint *hints, int count, float width2d, std::vector<std::pair<int, int>> &where)
     {
         where.assign(static_cast<size_t>(std::max(count, 0)), {-1, -1});
-#if defined(KAMITE_HAS_SCREEN_OVERLAY)
         float rect[4];
         if (g_pauseShown || !kamite::host_ui::PictureRect(rect) || rect[2] - rect[0] < 1.0f || rect[3] - rect[1] < 1.0f)
             return false;
@@ -3366,16 +3353,11 @@ namespace kamite::options_screen
         g_lineHintsShown = true;
         g_lineHintsFrame = g_frameCount;
         return true;
-#else
-        (void)hints, (void)width2d;
-        return false;
-#endif
     }
 
     bool showCornerHint(const char *word, bool lit, std::pair<int, int> &where)
     {
         where = {-1, -1};
-#if defined(KAMITE_HAS_SCREEN_OVERLAY)
         float rect[4];
         if (g_pauseShown || !kamite::host_ui::PictureRect(rect) || rect[2] - rect[0] < 1.0f || rect[3] - rect[1] < 1.0f)
             return false;
@@ -3393,10 +3375,6 @@ namespace kamite::options_screen
         g_lineHintsShown = true;
         g_lineHintsFrame = g_frameCount;
         return true;
-#else
-        (void)word, (void)lit;
-        return false;
-#endif
     }
 
     void onFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
@@ -3404,13 +3382,11 @@ namespace kamite::options_screen
         if (!g_ram)
             return;
         ++g_frameCount;
-#if defined(KAMITE_HAS_SCREEN_OVERLAY)
         if (g_lineHintsShown && g_frameCount - g_lineHintsFrame >= 2u)
         {
             clearOverlay(); // the screen that sent them has gone
             g_lineHintsShown = false;
         }
-#endif
         pickupRecordBack(); // the voice preview's line back to the game's pickup sound
         if (ps2x::hotkeys::take(ps2x::hotkeys::Action::ToggleTextures))
         {

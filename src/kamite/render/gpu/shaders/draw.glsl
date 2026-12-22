@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPL-3.0+
 //
 // The new renderer's draw shader (src/kamite/render/gpu; the tech deck's claude/swap-plan.md "Step 3 part 2"): the live native
-// draw's (pcsx2gs's resources/shaders/vulkan/native_draw.glsl) expression for expression, so the picture is the same to the bit,
+// draw's (native_draw.glsl of the GS we built on until December 2026) expression for expression, so the picture is the same to the bit,
 // with its per-draw switches as uniforms instead of #defines: every pipeline exists from the start (K, Dec 10: no shader
 // compilation stutter), keyed only by what the GPU fixes per pipeline (the blend, the depth test, the colour mask, whether
 // depth is written by the shader: WRITE_DEPTH). SDL_GPU's resource layout: vertex uniforms set 1, fragment samplers set 2,

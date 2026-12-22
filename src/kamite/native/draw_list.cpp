@@ -9,7 +9,7 @@
 #include "runtime/ps2_save_state.h"
 #if !defined(KAMITE_RELEASE)
 #define XXH_INLINE_ALL
-#include "../../../thirdparty/pcsx2/3rdparty/include/xxhash.h"
+#include "../../../thirdparty/xxhash/xxhash.h"
 #endif
 
 #include <algorithm>

@@ -76,10 +76,7 @@
 #include <mutex>
 #include <string>
 
-#if __has_include("pcsx2gs_api.h")
-#include "pcsx2gs_api.h"
-#define KAMITE_HAS_GS_MENU 1
-#endif
+#include "runtime/ps2_ui.h"
 
 namespace kamite::modern
 {
@@ -682,8 +679,7 @@ namespace kamite::modern
             setStatus(ini.save() ? "Saved to GHR.ini." : "Could not write GHR.ini.");
         }
 
-#if defined(KAMITE_HAS_GS_MENU)
-        void slider(const Pcsx2GsUi *ui, const char *label, std::atomic<float> &setting, float low, float high, const char *format)
+        void slider(const Ps2xUi *ui, const char *label, std::atomic<float> &setting, float low, float high, const char *format)
         {
             float value = setting.load(std::memory_order_relaxed);
             ui->set_next_width(340.0f);
@@ -691,20 +687,15 @@ namespace kamite::modern
                 setting.store(value, std::memory_order_relaxed);
         }
 
-        void checkbox(const Pcsx2GsUi *ui, const char *label, std::atomic<bool> &setting)
+        void checkbox(const Ps2xUi *ui, const char *label, std::atomic<bool> &setting)
         {
             int value = setting.load() ? 1 : 0;
             if (ui->checkbox(label, &value))
                 setting = value != 0;
         }
 
-        void drawControlsPanel(const Pcsx2GsUi *ui)
+        void drawControlsPanel(const Ps2xUi *ui)
         {
-            if (ui->version < 3u)
-            {
-                ui->text_wrapped("This pcsx2gs.dll is older than the game: build again to get these controls.");
-                return;
-            }
             // The launcher's / Options' layout (K, Nov 26: Classic Brawler / Modern Rambler + Switching, Auto Brawl,
             // Trackpad Tango; the mouse always turns Rambler's free camera; Strafing Tiger with Rambler's rows, Nov 29).
             ui->separator_text("Control style");
@@ -906,7 +897,6 @@ namespace kamite::modern
             ui->spacing();
             hotkeys::drawSection(ui);
         }
-#endif
 
         float envFloat(const char *name, float fallback, float low, float high)
         {
@@ -1203,13 +1193,11 @@ namespace kamite::modern
                                                     << (g_kbmModern.load() ? (g_kbmAuto.load() ? "modern, auto" : "modern") : "classic")
                                                     << "; Strafing Tiger: controller " << (g_modern.load() && g_padTiger.load() ? "on" : "off")
                                                     << ", keyboard & mouse " << (g_kbmModern.load() && g_kbmTiger.load() ? "on" : "off"));
-#if defined(KAMITE_HAS_GS_MENU)
         static bool s_panel = false;
         if (!s_panel)
         {
             s_panel = true;
             ps2x::menu::addPanel("Controls", &drawControlsPanel);
         }
-#endif
     }
 }

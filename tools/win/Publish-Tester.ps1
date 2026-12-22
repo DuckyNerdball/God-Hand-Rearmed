@@ -75,7 +75,7 @@ try {
     $when = "$(git -C $Repo log -1 --format=%ci $Commit)".Trim()
     if ($when.Length -ge 16) { $when = $when.Substring(0, 16) }
     if (-not $short -or $time -notmatch '^\d+$') { throw "could not read commit $Commit in $Repo" }
-    foreach ($f in @('GHR.exe', 'pcsx2gs.dll')) {
+    foreach ($f in @('GHR.exe', 'SDL3.dll')) {
         if (-not (Test-Path -LiteralPath (Join-Path $Bin $f))) { throw "$f is missing from $Bin" }
     }
 

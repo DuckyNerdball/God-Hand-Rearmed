@@ -8,7 +8,7 @@
 #include "runtime/ps2_native_draw.h"
 
 #define XXH_INLINE_ALL
-#include "../../../thirdparty/pcsx2/3rdparty/include/xxhash.h"
+#include "../../../thirdparty/xxhash/xxhash.h"
 
 #include <cstdint>
 #include <cstdio>

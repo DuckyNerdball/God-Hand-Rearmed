@@ -15,7 +15,6 @@
 #include "game_overrides.h"
 #include "ps2_runtime_macros.h"
 #include "runtime/gs/gs_frontend.h"
-#include "runtime/gs/gs_shared_present.h"
 #include "runtime/ee_scheduler.h"
 #include "ThreadPriority.h"
 #include "ThreadNaming.h"
@@ -255,7 +254,6 @@ namespace ps2_host_display
         std::chrono::steady_clock::time_point lastPresent = windowStart;
         uint64_t startFrames = 0u;
         uint64_t startFields = 0u;
-        uint32_t presents = 0u;
         uint64_t startShown = 0u;
         double worstPresentMs = 0.0;
         std::string text = "FPS ...";
@@ -264,7 +262,6 @@ namespace ps2_host_display
         {
             const auto now = std::chrono::steady_clock::now();
             lastPresent = now;
-            ++presents;
             const double seconds = std::chrono::duration<double>(now - windowStart).count();
             if (seconds < 1.0)
                 return;
@@ -272,15 +269,12 @@ namespace ps2_host_display
             worstPresentMs = static_cast<double>(worstGameFrameUs.exchange(0, std::memory_order_relaxed)) / 1000.0;
             const double fields = static_cast<double>(field - startFields) / seconds;
             // The renderer's presenter counts the pictures it put on screen, not this loop's rounds.
-            if (ps2x::host::sdl())
-            {
-                const uint64_t shown = ps2x::host::Presented();
-                presents = static_cast<uint32_t>(shown - startShown);
-                startShown = shown;
-            }
+            const uint64_t shown = ps2x::host::Presented();
+            const uint64_t presents = shown - startShown;
+            startShown = shown;
             char line[160];
             std::snprintf(line, sizeof(line), "Game %.0f FPS | Screen %.0f | Speed %.0f%% | worst frame %.0f ms",
-                          static_cast<double>(frames - startFrames) / seconds, presents / seconds, 100.0 * fields / 59.94,
+                          static_cast<double>(frames - startFrames) / seconds, static_cast<double>(presents) / seconds, 100.0 * fields / 59.94,
                           worstPresentMs);
             text = line;
             {
@@ -291,30 +285,7 @@ namespace ps2_host_display
             windowStart = now;
             startFrames = frames;
             startFields = field;
-            presents = 0u;
             worstPresentMs = 0.0;
-        }
-
-        void draw() const
-        {
-            const int fontSize = std::max(16, ps2x::host::GetScreenHeight() / 36);
-            std::string note;
-            {
-                std::lock_guard<std::mutex> lock(ps2_host_display::overlayMutex);
-                note = overlayNote;
-            }
-            if (!note.empty())
-            {
-                const int noteWidth = MeasureText(note.c_str(), fontSize);
-                DrawRectangle(8, 8, noteWidth + 16, fontSize + 12, Fade(MAROON, 0.8f));
-                DrawText(note.c_str(), 16, 14, fontSize, RAYWHITE);
-            }
-            if (!fpsCounter())
-                return;
-            const int width = MeasureText(text.c_str(), fontSize);
-            const int y = ps2x::host::GetScreenHeight() - fontSize - 20;
-            DrawRectangle(8, y - 6, width + 16, fontSize + 12, Fade(BLACK, 0.6f));
-            DrawText(text.c_str(), 16, y, fontSize, RAYWHITE);
         }
     };
 }
@@ -764,81 +735,6 @@ void ps2xHostHandoffCoverShow(void *window) noexcept;
 void ps2xHostHandoffCoverHide() noexcept;
 #endif
 void ps2xEeFlushDeferredCycles() noexcept; // Kernel/EeScheduler.cpp
-
-static void UploadFrame(Texture2D &tex, PS2Runtime *rt, uint32_t &outWidth, uint32_t &outHeight,
-                        bool hashImages, GSSharedPresent::Frame &diagnostic)
-{
-    static uint64_t s_lastPresentationTick = std::numeric_limits<uint64_t>::max();
-    static uint32_t s_lastWidth = 0u;
-    static uint32_t s_lastHeight = 0u;
-    static std::vector<uint8_t> s_scratch;
-    static uint64_t s_lastHash = 0u;
-    diagnostic.contentHash = s_lastHash;
-    diagnostic.hashValid = hashImages && s_lastWidth != 0u && s_lastHeight != 0u;
-
-    const uint64_t currentTick = rt->eeScheduler().currentVSyncTick();
-    if (currentTick == s_lastPresentationTick)
-    {
-        outWidth = s_lastWidth;
-        outHeight = s_lastHeight;
-        return;
-    }
-    s_lastPresentationTick = currentTick;
-    rt->gs().latchHostPresentationFrame();
-    if (GSSharedPresent::Active())
-    {
-        outWidth = outHeight = 0u;
-        return;
-    }
-
-    uint32_t width = 0u;
-    uint32_t height = 0u;
-    if (!rt->gs().copyLatchedHostPresentationFrame(s_scratch, width, height) || width == 0u || height == 0u)
-    {
-        diagnostic.hashValid = false;
-        outWidth = s_lastWidth = 0u;
-        outHeight = s_lastHeight = 0u;
-        return;
-    }
-
-    if (tex.id == 0 || static_cast<uint32_t>(tex.width) != width || static_cast<uint32_t>(tex.height) != height)
-    {
-        if (tex.id != 0)
-            UnloadTexture(tex);
-        Image image = GenImageColor(static_cast<int>(width), static_cast<int>(height), BLACK);
-        tex = LoadTextureFromImage(image);
-        UnloadImage(image);
-        SetTextureFilter(tex, TEXTURE_FILTER_BILINEAR);
-    }
-    UpdateTexture(tex, s_scratch.data());
-    if (hashImages)
-    {
-        const auto mix = [](uint32_t value)
-        {
-            value ^= value >> 16u;
-            value *= 0x7feb352du;
-            value ^= value >> 15u;
-            value *= 0x846ca68bu;
-            return value ^ (value >> 16u);
-        };
-        uint32_t sum = 0u;
-        uint32_t hashXor = 0u;
-        for (uint32_t i = 0u; i < width * height; ++i)
-        {
-            uint32_t pixel;
-            std::memcpy(&pixel, s_scratch.data() + static_cast<size_t>(i) * 4u, sizeof(pixel));
-            const uint32_t value = mix(pixel ^ mix(i + 1u));
-            sum += value;
-            hashXor ^= mix(value ^ 0x9e3779b9u);
-        }
-        diagnostic.contentHash = s_lastHash = static_cast<uint64_t>(sum) | (static_cast<uint64_t>(hashXor) << 32u);
-        diagnostic.width = width;
-        diagnostic.height = height;
-        diagnostic.hashValid = true;
-    }
-    outWidth = s_lastWidth = width;
-    outHeight = s_lastHeight = height;
-}
 
 PS2Runtime::PS2Runtime()
 {
@@ -1510,11 +1406,9 @@ bool PS2Runtime::initialize(const char *title)
         if (!IsAudioDeviceReady()) // the launcher may have left it open (its Play sound still ringing)
             InitAudioDevice();
         m_audioBackend.setAudioReady(IsAudioDeviceReady());
-        GSSharedPresent::CaptureHostContext();
         ps2xHostVsyncSetWindow(ps2x::host::GetWindowHandle()); // the vblank lock follows the window's monitor (Kernel/host_vsync.cpp)
 #endif
         const bool coreReady = syncCoreSubsystems();
-        GSSharedPresent::RestoreHostContext();
         if (!coreReady)
         {
             std::cerr << "Failed to bind runtime core subsystems" << std::endl;
@@ -3509,7 +3403,6 @@ void PS2Runtime::run()
 
     RUNTIME_LOG("Starting execution at address 0x" << std::hex << m_cpuContext.pc << std::dec);
 
-    Texture2D frameTex{};
     ps2_host_display::updateWindowAspect();
 
     std::atomic<bool> gameThreadFinished{false};
@@ -3545,7 +3438,7 @@ void PS2Runtime::run()
     {
         frameTimes.open(path);
         if (frameTimes)
-            frameTimes << "seconds,field,source_sequence,render_revision,new_source,interval_ms,submit_ms,swap_ms,shared,hash_valid,image_hash,image_changed\n";
+            frameTimes << "seconds,field,interval_ms,present_ms\n";
         else
             std::cerr << "[gs-present] cannot write frame times: " << path << '\n';
     }
@@ -3553,22 +3446,6 @@ void PS2Runtime::run()
     const auto presentStart = PresentClock::now();
     auto lastSwap = presentStart;
     const bool tracingFrames = frameTimes.is_open() && frameTimes.good();
-    std::vector<uint64_t> screenshotFields;
-    if (const char *fields = std::getenv("PS2X_SCREENSHOT_FIELDS"))
-    {
-        std::istringstream input(fields);
-        std::string value;
-        while (std::getline(input, value, ','))
-            screenshotFields.push_back(std::strtoull(value.c_str(), nullptr, 10));
-        std::sort(screenshotFields.rbegin(), screenshotFields.rend());
-    }
-    uint64_t lastSource = 0u;
-    const char *hashSetting = std::getenv("PS2X_FRAME_HASH");
-    const bool hashImages = hashSetting && *hashSetting == '1';
-    uint64_t lastHash = 0u;
-    uint32_t lastHashWidth = 0u;
-    uint32_t lastHashHeight = 0u;
-    bool hadHash = false;
     ps2_host_display::FpsOverlay fpsOverlay;
     while (!isStopRequested() && !gameThreadFinished.load(std::memory_order_acquire))
     {
@@ -3628,157 +3505,50 @@ void PS2Runtime::run()
         }
         ps2_host_display::updateWindowAspect();
         const auto submitStart = tracingFrames ? PresentClock::now() : presentStart;
-        uint32_t presentWidth = 0u;
-        uint32_t presentHeight = 0u;
-        GSSharedPresent::Frame sharedFrame;
         // PS2X_MTVU_TRACE: the host present, with the display buffer it is about to show and the field.
         ps2x::asyncvif::traceEvent('R', static_cast<uint32_t>(m_memory.gs().dispfb1 & 0x1FFu) |
                                             (static_cast<uint32_t>(m_memory.gs().dispfb2 & 0x1FFu) << 9u) |
                                             (static_cast<uint32_t>(m_memory.gs().pmode & 3u) << 18u) |
                                             static_cast<uint32_t>(eeScheduler().currentVSyncTick() << 20u));
-        // The renderer's window: the messages and the FPS line go to its overlays, no raylib frame
-        if (ps2x::host::sdl())
-        {
-            std::string top;
-            uint32_t topRgba = 0xCC000000u;
-            float topAlpha = 0.0f;
-            if (ps2x::savestate::overlayMessage(top, topAlpha) || ps2x::pnach::overlayMessage(top, topAlpha) ||
-                ps2x::menu::notice(top, topAlpha))
-                topRgba = 0x99000000u; // black, 60%
-            else
-            {
-                std::lock_guard<std::mutex> lock(ps2_host_display::overlayMutex);
-                top = ps2_host_display::overlayNote;
-                topAlpha = top.empty() ? 0.0f : 1.0f;
-                topRgba = 0xCC3721BEu; // raylib MAROON (190, 33, 55), 80%
-            }
-            ps2x::host::SetOsd(top.c_str(), topRgba, topAlpha, ps2_host_display::fpsCounter() ? fpsOverlay.text.c_str() : "");
-        }
-        else
-            UploadFrame(frameTex, this, presentWidth, presentHeight, hashImages, sharedFrame);
-        Texture2D displayTex = frameTex;
-        const bool shared = GSSharedPresent::Active();
-        if (shared)
-        {
-            sharedFrame = {};
-            displayTex = {};
-            presentWidth = presentHeight = 0u;
-            if (GSSharedPresent::Acquire(sharedFrame))
-            {
-                displayTex = Texture2D{sharedFrame.texture, static_cast<int>(sharedFrame.width),
-                                       static_cast<int>(sharedFrame.height), 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
-                presentWidth = sharedFrame.width;
-                presentHeight = sharedFrame.height;
-            }
-        }
+        // The messages and the FPS line go to the renderer's overlays
+        std::string top;
+        uint32_t topRgba = 0xCC000000u;
+        float topAlpha = 0.0f;
+        if (ps2x::savestate::overlayMessage(top, topAlpha) || ps2x::pnach::overlayMessage(top, topAlpha) ||
+            ps2x::menu::notice(top, topAlpha))
+            topRgba = 0x99000000u; // black, 60%
         else
         {
-            sharedFrame.width = presentWidth;
-            sharedFrame.height = presentHeight;
+            std::lock_guard<std::mutex> lock(ps2_host_display::overlayMutex);
+            top = ps2_host_display::overlayNote;
+            topAlpha = top.empty() ? 0.0f : 1.0f;
+            topRgba = 0xCC3721BEu; // raylib MAROON (190, 33, 55), 80%
         }
+        ps2x::host::SetOsd(top.c_str(), topRgba, topAlpha, ps2_host_display::fpsCounter() ? fpsOverlay.text.c_str() : "");
 
-        const bool newRenderer = ps2x::host::sdl(); // the renderer presents
-        const bool hostPresents = !newRenderer;
-        static uint32_t newPresents = 0u;
-        if (newRenderer)
+        static uint32_t presents = 0u;
+        ps2x::host::PollInputEvents();
+        ps2_host_display::notePump();
+        if (const ps2x::host::PresentFn present = ps2x::host::Presenter())
         {
-            ps2x::host::PollInputEvents();
-            ps2_host_display::notePump();
-            if (const ps2x::host::PresentFn present = ps2x::host::Presenter())
-            {
-                present();
-                newPresents = std::min(newPresents + 1u, 16u);
-            }
-            else
-                std::this_thread::sleep_for(std::chrono::milliseconds(1));
+            present();
+            presents = std::min(presents + 1u, 16u);
         }
         else
-        {
-        BeginDrawing();
-        ClearBackground(BLACK);
-        if (displayTex.id != 0 && presentWidth != 0u && presentHeight != 0u)
-        {
-            const float screenWidth = static_cast<float>(ps2x::host::GetScreenWidth());
-            const float screenHeight = static_cast<float>(ps2x::host::GetScreenHeight());
-            const float displayAspect = ps2_host_display::aspect();
-            float dstWidth = screenWidth;
-            float dstHeight = screenHeight;
-            if (!ps2_host_display::fitWindow.load(std::memory_order_relaxed))
-            {
-                dstHeight = screenWidth / displayAspect;
-                if (dstHeight > screenHeight)
-                {
-                    dstHeight = screenHeight;
-                    dstWidth = screenHeight * displayAspect;
-                }
-            }
-            const Rectangle srcRect{0.0f, 0.0f, static_cast<float>(presentWidth), static_cast<float>(presentHeight)};
-            const Rectangle dstRect{(screenWidth - dstWidth) * 0.5f, (screenHeight - dstHeight) * 0.5f, dstWidth, dstHeight};
-            DrawTexturePro(displayTex, srcRect, dstRect, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
-        }
-        if (m_debugUiInitialized && m_debugUiDrawCallback)
-        {
-            m_debugUiDrawCallback(*this, m_debugUiUserData);
-        }
-        {
-            std::string stateText;
-            float stateAlpha = 0.0f;
-            if (ps2x::savestate::overlayMessage(stateText, stateAlpha) || ps2x::menu::notice(stateText, stateAlpha))
-            {
-                const int fontSize = std::max(18, ps2x::host::GetScreenHeight() / 30);
-                const int width = MeasureText(stateText.c_str(), fontSize);
-                DrawRectangle(12, 12, width + 24, fontSize + 16, Fade(BLACK, 0.6f * stateAlpha));
-                DrawText(stateText.c_str(), 24, 20, fontSize, Fade(RAYWHITE, stateAlpha));
-            }
-        }
-        if (!screenshotFields.empty() && eeScheduler().currentVSyncTick() >= screenshotFields.back())
-        {
-            if (const char *directory = std::getenv("PS2X_SCREENSHOT_DIR"))
-            {
-                const auto path = std::filesystem::path(directory) / ("field-" + std::to_string(eeScheduler().currentVSyncTick()) + ".png");
-                rlDrawRenderBatchActive();
-                const Image screen = LoadImageFromScreen();
-                ExportImage(screen, path.string().c_str());
-                UnloadImage(screen);
-            }
-            screenshotFields.pop_back();
-        }
-        fpsOverlay.draw();
-        }
-        const auto swapStart = tracingFrames ? PresentClock::now() : presentStart;
-        if (hostPresents)
-        {
-            EndDrawing(); // swaps, then polls the window's messages
-            ps2_host_display::notePump();
-        }
+            std::this_thread::sleep_for(std::chrono::milliseconds(1));
 #if defined(_WIN32)
         // The launcher hand-off's black cover (openHostWindow) goes once the game's own frames are on screen.
-        if (!newRenderer || newPresents >= 2u)
+        if (presents >= 2u)
             ps2xHostHandoffCoverHide();
 #endif
-        // The image shown: the GS thread's shared-present sequence, or (copy path) the field it was uploaded for.
-        ps2_host_display::notePresent(eeScheduler().currentVSyncTick(), shared ? sharedFrame.sequence : eeScheduler().currentVSyncTick());
+        ps2_host_display::notePresent(eeScheduler().currentVSyncTick(), eeScheduler().currentVSyncTick());
         fpsOverlay.present(eeScheduler().currentVSyncTick());
         if (tracingFrames)
         {
             const auto now = PresentClock::now();
-            const uint64_t field = eeScheduler().currentVSyncTick();
-            const uint64_t source = shared ? sharedFrame.sequence : field;
-            frameTimes << std::chrono::duration<double>(now - presentStart).count() << ',' << field << ','
-                       << source << ',' << sharedFrame.renderSequence << ','
-                       << (shared ? static_cast<int>(source != 0u && source != lastSource) : -1) << ','
+            frameTimes << std::chrono::duration<double>(now - presentStart).count() << ',' << eeScheduler().currentVSyncTick() << ','
                        << std::chrono::duration<double, std::milli>(now - lastSwap).count() << ','
-                       << std::chrono::duration<double, std::milli>(swapStart - submitStart).count() << ','
-                       << std::chrono::duration<double, std::milli>(now - swapStart).count() << ',' << shared;
-            const bool imageChanged = sharedFrame.hashValid && (!hadHash || sharedFrame.contentHash != lastHash ||
-                                      sharedFrame.width != lastHashWidth || sharedFrame.height != lastHashHeight);
-            frameTimes << ',' << sharedFrame.hashValid << ',' << sharedFrame.contentHash << ','
-                       << (sharedFrame.hashValid ? static_cast<int>(imageChanged) : -1) << '\n';
-            hadHash = sharedFrame.hashValid;
-            lastHash = sharedFrame.contentHash;
-            lastHashWidth = sharedFrame.width;
-            lastHashHeight = sharedFrame.height;
-            lastSource = source;
+                       << std::chrono::duration<double, std::milli>(now - submitStart).count() << '\n';
             lastSwap = now;
         }
         // The shortcuts are off while the F2 menu waits for a key to bind (the key pressed is the binding, not a command),
@@ -3889,9 +3659,6 @@ void PS2Runtime::run()
         m_debugUiShutdownCallback(*this, m_debugUiUserData);
         m_debugUiInitialized = false;
     }
-    if (frameTex.id != 0)
-        UnloadTexture(frameTex);
-    GSSharedPresent::ShutdownHost();
     ps2_host_input::releaseMouse();
     ps2_host_cursor::release();
     ps2x::host::CloseHostWindow();
