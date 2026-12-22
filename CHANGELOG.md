@@ -6,6 +6,8 @@ Newest first, one line per change; the code comments say how.
 
 - Fix: with Precise Depth on, far scenery no longer shows layered patches, nor dashed lines along the seams where walls, cliffs and buildings meet.
 - F2: Precise depth's description says what it does now.
+- Fix: Demon Shannon's pulsing head no longer jumps for a moment once a pulse at 60 FPS.
+- Fix: looping animations no longer twitch for one frame each time they start over at 60 FPS.
 
 ## December 20, 2026
 

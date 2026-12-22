@@ -1722,6 +1722,13 @@ namespace kamite
         // the real frame, so root motion, translations, scales and the decode caches are the game's. Not touched:
         // whole frames, frame steps over 120 deg (spins: the arc could take the other way round), a motion's last
         // frame, the root's rotation. KAMITE_MOTION_SMOOTH=0 turns it off (to compare).
+        // The loop's seam (Dec 22; Demon Shannon's pulsing head jumped once a loop): a looping motion goes from its last
+        // frame L - 1 to frame 1 (moveMotion: t > L - 1 -> t - (L - 1)), so at 30 frame 0 shows only when the motion
+        // starts. A half step lands between 0 and 1 on every loop, where the data was never seen: her idle's chest scale
+        // has no key before frame 1, and 0x158CD0 reads the track's header as one (1.14 at 0.5 for 1.00 either side).
+        // After a wrap (+0x436, the wrap count) the pose between 0 and 1 is between the last frame's and frame 1's: the
+        // rotations by the rule above, the scales and the anchors straight. An anchor that jumps at the seam (markers that
+        // stay put while the root moves: metres) keeps the game's value.
         GuestFunction g_origMotionPose = nullptr;
         constexpr uint32_t kMotionPose = 0x158328u;
         const bool g_motionSmooth = [] {
@@ -1835,32 +1842,60 @@ namespace kamite
             uint16_t frames = 0;
             std::memcpy(&frames, rdram + mot + 4u, sizeof(frames));
             const float f0 = std::floor(t), u = t - f0;
-            if (u < 0.01f || u > 0.99f || f0 + 1.0f > static_cast<float>(frames) - 1.0f)
+            const float last = static_cast<float>(frames) - 1.0f;
+            if (u < 0.01f || u > 0.99f || f0 + 1.0f > last)
                 return g_origMotionPose(rdram, ctx, runtime);
+            // moveMotion's own test (0x157FE0 / 0x1580A8): the block loops (+7 bit 0), the object doesn't stop it (+0x434 bit 3)
+            const bool seam = f0 == 0.0f && last > 1.0f && rdram[obj + 0x436u] != 0u && (rdram[mot + 7u] & 1u) != 0u &&
+                              (rdram[obj + 0x434u] & 8u) == 0u;
             uint32_t part[kMaxParts];
             for (uint32_t i = 0; i < count; ++i)
             {
                 part[i] = rd32(parts + 4u * i);
-                if (!inRam(part[i], 0x10Cu))
+                if (!inRam(part[i], 0x11Cu))
                     return g_origMotionPose(rdram, ctx, runtime);
             }
-            static float whole[2][kMaxParts][3];
+            static float whole[2][kMaxParts][3], scales[2][kMaxParts][3], anchors[2][kMaxParts][3];
+            auto anchorOf = [&](uint32_t i) {
+                const uint32_t anchor = rd32(part[i] + 0xD0u);
+                return inRam(anchor, 12u) ? anchor : part[i] + 0xE0u;
+            };
             const R5900Context saved = *ctx;
             EeScheduler &scheduler = runtime->eeScheduler();
             scheduler.beginHostCall(); // the three calls run to their end (a thread switch can't unwind between them)
             for (int k = 0; k < 2; ++k)
             {
-                setRamF32(rdram, obj + 0x430u, f0 + static_cast<float>(k));
+                setRamF32(rdram, obj + 0x430u, seam && k == 0 ? last : f0 + static_cast<float>(k));
                 g_origMotionPose(rdram, ctx, runtime);
                 for (uint32_t i = 0; i < count; ++i)
+                {
                     std::memcpy(whole[k][i], &ram8(rdram, part[i] + 0x100u), 12);
+                    if (seam)
+                    {
+                        std::memcpy(scales[k][i], &ram8(rdram, part[i] + 0x110u), 12);
+                        std::memcpy(anchors[k][i], &ram8(rdram, anchorOf(i)), 12);
+                    }
+                }
                 *ctx = saved;
             }
             setRamF32(rdram, obj + 0x430u, t);
             g_origMotionPose(rdram, ctx, runtime); // the game's pose, root motion and caches at the real frame
             scheduler.endHostCall();
+            constexpr float kSeamAnchorJump = 0.25f; // metres
+            auto between = [&](uint32_t address, const float a[3], const float b[3]) {
+                for (uint32_t c = 0; c < 3u; ++c)
+                    if (std::isfinite(a[c]) && std::isfinite(b[c])) // equal: an unkeyed channel keeps its bits
+                        setRamF32(rdram, address + 4u * c, a[c] == b[c] ? a[c] : a[c] + (b[c] - a[c]) * u);
+            };
             for (uint32_t i = 0; i < count; ++i)
             {
+                if (seam)
+                {
+                    between(part[i] + 0x110u, scales[0][i], scales[1][i]);
+                    const float *a = anchors[0][i], *b = anchors[1][i];
+                    if (std::hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) <= kSeamAnchorJump)
+                        between(anchorOf(i), a, b);
+                }
                 float e[3];
                 std::memcpy(e, &ram8(rdram, part[i] + 0x100u), 12);
                 if (!std::isfinite(e[0]) || !std::isfinite(e[1]) || !std::isfinite(e[2]))
