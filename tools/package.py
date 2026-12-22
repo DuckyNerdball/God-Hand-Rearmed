@@ -164,7 +164,7 @@ FLATPAK_CONTEXT = (
     # network: the launcher's release check and news (libcurl). ipc: X11's shared memory (MIT-SHM) needs the host's IPC
     # namespace (flatpak's usual companion of the x11 socket).
     ("shared", ("network", "ipc")),
-    # x11: the game window is X11 only (GLFW is put on X11 for the renderer: gs_pcsx2_backend.cpp), Xwayland on a
+    # x11: the game window is X11 only (GLFW is put on X11: ps2_host.cpp PreferX11), Xwayland on a
     # Wayland desktop, so the socket is needed even there (fallback-x11 would withhold it under Wayland). wayland: only
     # the keep-awake's idle inhibitor (host_keep_awake_linux.cpp, sway and other layer-shell compositors, #12).
     # pulseaudio: the sound (miniaudio; PipeWire serves it too).

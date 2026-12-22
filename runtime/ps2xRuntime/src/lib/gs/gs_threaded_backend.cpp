@@ -2,7 +2,6 @@
 #include "runtime/gs/gs_cpu_backend.h"
 #include "runtime/gs/gs_gpu_backend.h"
 #include "runtime/gs/gs_list_backend.h"
-#include "runtime/gs/gs_pcsx2_backend.h"
 #include "runtime/gs/gs_shared_present.h"
 #include "ThreadPriority.h"
 #include "ThreadNaming.h"
@@ -91,21 +90,7 @@ GSThreadedBackend::~GSThreadedBackend()
 
 std::unique_ptr<GSRasterBackend> GSThreadedBackend::MakeDefault()
 {
-    const char *value = std::getenv("PS2X_GS_THREAD");
-    const bool enabled = (value && *value) ? *value != '0' : s_enabledByDefault.load();
-    const char *gpu = std::getenv("PS2X_GS_GPU");
-    const bool useGpu = (gpu && *gpu) ? *gpu != '0' : s_gpuByDefault.load();
-    if (GSPcsx2Backend::Requested())
-        return std::make_unique<GSThreadedBackend>(std::make_unique<GSPcsx2Backend>());
-    // the swap's step 5 item 4, stage A (the tech deck's swap-plan.md "Item 4 grill"): the new renderer alone, PCSX2's GS not
-    // loaded: the front end's frame list is its whole input (gs_list_backend.h), no GS thread
-    if (GSPcsx2Backend::OursAlone())
-        return std::make_unique<GSListBackend>();
-    if (useGpu)
-        return std::make_unique<GSThreadedBackend>(std::make_unique<GSGpuBackend>());
-    if (!enabled)
-        return std::make_unique<GSCpuBackend>();
-    return std::make_unique<GSThreadedBackend>(std::make_unique<GSCpuBackend>());
+    return std::make_unique<GSListBackend>();
 }
 
 void GSThreadedBackend::SetEnabledByDefault(bool enabled)

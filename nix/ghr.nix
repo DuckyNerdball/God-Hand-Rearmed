@@ -45,7 +45,7 @@ pkgs.stdenv.mkDerivation {
   '';
 
   doCheck = buildTests;
-  # The renderer's tests (pcsx2_gs_smoke, gs_pcsx2_backend_test) open an X11 window and render with Vulkan: a fresh
+  # The renderer's tests (pcsx2_gs_smoke) open an X11 window and render with Vulkan: a fresh
   # Xvfb and Mesa's lavapipe (software Vulkan), with the X / GL / Vulkan libraries GLFW and the loader dlopen.
   # The keep-awake tests (issue #12) talk to a private dbus-daemon through libdbus, with fake desktop services in
   # python3 + jeepney (checkPython), read the X server's idle time through libXss, kill an Xvfb of their own, and hold

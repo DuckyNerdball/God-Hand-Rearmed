@@ -15,7 +15,6 @@
 #include "runtime/gs/gs_frame_list.h"
 #include "runtime/ps2_native_screen.h"
 #include "runtime/ps2_display_options.h"
-#include "runtime/gs/gs_pcsx2_backend.h"
 #include "runtime/gs/gs_list_backend.h"
 #include "runtime/gs/gs_aspect.h"
 #include "ps2_host.h"
@@ -351,7 +350,7 @@ namespace kamite::gpu
 			// step 4 B: the replacement folders and texture_add's files the GS opened with (the option tap), listed as it lists them
 			void OpenTextures(const std::vector<std::pair<std::string, std::string>>& options, const std::vector<std::string>& adds);
 			const std::string& FirstError() const { return m_firstError; }
-			// step 4 D: play under KAMITE_NEW_RENDERER=1: no digests, every shown picture handed to the host thread (PublishShown)
+			// step 4 D: play: no digests, every shown picture handed to the host thread (PublishShown)
 			bool m_play = false;
 			// step 4 E: the SDL_GPU driver to open (DriverOrder()'s names); empty = DriverOrder()'s first
 			std::string m_driver;
@@ -3206,8 +3205,7 @@ namespace kamite::gpu
 			ClearTarget(m_null, false, 0u, 0.0f);
 			if (!MakePipelines())
 				return false;
-			std::fprintf(stderr, "[gpu] the new renderer%s: SDL_GPU on %s\n", GSPcsx2Backend::OursAlone() ? " alone" : " beside the GS",
-				SDL_GetGPUDeviceDriver(m_dev));
+			std::fprintf(stderr, "[gpu] the renderer: SDL_GPU on %s\n", SDL_GetGPUDeviceDriver(m_dev));
 			m_flipY = std::strcmp(SDL_GetGPUDeviceDriver(m_dev), "vulkan") == 0 ? 0u : 1u;
 			return true;
 		}
@@ -3492,11 +3490,8 @@ namespace kamite::gpu
 			std::mutex read_m;
 			std::condition_variable read_cv;
 			std::map<u64, std::vector<u8>> answers;
-			bool read_live = false; // KAMITE_GPU_READ=1: the EE takes ours
-			bool read_alone = false; // the swap's step 5 item 4, stage A: ours is the only answer (GSPcsx2Backend::OursAlone)
-			u64 read_equal = 0, read_differ = 0, read_unanswered = 0, read_timeouts = 0, read_live_served = 0;
-			std::string read_first; // the first differing reads (number, size, first byte apart)
-			// step 4 D, play under KAMITE_NEW_RENDERER=1 (BeginPlay): the shown pictures, from the render thread to the host thread's
+			u64 read_unanswered = 0, read_timeouts = 0, read_served = 0;
+			// step 4 D, play (BeginPlay): the shown pictures, from the render thread to the host thread's
 			// present (three: the latest, the one a present may still read, one to copy into); the GS's present settings
 			bool play = false;
 			struct Shown
@@ -3601,21 +3596,16 @@ namespace kamite::gpu
 			static std::array<SDL_GPUFence*, 4> inFlight{};
 			const auto fail = [&](const std::string& why) {
 				s.present_failed = true;
-				if (GSPcsx2Backend::OursAlone())
-				{
-					// the swap's step 5 item 4 (K, Q6): nothing else draws: the requirement named, the reason logged, exit
-					std::fprintf(stderr, "[gpu] the new renderer can't present (%s): no graphics API works on this PC; exiting\n", why.c_str());
-					std::fflush(stderr);
-					const char* headless = std::getenv("KAMITE_HEADLESS");
-					if (!(headless && *headless == '1'))
-						SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "God Hand: Rearmed",
-							("God Hand: Rearmed needs a graphics card with Direct3D 12, Vulkan 1.0 or OpenGL ES 3.0 and a "
-							 "current driver; none of them could start on this PC.\n\nThe reason is in logs\\godhand.log:\n" + why).c_str(),
-							win);
-					std::_Exit(1);
-				}
-				std::fprintf(stderr, "[gpu] the new renderer can't present (%s): PCSX2's GS shown instead\n", why.c_str());
-				GSPcsx2Backend::SetShownOverNewRenderer(true);
+				// K's Q6: nothing else draws: the requirement named, the reason logged, exit
+				std::fprintf(stderr, "[gpu] the renderer can't present (%s): no graphics API works on this PC; exiting\n", why.c_str());
+				std::fflush(stderr);
+				const char* headless = std::getenv("KAMITE_HEADLESS");
+				if (!(headless && *headless == '1'))
+					SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "God Hand: Rearmed",
+						("God Hand: Rearmed needs a graphics card with Direct3D 12, Vulkan 1.0 or OpenGL ES 3.0 and a "
+						 "current driver; none of them could start on this PC.\n\nThe reason is in logs\\godhand.log:\n" + why).c_str(),
+						win);
+				std::_Exit(1);
 			};
 			if (!s.renderer)
 			{
@@ -3641,7 +3631,7 @@ namespace kamite::gpu
 				if (!s.open_ok)
 					return fail("device: " + why);
 				s.thread = std::thread(Run);
-				std::fprintf(stderr, "[gpu] the new renderer draws and presents on %s (KAMITE_NEW_RENDERER=1)\n",
+				std::fprintf(stderr, "[gpu] the renderer draws and presents on %s\n",
 					SDL_GetGPUDeviceDriver(s.renderer->Device()));
 			}
 			SDL_GPUDevice* dev = s.renderer->Device();
@@ -3893,7 +3883,7 @@ namespace kamite::gpu
 				return on && *on == '1';
 			}();
 			if (log)
-				std::fprintf(stderr, "[gpu] the GS's option %s=%s\n", key, value);
+				std::fprintf(stderr, "[gpu] option %s=%s\n", key, value);
 			const float f = static_cast<float>(std::atof(value));
 			const int i = std::atoi(value);
 			if (k == "scale")
@@ -4037,8 +4027,8 @@ namespace kamite::gpu
 			return !out.empty();
 		}
 
-		// Step 4, A (gs_frame_list.h ReadHook; the EE thread, the front end's lock held): the GS's answer to read `seq` against
-		// ours, waited for (the list reached the render thread at the read: gs_frontend.cpp); live, ours in its place
+		// gs_frame_list.h ReadHook (the EE thread, the front end's lock held): the answer to read `seq`, waited for (the list
+		// reached the render thread at the read: gs_frontend.cpp)
 		bool ReadHook(uint64_t seq, uint8_t* bytes, uint32_t size)
 		{
 			Shared& s = S();
@@ -4057,33 +4047,8 @@ namespace kamite::gpu
 				++s.read_unanswered;
 				return false;
 			}
-			if (s.read_alone) // stage A: no GS's answer to compare
-			{
-				std::memcpy(bytes, ours.data(), std::min<size_t>(size, ours.size()));
-				++s.read_live_served;
-				return true;
-			}
-			const bool same = ours.size() == size && std::memcmp(ours.data(), bytes, size) == 0;
-			if (same)
-				++s.read_equal;
-			else
-			{
-				++s.read_differ;
-				if (s.read_first.size() < 600)
-				{
-					size_t at = 0;
-					while (at < ours.size() && at < size && ours[at] == bytes[at])
-						++at;
-					char line[160];
-					std::snprintf(line, sizeof(line), " #%llu (%u bytes, ours %zu: byte %zu GS %02x ours %02x)", static_cast<unsigned long long>(seq), size,
-						ours.size(), at, at < size ? bytes[at] : 0u, at < ours.size() ? ours[at] : 0u);
-					s.read_first += line;
-				}
-			}
-			if (!s.read_live)
-				return false;
 			std::memcpy(bytes, ours.data(), std::min<size_t>(size, ours.size()));
-			++s.read_live_served;
+			++s.read_served;
 			return true;
 		}
 	} // namespace
@@ -4091,10 +4056,7 @@ namespace kamite::gpu
 	bool Begin(const std::string& reportBase)
 	{
 		(void)g_optionTapInstalled;
-		const char* on = std::getenv("KAMITE_GPU_CHECK");
-		// the swap's step 5 item 4, stage A: alone, ours draws every replay and answers every read back, check or not
-		const bool alone = GSPcsx2Backend::OursAlone();
-		if ((!alone && (!on || *on != '1')) || !ps2x::gs::frame::on())
+		if (!ps2x::gs::frame::on())
 			return false;
 		Shared& s = S();
 		Settings set;
@@ -4114,16 +4076,12 @@ namespace kamite::gpu
 		ps2x::gs::frame::setTap(&Tap);
 		{
 			std::lock_guard<std::mutex> lock(s.read_m);
-			const char* live = std::getenv("KAMITE_GPU_READ");
-			s.read_live = alone || (live && *live == '1');
-			s.read_alone = alone;
 			s.answers.clear();
 		}
 		ps2x::gs::frame::setReadHook(&ReadHook);
 		GSListBackend::SetSnapshotHook(&SnapshotHook);
 		s.thread = std::thread(Run);
-		std::fprintf(stderr, "[gpu] %s: %s\n", alone ? "the new renderer alone (no GS)" : "check on (KAMITE_GPU_CHECK=1)",
-			s.open_ok ? (alone ? "drawing" : "drawing beside the GS") : "the device didn't open");
+		std::fprintf(stderr, "[gpu] the renderer in a replay: %s\n", s.open_ok ? "drawing" : "the device didn't open");
 		return s.open_ok;
 	}
 
@@ -4142,14 +4100,12 @@ namespace kamite::gpu
 		ps2x::gs::frame::setTap(&Tap);
 		{
 			std::lock_guard<std::mutex> lock(s.read_m);
-			s.read_live = true; // the depth read backs: the EE takes ours (step 4 A)
-			s.read_alone = GSPcsx2Backend::OursAlone(); // stage A: every read back, nothing to compare
 			s.answers.clear();
 		}
 		ps2x::gs::frame::setReadHook(&ReadHook);
 		GSListBackend::SetSnapshotHook(&SnapshotHook);
 		ps2x::host::SetPresenter(&PresentOnHost); // the device opens at the first present (the window's thread)
-		std::fprintf(stderr, "[gpu] play on the new renderer (KAMITE_NEW_RENDERER=1): the frame list taken from the start\n");
+		std::fprintf(stderr, "[gpu] play: the frame list taken from the start\n");
 		return true;
 	}
 
@@ -4176,14 +4132,12 @@ namespace kamite::gpu
 		if (report)
 		{
 			std::lock_guard<std::mutex> lock(s.read_m);
-			std::fprintf(report, "gpu read back answers (step 4, A; %s%s): equal to the GS's %llu, differ %llu, not answered %llu, timed out %llu, ours served %llu%s%s\n",
-				s.read_live ? "live: the EE takes ours" : "check", s.read_alone ? ", the new renderer alone" : "", static_cast<unsigned long long>(s.read_equal),
-				static_cast<unsigned long long>(s.read_differ), static_cast<unsigned long long>(s.read_unanswered),
-				static_cast<unsigned long long>(s.read_timeouts), static_cast<unsigned long long>(s.read_live_served),
-				s.read_first.empty() ? "" : "; first differing:", s.read_first.c_str());
-			if (s.read_alone)
-				std::fprintf(report, "gpu the list's back pressure (stage A: the new renderer alone): the front end waited %llu times for the "
-					"render thread (%zu chunks behind)\n", static_cast<unsigned long long>(s.tap_waits), kMaxChunks);
+			// (replay_verdict.py read_report reads this line, the GS's 0s included)
+			std::fprintf(report, "gpu read back answers (step 4, A; live: the EE takes ours, the new renderer alone): equal to the GS's 0, differ 0, "
+				"not answered %llu, timed out %llu, ours served %llu\n", static_cast<unsigned long long>(s.read_unanswered),
+				static_cast<unsigned long long>(s.read_timeouts), static_cast<unsigned long long>(s.read_served));
+			std::fprintf(report, "gpu the list's back pressure: the front end waited %llu times for the render thread (%zu chunks behind)\n",
+				static_cast<unsigned long long>(s.tap_waits), kMaxChunks);
 		}
 		s.renderer.reset();
 	}

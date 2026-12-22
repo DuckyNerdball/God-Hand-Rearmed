@@ -2,7 +2,7 @@
 #include "kamite/hd_textures.h"
 
 #include "kamite/log.h"
-#include "runtime/gs/gs_pcsx2_backend.h"
+#include "runtime/gs/gs_settings.h"
 #include "runtime/ps2_game_menu.h"
 
 // raylib's PNG reader/writer (stb_image, already in the exe through the runtime's window). Its global ::Image is a
@@ -197,8 +197,8 @@ namespace kamite::hd_textures
     void setPackOn(bool on)
     {
         g_packOn.store(on, std::memory_order_relaxed);
-        const bool sent = GSPcsx2Backend::SetOption("texture_first", on ? g_layersText.c_str() : "");
-        KM_INFO(Game, "hd textures: replacement textures " << (on ? "on" : "off") << (sent ? "" : " (the GS is not up: from its start)"));
+        ps2x::gs::setOption("texture_first", on ? g_layersText.c_str() : "");
+        KM_INFO(Game, "hd textures: replacement textures " << (on ? "on" : "off"));
         ps2x::menu::notify(on ? "Replacement textures: ON" : "Replacement textures: OFF", 2.0f);
     }
 
@@ -209,7 +209,7 @@ namespace kamite::hd_textures
             ps2x::menu::notify("Replacement textures are off", 2.0f);
             return;
         }
-        GSPcsx2Backend::SetOption("texture_reload", "1");
+        ps2x::gs::setOption("texture_reload", "1");
         KM_INFO(Game, "hd textures: replacement textures read again");
         ps2x::menu::notify("Replacement textures reloaded", 2.0f);
     }

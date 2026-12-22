@@ -307,7 +307,7 @@ namespace kamite::native
         kamite::game::effects::registerEspStepNatives(); // ... batch 3: the classes' own steps
         // Rung 3 step b's draw list (draw_list.h): live in every build unless KAMITE_NATIVE_DRAWLIST=0.
         draw_list::begin(runtime.memory().getRDRAM());
-        // Rung 5's native draws (kamite/render/native_render.h): KAMITE_NATIVE_RENDER.
+        // Rung 5's native draws and the renderer (kamite/render/native_render.h)
 #if !defined(KAMITE_RELEASE)
         render::native_render::begin(replayCase() != nullptr);
 #else

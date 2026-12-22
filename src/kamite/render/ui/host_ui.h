@@ -1,6 +1,6 @@
 // The new renderer's ImGui on SDL_GPU (the swap's step 4 D2): one context over the picture in the SDL window, drawing the
-// port's overlays (overlay_ui.cpp: the F2 menu, Options / Controls screens, hitbox lines, OSD), the host UI (F12's debugger,
-// ps2x::host::SetUi) and the GS's "Preparing shaders" notice. The host thread (PresentOnHost in renderer.cpp) calls it all.
+// port's overlays (overlay_ui.cpp: the F2 menu, Options / Controls screens, hitbox lines, OSD) and the host UI (F12's debugger,
+// ps2x::host::SetUi). The host thread (PresentOnHost in renderer.cpp) calls Open / Tick / Frame; the game layer the rest.
 #pragma once
 
 #include <cstdint>
@@ -23,4 +23,15 @@ namespace kamite::host_ui
                float native_h);
     // The render thread: the scene draws' XYOFFSET (pixels), for the hitbox lines (pcsx2gs: GSRendererHW's SetSceneOffset)
     void NoteSceneOffset(float ox, float oy);
+
+    // What the game layer draws over the picture (any thread; overlay_ui.h). False: the overlays aren't up (or not in the build).
+    // Lines (x0 y0 x1 y1 each, GS pixels, the scene's XYOFFSET included) and labels (an x y each, the texts packed, each ending with
+    // its 0), a colour each with R in the low byte; count 0 clears.
+    bool SetLines(const float *lines, const uint32_t *colors, uint32_t count);
+    bool SetLabels(const float *xy, const uint32_t *colors, const char *texts, uint32_t count);
+    // The port's own screen (Options, Controls): Pcsx2GsScreenItem items and their strings; count 0 clears
+    bool SetScreen(const void *items, uint32_t count, const char *strings, uint32_t bytes);
+    // Where the last present put the picture / SetScreen's item (x0 y0 x1 y1, client pixels). False: nowhere
+    bool PictureRect(float *out);
+    bool ScreenItemRect(uint32_t index, float *out);
 } // namespace kamite::host_ui

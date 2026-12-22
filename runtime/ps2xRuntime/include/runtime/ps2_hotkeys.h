@@ -28,8 +28,6 @@ namespace ps2x::hotkeys
         ReloadPnach, // F4
         RamDump,     // F8: RAM + VU1 trace
         DebugDump,   // Shift+F8
-        GifDump,     // F10
-        DrawDump,    // Shift+F10
         DebugPanel,  // F12
         SlowMotion,  // Shift+F2: full speed -> 1/2 -> 1/4 -> 1/8 -> full (ps2_time_control.h)
         Pause,       // Shift+F3: pause / resume

@@ -33,7 +33,7 @@ namespace kamite::options_screen
     // A game screen's hint lines as ours over the picture (menu_screens.cpp: the Techniques screen's, K Nov 29), sent
     // this game frame (game thread); onFrame takes them off once a frame passes without them. False (nothing sent)
     // while the pause menu's own hints are up. width2d: the game's 2D width; where: each hint's first and last overlay
-    // item (GSPcsx2Backend::ScreenItemRect), -1 when it has none.
+    // item (kamite::host_ui::ScreenItemRect), -1 when it has none.
     bool showLineHints(const options_overlay::LineHint *hints, int count, float width2d, std::vector<std::pair<int, int>> &where);
     // The confirm button's hint alone where the OPTIONS hints are (bottom right; lit: the selected row's look), sent
     // this game frame as showLineHints is (the dog race's "Fast Forward", K Nov 29). where: its first and last overlay

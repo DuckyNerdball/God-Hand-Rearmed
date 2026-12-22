@@ -42,7 +42,7 @@
 #include "kamite/debug_tools.h"
 #include "kamite/punish_fit.h"
 #include "runtime/ps2_memory.h"
-#include "runtime/gs/gs_pcsx2_backend.h"
+#include "kamite/render/ui/host_ui.h"
 
 #if __has_include("pcsx2gs_api.h")
 #include "pcsx2gs_api.h"
@@ -283,7 +283,7 @@ namespace kamite::hitbox_overlay
         {
             if (!g_sentNoLabels)
             {
-                GSPcsx2Backend::SetOverlayText(nullptr, nullptr, nullptr, 0u);
+                kamite::host_ui::SetLabels(nullptr, nullptr, nullptr, 0u);
                 g_sentNoLabels = true;
             }
         }
@@ -291,7 +291,7 @@ namespace kamite::hitbox_overlay
         {
             if (!g_sentClear)
             {
-                GSPcsx2Backend::SetOverlay(nullptr, nullptr, 0u);
+                kamite::host_ui::SetLines(nullptr, nullptr, 0u);
                 g_sentClear = true;
             }
             clearLabels();
@@ -735,7 +735,7 @@ namespace kamite::hitbox_overlay
                 clearLabels();
                 return;
             }
-            GSPcsx2Backend::SetOverlayText(g_labelXY.data(), g_labelColors.data(), g_labelTexts.data(),
+            kamite::host_ui::SetLabels(g_labelXY.data(), g_labelColors.data(), g_labelTexts.data(),
                                            static_cast<uint32_t>(g_labelColors.size()));
             g_sentNoLabels = false;
         }
@@ -764,7 +764,7 @@ namespace kamite::hitbox_overlay
                 gatherHitboxes(rdram);
             if (collision)
                 gatherCollision(rdram);
-            const bool sent = GSPcsx2Backend::SetOverlay(g_lines.empty() ? nullptr : g_lines.data(),
+            const bool sent = kamite::host_ui::SetLines(g_lines.empty() ? nullptr : g_lines.data(),
                                                          g_colors.empty() ? nullptr : g_colors.data(),
                                                          static_cast<uint32_t>(g_colors.size()));
             g_dllTooOld.store(!sent, std::memory_order_relaxed);

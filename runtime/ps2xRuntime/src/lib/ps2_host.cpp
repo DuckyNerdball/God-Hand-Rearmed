@@ -1,4 +1,4 @@
-// The host layer (ps2_host.h): raylib by default, the SDL3 window with KAMITE_NEW_RENDERER=1 (the SDL_GPU swap's step 4 D).
+// The host layer (ps2_host.h): the game's SDL3 window; raylib's for the launcher.
 #include "ps2_host.h"
 #include "raylib.h"
 
@@ -12,6 +12,10 @@
 
 #if defined(PS2X_HAS_SDL_VIDEO)
 #include <SDL3/SDL.h>
+#endif
+
+#if defined(__linux__) && !defined(__ANDROID__)
+extern "C" void glfwInitHint(int hint, int value); // raylib's GLFW (no headers on the include path)
 #endif
 
 namespace ps2x::host
@@ -41,6 +45,50 @@ namespace ps2x::host
     }
     void NotePresented() { g_presented.fetch_add(1u, std::memory_order_relaxed); }
     uint64_t Presented() { return g_presented.load(std::memory_order_relaxed); }
+
+    namespace
+    {
+        std::mutex g_overlaysMutex; // the overlays' arrival against a menu opened before it
+        const Overlays *g_overlays = nullptr;
+        void *g_menuDraw = nullptr, *g_menuUser = nullptr;
+    }
+    void SetOverlays(const Overlays *overlays)
+    {
+        std::lock_guard<std::mutex> lock(g_overlaysMutex);
+        g_overlays = overlays;
+        if (g_overlays)
+            g_overlays->menu(g_menuDraw, g_menuUser);
+    }
+    void SetOsd(const char *top, uint32_t topRgba, float topAlpha, const char *bottom)
+    {
+        std::lock_guard<std::mutex> lock(g_overlaysMutex);
+        if (g_overlays)
+            g_overlays->osd(top, topRgba, topAlpha, bottom);
+    }
+    void SetMenu(void *draw, void *user)
+    {
+        std::lock_guard<std::mutex> lock(g_overlaysMutex);
+        g_menuDraw = draw, g_menuUser = user;
+        if (g_overlays)
+            g_overlays->menu(draw, user);
+    }
+    void SetMenuInput(const void *input)
+    {
+        std::lock_guard<std::mutex> lock(g_overlaysMutex);
+        if (g_overlays && input)
+            g_overlays->menuInput(input);
+    }
+
+#if defined(__linux__) && !defined(__ANDROID__)
+    void PreferX11()
+    {
+        constexpr int kGlfwPlatform = 0x00050003, kGlfwPlatformX11 = 0x00060004; // GLFW_PLATFORM, GLFW_PLATFORM_X11
+        if (const char *display = std::getenv("DISPLAY"); display && *display)
+            glfwInitHint(kGlfwPlatform, kGlfwPlatformX11);
+    }
+#else
+    void PreferX11() {}
+#endif
 
 #if defined(PS2X_HAS_SDL_VIDEO)
     namespace
@@ -115,20 +163,7 @@ namespace ps2x::host
         }
     } // namespace
 
-    bool sdl()
-    {
-        static const bool on = []
-        {
-            // The swap's step 5 (the tech deck's swap-plan.md "Step 5 map", item 2): the new renderer is play's default, release
-            // builds too; KAMITE_NEW_RENDERER=0 (GHR.ini [Runtime], hidden) keeps PCSX2's GS for one checkpoint, until it goes
-            const char *v = std::getenv("KAMITE_NEW_RENDERER");
-            const bool want = !(v && *v == '0');
-            std::fprintf(stderr, want ? "[window] the new renderer's SDL window\n"
-                                      : "[window] PCSX2's GS in raylib's window (KAMITE_NEW_RENDERER=0)\n");
-            return want;
-        }();
-        return on;
-    }
+    bool sdl() { return true; }
 
     void *sdlWindow() { return g_window; }
     bool OwnsEventQueue() { return g_window != nullptr; }

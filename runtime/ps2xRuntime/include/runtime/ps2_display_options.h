@@ -23,7 +23,7 @@ namespace ps2_host_display
     // flags above; called again (by PS2Runtime::initialize after a launcher made the window), it keeps the window and
     // applies what changed. On Windows a launcher's borderless window is replaced by a new one instead (its OpenGL
     // frames would hide the GS child window). Main thread.
-    // launcher: the port's launcher's own window, raylib's even with KAMITE_NEW_RENDERER=1 (its move to SDL is the swap's step 4 F)
+    // launcher: the port's launcher's own window, raylib's (its move to SDL is the swap's step 4 F)
     void openHostWindow(const char *title, bool launcher = false);
     // Main thread, the window made: puts it in a Display Mode now (as requestMode), or switches borderless fullscreen
     // on / off as F11 does (back to maximized if it was) and returns the mode it is now in. The game loop runs them for

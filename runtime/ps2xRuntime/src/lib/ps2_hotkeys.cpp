@@ -30,8 +30,6 @@ namespace ps2x::hotkeys
             {"ReloadPnach", "Reload .pnach patches", {KEY_F4}},
             {"RamDump", "RAM dump + VU1 trace", {KEY_F8}},
             {"DebugDump", "Debug dump", {KEY_F8, true}},
-            {"GifDump", "GIF dump", {KEY_F10}},
-            {"DrawDump", "Draw dump", {KEY_F10, true}},
             {"DebugPanel", "Debugger", {KEY_F12}},
             {"SlowMotion", "Slow motion (1/2, 1/4, 1/8, full speed)", {KEY_F2, true}},
             {"Pause", "Pause / resume the game", {KEY_F3, true}},
@@ -49,7 +47,7 @@ namespace ps2x::hotkeys
         {
             const Action a = static_cast<Action>(i);
             return a == Action::Dump2D || a == Action::ReloadPnach || a == Action::RamDump || a == Action::DebugDump ||
-                   a == Action::GifDump || a == Action::DrawDump || a == Action::DebugPanel;
+                   a == Action::DebugPanel;
         }
 
         struct Defaults

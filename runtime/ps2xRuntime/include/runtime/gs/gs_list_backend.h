@@ -5,11 +5,10 @@
 #include <cstdint>
 #include <vector>
 
-// The swap's step 5 item 4, stage A (the tech deck's claude/swap-plan.md "Item 4 grill"): the new renderer alone, PCSX2's GS
-// not loaded. The front end builds its frame list as for the GS (WantsRawGif) and hands it to the renderer through the list's
-// tap inside take() (runtime/gs/gs_frame_list.h), so the raw GIF bytes, the vsyncs and the resets need go nowhere else. What
-// a GS answered itself goes to the renderer: the settings it opened with (once, at the first command, as PCSX2's GS opened
-// then: GSPcsx2Backend::SettleOurs), the read backs (gs_frame_list.h ReadHook: this back end hands the EE zeros, the
+// The front end's back end: the renderer (src/kamite/render/gpu). The front end builds its frame list and hands it to the
+// renderer through the list's tap inside take() (runtime/gs/gs_frame_list.h), so the raw GIF bytes, the vsyncs and the resets
+// need go nowhere else. What the PS2's GS answered itself comes from the renderer: the settings (once, at the first command:
+// gs_settings.h), the read backs (gs_frame_list.h ReadHook: this back end hands the EE zeros, the
 // renderer's answer goes over them) and the save states' GS memory (SetSnapshotHook). The async read back's rules for small
 // depth reads stay the threaded back end's (gs_threaded_backend.cpp ps2xGsReadbackBegin: where a read is recorded).
 class GSListBackend final : public GSRasterBackend

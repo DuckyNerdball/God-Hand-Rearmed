@@ -54,7 +54,7 @@
         double nsNative = 0, nsRecompiled = 0;
         long timed = 0;
         kamite::native::draw_list::g_on = true;
-        kamite::native::effect_draws::enable(true, true);
+        kamite::native::effect_draws::enable(true);
         kamite::native::hud_draws::enable(true);
         for (int a = 1; a < argc; ++a)
         {

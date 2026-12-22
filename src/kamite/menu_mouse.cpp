@@ -6,7 +6,7 @@
 #include "kamite/test_mode.h"
 #include "ps2_host_cursor.h"
 #include "ps2_host_input.h"
-#include "runtime/gs/gs_pcsx2_backend.h"
+#include "kamite/render/ui/host_ui.h"
 #include "runtime/ps2_memory.h" // PS2_RAM_MASK
 
 #include <algorithm>
@@ -86,7 +86,7 @@ namespace kamite::menu_mouse
         g_lastPresses = pointer.presses;
         g_lastWheel = pointer.wheel;
         float rect[4];
-        if (!GSPcsx2Backend::PresentRect(rect))
+        if (!kamite::host_ui::PictureRect(rect))
         {
             if (!g_warnedRect)
             {
@@ -135,7 +135,7 @@ namespace kamite::menu_mouse
     bool fromWindow(const uint8_t *rdram, const float window[4], Rect &out)
     {
         float rect[4];
-        if (!GSPcsx2Backend::PresentRect(rect) || rect[2] - rect[0] < 1.0f || rect[3] - rect[1] < 1.0f)
+        if (!kamite::host_ui::PictureRect(rect) || rect[2] - rect[0] < 1.0f || rect[3] - rect[1] < 1.0f)
             return false;
         const float sx = screenWidth(rdram) / (rect[2] - rect[0]), sy = kScreenHeight / (rect[3] - rect[1]);
         out = {(window[0] - rect[0]) * sx, (window[1] - rect[1]) * sy, (window[2] - rect[0]) * sx, (window[3] - rect[1]) * sy};

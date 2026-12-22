@@ -27,7 +27,7 @@
 #include "kamite/steam_deck.h"
 #include "ps2_runtime_macros.h" // SET_GPR_U32, GPR_U32
 #include "runtime/ps2_display_options.h"
-#include "runtime/gs/gs_pcsx2_backend.h"
+#include "runtime/gs/gs_settings.h"
 
 #include <algorithm>
 #include <cmath>
@@ -113,7 +113,7 @@ namespace kamite
                 }
                 else
                 {
-                    GSPcsx2Backend::BeforeHostWindow();
+                    ps2x::host::PreferX11();
                     if (glfwInit() != 0)
                     {
                         if (GLFWmonitor *monitor = glfwGetPrimaryMonitor())
@@ -240,7 +240,7 @@ namespace kamite
         {
             char text[32];
             setPcsx2AspectVariable(wide, aspect, text);
-            GSPcsx2Backend::SetOption("aspect", wide ? text : "0"); // the DLL applies it at its next present
+            ps2x::gs::setOption("aspect", wide ? text : "0");
         }
         KM_INFO(Game, "aspect ratio " << aspect << " while playing" << (wide ? " (widescreen)" : " (the PS2's 4:3)"));
     }

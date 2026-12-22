@@ -13,7 +13,7 @@
 #include "kamite/style_presets.h"
 #include "kamite/test_mode.h"
 #include "kamite/hud_layout.h"
-#include "runtime/gs/gs_pcsx2_backend.h"
+#include "kamite/render/ui/host_ui.h"
 #include "ps2_runtime.h"
 #include "ps2_runtime_macros.h"
 #include "runtime/ee_scheduler.h"
@@ -829,7 +829,7 @@ namespace kamite::menu_screens
             for (int i = first; first >= 0 && i <= last; ++i)
             {
                 float w[4];
-                if (!GSPcsx2Backend::ScreenItemRect(static_cast<uint32_t>(i), w))
+                if (!kamite::host_ui::ScreenItemRect(static_cast<uint32_t>(i), w))
                     continue;
                 box[0] = std::fmin(box[0], w[0]), box[1] = std::fmin(box[1], w[1]);
                 box[2] = std::fmax(box[2], w[2]), box[3] = std::fmax(box[3], w[3]);

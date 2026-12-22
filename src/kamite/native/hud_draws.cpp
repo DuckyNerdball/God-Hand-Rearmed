@@ -4,7 +4,6 @@
 #include "kamite/native/draw_list.h"
 #include "kamite/native/effect_draws.h"
 #include "kamite/native/screen_draws.h"
-#include "runtime/gs/gs_pcsx2_backend.h"
 #include "runtime/ps2_memory.h"
 
 #include <algorithm>
@@ -45,7 +44,7 @@ namespace kamite::native::hud_draws
         const uint8_t *g_ram = nullptr;
 
         // game thread; VU thread
-        uint64_t g_queued = 0u, g_read = 0u, g_unread = 0u, g_strips = 0u, g_sprites = 0u, g_kept = 0u, g_fills = 0u, g_rebuilt = 0u;
+        uint64_t g_queued = 0u, g_read = 0u, g_unread = 0u, g_strips = 0u, g_sprites = 0u, g_fills = 0u, g_rebuilt = 0u;
         std::atomic<uint64_t> g_sent{0u}, g_late{0u};
 
         // Reads one packet's GIF stream (its DIRECT payloads, piece by piece) into ops.
@@ -61,7 +60,6 @@ namespace kamite::native::hud_draws
             uint64_t rgbaq = 0u, st = 0u, uv = 0u, tex0 = 0u;
             uint64_t alpha = ~0ull, test = ~0ull; // ~0: not the packet's
             bool hasPrim = false, hasColour = false, hasSt = false, hasUv = false, hasTex0 = false;
-            bool asSprite = false, half = false; // a sprite kept as one, its first vertex sent
 
             explicit Reader(std::vector<uint64_t> &to) : ops(to) {}
 
@@ -86,7 +84,7 @@ namespace kamite::native::hud_draws
             // One colour, no texture, over everything before it, blended as a fade or added.
             bool plainRectangle(const NativeDrawVertex *v, uint32_t as) const
             {
-                if (!screen_draws::g_enabled || !gsPcsx2NativeOn() || (as & ~8u) != 0x44u || test != 0x30000u || v[2].adc || v[3].adc)
+                if (!screen_draws::g_enabled || (as & ~8u) != 0x44u || test != 0x30000u || v[2].adc || v[3].adc)
                     return false;
                 for (uint32_t i = 1u; i < 4u; ++i)
                     if (v[i].rgba != v[0].rgba || v[i].z != v[0].z)
@@ -124,7 +122,7 @@ namespace kamite::native::hud_draws
             // The vertices so far, before anything else the packet does.
             bool draw()
             {
-                if (half || (count != 0u && (prim & 7u) == 6u))
+                if (count != 0u && (prim & 7u) == 6u)
                     return false; // half a sprite
                 if (count == 0u)
                     return true;
@@ -139,22 +137,6 @@ namespace kamite::native::hud_draws
                 if (!hasPrim || !hasColour || (kind != 4u && kind != 5u && kind != 6u) || (prim & ~0x15Fu) != 0u || count == 64u ||
                     (textured && (texels ? !hasUv || !hasTex0 || kind != 6u : !hasSt)) || (xyz >> 56) != 0u) // (a record's Z: 24 bits)
                     return false;
-                // Alpha over 0x80 (the memory card's text) on a GS that draws everything itself: it blends several sprites exactly
-                // only while they are sprites: kept as they are
-                if (kind == 6u && count == 0u && ((rgbaq >> 24) & 0xFFu) > 0x80u && !gsPcsx2NativeOn())
-                    asSprite = true;
-                if (asSprite)
-                {
-                    if (gsPrim != prim)
-                        put(prim, 0u), gsPrim = prim;
-                    put(rgbaq, 1u);
-                    if (textured)
-                        put(texels ? uv : st, texels ? 3u : 2u);
-                    half = !half;
-                    asSprite = half;
-                    g_kept += !half;
-                    return put(xyz, adc ? 0xDu : 5u);
-                }
                 NativeDrawVertex &v = vertices[count++];
                 std::memset(&v, 0, sizeof(v));
                 uint64_t coordinates = st;
@@ -425,12 +407,11 @@ namespace kamite::native::hud_draws
     void report(std::FILE *file)
     {
         std::fprintf(file, "2D: records %s, packets queued %llu, read at the kick %llu, another shape (run as packets) %llu, sent %llu "
-                           "(overwritten before they ran %llu); strips %llu (sprites %llu), sprites kept (alpha over 0x80) %llu, plain rectangles %llu, listed again after a state load %llu\n",
+                           "(overwritten before they ran %llu); strips %llu (sprites %llu), plain rectangles %llu, listed again after a state load %llu\n",
                      g_enabled ? "on" : "off", static_cast<unsigned long long>(g_queued), static_cast<unsigned long long>(g_read),
                      static_cast<unsigned long long>(g_unread), static_cast<unsigned long long>(g_sent.load(std::memory_order_relaxed)),
                      static_cast<unsigned long long>(g_late.load(std::memory_order_relaxed)), static_cast<unsigned long long>(g_strips),
-                     static_cast<unsigned long long>(g_sprites), static_cast<unsigned long long>(g_kept),
-                     static_cast<unsigned long long>(g_fills), static_cast<unsigned long long>(g_rebuilt));
+                     static_cast<unsigned long long>(g_sprites), static_cast<unsigned long long>(g_fills), static_cast<unsigned long long>(g_rebuilt));
     }
 #endif
 }

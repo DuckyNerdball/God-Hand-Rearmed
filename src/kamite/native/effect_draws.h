@@ -7,8 +7,7 @@
 // (cObjBase_KageDraw). The draw list carries the record's number with the packet through the DMA walk (draw_list.h,
 // ps2_listed_packets.h); where the VU thread would run the packet, it sends the record instead: the registers, the native
 // draw's side packet (ps2_native_draw.h, program 5) and the registers the packet puts back. The PS2 packet is still
-// written and then not read (K, Dec 6), until the whole chain goes; with the records off (Direct3D 11,
-// KAMITE_NATIVE_RENDER=0) it runs as before.
+// written and then not read (K, Dec 6), until the whole chain goes.
 
 #include "runtime/ps2_native_draw.h"
 
@@ -44,12 +43,12 @@ namespace kamite::native::effect_draws
     bool reloaded(const uint8_t *ram, uint32_t head, uint32_t half);
     extern bool g_enabled; // the records are on (enable)
 
-    // VU thread: a strip's (or fan's) side packet, with its GS packet behind it unless the records go alone.
+    // VU thread: a strip's (or fan's) side packet.
     void appendStrip(std::vector<uint8_t> &side, uint32_t program, uint32_t prim, const NativeDrawVertex *v, uint32_t count);
 
     // render/native_render.cpp, after draw_list::begin: the records are sent as native draws (off: every packet runs as it
-    // is). alone: no GS packet behind a record (live); else its own follows (KAMITE_NATIVE_RENDER=shadow's comparison)
-    void enable(bool on, bool alone);
+    // is).
+    void enable(bool on);
 #if !defined(KAMITE_RELEASE)
     void report(std::FILE *file); // render.txt's lines
 #endif

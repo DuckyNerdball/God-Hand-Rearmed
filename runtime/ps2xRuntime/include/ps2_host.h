@@ -1,8 +1,7 @@
 #pragma once
 
 // The host layer (the SDL_GPU swap, step 4 D: the tech deck's claude/swap-plan.md "Step 4 D"): the game window, keys, mouse,
-// cursor and monitors behind one API. Today's raylib (GLFW) window is behind it by default; with KAMITE_NEW_RENDERER=1 (GHR.ini
-// [Runtime], hidden, dev builds) an SDL3 window drawn by the new renderer. The calls keep raylib's names, key codes
+// cursor and monitors behind one API: an SDL3 window drawn by the renderer (raylib's for the launcher). The calls keep raylib's names, key codes
 // (KeyboardKey: controls.ini's names), mouse button numbers and window flags, so a call site only gains the namespace; at
 // step 5 raylib goes and these stay. The launcher (step 4 F) still calls raylib itself.
 
@@ -21,12 +20,15 @@ namespace ps2x::host
         }
     };
 
-    // The SDL window is in use (KAMITE_NEW_RENDERER=1 read once, and this build has SDL's video subsystem).
+    // The game's window is SDL's: this build has SDL's video subsystem.
     bool sdl();
     // The SDL window (SDL_Window*), nullptr before OpenSdlWindow or without sdl().
     void *sdlWindow();
     // Main thread. Makes the game window (hidden: shown by ClearWindowState(FLAG_WINDOW_HIDDEN)). false: no window.
     bool OpenSdlWindow(const char *title, int width, int height, bool hidden);
+    // Linux, before raylib's GLFW starts (the launcher's window, a monitor's size): X11 (Xwayland under a Wayland session) when
+    // there is an X11 display, as the packages expect (tools/package.py). Nothing elsewhere.
+    void PreferX11();
     // The native window under the SDL window: an HWND on Windows, the X11 window id on Linux (0 on Wayland).
     void *NativeWindow();
 
@@ -103,4 +105,18 @@ namespace ps2x::host
     UiFn Ui();
     // Every SDL event of the window, before the host reads it (main thread): the overlays' ImGui
     void SetUiEvents(DeviceEventFn fn);
+
+    // What the host loop and the F2 menu draw over the picture: src/kamite/render/ui/host_ui.cpp gives these once its ImGui is
+    // up; nothing shows before. Any thread.
+    struct Overlays
+    {
+        // A message box at the top left (background rgba, fade) and the FPS line at the bottom left; empty: none
+        void (*osd)(const char *top, uint32_t topRgba, float topAlpha, const char *bottom);
+        void (*menu)(void *draw, void *user);  // the F2 menu (a Pcsx2GsMenuFn; nullptr hides it)
+        void (*menuInput)(const void *input);  // a Pcsx2GsMenuInput
+    };
+    void SetOverlays(const Overlays *overlays);
+    void SetOsd(const char *top, uint32_t topRgba, float topAlpha, const char *bottom);
+    void SetMenu(void *draw, void *user);
+    void SetMenuInput(const void *input);
 } // namespace ps2x::host

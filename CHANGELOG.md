@@ -8,6 +8,9 @@ Newest first, one line per change; the code comments say how.
 - F2: Precise depth's description says what it does now.
 - Fix: Demon Shannon's pulsing head no longer jumps for a moment once a pulse at 60 FPS.
 - Fix: looping animations no longer twitch for one frame each time they start over at 60 FPS.
+- Fix: a new Graphics API in OPTIONS says again that it applies from the next start.
+- Removed: the GIF dump and Draw dump keys (they did nothing since the new renderer).
+- Internal: PCSX2's GS can no longer be switched back on; the game talks to the renderer and its overlays directly.
 
 ## December 20, 2026
 

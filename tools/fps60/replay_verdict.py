@@ -22,8 +22,8 @@ a build is accepted; without it the previous build's .prev files and fingerprint
               picture is the same in both runs of both builds (ours = the GS's: "gpu" below; a Twice draws ours on D3D12 in
               run 1, on Vulkan in run 2), or, without the GS's, where ours is. "pic(GS)": the GS's (pic.bin, rung 5's live
               grill), where the reference has none of ours; "gspic": the GS's beside ours, shown only when it moved.
-              Without the GS in the batch (stage A): "pic(Vulkan)" / "pic(D3D12)", each run against the reference's run on
-              the same API, a frame counting where the reference's GS picture was the same in both its runs (K, Q13)
+              Without the GS in the batch (stage A on): "pic(Vulkan)" / "pic(D3D12)", each run against the reference's run on
+              the same API (K, Q13), the pictures in the order they were shown (shown_verdict)
   promote     --promote takes the new renderer's pictures (gpupic*.bin) only from a Twice (run 1's file there) and only
               where its Vulkan run equals the GS's ("gpu ... | Vulkan ="); it lists the others. A batch without the GS (the
               swap's step 5 item 4, stage A on: pic.bin missing) gives both runs' pictures, each its API's reference. D3D12 is read for big moves
@@ -51,6 +51,7 @@ replay). Anything that moves: list every commit in the
 range (render, HUD and tools commits too, not only natives) before blaming one (Nov 23: a 16:9 HUD commit moved 8 cases'
 chains and was blamed on func_00154240 for two builds).
 """
+import difflib
 import glob
 import os
 import re
@@ -114,6 +115,33 @@ def pic_verdict(cur, cur1, ref, ref1, label="pic", stable=None):
     if not diff:
         return f"{label} ={extra}"
     return f"{label} != {len(diff)} from frame {diff[0]} to {diff[-1]}{extra}"
+
+
+def shown_verdict(cur, ref, label):
+    """gpupic.bin of two builds with no GS beside: the pictures in the order they were shown. A picture stays up for one vsync or
+    more, and the boot has a vsync more or less from run to run (host timing), so neither the numbers nor the places are compared:
+    the digests alone, repeats dropped. "=" or how many of this build's pictures the reference hasn't at their place, by this
+    build's frames; "(N -> M)": the counts, where they differ."""
+    a, b = chain_records(ref, "pic"), chain_records(cur, "pic")
+    if a is None or b is None:
+        return f"{label} -"
+
+    def shown(records):
+        out = []
+        for r in records:
+            if not out or out[-1][0] != r[1:]:
+                out.append((r[1:], r[0]))
+        return out
+
+    a, b = shown(a), shown(b)
+    ops = difflib.SequenceMatcher(None, [x[0] for x in a], [x[0] for x in b], autojunk=False).get_opcodes()
+    # one picture more or less at the very end: the same run let go a vsync later
+    moved = [o for o in ops if o[0] != "equal" and not (o[0] != "replace" and o[1] >= len(a) - 1 and o[3] >= len(b) - 1)]
+    if not moved:
+        return f"{label} ="
+    n = sum(max(o[2] - o[1], o[4] - o[3]) for o in moved)
+    first, last = b[min(moved[0][3], len(b) - 1)][1], b[min(max(moved[-1][4] - 1, moved[-1][3]), len(b) - 1)][1]
+    return f"{label} != {n} from frame {first} to {last}" + (f" ({len(a)} -> {len(b)})" if len(a) != len(b) else "")
 
 
 def gpu_verdict(pic, gpupic, totals):
@@ -465,14 +493,12 @@ def main():
                 else:
                     gs_pic = pic_verdict(base + ".pic.bin", base + ".pic.run1.bin", base + ".pic.prev.bin", "")
             # the swap's step 5 item 4, stage A (no GS in this batch): ours against the reference's ours of the same API (K, Q13: run
-            # 2 Vulkan, run 1 of a Twice Direct3D 12), a frame counting where the reference's GS picture was the same in its two runs
+            # 2 Vulkan, run 1 of a Twice Direct3D 12). Until Dec 22 by index, and only where the GS's own old pictures in cases/ref agreed in
+            # their two runs: CHAIR_TABLE_GLASS 60 compared 25 of 342 and said "="
             if not os.path.exists(base + ".pic.bin") and os.path.exists(base + ".gpupic.bin") and os.path.exists(rbase + ".gpupic.bin"):
-                stable = ((rbase + ".pic.bin", rbase + ".pic.run1.bin", rbase + ".pic.bin", rbase + ".pic.run1.bin")
-                          if os.path.exists(rbase + ".pic.bin") else None)
-                out.append(pic_verdict(base + ".gpupic.bin", "", rbase + ".gpupic.bin", "", label="pic(Vulkan)", stable=stable))
+                out.append(shown_verdict(base + ".gpupic.bin", rbase + ".gpupic.bin", "pic(Vulkan)"))
                 if os.path.exists(base + ".gpupic.run1.bin") and os.path.exists(rbase + ".gpupic.run1.bin"):
-                    out.append(pic_verdict(base + ".gpupic.run1.bin", "", rbase + ".gpupic.run1.bin", "", label="pic(D3D12)",
-                                           stable=stable))
+                    out.append(shown_verdict(base + ".gpupic.run1.bin", rbase + ".gpupic.run1.bin", "pic(D3D12)"))
             # step 4 E: ours is the picture wherever both this batch and the reference have it
             elif os.path.exists(base + ".gpupic.bin") and os.path.exists(rbase + ".gpupic.bin"):
                 stable = ((base + ".pic.bin", base + ".pic.run1.bin", rbase + ".pic.bin", rbase + ".pic.run1.bin")

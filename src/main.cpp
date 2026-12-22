@@ -13,7 +13,6 @@
 #include "runtime/ps2_save_state.h"
 #include "ps2_runtime.h"
 #include "runtime/gs/gs_gpu_backend.h"
-#include "runtime/gs/gs_pcsx2_backend.h"
 #include "ps2_host.h"
 #include "runtime/gs/gs_threaded_backend.h"
 #include "kamite/olivia_player.h"
@@ -989,9 +988,8 @@ int main(int argc, char *argv[])
     std::vector<std::pair<std::string, std::string>> padLayout;
     const std::string migrationNote = migrateOldSettings(exeDir);
     std::vector<std::string> settingNotes = loadSettings(exeDir / "GHR.ini", exeDir, padLayout);
-    // The swap's step 5 (swap-plan.md "Step 5 map", item 2): Direct3D 11 is the old GS's only; with the new renderer live it
-    // draws Direct3D 12 (Vulkan when that cannot start) and the GS beside it, until it goes, Vulkan
-    if (const char *api = std::getenv("PS2X_PCSX2_API"); api && std::string(api) == "dx11" && ps2x::host::sdl())
+    // Direct3D 11 was the old renderer's: Direct3D 12 (Vulkan when that cannot start)
+    if (const char *api = std::getenv("PS2X_PCSX2_API"); api && std::string(api) == "dx11")
     {
         kamite::setEnvValue("PS2X_PCSX2_API", "d3d12");
         settingNotes.push_back("GraphicsAPI=dx11 is the old renderer's: the new renderer draws Direct3D 12");
@@ -1241,25 +1239,19 @@ int main(int argc, char *argv[])
             [](PS2Runtime &, void *userData) { static_cast<PS2DebugPanel *>(userData)->initialize(); },
             [](PS2Runtime &rt, void *userData)
             {
-                auto *panel = static_cast<PS2DebugPanel *>(userData);
-                panel->draw(rt);
-                // With PCSX2's GS its window covers this one: hidden while the debugger is open.
-                GSPcsx2Backend::SetHostUiVisible(panel->isVisible());
+                static_cast<PS2DebugPanel *>(userData)->draw(rt);
             },
             [](PS2Runtime &, void *userData) { static_cast<PS2DebugPanel *>(userData)->shutdown(); },
             &debugPanel);
-        // KAMITE_NEW_RENDERER=1 (the swap's step 4 D2): the debugger drawn by the new renderer's overlays' ImGui, its hotkey
-        // polled at every present call (the draw callback above is raylib's window's)
+        // The debugger is drawn by the renderer's overlays' ImGui, its hotkey polled at every present call (the draw callback
+        // above is raylib's window's)
         static PS2Runtime *s_uiRuntime = &runtime;
         ps2x::host::SetUi([](bool draw)
             {
                 if (draw)
                     debugPanel.draw(*s_uiRuntime);
                 else
-                {
                     debugPanel.pollToggle();
-                    GSPcsx2Backend::SetHostUiVisible(debugPanel.isVisible());
-                }
                 return debugPanel.isVisible();
             });
 #endif

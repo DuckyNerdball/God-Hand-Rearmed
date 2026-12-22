@@ -5,7 +5,6 @@
 #include "kamite/native/draw_list.h"
 #include "kamite/native/effect_draws.h"
 #include "kamite/native/screen_passes.h"
-#include "runtime/gs/gs_pcsx2_backend.h"
 #include "runtime/ps2_memory.h"
 
 #include <algorithm>
@@ -834,13 +833,13 @@ namespace kamite::native::screen_draws
         g_movieSent.fetch_add(1u, std::memory_order_relaxed);
     }
 
-    bool drawn() { return g_enabled && gsPcsx2NativeOn(); }
-    bool alone() { return drawn() && GSPcsx2Backend::OursAlone(); }
+    bool drawn() { return g_enabled; }
+    bool alone() { return g_enabled; }
     void notePass(bool ours) { ++(ours ? g_passes : g_passesLeft); }
 
     uint32_t recordAt(const uint8_t *ram, uint32_t head, uint32_t tail)
     {
-        if (!ram || !drawn()) // (Direct3D 11, or Vulkan that fell back to it: the GS's own)
+        if (!ram || !drawn())
             return 0u;
         if (g_takenAt < g_taken.size() && g_taken[g_takenAt] == head)
         {

@@ -32,7 +32,6 @@ namespace kamite::native::effect_draws
         std::vector<NativeDrawVertex> g_vertices;
         uint32_t g_serial = 0u;
         std::atomic<uint64_t> g_vertexEnd{0u};
-        bool g_alone = true;
         // game thread
         uint64_t g_listed = 0u, g_deepZ = 0u, g_read = 0u, g_unread = 0u, g_rebuilt = 0u;
         // VU thread
@@ -152,11 +151,9 @@ namespace kamite::native::effect_draws
         draw.count = count;
         draw.tag[0] = count | 1ull << 15 | 1ull << 46 | static_cast<uint64_t>(prim) << 47 | 3ull << 60; // EOP, PRE, PACKED ST, RGBAQ, XYZF2
         draw.tag[1] = 0x412u;
-        draw.packetOmitted = g_alone;
+        draw.packetOmitted = true;
         draw.vertices = v;
         appendNativeDrawPacket(side, draw);
-        if (!g_alone)
-            appendNativeDrawRebuiltPacket(side, draw);
     }
 
     void queued(const Draw &draw, uint32_t half, uint64_t headTag)
@@ -220,10 +217,9 @@ namespace kamite::native::effect_draws
         return true;
     }
 
-    void enable(bool on, bool alone)
+    void enable(bool on)
     {
         g_enabled = on && draw_list::g_on;
-        g_alone = alone;
         if (g_enabled)
         {
             g_records.assign(kDraws, Record{});

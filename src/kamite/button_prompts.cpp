@@ -1,7 +1,7 @@
 #include "kamite/button_prompts.h"
 #include "kamite/hd_textures.h"
 #include "kamite/prompt_hd.h"
-#include "runtime/gs/gs_pcsx2_backend.h"
+#include "runtime/gs/gs_settings.h"
 
 #include "kamite/button_prompt_sheets.h"
 #include "kamite/crate_prompts.h"
@@ -719,7 +719,7 @@ namespace kamite::button_prompts
                 return;
             handToRenderer(g_stickSheet.name, image, true); // (cache/hd-sticks: the GS snaps it)
             const std::u8string native = path.u8string();
-            GSPcsx2Backend::SetOption("texture_add", std::string(native.begin(), native.end()).c_str());
+            ps2x::gs::setOption("texture_add", std::string(native.begin(), native.end()).c_str());
             g_sticksShown = want;
             KM_INFO(Game, "button prompts: the tutorials' sticks: " << (art ? prompt_hd::setName(set) : "the original art")
                                                                     << (modern ? ", no stick pictures (Modern)" : ", no LEFT stick picture"));
@@ -871,7 +871,7 @@ namespace kamite::button_prompts
                             continue;
                         handToRenderer(name, hd, false);
                         const std::u8string native = path.u8string();
-                        GSPcsx2Backend::SetOption("texture_add", std::string(native.begin(), native.end()).c_str());
+                        ps2x::gs::setOption("texture_add", std::string(native.begin(), native.end()).c_str());
                         added = true;
                     }
                     if (!playStation && !added)
@@ -919,7 +919,7 @@ namespace kamite::button_prompts
                                     {
                                         handToRenderer(crateName, crateHd, false);
                                         const std::u8string native = path.u8string();
-                                        GSPcsx2Backend::SetOption("texture_add", std::string(native.begin(), native.end()).c_str());
+                                        ps2x::gs::setOption("texture_add", std::string(native.begin(), native.end()).c_str());
                                         crateHdAdded = true;
                                         std::this_thread::sleep_for(std::chrono::milliseconds(100));
                                     }

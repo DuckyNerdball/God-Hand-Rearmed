@@ -12,7 +12,7 @@
 #include <vector>
 
 #if defined(PS2X_HAS_SDL_VIDEO)
-#include <SDL3/SDL.h> // the new renderer's window (KAMITE_NEW_RENDERER=1, the swap's step 4 D2)
+#include <SDL3/SDL.h> // the game's window
 #endif
 
 // GLFW, built into raylib (rglfw.c; raylib does not expose GLFW's header): the cursor calls, declared as glfw3.h does.

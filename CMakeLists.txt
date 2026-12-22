@@ -97,8 +97,8 @@ endif()
 
 # PCSX2's GS (hardware renderer) as pcsx2gs.dll (DX11), loaded at run time when [Video] Renderer=pcsx2 (the default).
 # ON by default: its wrapper carries the game's GameIndex fixes and serial (thirdparty/pcsx2-gs/compat/Bridge.cpp,
-# HostStubs.cpp). The runtime falls back to its own GS when the DLL is missing (gs_pcsx2_backend.cpp,
-# GSPcsx2Backend::Requested), and -DKAMITE_PCSX2_GS=OFF builds without it.
+# HostStubs.cpp). Nothing loads it since stage B's first step (the tech deck's claude/stage-b-plan.md): it goes with step B3;
+# -DKAMITE_PCSX2_GS=OFF builds without it.
 option(KAMITE_PCSX2_GS "Build PCSX2's GS (pcsx2gs.dll)" ON)
 # Linux: libpcsx2gs.so with the Vulkan renderer only, presenting into an X11 child window (Xwayland under Wayland,
 # gamescope's on the Steam Deck); libshaderc_shared.so.1 and resources/ next to GHR, as on Windows.
@@ -168,27 +168,6 @@ if(KAMITE_BUILD_TESTS)
         add_test(NAME pcsx2_gs_smoke
             COMMAND "${CMAKE_SOURCE_DIR}/thirdparty/pcsx2-gs/test/run_smoke.sh" "$<TARGET_FILE:pcsx2_gs_smoke>" 30)
         set_tests_properties(pcsx2_gs_smoke PROPERTIES TIMEOUT 300)
-
-        # gs_pcsx2_backend_test: the runtime's side (gs_pcsx2_backend.cpp) with a raylib game window and no disc: the
-        # library found next to the executable, the X11 child window, resizes, hiding, the API switch, KAMITE_HOME, and
-        # the first start's "Preparing shaders" notice (runtime/gs/gs_shader_notice.h) with its shader count.
-        add_executable(gs_pcsx2_backend_test
-            runtime/ps2xRuntime/test/gs_pcsx2_backend_test.cpp runtime/ps2xRuntime/src/lib/gs/gs_pcsx2_backend.cpp
-            runtime/ps2xRuntime/src/lib/gs/gs_shader_notice_draw.cpp
-            runtime/ps2xRuntime/src/lib/gs/gs_frame_list.cpp # the option tap (frame::option, the swap's step 3)
-            runtime/ps2xRuntime/src/lib/ps2_host.cpp) # the host layer (its raylib half here; the swap's step 4 D)
-        target_include_directories(gs_pcsx2_backend_test PRIVATE runtime/ps2xRuntime/include)
-        find_package(X11 REQUIRED)
-        find_package(Threads REQUIRED)
-        target_link_libraries(gs_pcsx2_backend_test PRIVATE pcsx2gs_api raylib X11::X11 Threads::Threads ${CMAKE_DL_LIBS})
-        set_target_properties(gs_pcsx2_backend_test PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
-        add_dependencies(gs_pcsx2_backend_test pcsx2gs)
-        add_dependencies(kamite_test_programs gs_pcsx2_backend_test)
-        add_test(NAME gs_pcsx2_backend_test
-            COMMAND "${CMAKE_SOURCE_DIR}/thirdparty/pcsx2-gs/test/run_smoke.sh" "$<TARGET_FILE:gs_pcsx2_backend_test>" 40)
-        set_tests_properties(gs_pcsx2_backend_test PROPERTIES TIMEOUT 300)
-        add_test(NAME gs_pcsx2_backend_no_x11
-            COMMAND "${CMAKE_COMMAND}" -E env --unset=DISPLAY "$<TARGET_FILE:gs_pcsx2_backend_test>" --no-x11)
     endif()
 endif()
 

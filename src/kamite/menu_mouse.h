@@ -44,7 +44,7 @@ namespace kamite::menu_mouse
     // the same time, whichever runs first in a frame): the dialog boxes' click-anywhere outside their own states.
     Hover hoverIfIdle(const uint8_t *rdram, const Rect *items, int count);
 
-    // A rectangle in window pixels (the port's own screen items: GSPcsx2Backend::ScreenItemRect) in the game's 2D, as
+    // A rectangle in window pixels (the port's own screen items: kamite::host_ui::ScreenItemRect) in the game's 2D, as
     // hover maps the pointer. False before the GS has presented.
     bool fromWindow(const uint8_t *rdram, const float window[4], Rect &out);
     // A rectangle in fractions of the picture (0..1 across and down: the port's own screen items' x / y) in the game's

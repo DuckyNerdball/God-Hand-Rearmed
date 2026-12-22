@@ -15,8 +15,6 @@
 #include "game_overrides.h"
 #include "ps2_runtime_macros.h"
 #include "runtime/gs/gs_frontend.h"
-#include "runtime/gs/gs_pcsx2_backend.h"
-#include "runtime/gs/gs_shader_notice.h"
 #include "runtime/gs/gs_shared_present.h"
 #include "runtime/ee_scheduler.h"
 #include "ThreadPriority.h"
@@ -31,7 +29,6 @@
 #include "ps2_host_cursor.h"
 void ps2xSetLocalToHostGs(GS *gs); // ps2_memory.cpp: VIF1 FIFO image downloads
 void ps2xRequestVu1Trace(uint32_t fields); // vu/ps2_vu1_core.cpp: F8 debug capture
-void ps2xRequestGifDump(uint32_t fields, const char *path); // gs/gs_pcsx2_backend.cpp: F10 GIF dump (PCSX2 renderer)
 bool ps2xVu1LastRunHitBudget(); // vu/ps2_vu1_core.cpp: sweep R2
 #include "ps2x/iop/iop_subsystem.h"
 
@@ -259,7 +256,7 @@ namespace ps2_host_display
         uint64_t startFrames = 0u;
         uint64_t startFields = 0u;
         uint32_t presents = 0u;
-        uint64_t startGsPresents = 0u;
+        uint64_t startShown = 0u;
         double worstPresentMs = 0.0;
         std::string text = "FPS ...";
 
@@ -274,13 +271,12 @@ namespace ps2_host_display
             const uint64_t frames = gameFrames.load(std::memory_order_relaxed);
             worstPresentMs = static_cast<double>(worstGameFrameUs.exchange(0, std::memory_order_relaxed)) / 1000.0;
             const double fields = static_cast<double>(field - startFields) / seconds;
-            // With PCSX2's GS the screen is its presents on the GS thread, not this loop's.
-            if (GSPcsx2Backend::Active() || ps2x::host::sdl())
+            // The renderer's presenter counts the pictures it put on screen, not this loop's rounds.
+            if (ps2x::host::sdl())
             {
-                // the new renderer alone (the swap's step 5 item 4, stage A): its presenter's count
-                const uint64_t gsPresents = GSPcsx2Backend::Active() ? GSPcsx2Backend::Presents() : ps2x::host::Presented();
-                presents = static_cast<uint32_t>(gsPresents - startGsPresents);
-                startGsPresents = gsPresents;
+                const uint64_t shown = ps2x::host::Presented();
+                presents = static_cast<uint32_t>(shown - startShown);
+                startShown = shown;
             }
             char line[160];
             std::snprintf(line, sizeof(line), "Game %.0f FPS | Screen %.0f | Speed %.0f%% | worst frame %.0f ms",
@@ -1333,7 +1329,7 @@ void ps2_host_display::openHostWindow(const char *title, bool forLauncher)
     static std::string s_appliedSize; // the window size last applied (below)
     if (ps2x::host::sdl() && !ps2x::host::sdlWindow() && !forLauncher)
     {
-        // The new renderer's SDL window (KAMITE_NEW_RENDERER=1; the swap's step 4 D): the launcher's raylib window goes (on
+        // The game's SDL window: the launcher's raylib window goes (on
         // Windows behind the black cover, as below), the SDL one is made hidden, shaped, then shown.
         Vector2 origin{0.0f, 0.0f};
         const bool launcher = ::IsWindowReady();
@@ -1348,7 +1344,7 @@ void ps2_host_display::openHostWindow(const char *title, bool forLauncher)
         }
         if (!ps2x::host::OpenSdlWindow(title, HOST_WINDOW_WIDTH, HOST_WINDOW_HEIGHT, true))
         {
-            std::cerr << "[window] error: could not open the game window (SDL, KAMITE_NEW_RENDERER=1)" << std::endl;
+            std::cerr << "[window] error: could not open the game window (SDL)" << std::endl;
             std::fflush(stdout);
             std::fflush(stderr);
             std::_Exit(1);
@@ -1385,9 +1381,7 @@ void ps2_host_display::openHostWindow(const char *title, bool forLauncher)
     if (!ps2x::host::IsWindowReady())
     {
         SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_WINDOW_ALWAYS_RUN | (ps2_host_display::vsyncEnabled() ? FLAG_VSYNC_HINT : 0u));
-#if !defined(_WIN32)
-        GSPcsx2Backend::BeforeHostWindow(); // Linux: GLFW on X11 for PCSX2's GS (its child window is an X11 one)
-#endif
+        ps2x::host::PreferX11();
 #if defined(__linux__) && !defined(__ANDROID__)
         // raylib 5.5's InitWindow logs "Failed to initialize GLFW" and goes on regardless: rlglInit then calls GL
         // through null pointers and the process dies inside InitWindow. GLFW is started here first (raylib's own
@@ -1518,7 +1512,6 @@ bool PS2Runtime::initialize(const char *title)
         m_audioBackend.setAudioReady(IsAudioDeviceReady());
         GSSharedPresent::CaptureHostContext();
         ps2xHostVsyncSetWindow(ps2x::host::GetWindowHandle()); // the vblank lock follows the window's monitor (Kernel/host_vsync.cpp)
-        GSPcsx2Backend::AttachHostWindow(ps2x::host::GetWindowHandle()); // PCSX2's GS: its child window over the game area
 #endif
         const bool coreReady = syncCoreSubsystems();
         GSSharedPresent::RestoreHostContext();
@@ -3548,8 +3541,7 @@ void PS2Runtime::run()
     ThreadPriority::RaiseCurrentThread(ThreadPriority::Level::AboveNormal);
     uint64_t tick = 0;
     std::ofstream frameTimes;
-    // With PCSX2's GS the presents happen on the GS thread: GSPcsx2Backend writes this file instead.
-    if (const char *path = std::getenv("PS2X_FRAME_TIMES"); path && *path && !GSPcsx2Backend::Active())
+    if (const char *path = std::getenv("PS2X_FRAME_TIMES"); path && *path)
     {
         frameTimes.open(path);
         if (frameTimes)
@@ -3644,16 +3636,9 @@ void PS2Runtime::run()
                                             (static_cast<uint32_t>(m_memory.gs().dispfb2 & 0x1FFu) << 9u) |
                                             (static_cast<uint32_t>(m_memory.gs().pmode & 3u) << 18u) |
                                             static_cast<uint32_t>(eeScheduler().currentVSyncTick() << 20u));
-        // PCSX2's GS presents into its child window on the GS thread; this loop then only keeps the window, the input
-        // and the pacing.
-        const bool pcsx2Gs = GSPcsx2Backend::Active();
-        // the new renderer's window (alone since the swap's step 5 item 4, stage A): the OSD goes to its overlays, no raylib frame
-        if (pcsx2Gs || ps2x::host::sdl())
+        // The renderer's window: the messages and the FPS line go to its overlays, no raylib frame
+        if (ps2x::host::sdl())
         {
-            if (pcsx2Gs)
-                GSPcsx2Backend::HostTick();
-            // The overlays fpsOverlay.draw() and the save-state message draw with raylib below would be hidden under
-            // the GS window: the GS draws them (same texts, same places).
             std::string top;
             uint32_t topRgba = 0xCC000000u;
             float topAlpha = 0.0f;
@@ -3667,7 +3652,7 @@ void PS2Runtime::run()
                 topAlpha = top.empty() ? 0.0f : 1.0f;
                 topRgba = 0xCC3721BEu; // raylib MAROON (190, 33, 55), 80%
             }
-            GSPcsx2Backend::SetOsd(top.c_str(), topRgba, topAlpha, ps2_host_display::fpsCounter() ? fpsOverlay.text.c_str() : "");
+            ps2x::host::SetOsd(top.c_str(), topRgba, topAlpha, ps2_host_display::fpsCounter() ? fpsOverlay.text.c_str() : "");
         }
         else
             UploadFrame(frameTex, this, presentWidth, presentHeight, hashImages, sharedFrame);
@@ -3692,29 +3677,13 @@ void PS2Runtime::run()
             sharedFrame.height = presentHeight;
         }
 
-        // With PCSX2's GS the image is the child window's; this window presents nothing of its own unless the F12
-        // debugger (drawn by raylib) is open. Its black frames covered the child in fullscreen: a window as big as the
-        // monitor gets its swap chain flipped straight to the screen, skipping the composition that puts the child on
-        // top (PROGRESS §98). PS2X_HOST_PRESENT=1 always presents, as before.
-        static const bool alwaysPresent = []
-        { const char *v = std::getenv("PS2X_HOST_PRESENT"); return v && *v == '1'; }();
-        // The GS's first start compiling its shaders: this window shows the "Preparing shaders" notice (the child is
-        // hidden meanwhile, GSPcsx2Backend::HostTick).
-        std::string noticeTitle, noticeDetail;
-        float noticeBlockStart = 0.0f, noticeBlockEnd = 0.0f;
-        const bool shaderNotice = pcsx2Gs && GSPcsx2Backend::ShaderNotice(noticeTitle, noticeDetail, noticeBlockStart, noticeBlockEnd);
-        const bool newRenderer = ps2x::host::sdl(); // KAMITE_NEW_RENDERER=1: the new renderer presents (step 4 D)
-        const bool hostPresents = !newRenderer && (!pcsx2Gs || alwaysPresent || GSPcsx2Backend::HostUiVisible() || shaderNotice);
+        const bool newRenderer = ps2x::host::sdl(); // the renderer presents
+        const bool hostPresents = !newRenderer;
         static uint32_t newPresents = 0u;
         if (newRenderer)
         {
             ps2x::host::PollInputEvents();
             ps2_host_display::notePump();
-            // Ctrl + Shift + G: PCSX2's GS's picture of the same moment over ours, and back (a dev A/B while both draw)
-            if (pcsx2Gs && ps2x::host::IsKeyPressed(KEY_G) &&
-                (ps2x::host::IsKeyDown(KEY_LEFT_CONTROL) || ps2x::host::IsKeyDown(KEY_RIGHT_CONTROL)) &&
-                (ps2x::host::IsKeyDown(KEY_LEFT_SHIFT) || ps2x::host::IsKeyDown(KEY_RIGHT_SHIFT)))
-                GSPcsx2Backend::SetShownOverNewRenderer(!GSPcsx2Backend::ShownOverNewRenderer());
             if (const ps2x::host::PresentFn present = ps2x::host::Presenter())
             {
                 present();
@@ -3723,16 +3692,11 @@ void PS2Runtime::run()
             else
                 std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
-        else if (!hostPresents)
-        {
-            ps2x::host::PollInputEvents();
-            ps2_host_display::notePump();
-        }
         else
         {
         BeginDrawing();
         ClearBackground(BLACK);
-        if (!pcsx2Gs && displayTex.id != 0 && presentWidth != 0u && presentHeight != 0u)
+        if (displayTex.id != 0 && presentWidth != 0u && presentHeight != 0u)
         {
             const float screenWidth = static_cast<float>(ps2x::host::GetScreenWidth());
             const float screenHeight = static_cast<float>(ps2x::host::GetScreenHeight());
@@ -3752,8 +3716,6 @@ void PS2Runtime::run()
             const Rectangle dstRect{(screenWidth - dstWidth) * 0.5f, (screenHeight - dstHeight) * 0.5f, dstWidth, dstHeight};
             DrawTexturePro(displayTex, srcRect, dstRect, Vector2{0.0f, 0.0f}, 0.0f, WHITE);
         }
-        if (shaderNotice)
-            ps2x::gs::drawShaderNotice(noticeTitle.c_str(), noticeDetail.c_str(), noticeBlockStart, noticeBlockEnd);
         if (m_debugUiInitialized && m_debugUiDrawCallback)
         {
             m_debugUiDrawCallback(*this, m_debugUiUserData);
@@ -3791,7 +3753,7 @@ void PS2Runtime::run()
         }
 #if defined(_WIN32)
         // The launcher hand-off's black cover (openHostWindow) goes once the game's own frames are on screen.
-        if (newRenderer ? newPresents >= 2u : (!pcsx2Gs || GSPcsx2Backend::Presents() >= 2u || shaderNotice))
+        if (!newRenderer || newPresents >= 2u)
             ps2xHostHandoffCoverHide();
 #endif
         // The image shown: the GS thread's shared-present sequence, or (copy path) the field it was uploaded for.
@@ -3905,25 +3867,6 @@ void PS2Runtime::run()
         {
             std::fprintf(stderr, "[Shift+F8] debug dump requested\n");
             s_debugDumpHandler();
-        }
-        if (!shortcutsOff && ps2x::hotkeys::pressed(Action::GifDump))
-        {
-            // Debug capture: the GIF stream of the next 2 fields as sent to PCSX2's GS (gif_<tick>.bin, the
-            // PS2X_GIF_DUMP format; tools/gs/gif_dump.py lists its draws).
-            const unsigned long long tick = static_cast<unsigned long long>(m_memory.gs().vsyncTick.load());
-            char name[64];
-            std::snprintf(name, sizeof(name), "gif_%llu.bin", tick);
-            ps2xRequestGifDump(2u, name);
-        }
-        if (!shortcutsOff && ps2x::hotkeys::pressed(Action::DrawDump))
-        {
-            // Debug capture (Shift+F10): every draw of the next frame as PCSX2's GPU renderer gets it, with the frame's colour and
-            // depth (drawdump_<tick>.bin / _rt.png / _depth.png; pcsx2gs "draw_dump").
-            const unsigned long long tick = static_cast<unsigned long long>(m_memory.gs().vsyncTick.load());
-            char name[64];
-            std::snprintf(name, sizeof(name), "drawdump_%llu", tick);
-            const bool sent = GSPcsx2Backend::SetOption("draw_dump", name);
-            std::fprintf(stderr, "[Shift+F10] draw dump %s: %s\n", sent ? "requested" : "not available (rebuild pcsx2gs.dll)", name);
         }
 
         if (ps2x::host::WindowShouldClose())

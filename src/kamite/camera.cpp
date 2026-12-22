@@ -43,7 +43,7 @@
 #include "kamite/function_hooks.h"
 #include "ps2_runtime.h"
 #include "ps2_runtime_macros.h" // GPR_U32
-#include "runtime/gs/gs_pcsx2_backend.h"
+#include "runtime/gs/gs_settings.h"
 #include "runtime/ps2_game_menu.h"
 
 #include <algorithm>
@@ -598,7 +598,7 @@ namespace kamite
         void seeThroughOff()
         {
             if (g_seeSent)
-                GSPcsx2Backend::SetOption("see_through", "0");
+                ps2x::gs::setOption("see_through", "0");
             g_seeSent = false;
         }
 
@@ -897,7 +897,7 @@ namespace kamite
                               g_seeWall.load(std::memory_order_relaxed) / 100.0f);
             if (!g_seeSent)
                 KM_TRACE(Game, "see-through on: " << text);
-            g_seeSent = GSPcsx2Backend::SetOption("see_through", text);
+            g_seeSent = ps2x::gs::setOption("see_through", text);
             g_seeReadout[0].store(ox - 2048.0f, std::memory_order_relaxed);
             g_seeReadout[1].store(oy - 2048.0f, std::memory_order_relaxed);
             g_seeReadout[2].store(orx, std::memory_order_relaxed);
@@ -1218,9 +1218,9 @@ namespace kamite
             g_preciseDepth = ini.getBool("Video", "PreciseDepth", true);
             g_perspectiveShading = ini.getBool("Video", "PerspectiveShading", true);
             loadExtras(ini);
-            GSPcsx2Backend::SetOption("precise_depth", g_preciseDepth.load() ? "1" : "0");
-            GSPcsx2Backend::SetOption("perspective_shading", g_perspectiveShading.load() ? "1" : "0");
-            GSPcsx2Backend::SetOption("dof", g_depthOfField.load() ? "1" : "0");
+            ps2x::gs::setOption("precise_depth", g_preciseDepth.load() ? "1" : "0");
+            ps2x::gs::setOption("perspective_shading", g_perspectiveShading.load() ? "1" : "0");
+            ps2x::gs::setOption("dof", g_depthOfField.load() ? "1" : "0");
             if (!quiet)
                 setStatus("Back to the values in GHR.ini.");
         }
@@ -1341,8 +1341,7 @@ namespace kamite
             if (ui->checkbox("Depth of field##dof", &dof))
             {
                 g_depthOfField = dof != 0;
-                if (!GSPcsx2Backend::SetOption("dof", dof ? "1" : "0"))
-                    setStatus("This pcsx2gs.dll cannot switch it while playing: build again.");
+                ps2x::gs::setOption("dof", dof ? "1" : "0");
             }
             ui->text_disabled("The game's blur of the distance: a small blurred copy of the picture blended over it by "
                               "depth. At high internal resolutions its edges show as dark, jagged fringes that "
@@ -1351,8 +1350,7 @@ namespace kamite
             if (ui->checkbox("Precise depth##precise", &precise))
             {
                 g_preciseDepth = precise != 0;
-                if (!GSPcsx2Backend::SetOption("precise_depth", precise ? "1" : "0"))
-                    setStatus("This pcsx2gs.dll cannot switch it while playing: build again.");
+                ps2x::gs::setOption("precise_depth", precise ? "1" : "0");
             }
             ui->text_disabled("The game's 16-bit depth is coarse in the distance, so surfaces that meet there cut into "
                               "each other in jagged, shifting slivers (on the PS2 too, under a pixel). On: the renderer "
@@ -1361,8 +1359,7 @@ namespace kamite
             if (ui->checkbox("Perspective shading##perspshade", &perspective))
             {
                 g_perspectiveShading = perspective != 0;
-                if (!GSPcsx2Backend::SetOption("perspective_shading", perspective ? "1" : "0"))
-                    setStatus("This pcsx2gs.dll cannot switch it while playing: build again.");
+                ps2x::gs::setOption("perspective_shading", perspective ? "1" : "0");
             }
             ui->text_disabled("The PS2 spreads a surface's lighting and shadows evenly across the screen instead of along "
                               "the surface, so the floor's shading near the camera shifts, darker and lighter, as the "

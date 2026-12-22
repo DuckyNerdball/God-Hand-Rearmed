@@ -66,7 +66,8 @@
 #include "ps2_runtime_macros.h"
 #include "ps2x/iop/iop_pad.h"
 #include "runtime/ee_scheduler.h"
-#include "runtime/gs/gs_pcsx2_backend.h"
+#include "kamite/render/ui/host_ui.h"
+#include "runtime/gs/gs_settings.h"
 #include "runtime/ps2_audio.h"
 #include "runtime/ps2_game_menu.h"
 #include "runtime/ps2_input_options.h"
@@ -629,7 +630,7 @@ namespace kamite::options_screen
             const std::u8string native = path.u8string();
             for (int tries = 0; tries < 2400; ++tries) // the GS may not be up yet (10 minutes)
             {
-                if (GSPcsx2Backend::SetOption("texture_add", std::string(native.begin(), native.end()).c_str()))
+                if (ps2x::gs::setOption("texture_add", std::string(native.begin(), native.end()).c_str()))
                 {
                     KM_INFO(Game, "options screen: the " << k.name << " wall is " << name);
                     if (live)
@@ -720,11 +721,10 @@ namespace kamite::options_screen
             std::vector<const settings::Setting *> preset; // a preset's changes (PRESETS)
             bool aspect = false;                        // it changes the aspect ratio: hold for the wall
             uint32_t generation = 0;                    // the wall's prepare to wait for
-            bool api = false;                           // a graphics API switch is under way: hold for it
-            int64_t stepMs = 0, readyMs = 0, apiMs = 0;
+            int64_t stepMs = 0, readyMs = 0;
         };
         FadeRun g_fade;
-        bool g_apiWatch = false; // a graphics API switch was asked for: graphicsApiSwitched() when it ends (EE thread)
+        std::string g_apiAtStart; // GraphicsAPI as this start took it (install)
 
         // ---- the screen ----------------------------------------------------------------------------------------
         struct Screen
@@ -968,30 +968,26 @@ namespace kamite::options_screen
             else if (id == "AspectRatio")
                 setAspectLive(value);
             else if (id == "InternalResolution")
-                GSPcsx2Backend::SetScale(std::clamp(static_cast<float>(std::atof(value.c_str())), 1.0f, 8.0f));
+                ps2x::gs::setScale(std::clamp(static_cast<float>(std::atof(value.c_str())), 1.0f, 8.0f));
             // GRAPHICS (claude/graphics-options.md): the renderer's own options, at its next frame.
             else if (id == "TextureFiltering")
-                GSPcsx2Backend::SetOption("crunchy", value.c_str());
+                ps2x::gs::setOption("crunchy", value.c_str());
             else if (id == "TrilinearFiltering")
-                GSPcsx2Backend::SetOption("trilinear", value.c_str());
+                ps2x::gs::setOption("trilinear", value.c_str());
             else if (id == "AnisotropicFiltering")
-                GSPcsx2Backend::SetOption("anisotropy", value.c_str());
+                ps2x::gs::setOption("anisotropy", value.c_str());
             else if (id == "AntiAliasing")
-                GSPcsx2Backend::SetOption("fxaa", value.c_str());
+                ps2x::gs::setOption("fxaa", value.c_str());
             else if (id == "Brightness")
-                GSPcsx2Backend::SetOption("brightness_percent", value.c_str());
+                ps2x::gs::setOption("brightness_percent", value.c_str());
             else if (id == "VSync")
-            {
-                GSPcsx2Backend::SetOption("vsync", value.c_str());
                 ps2xSetVsyncLockWanted(value != "0"); // OFF: the display follows the game (EeScheduler.cpp)
-            }
             else if (id == "GraphicsAPI")
             {
-                if (GSPcsx2Backend::SetGraphicsApi(value.c_str()))
-                    g_apiWatch = true;
-                else
-                    KM_WARN(Game, "options screen: the graphics API cannot change while running (an older pcsx2gs.dll?); "
-                                  "it applies at the next start");
+                // the renderer keeps its device until the next start (dx11: the old renderer's, taken as Direct3D 12)
+                if (value != g_apiAtStart)
+                    ps2x::menu::notify(std::string(value == "vulkan" ? "Vulkan" : value == "gles" ? "OpenGL ES" : "Direct3D 12") +
+                                           " from the next start.", 4.0f);
             }
             else if (id == "MenuButtons")
                 menu_buttons::setStyle(value == "japanese" ? menu_buttons::Style::Japanese
@@ -1280,41 +1276,6 @@ namespace kamite::options_screen
 
         void restoreDefaults();
 
-        // A graphics API switch ended. If the API asked for could not start, the one before runs again (the DLL put it
-        // back): GHR.ini and the row say so too, and a notice tells the player (K, Nov 13).
-        void graphicsApiSwitched()
-        {
-            g_apiWatch = false;
-            const int result = GSPcsx2Backend::GraphicsApiResult();
-            const settings::Setting *api = settings::find("GraphicsAPI");
-            if (!api)
-                return;
-            const std::string wanted = settings::value(g_ini, *api);
-            const char *wantedName = wanted == "vulkan" ? "Vulkan" : wanted == "d3d12" ? "Direct3D 12" : wanted == "gles" ? "OpenGL ES" : "DX11";
-            if (result > 0)
-            {
-                KM_INFO(Game, "options screen: graphics API " << (result == 2 ? "already " : "now ") << wantedName);
-                // the new renderer (KAMITE_NEW_RENDERER=1) keeps its device until the next start (the step 4 grill, Q5)
-                if (ps2x::host::sdl())
-                    ps2x::menu::notify(std::string(wantedName) + " from the next start.", 4.0f);
-                return;
-            }
-            if (result < 0)
-            {
-                KM_WARN(Game, "options screen: the graphics API switch to " << wantedName << " failed and nothing is drawn");
-                return;
-            }
-            const std::string running = wanted != "dx11" ? "dx11" : "vulkan"; // d3d12: the GS's Vulkan (the swap's step 4 E)
-            g_ini.set(api->section, api->key, running);
-            if (!g_ini.save())
-                KM_WARN(Game, "options screen: could not write GHR.ini");
-            syncEnv(*api);
-            const std::string note = std::string(wantedName) + " could not start. Still using " +
-                                     (running == "vulkan" ? "Vulkan" : "DX11") + ".";
-            ps2x::menu::notify(note, 4.0f);
-            KM_WARN(Game, "options screen: " << note);
-        }
-
         // Each frame of the screen while a fade runs (its input waits). Each wait has a ceiling, so the menu never
         // stays dark.
         void stepFade(int kind, uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
@@ -1336,11 +1297,9 @@ namespace kamite::options_screen
                 else if (g_fade.setting)
                     apply(*g_fade.setting);
                 g_wallStarted = false;
-                g_fade.api = GSPcsx2Backend::GraphicsApiBusy();
                 g_fade.step = FadeStep::Hold;
                 g_fade.stepMs = now;
                 g_fade.readyMs = 0;
-                g_fade.apiMs = 0;
                 return;
             case FadeStep::Hold:
             {
@@ -1351,18 +1310,6 @@ namespace kamite::options_screen
                     if (g_fade.readyMs == 0 && g_wall[kind].published.load(std::memory_order_acquire) >= g_fade.generation)
                         g_fade.readyMs = now;
                     ready = (g_fade.readyMs != 0 && now - g_fade.readyMs >= 250) || now - g_fade.stepMs >= 4000;
-                }
-                if (g_fade.api)
-                {
-                    // The new device and renderer up in their new window, and a moment for the wall's image to load
-                    // again (the replacements are read anew).
-                    if (g_fade.apiMs == 0 && !GSPcsx2Backend::GraphicsApiBusy())
-                    {
-                        g_fade.apiMs = now;
-                        if (g_apiWatch)
-                            graphicsApiSwitched();
-                    }
-                    ready = ready && ((g_fade.apiMs != 0 && now - g_fade.apiMs >= 400) || now - g_fade.stepMs >= 10000);
                 }
                 if (!ready)
                     return;
@@ -2048,7 +1995,7 @@ namespace kamite::options_screen
             options_overlay::build(view, g_items, g_strings, &g_targets);
             if (const float black = blackout(); black > 0.0f)
                 options_overlay::appendBlackout(black, g_items); // over everything, the menu as it is
-            GSPcsx2Backend::SetScreen(g_items.data(), static_cast<uint32_t>(g_items.size()), g_strings.data(),
+            kamite::host_ui::SetScreen(g_items.data(), static_cast<uint32_t>(g_items.size()), g_strings.data(),
                                       static_cast<uint32_t>(g_strings.size()));
             g_lineHintsShown = false; // the overlay is the OPTIONS screen's now
 #else
@@ -2056,7 +2003,7 @@ namespace kamite::options_screen
 #endif
         }
 
-        void clearOverlay() { GSPcsx2Backend::SetScreen(nullptr, 0u, nullptr, 0u); }
+        void clearOverlay() { kamite::host_ui::SetScreen(nullptr, 0u, nullptr, 0u); }
 
         // How much of the picture the game's fade lets through (1 = none drawn, 0 = black): our text fades with it.
         float screenFade()
@@ -2448,7 +2395,7 @@ namespace kamite::options_screen
                         for (int item = t.first; item <= t.last; ++item)
                         {
                             float w[4];
-                            if (!GSPcsx2Backend::ScreenItemRect(static_cast<uint32_t>(item), w))
+                            if (!kamite::host_ui::ScreenItemRect(static_cast<uint32_t>(item), w))
                                 continue;
                             box[0] = std::fmin(box[0], w[0]), box[1] = std::fmin(box[1], w[1]);
                             box[2] = std::fmax(box[2], w[2]), box[3] = std::fmax(box[3], w[3]);
@@ -2969,7 +2916,7 @@ namespace kamite::options_screen
         bool g_pauseMoved = false; // its move ran since the last draw (it is the screen up)
         bool g_pauseShown = false; // our hints are on the screen
         // The hints as clickable (K, Nov 28: Exit is Quit game now, so the mouse had no way back but a right click):
-        // where the last list put them (their drawn places: GSPcsx2Backend::ScreenItemRect), the one the mouse points
+        // where the last list put them (their drawn places: kamite::host_ui::ScreenItemRect), the one the mouse points
         // at (drawn lit: 0 confirm, 1 cancel, -1 none).
         options_overlay::HintItems g_pauseHintItems;
         int g_pauseHintLit = -1;
@@ -3169,7 +3116,7 @@ namespace kamite::options_screen
                 for (int i = first; first >= 0 && i <= last; ++i)
                 {
                     float r[4];
-                    if (!GSPcsx2Backend::ScreenItemRect(static_cast<uint32_t>(i), r))
+                    if (!kamite::host_ui::ScreenItemRect(static_cast<uint32_t>(i), r))
                         continue;
                     box[0] = std::fmin(box[0], r[0]), box[1] = std::fmin(box[1], r[1]);
                     box[2] = std::fmax(box[2], r[2]), box[3] = std::fmax(box[3], r[3]);
@@ -3323,7 +3270,7 @@ namespace kamite::options_screen
             cancel.word = "Cancel";
             cancel.lit = g_pauseHintLit == 1;
             options_overlay::buildHints(g_aspect, screenFade(), confirm, cancel, g_items, g_strings, &g_pauseHintItems);
-            GSPcsx2Backend::SetScreen(g_items.data(), static_cast<uint32_t>(g_items.size()), g_strings.data(),
+            kamite::host_ui::SetScreen(g_items.data(), static_cast<uint32_t>(g_items.size()), g_strings.data(),
                                       static_cast<uint32_t>(g_strings.size()));
             g_pauseShown = true;
             g_lineHintsShown = false;
@@ -3351,6 +3298,8 @@ namespace kamite::options_screen
         g_iniPath = exeDir / "GHR.ini";
         if (g_ini.load(g_iniPath))
             readGameOptions(); // the game's own options and the volumes, from the start
+        if (const settings::Setting *api = settings::find("GraphicsAPI"))
+            g_apiAtStart = settings::value(g_ini, *api);
         // The functions are hooked first: a half-hooked screen would mix the game's and ours.
         for (int kind = 0; kind < 2; ++kind)
             for (const uint32_t address : {kKinds[kind].open, kKinds[kind].close, kKinds[kind].update, kKinds[kind].move, kKinds[kind].draw})
@@ -3408,11 +3357,11 @@ namespace kamite::options_screen
         where.assign(static_cast<size_t>(std::max(count, 0)), {-1, -1});
 #if defined(KAMITE_HAS_SCREEN_OVERLAY)
         float rect[4];
-        if (g_pauseShown || !GSPcsx2Backend::PresentRect(rect) || rect[2] - rect[0] < 1.0f || rect[3] - rect[1] < 1.0f)
+        if (g_pauseShown || !kamite::host_ui::PictureRect(rect) || rect[2] - rect[0] < 1.0f || rect[3] - rect[1] < 1.0f)
             return false;
         options_overlay::buildLineHints((rect[2] - rect[0]) / (rect[3] - rect[1]), screenFade(), width2d, hints, count, g_items,
                                         g_strings, &where);
-        GSPcsx2Backend::SetScreen(g_items.data(), static_cast<uint32_t>(g_items.size()), g_strings.data(),
+        kamite::host_ui::SetScreen(g_items.data(), static_cast<uint32_t>(g_items.size()), g_strings.data(),
                                   static_cast<uint32_t>(g_strings.size()));
         g_lineHintsShown = true;
         g_lineHintsFrame = g_frameCount;
@@ -3428,7 +3377,7 @@ namespace kamite::options_screen
         where = {-1, -1};
 #if defined(KAMITE_HAS_SCREEN_OVERLAY)
         float rect[4];
-        if (g_pauseShown || !GSPcsx2Backend::PresentRect(rect) || rect[2] - rect[0] < 1.0f || rect[3] - rect[1] < 1.0f)
+        if (g_pauseShown || !kamite::host_ui::PictureRect(rect) || rect[2] - rect[0] < 1.0f || rect[3] - rect[1] < 1.0f)
             return false;
         const HintArt &art = hintArt();
         options_overlay::Hint confirm, none;
@@ -3438,7 +3387,7 @@ namespace kamite::options_screen
         confirm.lit = lit;
         options_overlay::HintItems items;
         options_overlay::buildHints((rect[2] - rect[0]) / (rect[3] - rect[1]), screenFade(), confirm, none, g_items, g_strings, &items);
-        GSPcsx2Backend::SetScreen(g_items.data(), static_cast<uint32_t>(g_items.size()), g_strings.data(),
+        kamite::host_ui::SetScreen(g_items.data(), static_cast<uint32_t>(g_items.size()), g_strings.data(),
                                   static_cast<uint32_t>(g_strings.size()));
         where = {items.first[0], items.last[0]};
         g_lineHintsShown = true;
@@ -3476,9 +3425,6 @@ namespace kamite::options_screen
         }
         if (ps2x::hotkeys::take(ps2x::hotkeys::Action::ReloadTextures))
             hd_textures::reload();
-        // A graphics API switch that ended outside the screen's fade (the screen closed with it waiting).
-        if (g_apiWatch && !GSPcsx2Backend::GraphicsApiBusy())
-            graphicsApiSwitched();
         if (const int counter = g_fpsCounterKey.exchange(-1, std::memory_order_relaxed); counter >= 0)
         {
             // F3: kept as the FPS Counter option, as if its row had changed.

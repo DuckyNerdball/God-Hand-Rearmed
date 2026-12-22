@@ -7,7 +7,6 @@
 #include "kamite/render/textures/replacements.h"
 #include "kamite/render/ui/overlay_ui.h"
 #include "ps2_host.h"
-#include "runtime/gs/gs_pcsx2_backend.h"
 
 #include "imgui.h"
 #include "imgui_impl_sdl3.h"
@@ -39,7 +38,7 @@ namespace kamite::host_ui
 	namespace
 	{
 		ImGuiContext* g_ctx = nullptr;
-		bool g_open = false;
+		std::atomic<bool> g_open{false}; // the host thread writes, the game layer's calls read
 		bool g_gl = false; // the swap's step 5: the device is OpenGL ES's, the overlays drawn by ImGui's OpenGL ES 3 backend
 		bool g_failed = false;
 		std::atomic<bool> g_raw{false}; // the host UI (F12) open: the window's events go to ImGui (main thread writes, events read)
@@ -75,15 +74,11 @@ namespace kamite::host_ui
 				ImGui_ImplSDL3_ProcessEvent(static_cast<const SDL_Event*>(e));
 		}
 
-		// The sink the GS's overlay calls feed too (GSPcsx2Backend::SetOverlaySink)
-		void SinkOsd(const char* top, uint32_t rgba, float alpha, const char* bottom) { overlay_ui::SetOsd(top, rgba, alpha, bottom); }
-		void SinkMenu(void* draw, void* user) { overlay_ui::SetMenu(reinterpret_cast<Pcsx2GsMenuFn>(draw), user); }
-		void SinkMenuInput(const void* input) { overlay_ui::MenuInput(static_cast<const Pcsx2GsMenuInput*>(input)); }
-		void SinkScreen(const void* items, uint32_t count, const char* strings, uint32_t bytes)
-		{
-			overlay_ui::SetScreen(static_cast<const Pcsx2GsScreenItem*>(items), count, strings, bytes);
-		}
-		bool SinkShows() { return g_open; }
+		// The runtime's side (ps2x::host::SetOsd, SetMenu, SetMenuInput)
+		void Osd(const char* top, uint32_t rgba, float alpha, const char* bottom) { overlay_ui::SetOsd(top, rgba, alpha, bottom); }
+		void Menu(void* draw, void* user) { overlay_ui::SetMenu(reinterpret_cast<Pcsx2GsMenuFn>(draw), user); }
+		void MenuInput(const void* input) { overlay_ui::MenuInput(static_cast<const Pcsx2GsMenuInput*>(input)); }
+		constexpr ps2x::host::Overlays kOverlays = {Osd, Menu, MenuInput};
 
 #if KAMITE_GLES
 		// OpenGL ES: the present's last step (gpu_gles.cpp Present, the host thread, the window's own frame buffer bound): the
@@ -97,83 +92,6 @@ namespace kamite::host_ui
 				ImGui_ImplOpenGL3_RenderDrawData(dd);
 		}
 #endif
-		const GSPcsx2Backend::OverlaySink kSink = {SinkOsd, SinkMenu, SinkMenuInput, overlay_ui::SetOverlay, overlay_ui::SetOverlayText,
-			SinkScreen, overlay_ui::PresentRect, overlay_ui::ScreenItemRect, SinkShows};
-
-		// The GS's "Preparing shaders" notice (gs_shader_notice_draw.cpp's layout and colours, raylib's): over black, as the
-		// GS's child is hidden meanwhile and the host window showed only the notice
-		void ShaderNotice()
-		{
-			std::string title, detail;
-			float blockStart = 0.0f, blockEnd = 0.0f;
-			if (!GSPcsx2Backend::ShaderNotice(title, detail, blockStart, blockEnd))
-				return;
-			ImDrawList* list = ImGui::GetForegroundDrawList();
-			ImFont* font = ImGui::GetFont();
-			const ImVec2 size = ImGui::GetIO().DisplaySize;
-			const float width = size.x, height = size.y;
-			list->AddRectFilled(ImVec2(0.0f, 0.0f), size, IM_COL32(0, 0, 0, 255));
-			const float titleSize = std::max(18.0f, std::floor(height / 26.0f)), detailSize = std::max(14.0f, std::floor(height / 36.0f));
-			const float barWidth = std::max(1.0f, std::min(width - 2.0f * titleSize, std::max(240.0f, std::floor(width / 2.0f))));
-			const float barHeight = std::max(8.0f, std::floor(height / 60.0f));
-			const float barX = std::floor((width - barWidth) / 2.0f), barY = std::floor(height / 2.0f);
-			const float titleY = barY - titleSize - barHeight, detailY = barY + barHeight + detailSize;
-			const float titleWidth = font->CalcTextSizeA(titleSize, FLT_MAX, 0.0f, title.c_str()).x;
-			list->AddText(font, titleSize, ImVec2(std::floor((width - titleWidth) / 2.0f), titleY), IM_COL32(245, 245, 245, 255), title.c_str());
-			list->AddRectFilled(ImVec2(barX, barY), ImVec2(barX + barWidth, barY + barHeight), IM_COL32(60, 60, 60, 255));
-			const float bx0 = barX + std::floor(std::clamp(blockStart, 0.0f, 1.0f) * barWidth);
-			const float bx1 = std::max(bx0 + 1.0f, barX + std::floor(std::clamp(blockEnd, 0.0f, 1.0f) * barWidth));
-			list->AddRectFilled(ImVec2(bx0, barY), ImVec2(bx1, barY + barHeight), IM_COL32(230, 41, 55, 255));
-			const float detailWidth = font->CalcTextSizeA(detailSize, FLT_MAX, 0.0f, detail.c_str()).x;
-			list->AddText(font, detailSize, ImVec2(std::floor((width - detailWidth) / 2.0f), detailY), IM_COL32(200, 200, 200, 255),
-				detail.c_str());
-		}
-
-		// KAMITE_UI_RECTS=1 (dev): our present / screen item rects against the GS's own, a line every 60 presents (the proof
-		// that the menus' mouse targets are the same both ways)
-		void RectLog()
-		{
-			static const bool on = [] {
-				const char* v = std::getenv("KAMITE_UI_RECTS");
-				return v && *v == '1';
-			}();
-			if (!on || g_frames % 60u != 0u)
-				return;
-			float a[4] = {}, b[4] = {};
-			const bool oa = overlay_ui::PresentRect(a), ob = GSPcsx2Backend::GsPresentRect(b);
-			unsigned equal = 0, differ = 0, oursOnly = 0, gsOnly = 0;
-			std::string first;
-			for (uint32_t i = 0; i < 1024u; ++i)
-			{
-				float x[4] = {}, y[4] = {};
-				const bool ox = overlay_ui::ScreenItemRect(i, x), oy = GSPcsx2Backend::GsScreenItemRect(i, y);
-				if (ox && oy)
-				{
-					if (std::memcmp(x, y, sizeof(x)) == 0)
-						++equal;
-					else
-					{
-						++differ;
-						if (first.empty())
-						{
-							char line[200];
-							std::snprintf(line, sizeof(line), " (first: item %u ours %.2f %.2f %.2f %.2f, the GS's %.2f %.2f %.2f %.2f)", i, x[0], x[1], x[2],
-								x[3], y[0], y[1], y[2], y[3]);
-							first = line;
-						}
-					}
-				}
-				else if (ox)
-					++oursOnly;
-				else if (oy)
-					++gsOnly;
-			}
-			std::fprintf(stderr,
-				"[ui] rects at present %llu: picture ours %d %.2f %.2f %.2f %.2f, the GS's %d %.2f %.2f %.2f %.2f; screen items equal %u, differ %u, "
-				"ours only %u, the GS's only %u%s\n",
-				static_cast<unsigned long long>(g_frames), oa ? 1 : 0, a[0], a[1], a[2], a[3], ob ? 1 : 0, b[0], b[1], b[2], b[3], equal, differ,
-				oursOnly, gsOnly, first.c_str());
-		}
 	} // namespace
 
 	bool Open(SDL_GPUDevice* dev, SDL_Window* win)
@@ -188,7 +106,7 @@ namespace kamite::host_ui
 		io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard | ImGuiConfigFlags_NavEnableGamepad | ImGuiConfigFlags_NoMouseCursorChange;
 		overlay_ui::ApplyStyle();
 		io.DisplayFramebufferScale = ImVec2(1.0f, 1.0f);
-		// the OSD font: PCSX2's Roboto in resources/fonts (beside GHR, as pcsx2gs reads it), else ImGui's own
+		// the OSD font: Roboto in resources/fonts (beside GHR), else ImGui's own
 		const char* base = SDL_GetBasePath();
 		const std::string roboto = std::string(base ? base : "") + "resources/fonts/Roboto-Regular.ttf";
 		ImFontConfig config;
@@ -219,7 +137,7 @@ namespace kamite::host_ui
 			ps2x::host::SetUiEvents(&OnEvent);
 			g_last = std::chrono::steady_clock::now();
 			g_open = true;
-			GSPcsx2Backend::SetOverlaySink(&kSink);
+			ps2x::host::SetOverlays(&kOverlays);
 			std::fprintf(stderr, "[ui] the overlays' ImGui %s on OpenGL ES (font %s)\n", ImGui::GetVersion(), osd ? "Roboto" : "ImGui's own");
 			return true;
 		}
@@ -242,7 +160,7 @@ namespace kamite::host_ui
 		ps2x::host::SetUiEvents(&OnEvent);
 		g_last = std::chrono::steady_clock::now();
 		g_open = true;
-		GSPcsx2Backend::SetOverlaySink(&kSink); // after g_open: the F2 menu goes to the shown one (ours) from here
+		ps2x::host::SetOverlays(&kOverlays);
 		std::fprintf(stderr, "[ui] the overlays' ImGui %s on SDL_GPU (font %s)\n", ImGui::GetVersion(), osd ? "Roboto" : "ImGui's own");
 		return true;
 	}
@@ -274,7 +192,7 @@ namespace kamite::host_ui
 		const ps2x::host::UiFn ui = ps2x::host::Ui();
 		const bool raw = g_raw.load(std::memory_order_relaxed);
 		if (!raw)
-			overlay_ui::ApplyInput(); // the menu's input (ps2_game_menu.cpp), as pcsx2gs takes it
+			overlay_ui::ApplyInput(); // the menu's input (ps2_game_menu.cpp)
 #if KAMITE_GLES
 		if (g_gl)
 		{
@@ -287,11 +205,9 @@ namespace kamite::host_ui
 		overlay_ui::Render();
 		if (ui)
 			ui(true);
-		ShaderNotice();
 		ImGui::Render();
 		ImDrawData* dd = ImGui::GetDrawData();
 		++g_frames;
-		RectLog();
 		if (g_gl)
 			return; // OpenGL ES: drawn at the present (GlOverlay)
 		if (!dd || (dd->CmdListsCount == 0 && (!dd->Textures || dd->Textures->empty())))
@@ -313,6 +229,27 @@ namespace kamite::host_ui
 		g_sceneX.store(ox, std::memory_order_relaxed);
 		g_sceneY.store(oy, std::memory_order_relaxed);
 	}
+
+	bool SetLines(const float* lines, const uint32_t* colors, uint32_t count)
+	{
+		if (g_open)
+			overlay_ui::SetOverlay(lines, colors, count);
+		return g_open;
+	}
+	bool SetLabels(const float* xy, const uint32_t* colors, const char* texts, uint32_t count)
+	{
+		if (g_open)
+			overlay_ui::SetOverlayText(xy, colors, texts, count);
+		return g_open;
+	}
+	bool SetScreen(const void* items, uint32_t count, const char* strings, uint32_t bytes)
+	{
+		if (g_open)
+			overlay_ui::SetScreen(static_cast<const Pcsx2GsScreenItem*>(items), count, strings, bytes);
+		return g_open;
+	}
+	bool PictureRect(float* out) { return g_open && overlay_ui::PresentRect(out); }
+	bool ScreenItemRect(uint32_t index, float* out) { return g_open && overlay_ui::ScreenItemRect(index, out); }
 } // namespace kamite::host_ui
 #else
 namespace kamite::host_ui
@@ -321,5 +258,10 @@ namespace kamite::host_ui
 	void Tick() {}
 	void Frame(SDL_GPUCommandBuffer*, SDL_GPUTexture*, uint32_t, uint32_t, const float*, float, float) {}
 	void NoteSceneOffset(float, float) {}
+	bool SetLines(const float*, const uint32_t*, uint32_t) { return false; }
+	bool SetLabels(const float*, const uint32_t*, const char*, uint32_t) { return false; }
+	bool SetScreen(const void*, uint32_t, const char*, uint32_t) { return false; }
+	bool PictureRect(float*) { return false; }
+	bool ScreenItemRect(uint32_t, float*) { return false; }
 } // namespace kamite::host_ui
 #endif

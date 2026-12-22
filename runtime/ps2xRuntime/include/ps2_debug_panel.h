@@ -9,8 +9,8 @@ public:
     void initialize();
     void shutdown();
     void draw(PS2Runtime &runtime);
-    // F12 (not while the F2 menu waits for a key to bind). draw() checks it itself on raylib's window; on the new renderer's
-    // (KAMITE_NEW_RENDERER=1, the swap's step 4 D2) the host calls it every frame and draw() goes into the overlays' ImGui frame.
+    // F12 (not while the F2 menu waits for a key to bind). draw() checks it itself on raylib's window; on the renderer's
+    // the host calls it every frame and draw() goes into the overlays' ImGui frame.
     void pollToggle();
 
     bool isVisible() const { return m_visible; }

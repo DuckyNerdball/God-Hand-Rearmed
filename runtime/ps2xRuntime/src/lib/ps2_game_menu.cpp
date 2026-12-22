@@ -5,7 +5,6 @@
 #include "ps2_host_backend.h"
 #include "ps2_host_gamepads.h"
 #include "ps2_host_input.h"
-#include "runtime/gs/gs_pcsx2_backend.h"
 
 #include <atomic>
 #include <chrono>
@@ -162,7 +161,7 @@ namespace ps2x::menu
         {
             g_open.store(open, std::memory_order_relaxed);
             applyInputOwner(open);
-            GSPcsx2Backend::SetMenu(open ? reinterpret_cast<void *>(&drawMenu) : nullptr, nullptr);
+            ps2x::host::SetMenu(open ? reinterpret_cast<void *>(&drawMenu) : nullptr, nullptr);
             std::fprintf(stderr, "[menu] %s\n", open ? "opened" : "closed");
         }
 #endif
@@ -229,7 +228,7 @@ namespace ps2x::menu
     void hostTick()
     {
 #if defined(PS2X_HAS_GAME_MENU)
-        if (!enabled() || (!GSPcsx2Backend::Active() && !ps2x::host::sdl())) // the GS's window or the new renderer's (stage A)
+        if (!enabled() || !ps2x::host::sdl())
             return;
         const bool capturing = isOpen() && g_captureState.load(std::memory_order_relaxed) == 1;
         if (!capturing && ps2x::hotkeys::pressed(ps2x::hotkeys::Action::Menu))
@@ -280,7 +279,7 @@ namespace ps2x::menu
                 input.keys = 0u; // they go to the game
                 input.pad = 0u;
             }
-            GSPcsx2Backend::SetMenuInput(&input);
+            ps2x::host::SetMenuInput(&input);
         }
 #endif
     }
