@@ -135,7 +135,9 @@
               grep -q "$message" all.txt || { echo "no '$message' in the output"; tail -30 all.txt; exit 1; }
             }
             expect_exit_1 "no display" "could not open the game window" env -u DISPLAY -u WAYLAND_DISPLAY ./GHR
-            Xvfb :77 -screen 0 1280x800x24 -nolisten tcp -extension GLX & xvfb=$!
+            # -noreset: GHR connects twice (the screen's shape, then the window); Xvfb alone starts over when its last client
+            # leaves and refused the second connection in one run (Dec 22)
+            Xvfb :77 -screen 0 1280x800x24 -nolisten tcp -noreset -extension GLX & xvfb=$!
             for i in $(seq 50); do [ -e /tmp/.X11-unix/X77 ] && break; sleep 0.1; done
             expect_exit_1 "X server without GLX" "could not create the game window" env DISPLAY=:77 ./GHR
             kill $xvfb
