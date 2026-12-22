@@ -196,7 +196,7 @@ namespace kamite::gpu
 		u32 m_order_tris = 0; // the frame's order-tie triangles so far (Precise Depth)
 		u64 m_gaps[G_COUNT] = {};
 		u64 m_passes[3] = {};
-		u64 m_precise[5] = {};
+		u64 m_precise[6] = {};
 		u32 m_limits = 0; // TakeLimits
 		std::vector<s32> m_slot; // Make's: a kick's vertex in the plan
 	};

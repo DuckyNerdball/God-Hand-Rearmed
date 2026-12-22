@@ -1356,7 +1356,7 @@ namespace kamite
             }
             ui->text_disabled("The game's 16-bit depth is coarse in the distance, so surfaces that meet there cut into "
                               "each other in jagged, shifting slivers (on the PS2 too, under a pixel). On: the renderer "
-                              "takes each surface's exact depth from its texture perspective instead. Off: as the PS2.");
+                              "uses each surface's depth as the game works it out, before it is cut to whole steps. Off: as the PS2.");
             int perspective = g_perspectiveShading.load() ? 1 : 0;
             if (ui->checkbox("Perspective shading##perspshade", &perspective))
             {

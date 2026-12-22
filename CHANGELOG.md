@@ -2,6 +2,11 @@
 
 Newest first, one line per change; the code comments say how.
 
+## December 22, 2026
+
+- Fix: with Precise Depth on, far scenery no longer shows layered patches, nor dashed lines along the seams where walls, cliffs and buildings meet.
+- F2: Precise depth's description says what it does now.
+
 ## December 20, 2026
 
 - Fix: effects that darken the picture take off exactly what they do on the PS2 (up to 2 of 255 too little before).

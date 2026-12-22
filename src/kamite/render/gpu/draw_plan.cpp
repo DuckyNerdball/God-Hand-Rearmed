@@ -180,23 +180,31 @@ namespace kamite::gpu
 		// The PS2 keeps whole-number depths, so far away two surfaces a step apart tie and fight. The game's own programs work the
 		// depth out in floats and cut it last: a draw made of their records alone (programs 1 - 4) is drawn with what the cut took
 		// off (Vtx::zfrac), the depth buffer holding fractions of a step. Where the PS2 means a tie, the tie is kept:
-		// - a draw that tests GEQUAL and writes no depth (a decal, a shadow, a glow on a surface) is drawn a whole step nearer, so it
+		// - a draw that tests GEQUAL and writes no depth (a decal, a shadow, a glow on a surface) is drawn a step nearer, so it
 		//   passes wherever its cut depth ties its surface's;
 		// - layers of one draw that write depth pass over each other in their order on the PS2 (hair: the alpha test's two passes):
-		//   each triangle a hair nearer than the one before; a draw of more than 128 triangles keeps whole depths, a step nearer.
-		enum PreciseDepth : u8 { PD_NONE, PD_STEP_UP, PD_WHOLE_TIE, PD_EXACT, PD_EXACT_ORDER };
+		//   each triangle a hair nearer than the one before; a draw of more than 128 triangles (or of one) all a step nearer.
+		// With the exact depth a layer (each of the above) is drawn 1/8 of a step above it, its order (2/256 a triangle through the frame,
+		// at most 1/8 more) on top (Layer): over its own surface's noise and a floor shadow up to 17/256 under its floor, at most 1/4 of a
+		// step past what is in front. Lifts of up to 7/8 of a step (a whole one for a decal) put far layers through the surface in front:
+		// far off a whole step is wide (a far cliff spans some 50 steps; K, Dec 21: the town's cliff tops and the seams under its buildings).
+		enum PreciseDepth : u8 { PD_NONE, PD_STEP_UP, PD_WHOLE_TIE, PD_EXACT, PD_EXACT_ORDER, PD_EXACT_STEP };
 		constexpr u8 kFloatDepth = (1u << 1) | (1u << 2) | (1u << 3) | (1u << 4); // kNativeDrawScenery .. kNativeDrawClipScenery
 		PreciseDepth PreciseKind(const std::vector<Vtx>& verts, const std::vector<u16>& idx, u8 programs, bool tie, bool two_passes)
 		{
 			const size_t triangles = idx.size() / 3;
-			if (two_passes && !tie && (triangles <= 1 || triangles > 128))
-				return PD_STEP_UP;
+			const bool whole_step = two_passes && !tie && (triangles <= 1 || triangles > 128);
 			bool exact = programs != 0 && (programs & ~kFloatDepth) == 0;
 			for (size_t i = 0; exact && i < idx.size(); i++)
 				exact = verts[idx[i]].z <= 0xFFFFu; // past 16 bits the depth saturates
 			if (!exact)
-				return tie ? PD_WHOLE_TIE : PD_NONE;
-			return two_passes && !tie ? PD_EXACT_ORDER : PD_EXACT;
+				return whole_step ? PD_STEP_UP : tie ? PD_WHOLE_TIE : PD_NONE;
+			return whole_step ? PD_EXACT_STEP : two_passes && !tie ? PD_EXACT_ORDER : PD_EXACT;
+		}
+		// A layer's depth in 1/65536 of a step: its exact depth + 1/8 of a step + its order
+		u64 Layer(const Vtx& v, u32 order)
+		{
+			return (static_cast<u64>(v.z) << 16) + v.zfrac + 0x2000u + order;
 		}
 		// The vertices' depths in the kind's own unit: whole steps, 1/256 (PD_WHOLE_TIE) or 1/65536 (PD_EXACT*)
 		void ApplyPrecise(PreciseDepth kind, bool tie, u32 max_depth, u32& order_tris, std::vector<Vtx>& verts, std::vector<u16>& idx)
@@ -214,9 +222,13 @@ namespace kamite::gpu
 						v.z = static_cast<u32>(std::min<u64>(static_cast<u64>(v.z) * 256u + 256u, 0xFFFFFFFFull));
 					return;
 				case PD_EXACT:
+				case PD_EXACT_STEP:
+				{
+					const bool step = tie || kind == PD_EXACT_STEP;
 					for (Vtx& v : verts)
-						v.z = static_cast<u32>(std::min<u64>((static_cast<u64>(v.z) << 16) + v.zfrac + (tie ? 65536u : 0u), 0xFFFFFFFFull));
+						v.z = static_cast<u32>(std::min<u64>(step ? Layer(v, 0u) : (static_cast<u64>(v.z) << 16) + v.zfrac, 0xFFFFFFFFull));
 					return;
+				}
 				case PD_EXACT_ORDER:
 				{
 					const std::vector<Vtx> shared(verts);
@@ -226,8 +238,8 @@ namespace kamite::gpu
 					for (size_t i = 0; i < order.size(); i++)
 					{
 						Vtx v = shared[order[i]];
-						const u32 lift = std::min<u32>(32u + 2u * (order_tris + static_cast<u32>(i / 3u)), 224u) << 8; // of 256 a step
-						v.z = static_cast<u32>(std::min<u64>((static_cast<u64>(v.z) << 16) + v.zfrac + lift, 0xFFFFFFFFull));
+						const u32 order_lift = std::min<u32>(2u * (order_tris + static_cast<u32>(i / 3u)), 32u) << 8; // of 256 a step
+						v.z = static_cast<u32>(std::min<u64>(Layer(v, order_lift), 0xFFFFFFFFull));
 						verts[i] = v;
 						idx[i] = static_cast<u16>(i);
 					}
@@ -475,7 +487,7 @@ namespace kamite::gpu
 			const PreciseDepth kind = ztested ? PreciseKind(verts, idx, programs, tie, pass_then_fail) : PD_NONE;
 			ApplyPrecise(kind, tie, plan.max_depth, m_order_tris, verts, idx);
 			++m_precise[kind];
-			if (kind == PD_WHOLE_TIE || kind == PD_EXACT || kind == PD_EXACT_ORDER)
+			if (kind == PD_WHOLE_TIE || kind == PD_EXACT || kind == PD_EXACT_ORDER || kind == PD_EXACT_STEP)
 			{
 				const u32 unit = kind == PD_WHOLE_TIE ? 256u : 65536u;
 				plan.depth_scale = 1.0f / static_cast<float>(unit);
@@ -539,7 +551,7 @@ namespace kamite::gpu
 	std::string Planner::Report() const
 	{
 		std::string out = "gpu draws (step 3):";
-		char line[96];
+		char line[160];
 		for (u32 g = 0; g < G_COUNT; g++)
 			if (m_gaps[g])
 			{
@@ -549,10 +561,10 @@ namespace kamite::gpu
 		std::snprintf(line, sizeof(line), " passes: no alpha test %llu, one %llu, two %llu", static_cast<unsigned long long>(m_passes[0]),
 			static_cast<unsigned long long>(m_passes[1]), static_cast<unsigned long long>(m_passes[2]));
 		out += line;
-		std::snprintf(line, sizeof(line), "; precise depth none %llu, step %llu, tie %llu, exact %llu, in order %llu\n",
+		std::snprintf(line, sizeof(line), "; precise depth none %llu, step %llu, tie %llu, exact %llu, in order %llu, exact a step up %llu\n",
 			static_cast<unsigned long long>(m_precise[0]), static_cast<unsigned long long>(m_precise[1]),
 			static_cast<unsigned long long>(m_precise[2]), static_cast<unsigned long long>(m_precise[3]),
-			static_cast<unsigned long long>(m_precise[4]));
+			static_cast<unsigned long long>(m_precise[4]), static_cast<unsigned long long>(m_precise[5]));
 		out += line;
 		return out;
 	}
