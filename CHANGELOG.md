@@ -5,6 +5,7 @@ Newest first, one line per change; the code comments say how.
 ## December 23, 2026
 
 - Fix: no thin bright line above the title screen's copyright text any more (the game's own; higher resolutions showed it).
+- Fix: a very slow frame no longer drops the free camera (and the radar's glow) for a moment.
 - Fix: F2 > Debug's hitboxes and room walls no longer jitter against the picture when the camera moves.
 - Fix: F2 > Graphics names the graphics API that is really drawing.
 - GHR.ini: the settings named after PCSX2 have our own names now (KAMITE_*); an older file is brought over at the first start.

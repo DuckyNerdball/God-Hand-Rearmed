@@ -63,6 +63,7 @@
 #include "kamite/test_mode.h"
 #include "kamite/game_layout.h"
 #include "ps2_host_input.h"
+#include "runtime/ps2_pnach.h"
 #include "runtime/ps2_game_menu.h"
 #include "runtime/ps2_input_options.h"
 
@@ -84,7 +85,9 @@ namespace kamite::modern
     {
         constexpr float kPi = 3.14159265f;
         constexpr float kDegToRad = kPi / 180.0f;
-        constexpr int64_t kNoCameraMs = 150;   // no player camera update for this long: the game has the camera
+        // No player camera update for this many vblanks (150 ms): the game has the camera. The game's own time, not the
+        // clock's: a picture slower than that took the camera away for a moment (the radar's glow dropped out; Dec 23).
+        constexpr uint32_t kNoCameraVblanks = 9u;
         constexpr float kStickDeadzone = 0.18f;
         // Strafing Tiger: the stick through the centre this long keeps its last direction while he walks / runs
         // sideways (past this from his facing; straight ahead and back he stops as the game does).
@@ -97,7 +100,7 @@ namespace kamite::modern
         constexpr int64_t kQuickTurnMs = 90;                   // ... and L1 is held this long for the game
         constexpr int64_t kTapMs = 200;                        // Hold to Cam: a shorter L1 press is the quick turn
         constexpr float kFightRange = 3.0f;                    // Hold's Auto: still in the fight while an enemy is this close
-        constexpr int64_t kFightLingerMs = 1500;               // ... or was, this long ago
+        constexpr uint32_t kFightLingerVblanks = 90u;          // ... or was, this long ago (1.5 s)
         constexpr uint32_t kEnemyList = 0x5864F0u + 0x500u;    // cEmManage D_005864F0: the first used slot
         constexpr float kTurnRate = 900.0f * (3.14159265f / 180.0f); // Gene turned toward the stick, radians a second
         constexpr float kSprintTurnRate = 2.88f * 30.0f * (3.14159265f / 180.0f); // Tiger: his run's own turn, a second
@@ -130,7 +133,7 @@ namespace kamite::modern
         // Camera side -> input side.
         std::atomic<bool> g_battleCamera{false};
         std::atomic<bool> g_gameCamera{false};
-        std::atomic<int64_t> g_lastCameraMs{0};
+        std::atomic<uint32_t> g_vblanks{1000u}, g_lastCameraVblank{0u}; // counted on the EE thread; the game has the camera at first
         std::atomic<bool> g_free{false};        // the free camera is on (not easing back to the original)
         std::atomic<float> g_cameraYaw{0.0f};   // the free camera's yaw
         std::atomic<float> g_geneYaw{0.0f};
@@ -197,7 +200,7 @@ namespace kamite::modern
         bool gameHasCamera()
         {
             return g_gameCamera.load(std::memory_order_relaxed) ||
-                   nowMs() - g_lastCameraMs.load(std::memory_order_relaxed) > kNoCameraMs;
+                   g_vblanks.load(std::memory_order_relaxed) - g_lastCameraVblank.load(std::memory_order_relaxed) > kNoCameraVblanks;
         }
 
         // The original controls are in effect (besides the game having the camera).
@@ -627,7 +630,7 @@ namespace kamite::modern
             }
             return best < 1e17f ? std::sqrt(best) : 1e9f;
         }
-        int64_t g_lastNearMs = -100000; // game thread: an enemy was within kFightRange (or a hit landed) then
+        uint32_t g_lastNearVblank = 0u; // game thread: an enemy was within kFightRange (or a hit landed) then
 
         std::filesystem::path g_iniPath;
         std::mutex g_statusMutex;
@@ -925,20 +928,20 @@ namespace kamite::modern
 
     void noteCamera(const uint8_t *rdram, bool battle, bool gameCamera)
     {
-        const int64_t now = nowMs();
+        const uint32_t now = g_vblanks.load(std::memory_order_relaxed);
         g_battleCamera.store(battle, std::memory_order_relaxed);
         // The shop's jukebox: the game's camera stands still on the radio, as on the PS2 (jukebox.h). The roulette:
         // the game swings its camera round to the roulette angle while the wheel is up; Modern hands it back too.
         g_gameCamera.store(gameCamera || jukebox::open(rdram) || rouletteUp(), std::memory_order_relaxed);
         g_controlsOff.store((ram32(rdram, kControlWord) & kControlsOffBits) != 0u, std::memory_order_relaxed);
-        g_lastCameraMs.store(now, std::memory_order_relaxed);
+        g_lastCameraVblank.store(now, std::memory_order_relaxed);
         // Hold's Auto ends its brawl mode by itself (Hold has no switch): the fight is over once the battle camera is
-        // off and no live enemy has been within kFightRange for kFightLingerMs.
+        // off and no live enemy has been within kFightRange for kFightLingerVblanks.
         if (g_hold.load(std::memory_order_relaxed) && g_classicByAuto[0].load(std::memory_order_relaxed))
         {
             if (nearestEnemy(rdram) <= kFightRange)
-                g_lastNearMs = now;
-            if (!battle && now - g_lastNearMs > kFightLingerMs)
+                g_lastNearVblank = now;
+            if (!battle && now - g_lastNearVblank > kFightLingerVblanks)
             {
                 g_classic[0] = false;
                 g_classicByAuto[0] = false;
@@ -1152,7 +1155,7 @@ namespace kamite::modern
     {
         const int d = device();
         if (d == 0)
-            g_lastNearMs = nowMs(); // Hold's Auto: a hit is a moment of the fight (a throw that hit from afar too)
+            g_lastNearVblank = g_vblanks.load(std::memory_order_relaxed); // Hold's Auto: a hit is a moment of the fight (a throw that hit from afar too)
         if (autoNow() && modernNow() && !g_classic[d].load(std::memory_order_relaxed))
         {
             g_classic[d] = true;
@@ -1198,6 +1201,7 @@ namespace kamite::modern
         {
             s_panel = true;
             ps2x::menu::addPanel("Controls", &drawControlsPanel);
+            ps2x::pnach::addFrameHook([] { g_vblanks.fetch_add(1u, std::memory_order_relaxed); });
         }
     }
 }
