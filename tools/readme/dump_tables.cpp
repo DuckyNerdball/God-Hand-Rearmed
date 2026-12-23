@@ -66,6 +66,7 @@ int main()
         std::printf(",\"live\":%s", s.live ? "true" : "false");
         std::printf(",\"device\":%d", static_cast<int>(s.device));
         std::printf(",\"controlled\":%s", presets::controls(s) ? "true" : "false");
+        std::printf(",\"hidden\":%s", s.hidden ? "true" : "false");
         std::printf(",\"choices\":[");
         for (int c = 0; c < s.choiceCount; ++c)
         {

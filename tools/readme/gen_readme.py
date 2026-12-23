@@ -37,7 +37,8 @@ def dump_tables():
         sources = [str(ROOT / s) for s in SOURCES]
         for compiler in ("c++", "g++", "clang++"):
             if shutil.which(compiler):
-                cmd = [compiler, "-std=c++20", "-O0", "-I", str(ROOT / "src"), *sources, "-o", str(exe)]
+                cmd = [compiler, "-std=c++20", "-O0", "-DKAMITE_WINDOWS_SETTINGS", "-I", str(ROOT / "src"), *sources,
+                       "-o", str(exe)]
                 break
         else:
             if not shutil.which("cl"):
@@ -87,7 +88,7 @@ def option_lines(data, tag_of):
         if s["tab"] not in tabs:
             tabs.append(s["tab"])
     for tab in tabs:
-        rows = [s for s in data["settings"] if s["tab"] == tab and s["id"] not in SKIPPED]
+        rows = [s for s in data["settings"] if s["tab"] == tab and s["id"] not in SKIPPED and not s["hidden"]]
         if not rows:
             continue
         out += ["<details>", f"<summary><b>{tab}</b></summary>"]
