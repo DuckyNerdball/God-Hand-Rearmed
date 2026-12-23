@@ -9,7 +9,8 @@ What you need
 -------------
 - A 64-bit x86 PC (any CPU with SSE4.1) or a Steam Deck.
 - Linux with glibc 2.31 or newer (SteamOS, Debian 11+, Ubuntu 20.04+, Fedora, Arch, ...).
-- A Vulkan driver for the game's renderer (Mesa's RADV/ANV, or NVIDIA's). The launcher itself uses OpenGL.
+- A Vulkan driver for the game's renderer (Mesa's RADV/ANV, or NVIDIA's); without one it
+  falls back to OpenGL ES 3.0. The launcher itself uses OpenGL.
 
 Three ways to run it
 --------------------

@@ -126,8 +126,8 @@ port builds with MSVC only, so this job runs outside the flake.
 
 | Where | What |
 |---|---|
-| Display | Game Window: display mode (fullscreen, maximized window or window) and window size, aspect ratio. Camera: Camera & FOV (presets; with "Show advanced settings": field of view, in fights, distance, tilt, enemies following the view), Steady Idle Camera, See Through. Interface: HUD layout (16:9 edges or 4:3), menu width (4:3 or stretched) |
-| Graphics | Renderer: graphics API (Vulkan or Direct3D 11), internal resolution (1x–8x). Effects: post effects (PS2 resolution or upscaled), depth of field |
+| Display | Game Window: display mode (fullscreen, maximized window or window) and window size, aspect ratio. Camera: Camera & FOV (presets; with "Show advanced settings": field of view, in fights, distance, tilt, enemies following the view), Steady Idle Camera. Interface: HUD layout (16:9 edges or 4:3), menu width (4:3 or stretched) |
+| Graphics | Renderer: graphics API (Direct3D 12 on Windows, Vulkan, OpenGL ES), internal resolution (1x–8x). Textures: texture, trilinear and anisotropic filtering. Effects: anti-aliasing, brightness, depth of field |
 | Gameplay | 60 FPS; Click-Stick Dash, control style (classic / modern with mouse camera), Busta-Chan Jive; Moveset Presets, Buck Breaker; Cunt Punter, Sway Bar, Tension is Placable (and Off the Cuff), Wild Curry Funk; roulette timer, Target Select, Dry Spinning; Intro Skipper, Hard-On, Mute Music; Better Shop & Casino Poses |
 | Controls | Menu controls, button prompts, every key, mouse button and controller button (also F1 in game), the port's hotkeys |
 | Mods | Character: Gene or Xavier; HD texture pack and its folder |
@@ -176,8 +176,8 @@ options were on (60 FPS, aspect ratio, character).
 
 - **How it works:** the main program (`SLUS_215.03`) is recompiled to C++ with the recompiler in `runtime/ps2xRecomp`;
   the 81 code overlays the game loads (rooms, events, memory card) are relocated and recompiled by `tools/snr2`, and
-  `src/kamite` installs the right one as the game loads it. The PS2 hardware (graphics, sound, I/O processor) is in
-  `runtime/`; the renderer is in `src/kamite/render`. Every game-specific fix is commented where
+  `src/kamite` installs the right one as the game loads it. The PS2 hardware the game still talks to
+  (VU1, sound, I/O processor) is in `runtime/`; the renderer, on SDL_GPU, is in `src/kamite/render`. Every game-specific fix is commented where
   it is made.
 - **Function names:** `recomp/kamite_functions.csv` carries the boundaries and names of the game's functions; the names
   come from the [decomp](https://github.com/LucasPicoli/god-hand-decomp) and are refreshed with
