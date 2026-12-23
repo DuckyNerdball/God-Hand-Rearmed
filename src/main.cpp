@@ -73,6 +73,7 @@
 #include "kamite/camera.h"
 #if KAMITE_HAS_LAUNCHER
 #include "kamite/launcher.h"
+#include "kamite/layout_fixes.h"
 #endif
 #include "kamite/pc_sampler.h"
 #include "kamite/native/native.h"
@@ -987,7 +988,7 @@ int main(int argc, char *argv[])
     std::vector<std::pair<std::string, std::string>> padLayout;
     const std::string migrationNote = migrateOldSettings(exeDir);
     std::vector<std::string> settingNotes = loadSettings(exeDir / "GHR.ini", exeDir, padLayout);
-    for (std::string &note : kamite::test_mode::applyCaseSettings(exeDir)) // a replay runs with the recorder's settings
+    for (std::string &note : kamite::test_mode::applyCaseSettings(exeDir, g_iniVariables)) // a replay runs with the recorder's settings
         settingNotes.push_back(std::move(note));
     if (!migrationNote.empty())
         settingNotes.insert(settingNotes.begin(), migrationNote);
@@ -1297,6 +1298,7 @@ int main(int argc, char *argv[])
         kamite::button_prompts::install(runtime); // the button prompts show the bound keys (KAMITE_PROMPTS=0: PS2 art)
         kamite::radar_glow::install(runtime.memory().getRDRAM()); // Modern: the radar glows while the free camera is on
         kamite::tutorial_text::install(runtime.memory().getRDRAM()); // Tutorial 1 (Modern's switch and Auto), Tutorial 2 (the roulette's buttons)
+        kamite::layout_fixes::install(); // the game's own mistakes in its 2D layouts (the title's copyright line)
         kamite::options_screen::install(runtime, exeDir); // the title and pause Options open God Hand: Rearmed's own screen
         kamite::menu_screens::install(runtime); // the mouse in the game's sub screens (the map, the shop...)
         kamite::hotkeys::install(exeDir / "GHR.ini"); // [Hotkeys]: the port's shortcut keys

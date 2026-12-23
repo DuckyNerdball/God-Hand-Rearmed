@@ -187,6 +187,7 @@ set(KAMITE_HOST_SOURCES
     kamite/menu_screens.cpp
     kamite/radar_glow.cpp
     kamite/tutorial_text.cpp
+    kamite/layout_fixes.cpp
     kamite/options_overlay.cpp
     kamite/options_screen.cpp
     kamite/options_pages.cpp

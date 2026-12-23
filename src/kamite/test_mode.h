@@ -9,6 +9,7 @@
 #include "ps2_runtime.h"
 
 #include <filesystem>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -18,9 +19,10 @@ namespace kamite::test_mode
     // script are taken from exeDir.
     void install(PS2Runtime &runtime, const std::filesystem::path &exeDir);
     // A case replay (KAMITE_REPLAY_CASE), right after GHR.ini was read and before anything reads the settings: the
-    // recorder's gameplay settings kept in the case's meta (env.<variable>=<value>) replace this machine's. Returns
-    // log lines.
-    std::vector<std::string> applyCaseSettings(const std::filesystem::path &exeDir);
+    // recorder's gameplay settings kept in the case's meta (env.<variable>=<value>) replace this machine's, and the
+    // settings that only change the picture are pinned. fromIni: the variables GHR.ini set (one of the real environment
+    // wins over a renderer pin, for a lab run at another resolution). Returns log lines.
+    std::vector<std::string> applyCaseSettings(const std::filesystem::path &exeDir, const std::set<std::string> &fromIni);
     // The boot's "settings:" lines (GHR.ini's, the case's, the replay's pins), kept for a replay's <case>.<rate>.settings.txt:
     // tools/fps60/replay_verdict.py prints every GHR.ini setting that differs from the reference batch's.
     void keepBootSettings(const std::vector<std::string> &notes);

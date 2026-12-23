@@ -52,6 +52,7 @@
 #include <ctime>
 #include <fstream>
 #include <mutex>
+#include <set>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -1755,7 +1756,7 @@ namespace kamite::test_mode
         g_bootSettings = notes;
     }
 
-    std::vector<std::string> applyCaseSettings(const fs::path &exeDir)
+    std::vector<std::string> applyCaseSettings(const fs::path &exeDir, const std::set<std::string> &fromIni)
     {
         std::vector<std::string> notes;
         const char *value = std::getenv("KAMITE_REPLAY_CASE");
@@ -1771,17 +1772,39 @@ namespace kamite::test_mode
         // use (the swap's step 4 B): PCSX2's loader thread hands a replacement in some vsyncs later, a number that varies run to
         // run, so the pictures where a prompt or a pack's texture first shows would differ between runs and between the GS and
         // the new renderer (play keeps loading them in the background).
-        for (const auto &[name, pinned] : {std::pair<const char *, const char *>{"KAMITE_MONEY", "115"},
-                                           std::pair<const char *, const char *>{"KAMITE_CASH", "115"},
-                                           std::pair<const char *, const char *>{"KAMITE_BUTTON_PROMPTS", "xbox"},
-                                           std::pair<const char *, const char *>{"KAMITE_TEXTURE_SYNC", "1"}})
-        {
+        const auto pin = [&notes](const char *name, const char *pinned) {
 #if defined(_WIN32)
             _putenv_s(name, pinned);
 #else
             setenv(name, pinned, 1);
 #endif
             notes.push_back(std::string("replay: ") + name + "=" + pinned + " (pinned: render only)");
+        };
+        pin("KAMITE_MONEY", "115");
+        pin("KAMITE_CASH", "115");
+        pin("KAMITE_BUTTON_PROMPTS", "xbox");
+        pin("KAMITE_TEXTURE_SYNC", "1");
+        // The renderer's settings and the 2D layouts: every one changes the pictures' digests, so a batch run with the
+        // resolution K last played at could not be judged (Dec 23: 4x without depth of field against a 2x reference). The
+        // values of the 23:34 Dec 22 reference. One in the real environment wins: the cloud lab replays at 1x.
+        for (const auto &[name, pinned] : {std::pair<const char *, const char *>{"KAMITE_INTERNAL_RESOLUTION", "2"},
+                                           std::pair<const char *, const char *>{"KAMITE_DEPTH_OF_FIELD", "1"},
+                                           std::pair<const char *, const char *>{"KAMITE_PRECISE_DEPTH", "1"},
+                                           std::pair<const char *, const char *>{"KAMITE_PERSPECTIVE_SHADING", "1"},
+                                           std::pair<const char *, const char *>{"KAMITE_TRILINEAR", "2"},
+                                           std::pair<const char *, const char *>{"KAMITE_ANISOTROPY", "16"},
+                                           std::pair<const char *, const char *>{"KAMITE_TEXTURE_FILTERING", "0"},
+                                           std::pair<const char *, const char *>{"KAMITE_ANTI_ALIASING", "0"},
+                                           std::pair<const char *, const char *>{"KAMITE_BRIGHTNESS", "100"},
+                                           std::pair<const char *, const char *>{"KAMITE_TEXTURES", "0"},
+                                           std::pair<const char *, const char *>{"KAMITE_NEAR_GEOMETRY", "0"},
+                                           std::pair<const char *, const char *>{"KAMITE_HUD", "16:9"},
+                                           std::pair<const char *, const char *>{"KAMITE_MENUS", "4:3"}})
+        {
+            if (const char *own = std::getenv(name); own && *own && fromIni.count(name) == 0u)
+                notes.push_back(std::string("env: ") + name + "=" + own + " (wins over the replay's " + pinned + ")");
+            else
+                pin(name, pinned);
         }
         // The sound settings too (game_options.cpp setVolumes, options_screen.cpp readGameOptions; native-next.md item 6 step 0,
         // K, Dec 9): Music / Voices scale the CRI stream volumes in game memory and Mode shapes every voice volume, so .ram.bin
