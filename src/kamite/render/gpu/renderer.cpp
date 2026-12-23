@@ -350,6 +350,7 @@ namespace kamite::gpu
 			void OpenTextures(const std::vector<std::pair<std::string, std::string>>& options, const std::vector<std::string>& adds);
 			const std::string& FirstError() const { return m_firstError; }
 			// step 4 D: play: no digests, every shown picture handed to the host thread (PublishShown)
+			u32 m_shownLines = 0; // the shown picture's hitbox lines (kScreenShow's pad)
 			bool m_play = false;
 			// step 4 E: the SDL_GPU driver to open (DriverOrder()'s names); empty = DriverOrder()'s first
 			std::string m_driver;
@@ -1037,7 +1038,7 @@ namespace kamite::gpu
 		}
 
 		// step 4 D: the shown picture (after Shade Boost / FXAA) copied for the host thread's present (defined after Shared)
-		void PublishShown(SDL_GPUDevice* dev, SDL_GPUCommandBuffer*& cmd, SDL_GPUTexture* from, int w, int h, int nw, int nh);
+		void PublishShown(SDL_GPUDevice* dev, SDL_GPUCommandBuffer*& cmd, SDL_GPUTexture* from, int w, int h, int nw, int nh, u32 lines);
 
 		void Renderer::Cmd()
 		{
@@ -2533,6 +2534,7 @@ namespace kamite::gpu
 			{
 				m_shownTaint = m_picTaint;
 				m_picTaint = false;
+				m_shownLines = op.pad;
 			}
 			else if (op.kind == kScreenClear)
 			{
@@ -2609,7 +2611,7 @@ namespace kamite::gpu
 				{
 					Flush();
 					Cmd();
-					PublishShown(m_dev, m_cmd, nullptr, 0, 0, 0, 0);
+					PublishShown(m_dev, m_cmd, nullptr, 0, 0, 0, 0, 0u);
 				}
 				Submit(false);
 				return;
@@ -2623,7 +2625,7 @@ namespace kamite::gpu
 				SDL_GPUTexture* post = nullptr;
 				SDL_GPUTexture* last = PostPasses(page.tex, ow, oh, post) ? post : page.tex;
 				Cmd();
-				PublishShown(m_dev, m_cmd, last, ow, oh, page.uw, page.uh);
+				PublishShown(m_dev, m_cmd, last, ow, oh, page.uw, page.uh, m_shownLines);
 				for (auto it = m_textures.begin(); it != m_textures.end();) // as below (GSTextureCache::AgeHashCache)
 				{
 					if (m_frame - it->second->used > 30u)
@@ -3498,6 +3500,7 @@ namespace kamite::gpu
 				int w = 0, h = 0;
 				bool blank = false;	  // Merge had nothing: black
 				int nw = 0, nh = 0;	  // its size in GS pixels (the overlays' mapping)
+				u32 lines = 0;		  // its hitbox lines (host_ui LinesForPicture)
 				SDL_GPUFence* fence = nullptr; // the last present that read it
 			};
 			std::mutex shown_m;
@@ -3516,7 +3519,7 @@ namespace kamite::gpu
 		}
 		constexpr size_t kMaxChunks = 64; // the list's chunks (64-200 KB each) the render thread may be behind
 
-		void PublishShown(SDL_GPUDevice* dev, SDL_GPUCommandBuffer*& cmd, SDL_GPUTexture* from, int w, int h, int nw, int nh)
+		void PublishShown(SDL_GPUDevice* dev, SDL_GPUCommandBuffer*& cmd, SDL_GPUTexture* from, int w, int h, int nw, int nh, u32 lines)
 		{
 			Shared& s = S();
 			std::unique_lock<std::mutex> lock(s.shown_m);
@@ -3542,6 +3545,7 @@ namespace kamite::gpu
 			Shared::Shown& slot = s.shown[static_cast<size_t>(pick)];
 			slot.blank = from == nullptr;
 			slot.nw = nw, slot.nh = nh;
+			slot.lines = lines;
 			if (from)
 			{
 				if (!slot.tex || slot.w != w || slot.h != h)
@@ -3744,7 +3748,7 @@ namespace kamite::gpu
 				ct.clear_color = {0.0f, 0.0f, 0.0f, 1.0f};
 				SDL_EndGPURenderPass(SDL_BeginGPURenderPass(cb, &ct, 1, nullptr));
 			}
-			kamite::host_ui::Frame(cb, sc, sw, sh, r, static_cast<float>(slot.nw), static_cast<float>(slot.nh)); // the overlays over it
+			kamite::host_ui::Frame(cb, sc, sw, sh, r, static_cast<float>(slot.nw), static_cast<float>(slot.nh), slot.lines); // the overlays over it
 			SDL_GPUFence* f = SDL_SubmitGPUCommandBufferAndAcquireFence(cb);
 			lastPresent = std::chrono::steady_clock::now();
 			ps2x::host::NotePresented(); // F3's "Screen" (stage A: the GS's presents are gone)

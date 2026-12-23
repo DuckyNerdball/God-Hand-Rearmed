@@ -2,6 +2,10 @@
 
 Newest first, one line per change; the code comments say how.
 
+## December 23, 2026
+
+- Fix: F2 > Debug's hitboxes and room walls no longer jitter against the picture when the camera moves.
+
 ## December 22, 2026
 
 - Fix: with Precise Depth on, far scenery no longer shows layered patches, nor dashed lines along the seams where walls, cliffs and buildings meet.

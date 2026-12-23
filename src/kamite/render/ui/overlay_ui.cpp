@@ -35,13 +35,22 @@ namespace
     Ps2xMenuInput g_menuInput{};
     float g_menuWheel = 0.0f;
 
-    // The hitbox overlay's lines (SetOverlay, any thread).
+    // The hitbox overlay's lines and labels (SetOverlay, SetOverlayText: any thread): the last ones set, and those of the last pictures
+    // (OverlayForPicture), which reach the window a varying time after the game went on to the next.
+    struct Overlay
+    {
+        uint32_t number = 0;           // the picture's (OverlayForPicture)
+        std::vector<float> lines;      // x0 y0 x1 y1 per line, GS pixels
+        std::vector<uint32_t> colors;  // per line, R in the low byte
+        std::vector<float> textXY;     // x y per label, GS pixels
+        std::vector<uint32_t> textColors;
+        std::vector<std::string> texts;
+    };
     std::mutex g_overlayMutex;
-    std::vector<float> g_overlayLines;      // x0 y0 x1 y1 per line, GS pixels
-    std::vector<uint32_t> g_overlayColors;  // per line, R in the low byte
-    std::vector<float> g_overlayTextXY;     // x y per label, GS pixels (guarded by g_overlayMutex too)
-    std::vector<uint32_t> g_overlayTextColors;
-    std::vector<std::string> g_overlayTexts;
+    Overlay g_overlaySet;
+    Overlay g_overlayPictures[8];
+    uint32_t g_overlayNumber = 0;  // the last one given
+    uint32_t g_overlayPicture = 0; // the drawing thread: SetOverlayPicture
     float g_sceneOffset[2] = {2048.0f - 320.0f, 2048.0f - 224.0f}; // the drawing thread: the scene draws' XYOFFSET, pixels
     float g_presentRect[4] = {};             // the drawing thread: the frame's place in the window at the last present
     float g_presentSize[2] = {640.0f, 448.0f}; // the drawing thread: the frame's size in GS pixels
@@ -709,30 +718,45 @@ void SetOverlay(const float *lines, const uint32_t *colors, uint32_t count)
     std::lock_guard<std::mutex> lock(g_overlayMutex);
     if (!lines || !colors || count == 0u)
     {
-        g_overlayLines.clear();
-        g_overlayColors.clear();
+        g_overlaySet.lines.clear();
+        g_overlaySet.colors.clear();
         return;
     }
     count = std::min(count, 65536u);
-    g_overlayLines.assign(lines, lines + 4u * count);
-    g_overlayColors.assign(colors, colors + count);
+    g_overlaySet.lines.assign(lines, lines + 4u * count);
+    g_overlaySet.colors.assign(colors, colors + count);
 }
+
+uint32_t OverlayForPicture()
+{
+    std::lock_guard<std::mutex> lock(g_overlayMutex);
+    if (g_overlaySet.colors.empty() && g_overlaySet.texts.empty())
+        return 0u;
+    if (++g_overlayNumber == 0u)
+        g_overlayNumber = 1u;
+    Overlay &picture = g_overlayPictures[g_overlayNumber % std::size(g_overlayPictures)];
+    picture = g_overlaySet;
+    picture.number = g_overlayNumber;
+    return g_overlayNumber;
+}
+
+void SetOverlayPicture(uint32_t number) { g_overlayPicture = number; }
 
 void SetOverlayText(const float *xy, const uint32_t *colors, const char *texts, uint32_t count)
 {
     std::lock_guard<std::mutex> lock(g_overlayMutex);
-    g_overlayTextXY.clear();
-    g_overlayTextColors.clear();
-    g_overlayTexts.clear();
+    g_overlaySet.textXY.clear();
+    g_overlaySet.textColors.clear();
+    g_overlaySet.texts.clear();
     if (!xy || !colors || !texts || count == 0u)
         return;
     count = std::min(count, 256u);
-    g_overlayTextXY.assign(xy, xy + 2u * count);
-    g_overlayTextColors.assign(colors, colors + count);
+    g_overlaySet.textXY.assign(xy, xy + 2u * count);
+    g_overlaySet.textColors.assign(colors, colors + count);
     for (uint32_t i = 0; i < count; ++i)
     {
-        g_overlayTexts.emplace_back(texts);
-        texts += g_overlayTexts.back().size() + 1u;
+        g_overlaySet.texts.emplace_back(texts);
+        texts += g_overlaySet.texts.back().size() + 1u;
     }
 }
 
@@ -857,7 +881,9 @@ void Render()
     {
         std::lock_guard<std::mutex> lock(g_overlayMutex);
         const float width = g_presentRect[2] - g_presentRect[0], height = g_presentRect[3] - g_presentRect[1];
-        if (!g_overlayColors.empty())
+        const Overlay &overlay = g_overlayPictures[g_overlayPicture % std::size(g_overlayPictures)];
+        const bool ours = g_overlayPicture != 0u && overlay.number == g_overlayPicture;
+        if (ours && !overlay.colors.empty())
         {
             ImDrawList *list = ImGui::GetBackgroundDrawList();
             if (width > 1.0f && height > 1.0f)
@@ -865,30 +891,30 @@ void Render()
                 const float sx = width / g_presentSize[0], sy = height / g_presentSize[1];
                 const float thickness = std::max(1.0f, std::floor(ImGui::GetIO().DisplaySize.y / 540.0f));
                 list->PushClipRect(ImVec2(g_presentRect[0], g_presentRect[1]), ImVec2(g_presentRect[2], g_presentRect[3]), true);
-                for (size_t i = 0; i < g_overlayColors.size(); ++i)
+                for (size_t i = 0; i < overlay.colors.size(); ++i)
                 {
-                    const float *l = &g_overlayLines[4 * i];
+                    const float *l = &overlay.lines[4 * i];
                     const ImVec2 a(g_presentRect[0] + (l[0] - g_sceneOffset[0]) * sx, g_presentRect[1] + (l[1] - g_sceneOffset[1]) * sy);
                     const ImVec2 b(g_presentRect[0] + (l[2] - g_sceneOffset[0]) * sx, g_presentRect[1] + (l[3] - g_sceneOffset[1]) * sy);
-                    list->AddLine(a, b, g_overlayColors[i], thickness);
+                    list->AddLine(a, b, overlay.colors[i], thickness);
                 }
                 list->PopClipRect();
             }
         }
         // the labels over the lines
-        if (!g_overlayTexts.empty() && width > 1.0f && height > 1.0f)
+        if (ours && !overlay.texts.empty() && width > 1.0f && height > 1.0f)
         {
             ImDrawList *list = ImGui::GetBackgroundDrawList();
             const float sx = width / g_presentSize[0], sy = height / g_presentSize[1];
             list->PushClipRect(ImVec2(g_presentRect[0], g_presentRect[1]), ImVec2(g_presentRect[2], g_presentRect[3]), true);
-            for (size_t i = 0; i < g_overlayTexts.size(); ++i)
+            for (size_t i = 0; i < overlay.texts.size(); ++i)
             {
-                const char *text = g_overlayTexts[i].c_str();
+                const char *text = overlay.texts[i].c_str();
                 const ImVec2 size = ImGui::CalcTextSize(text);
-                const ImVec2 at(g_presentRect[0] + (g_overlayTextXY[2 * i] - g_sceneOffset[0]) * sx - size.x * 0.5f,
-                                g_presentRect[1] + (g_overlayTextXY[2 * i + 1] - g_sceneOffset[1]) * sy - size.y);
+                const ImVec2 at(g_presentRect[0] + (overlay.textXY[2 * i] - g_sceneOffset[0]) * sx - size.x * 0.5f,
+                                g_presentRect[1] + (overlay.textXY[2 * i + 1] - g_sceneOffset[1]) * sy - size.y);
                 list->AddRectFilled(ImVec2(at.x - 3.0f, at.y - 1.0f), ImVec2(at.x + size.x + 3.0f, at.y + size.y + 1.0f), 0xA0000000u, 3.0f);
-                list->AddText(at, g_overlayTextColors[i], text);
+                list->AddText(at, overlay.textColors[i], text);
             }
             list->PopClipRect();
         }

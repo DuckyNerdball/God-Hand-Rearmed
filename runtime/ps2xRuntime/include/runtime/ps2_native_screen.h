@@ -31,7 +31,8 @@ enum : uint32_t
                           // over this one (bit 1: added to it). value R | G << 8 | B << 16 | its share << 24, of 128; table: the
                           // point (x | y << 16, 1/16 PS2 pixels), how far in from the screen's edges it starts (a float, PS2 pixels)
     kScreenShow,          // the finished picture becomes the shown one. value: a row's own weight (of 128; the two next to it share the
-                          // rest: the game's flicker filter, 128 without). table: the game's packet, count quadwords
+                          // rest: the game's flicker filter, 128 without). table: the game's packet, count quadwords. pad: the
+                          // number of the hitbox lines that go with it (render/ui/host_ui.h), 0: none
     kScreenClear,         // the new picture starts: colour value, the farthest depth. table, count: the same
                           // (both: the GS draws the packet itself while it lacks a target they need)
     kScreenFan,           // an afterimage, an impact: count fans of kScreenFanWords, value bit 0: of the last shown picture, else of this
@@ -55,6 +56,6 @@ struct NativeScreenOp
 constexpr uint32_t kScreenFillAt = 252u, kScreenHazeTime = 252u, kScreenFanWords = 14u, kScreenMovieColumns = 8u;
 constexpr uint32_t kNativeDrawScreenUnits = (sizeof(NativeScreenOp) + 27u) / 28u;
 
-// A GIF DMA (PATH3) packet on its way (ps2_memory.cpp submitGifPacket, any thread): true: out goes in its place. Null: none.
+// A GIF DMA (PATH3) packet on its way (ps2_memory.cpp, on the game's thread as it is sent): true: out goes in its place. Null: none.
 using Path3Filter = bool (*)(const uint8_t *data, uint32_t size, std::vector<uint8_t> &out);
 inline std::atomic<Path3Filter> g_path3Filter{nullptr};

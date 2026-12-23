@@ -5,6 +5,7 @@
 #include "kamite/native/draw_list.h"
 #include "kamite/native/effect_draws.h"
 #include "kamite/native/screen_passes.h"
+#include "kamite/render/ui/host_ui.h"
 #include "runtime/ps2_memory.h"
 
 #include <algorithm>
@@ -690,6 +691,8 @@ namespace kamite::native::screen_draws
             return false;
         }
         std::memcpy(op.table, data, size);
+        if (show)
+            op.pad = host_ui::LinesForPicture();
         after[0][0] |= left;
         out.clear();
         appendOp(out, op, true); // the registers

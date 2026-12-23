@@ -24,6 +24,7 @@
 // poses these shapes were built from - the game's hit tests run one frame behind its picture, and so does the
 // overlay, on purpose), clipped at the near plane in clip space, and sent to the overlays as GS pixel coordinates
 // (host_ui's SetLines); they subtract the scene's XYOFFSET and map the frame onto the window at each present.
+// The show packet that puts that picture on the screen (the next frame's start, native/screen_draws.cpp) takes the lines along.
 // "Dump this frame" writes the shape list to godhand.log once (world space), for diffing a 30 fps frame against a
 // 60 fps one.
 //

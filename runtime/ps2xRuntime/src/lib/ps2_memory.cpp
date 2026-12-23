@@ -2649,8 +2649,13 @@ void PS2Memory::processPendingTransfers()
 {
     const bool asyncVif = ps2x::asyncvif::active(*this);
     std::vector<ps2x::asyncvif::Item> asyncItems;
+    const Path3Filter path3Filter = asyncVif ? g_path3Filter.load(std::memory_order_acquire) : nullptr; // else submitGifPacket's
+    std::vector<uint8_t> path3Instead;
     auto asyncCopy = [&](ps2x::asyncvif::ItemKind kind, const uint8_t *data, uint32_t size)
     {
+        // here, on the game's thread: what goes in the packet's place belongs to the moment the game sends it
+        if (kind == ps2x::asyncvif::ItemKind::GifPath3 && path3Filter && path3Filter(data, size, path3Instead))
+            data = path3Instead.data(), size = static_cast<uint32_t>(path3Instead.size());
         ps2x::asyncvif::Item item;
         item.kind = kind;
         item.data = ps2x::asyncvif::takeBuffer();
@@ -2686,7 +2691,10 @@ void PS2Memory::processPendingTransfers()
             {
                 ps2x::asyncvif::Item item;
                 item.kind = ps2x::asyncvif::ItemKind::GifPath3;
-                item.data = std::move(p.chainData);
+                if (path3Filter && path3Filter(p.chainData.data(), static_cast<uint32_t>(p.chainData.size()), path3Instead))
+                    item.data.assign(path3Instead.begin(), path3Instead.end());
+                else
+                    item.data = std::move(p.chainData);
                 asyncItems.push_back(std::move(item));
             }
             else

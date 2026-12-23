@@ -20,6 +20,11 @@ namespace kamite::overlay_ui
     // The hitbox lines and labels, GS pixels (the scene's XYOFFSET included)
     void SetOverlay(const float *lines, const uint32_t *colors, uint32_t count);
     void SetOverlayText(const float *xy, const uint32_t *colors, const char *texts, uint32_t count);
+    // They belong to one picture of the game's. OverlayForPicture: that picture becomes the shown one now; the lines and labels set
+    // last are kept for it, under the number returned (0: there are none). SetOverlayPicture: the drawing thread, before Render:
+    // the number of the picture about to be shown
+    uint32_t OverlayForPicture();
+    void SetOverlayPicture(uint32_t number);
     // The port's own screens (Options, Controls), drawn over the picture
     void SetScreen(const Ps2xScreenItem *items, uint32_t count, const char *strings, uint32_t bytes);
     // The drawing thread: the scene draws' XYOFFSET (pixels) and where the frame went in the window (client pixels)

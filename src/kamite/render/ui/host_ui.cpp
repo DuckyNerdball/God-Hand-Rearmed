@@ -172,7 +172,7 @@ namespace kamite::host_ui
 	}
 
 	void Frame(SDL_GPUCommandBuffer* cb, SDL_GPUTexture* swapchain, uint32_t width, uint32_t height, const float rect[4], float native_w,
-		float native_h)
+		float native_h, uint32_t lines)
 	{
 		if (!g_open)
 			return;
@@ -189,6 +189,7 @@ namespace kamite::host_ui
 			overlay_ui::SetPresentRect(rect[0], rect[1], rect[2], rect[3], native_w, native_h);
 		}
 		overlay_ui::SetSceneOffset(g_sceneX.load(std::memory_order_relaxed), g_sceneY.load(std::memory_order_relaxed));
+		overlay_ui::SetOverlayPicture(lines);
 		const ps2x::host::UiFn ui = ps2x::host::Ui();
 		const bool raw = g_raw.load(std::memory_order_relaxed);
 		if (!raw)
@@ -242,6 +243,7 @@ namespace kamite::host_ui
 			overlay_ui::SetOverlayText(xy, colors, texts, count);
 		return g_open;
 	}
+	uint32_t LinesForPicture() { return g_open ? overlay_ui::OverlayForPicture() : 0u; }
 	bool SetScreen(const void* items, uint32_t count, const char* strings, uint32_t bytes)
 	{
 		if (g_open)
@@ -256,10 +258,11 @@ namespace kamite::host_ui
 {
 	bool Open(SDL_GPUDevice*, SDL_Window*) { return false; }
 	void Tick() {}
-	void Frame(SDL_GPUCommandBuffer*, SDL_GPUTexture*, uint32_t, uint32_t, const float*, float, float) {}
+	void Frame(SDL_GPUCommandBuffer*, SDL_GPUTexture*, uint32_t, uint32_t, const float*, float, float, uint32_t) {}
 	void NoteSceneOffset(float, float) {}
 	bool SetLines(const float*, const uint32_t*, uint32_t) { return false; }
 	bool SetLabels(const float*, const uint32_t*, const char*, uint32_t) { return false; }
+	uint32_t LinesForPicture() { return 0u; }
 	bool SetScreen(const void*, uint32_t, const char*, uint32_t) { return false; }
 	bool PictureRect(float*) { return false; }
 	bool ScreenItemRect(uint32_t, float*) { return false; }
