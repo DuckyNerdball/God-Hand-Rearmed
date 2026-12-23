@@ -1774,7 +1774,7 @@ namespace kamite::test_mode
         for (const auto &[name, pinned] : {std::pair<const char *, const char *>{"KAMITE_MONEY", "115"},
                                            std::pair<const char *, const char *>{"KAMITE_CASH", "115"},
                                            std::pair<const char *, const char *>{"KAMITE_BUTTON_PROMPTS", "xbox"},
-                                           std::pair<const char *, const char *>{"PS2X_PCSX2_TEXTURE_SYNC", "1"}})
+                                           std::pair<const char *, const char *>{"KAMITE_TEXTURE_SYNC", "1"}})
         {
 #if defined(_WIN32)
             _putenv_s(name, pinned);

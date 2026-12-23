@@ -105,9 +105,9 @@ namespace kamite::characters
             if (folders.empty())
                 return;
 #if defined(_WIN32)
-            _putenv_s("PS2X_PCSX2_TEXTURE_EXTRA", folders.c_str());
+            _putenv_s("KAMITE_TEXTURE_EXTRA", folders.c_str());
 #else
-            setenv("PS2X_PCSX2_TEXTURE_EXTRA", folders.c_str(), 1);
+            setenv("KAMITE_TEXTURE_EXTRA", folders.c_str(), 1);
 #endif
         }
     }

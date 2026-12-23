@@ -73,9 +73,9 @@ namespace kamite
         std::atomic<float> g_closerPercent{100.0f};
         std::atomic<float> g_tiltDegrees{0.0f};
         std::atomic<bool> g_enemyView{true};
-        std::atomic<bool> g_depthOfField{true}; // [Video] DepthOfField (PS2X_PCSX2_DOF), the Graphics tab
-        std::atomic<bool> g_preciseDepth{true}; // [Video] PreciseDepth (PS2X_PCSX2_PRECISE_DEPTH), the Graphics tab
-        std::atomic<bool> g_perspectiveShading{true}; // [Video] PerspectiveShading (PS2X_PCSX2_PERSPECTIVE_SHADING)
+        std::atomic<bool> g_depthOfField{true}; // [Video] DepthOfField (KAMITE_DEPTH_OF_FIELD), the Graphics tab
+        std::atomic<bool> g_preciseDepth{true}; // [Video] PreciseDepth (KAMITE_PRECISE_DEPTH), the Graphics tab
+        std::atomic<bool> g_perspectiveShading{true}; // [Video] PerspectiveShading (KAMITE_PERSPECTIVE_SHADING)
         float g_aspect = kNativeAspect;
         std::filesystem::path g_iniPath;
 
@@ -1420,11 +1420,11 @@ namespace kamite
         {
             const char *text = std::getenv("KAMITE_ENEMY_VIEW");
             g_enemyView = !(text && *text == '0');
-            const char *precise = std::getenv("PS2X_PCSX2_PRECISE_DEPTH");
+            const char *precise = std::getenv("KAMITE_PRECISE_DEPTH");
             g_preciseDepth = !(precise && *precise == '0'); // the renderer reads the same variable when it opens
-            const char *shading = std::getenv("PS2X_PCSX2_PERSPECTIVE_SHADING");
+            const char *shading = std::getenv("KAMITE_PERSPECTIVE_SHADING");
             g_perspectiveShading = !(shading && *shading == '0'); // the renderer reads the same variable when it opens
-            const char *dof = std::getenv("PS2X_PCSX2_DOF");
+            const char *dof = std::getenv("KAMITE_DEPTH_OF_FIELD");
             g_depthOfField = !(dof && *dof == '0'); // the renderer reads the same variable when it opens
         }
         {

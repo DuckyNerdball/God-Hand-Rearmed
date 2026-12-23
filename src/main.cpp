@@ -445,9 +445,8 @@ namespace
         {"run", "dlllog", "KAMITE_DLL_LOG"},
         {"run", "logfile", "KAMITE_LOG_FILE"},
         {"run", "test", "KAMITE_TEST"},
-        {"video", "renderer", "PS2X_GS_RENDERER"},
-        {"video", "graphicsapi", "PS2X_PCSX2_API"},
-        {"video", "internalresolution", "PS2X_GS_SCALE"},
+        {"video", "graphicsapi", "KAMITE_GRAPHICS_API"},
+        {"video", "internalresolution", "KAMITE_INTERNAL_RESOLUTION"},
         {"video", "startmaximized", "KAMITE_START_MAXIMIZED"},
         {"video", "windowsize", "PS2X_WINDOW_SIZE"},
         {"video", "aspectratio", "KAMITE_ASPECT"},
@@ -485,16 +484,16 @@ namespace
         {"game", "trackpadtango", "KAMITE_TRACKPAD_TANGO"},
         {"game", "touchpadsensitivity", "KAMITE_TOUCHPAD_SENSITIVITY"},
         {"video", "startfullscreen", "KAMITE_START_FULLSCREEN"},
-        {"video", "depthoffield", "PS2X_PCSX2_DOF"},
+        {"video", "depthoffield", "KAMITE_DEPTH_OF_FIELD"},
         // GRAPHICS (claude/graphics-options.md); VSync in DISPLAY.
-        {"video", "texturefiltering", "PS2X_PCSX2_CRUNCHY"},
-        {"video", "trilinearfiltering", "PS2X_PCSX2_TRILINEAR"},
-        {"video", "anisotropicfiltering", "PS2X_PCSX2_ANISOTROPY"},
-        {"video", "antialiasing", "PS2X_PCSX2_FXAA"},
-        {"video", "brightness", "PS2X_PCSX2_BRIGHTNESS_PERCENT"},
-        {"video", "vsync", "PS2X_PCSX2_VSYNC"},
-        {"video", "precisedepth", "PS2X_PCSX2_PRECISE_DEPTH"},
-        {"video", "perspectiveshading", "PS2X_PCSX2_PERSPECTIVE_SHADING"},
+        {"video", "texturefiltering", "KAMITE_TEXTURE_FILTERING"},
+        {"video", "trilinearfiltering", "KAMITE_TRILINEAR"},
+        {"video", "anisotropicfiltering", "KAMITE_ANISOTROPY"},
+        {"video", "antialiasing", "KAMITE_ANTI_ALIASING"},
+        {"video", "brightness", "KAMITE_BRIGHTNESS"},
+        {"video", "vsync", "KAMITE_VSYNC"},
+        {"video", "precisedepth", "KAMITE_PRECISE_DEPTH"},
+        {"video", "perspectiveshading", "KAMITE_PERSPECTIVE_SHADING"},
         // Near geometry (the cut triangles next to the camera) only serves the see-through: on with it, off without.
         {"video", "seethrough", "KAMITE_NEAR_GEOMETRY"},
         {"launcher", "show", "KAMITE_LAUNCHER"},
@@ -525,7 +524,6 @@ namespace
         {"PS2X_DUMP_RAM_ON_MISSING", PathUse::File},
         {"PS2X_BRANCH_TRACE_FILE", PathUse::File},
         {"PS2X_FRAME_TIMES", PathUse::File},
-        {"PS2X_GS_SHADER_CACHE_DIR", PathUse::Directory},
     };
 
     std::string resolvePath(const fs::path &exeDir, const std::string &variable, const std::string &value)
@@ -591,7 +589,8 @@ namespace
                                           std::vector<std::pair<std::string, std::string>> &padLayout)
     {
         std::vector<std::string> notes;
-        if (!fs::exists(iniPath))
+        [[maybe_unused]] const bool existed = fs::exists(iniPath);
+        if (!existed)
         {
             // A Steam Deck starts in borderless full screen with the picture matching its 16:10 screen; only a fresh
             // file gets that, so a player's own choice is never overwritten.
@@ -600,33 +599,36 @@ namespace
                                                               : std::string(kamite::kDefaultIni));
             notes.push_back("wrote the default " + iniPath.string() + (deck ? " (Steam Deck: full screen, AspectRatio=auto, 2x)" : ""));
         }
-#if defined(KAMITE_RELEASE)
-        // A release zip carries no GHR.ini, so an update unpacked over the folder (RecompLauncher's, or by hand) never
-        // replaces the player's: the settings added since theirs was written come from the built-in defaults instead.
-        // Release builds only: a developer build's built-in GHR.ini is the developers' template.
-        else
-        {
-            kamite::IniFile ini;
-            const bool loaded = ini.load(iniPath);
-            // The swap's step 5 (K, Dec 14): a GHR.ini from before the new renderer went live says GraphicsAPI=vulkan, the line
-            // it shipped with (nobody chose it): once, it becomes the platform's default (Direct3D 12 on Windows). The
-            // GraphicsAPISwapped line addMissing adds below marks it done, so a later choice of Vulkan stays.
-            if (loaded && ini.get("video", "graphicsapiswapped", "missing") == "missing" && ini.get("video", "graphicsapi") == "vulkan")
-            {
-                ini.set("video", "graphicsapi", "");
-                notes.push_back("GraphicsAPI: vulkan -> the default (the new renderer: Direct3D 12 on Windows), once");
-            }
-            if (const int added = loaded ? ini.addMissing(kamite::kDefaultIni) : 0; added > 0)
-                notes.push_back(ini.save() ? std::to_string(added) + " new setting(s) added to " + iniPath.filename().string()
-                                           : "could not add the new settings to " + iniPath.string());
-        }
-#endif
-        std::ifstream file(iniPath);
-        if (!file)
+        kamite::IniFile ini;
+        if (!ini.load(iniPath))
         {
             notes.push_back("cannot read " + iniPath.string() + "; using the environment only");
             return notes;
         }
+        // The names from before Dec 23 become today's; a file that can't be written is still read with them
+        if (const int renamed = kamite::renameOldSettings(ini); renamed > 0)
+            notes.push_back(std::to_string(renamed) + " line(s) of " + iniPath.filename().string() + " brought to today's setting names" +
+                            (ini.save() ? "" : " (for this run: the file could not be written)"));
+#if defined(KAMITE_RELEASE)
+        // A release zip carries no GHR.ini, so an update unpacked over the folder (RecompLauncher's, or by hand) never
+        // replaces the player's: the settings added since theirs was written come from the built-in defaults instead.
+        // Release builds only: a developer build's built-in GHR.ini is the developers' template.
+        if (existed)
+        {
+            // The swap's step 5 (K, Dec 14): a GHR.ini from before the new renderer went live says GraphicsAPI=vulkan, the line
+            // it shipped with (nobody chose it): once, it becomes the platform's default (Direct3D 12 on Windows). The
+            // GraphicsAPISwapped line addMissing adds below marks it done, so a later choice of Vulkan stays.
+            if (ini.get("video", "graphicsapiswapped", "missing") == "missing" && ini.get("video", "graphicsapi") == "vulkan")
+            {
+                ini.set("video", "graphicsapi", "");
+                notes.push_back("GraphicsAPI: vulkan -> the default (the new renderer: Direct3D 12 on Windows), once");
+            }
+            if (const int added = ini.addMissing(kamite::kDefaultIni); added > 0)
+                notes.push_back(ini.save() ? std::to_string(added) + " new setting(s) added to " + iniPath.filename().string()
+                                           : "could not add the new settings to " + iniPath.string());
+        }
+#endif
+        std::istringstream file(ini.text());
         std::string section;
         std::string line;
         while (std::getline(file, line))
@@ -985,12 +987,6 @@ int main(int argc, char *argv[])
     std::vector<std::pair<std::string, std::string>> padLayout;
     const std::string migrationNote = migrateOldSettings(exeDir);
     std::vector<std::string> settingNotes = loadSettings(exeDir / "GHR.ini", exeDir, padLayout);
-    // Direct3D 11 was the old renderer's: Direct3D 12 (Vulkan when that cannot start)
-    if (const char *api = std::getenv("PS2X_PCSX2_API"); api && std::string(api) == "dx11")
-    {
-        kamite::setEnvValue("PS2X_PCSX2_API", "d3d12");
-        settingNotes.push_back("GraphicsAPI=dx11 is the old renderer's: the new renderer draws Direct3D 12");
-    }
     for (std::string &note : kamite::test_mode::applyCaseSettings(exeDir)) // a replay runs with the recorder's settings
         settingNotes.push_back(std::move(note));
     if (!migrationNote.empty())
@@ -1153,7 +1149,6 @@ int main(int argc, char *argv[])
     // KAMITE_MC_DIR=<folder>: memory cards from another folder (test drivers use a copy).
     if (const char *mcDir = std::getenv("KAMITE_MC_DIR"); mcDir && *mcDir)
         paths.mcRoot = fs::path(mcDir) / "mc0";
-    setDefaultEnv("PS2X_GS_SHADER_CACHE_DIR", (cacheDir / "gs_shaders").string());
     paths.cdImage = fs::absolute(iso);
     // Disc image prefetch (2026-10-18): the game's disc reads are synchronous here (sceCdRead on the EE thread), so a
     // read that misses the OS file cache stalls the game; one took 1.2 s in stage 3. Reading the whole image once in
@@ -1184,8 +1179,8 @@ int main(int argc, char *argv[])
     const char *quickState = std::getenv("KAMITE_QUICK_STATE");
     ps2x::savestate::setQuickSlotPath(quickState && *quickState ? fs::path(quickState) : exeDir / "states" / "quick.state");
 
-    // Runtime defaults both the SotC and the Urban Reign ports ship with (each still overridable: PS2X_GS_THREAD,
-    // PS2X_GS_GPU, PS2X_GS_ASYNC_PRESENT, PS2X_EE_HOST_PACING, PS2X_MTVU). Urban's game-tuned values (EE loop cycles,
+    // Runtime defaults both the SotC and the Urban Reign ports ship with (each still overridable:
+    // PS2X_EE_HOST_PACING, PS2X_MTVU). Urban's game-tuned values (EE loop cycles,
     // MTVU on, direct present, async readback, MCSERV switch) are left at the runtime's defaults.
     // PS2X_SIO2_RECV1=2: with the runtime default (0, sticky) one unanswered command in PADMAN's multi-port transfer
     // reports the whole transfer as no response, so the game's libpad never leaves DISCONN (padArea+0x70 = 0) and no
@@ -1296,7 +1291,7 @@ int main(int argc, char *argv[])
         kamite::render::registerNativeVu1Programs(); // native programs first where they match (PS2X_VU1_NATIVE=0: off)
 #endif
         kamite::installDllLoadLogger(runtime); // observe only: [DLL] lines + KAMITE_DLL_LOG CSV
-        kamite::installHiresFlipCopy(runtime); // PS2X_GS_SCALE > 1 only: flip copy without the flicker filter
+        kamite::installHiresFlipCopy(runtime); // KAMITE_INTERNAL_RESOLUTION > 1 only: flip copy without the flicker filter
         // menu_buttons first: its vblank hook sets the prompt mode that button_prompts' (after it) picks the sheets by.
         kamite::menu_buttons::install(runtime.memory().getRDRAM()); // [Game] MenuButtons: the menus' confirm/cancel buttons
         kamite::button_prompts::install(runtime); // the button prompts show the bound keys (KAMITE_PROMPTS=0: PS2 art)

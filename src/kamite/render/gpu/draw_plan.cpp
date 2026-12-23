@@ -447,7 +447,7 @@ namespace kamite::gpu
 		if (plan.textured)
 		{
 			const bool unfiltered = m_set.crunchy != 0 && (m_set.crunchy >= 2 || !hud);
-			bool linear = !unfiltered && (m_set.texture_filtering == 2 ? tex1.IsMagLinear() : m_set.texture_filtering != 0);
+			bool linear = !unfiltered && tex1.IsMagLinear();
 			int mips = 0; // GS_MIN_FILTER's mipmap filters (2 - 5)
 			if (m_set.trilinear == 2)
 				linear = !unfiltered, mips = 5;

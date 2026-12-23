@@ -3433,21 +3433,21 @@ namespace kamite::launcher
             }
             else if (id == "Textures")
             {
-                iniCheckbox(state, "Use replacement textures##tex", "Runtime", "PS2X_PCSX2_TEXTURES", true);
+                iniCheckbox(state, "Use replacement textures##tex", "Runtime", "KAMITE_TEXTURES", true);
                 subSetting("Texture Pack Folder", kPackFolderHelp);
-                const std::string folder = state.ini.get("Runtime", "PS2X_PCSX2_TEXTURE_DIR");
+                const std::string folder = state.ini.get("Runtime", "KAMITE_TEXTURE_DIR");
                 ImGui::TextWrapped("%s", folder.empty() ? "(none)" : folder.c_str());
                 if (ImGui::Button("Choose folder..."))
                 {
                     const fs::path picked = platform::pick(GetWindowHandle(), true);
                     if (!picked.empty())
-                        state.ini.set("Runtime", "PS2X_PCSX2_TEXTURE_DIR", utf8(picked));
+                        state.ini.set("Runtime", "KAMITE_TEXTURE_DIR", utf8(picked));
                 }
                 if (!folder.empty())
                 {
                     ImGui::SameLine();
                     if (ImGui::Button("Clear"))
-                        state.ini.set("Runtime", "PS2X_PCSX2_TEXTURE_DIR", "");
+                        state.ini.set("Runtime", "KAMITE_TEXTURE_DIR", "");
                 }
             }
         }
@@ -4448,16 +4448,16 @@ namespace kamite::launcher
             }
             else if (std::strcmp(s.id, "Textures") == 0)
             {
-                bool on = state.ini.getBool("Runtime", "PS2X_PCSX2_TEXTURES", true);
+                bool on = state.ini.getBool("Runtime", "KAMITE_TEXTURES", true);
                 const std::string help = withToggleKey(s.description);
                 const Row r = bookRow(state, b, id.c_str(), s.name, help.c_str(), s.note, sub, faded);
                 if (r.pressed)
                 {
                     on = !on;
-                    state.ini.setBool("Runtime", "PS2X_PCSX2_TEXTURES", on);
+                    state.ini.setBool("Runtime", "KAMITE_TEXTURES", on);
                 }
                 book::tickBox(ImGui::GetWindowDrawList(), ImVec2(r.max.x - 14.0f * b.u, r.mid), 22.0f * b.u, on, kBookInk);
-                const std::string folder = state.ini.get("Runtime", "PS2X_PCSX2_TEXTURE_DIR");
+                const std::string folder = state.ini.get("Runtime", "KAMITE_TEXTURE_DIR");
                 const Row f = bookRow(state, b, "##folder", "Texture Pack Folder", kPackFolderHelp, nullptr, true, false);
                 const std::string shown = folder.empty() ? std::string("None") : utf8(fromUtf8(folder).filename());
                 bookValue(state, b, f, shown.c_str(), false);
@@ -4465,14 +4465,14 @@ namespace kamite::launcher
                 {
                     const fs::path pickedFolder = platform::pick(GetWindowHandle(), true);
                     if (!pickedFolder.empty())
-                        state.ini.set("Runtime", "PS2X_PCSX2_TEXTURE_DIR", utf8(pickedFolder));
+                        state.ini.set("Runtime", "KAMITE_TEXTURE_DIR", utf8(pickedFolder));
                 }
                 if (!folder.empty())
                 {
                     const Row d = bookRow(state, b, "##default", "Clear the Folder", "Only the texture packs in mods\\.",
                                           nullptr, true, false);
                     if (d.pressed)
-                        state.ini.set("Runtime", "PS2X_PCSX2_TEXTURE_DIR", "");
+                        state.ini.set("Runtime", "KAMITE_TEXTURE_DIR", "");
                 }
             }
             ImGui::PopID();
@@ -6280,9 +6280,9 @@ namespace kamite::launcher
                 }
                 fs::remove(exeDir / "textures", error); // only when empty
                 // A Texture Pack Folder set to the old place: the mod has it now.
-                const std::string dir = state.ini.get("Runtime", "PS2X_PCSX2_TEXTURE_DIR");
+                const std::string dir = state.ini.get("Runtime", "KAMITE_TEXTURE_DIR");
                 if (!dir.empty() && fs::equivalent(fromUtf8(dir), mods / folder, error))
-                    state.ini.set("Runtime", "PS2X_PCSX2_TEXTURE_DIR", "");
+                    state.ini.set("Runtime", "KAMITE_TEXTURE_DIR", "");
                 note = "Your texture pack moved to mods\\" + folder + ": texture packs are mods now.";
                 KM_INFO(Boot, "launcher: " << utf8(old) << " moved to " << utf8(mods / folder));
             }

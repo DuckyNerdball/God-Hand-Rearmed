@@ -13,7 +13,7 @@ namespace ps2x::gs
     };
 
     void setAspect(Aspect aspect);
-    // The last setAspect as a number (0 the game's shape, 1 16:9, 2 stretch, 3 forced 4:3); before any,
-    // PS2X_PCSX2_STRETCH's (2, else 0). The renderer's present rect reads it.
+    // The last setAspect as a number (0 the game's shape, and before any; 1 16:9, 2 stretch, 3 forced 4:3). The renderer's present
+    // rect reads it.
     int aspectMode();
 }

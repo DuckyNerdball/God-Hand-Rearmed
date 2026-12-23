@@ -76,7 +76,7 @@ namespace kamite::gpu
 		}
 
 		// step 4 E: the SDL_GPU drivers to try, in order. KAMITE_GPU_DRIVER (dev: the replays' check, the picture dump, CI's pipeline
-		// check) alone, as asked; otherwise [Video] GraphicsAPI (PS2X_PCSX2_API): on Windows Direct3D 12 (d3d12, the default) or Vulkan (vulkan), the other one the fallback when the first doesn't open (K, Dec 12: D3D12 is
+		// check) alone, as asked; otherwise [Video] GraphicsAPI (KAMITE_GRAPHICS_API): on Windows Direct3D 12 (d3d12, the default) or Vulkan (vulkan), the other one the fallback when the first doesn't open (K, Dec 12: D3D12 is
 		// Windows' default unless step 5's AB shows it more than 5% slower); elsewhere Vulkan alone
 		// The swap's step 5, option C (K, Dec 14; swap-plan.md "Step 5: GLES built, stages 1-2"): before play's window is made,
 		// whether a Direct3D 12 / Vulkan device would open on this PC (SDL_GPUSupportsShaderFormats: SDL_CreateGPUDevice's own
@@ -137,7 +137,7 @@ namespace kamite::gpu
 			};
 			if (const char* d = std::getenv("KAMITE_GPU_DRIVER"); d && *d)
 				return {gles(d) ? std::string("opengles") : std::string(d)};
-			std::string api = std::getenv("PS2X_PCSX2_API") ? std::getenv("PS2X_PCSX2_API") : "";
+			std::string api = std::getenv("KAMITE_GRAPHICS_API") ? std::getenv("KAMITE_GRAPHICS_API") : "";
 			for (char& c : api)
 				c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
 			std::vector<std::string> order;
@@ -3453,9 +3453,9 @@ namespace kamite::gpu
 				m_nextScale = m_set.scale;
 			m_planner.SetSettings(m_set);
 			std::fprintf(stderr,
-				"[gpu] settings: scale %.2f, crunchy %d, trilinear %d, anisotropy %d, texture filtering %d, precise depth %d, perspective shading %d, "
+				"[gpu] settings: scale %.2f, crunchy %d, trilinear %d, anisotropy %d, precise depth %d, perspective shading %d, "
 				"depth of field %d, fxaa %d, brightness %d\n",
-				m_set.scale, m_set.crunchy, m_set.trilinear, m_set.anisotropy, m_set.texture_filtering, m_set.precise_depth ? 1 : 0,
+				m_set.scale, m_set.crunchy, m_set.trilinear, m_set.anisotropy, m_set.precise_depth ? 1 : 0,
 				m_set.perspective_shading ? 1 : 0, m_set.dof ? 1 : 0, m_set.fxaa ? 1 : 0, m_set.brightness);
 		}
 
@@ -3578,6 +3578,7 @@ namespace kamite::gpu
 		}
 
 		void Run(); // the render thread (below)
+		std::atomic<const char*> g_apiName{"none yet"}; // ApiName
 
 		// the host thread (ps2x::host presenter): our device opened and the render thread started at the first call, the window
 		// claimed, then each call presents the latest shown picture once (waiting a little for a new one)
@@ -3633,8 +3634,9 @@ namespace kamite::gpu
 				if (!s.open_ok)
 					return fail("device: " + why);
 				s.thread = std::thread(Run);
-				std::fprintf(stderr, "[gpu] the renderer draws and presents on %s\n",
-					SDL_GetGPUDeviceDriver(s.renderer->Device()));
+				const char* driver = SDL_GetGPUDeviceDriver(s.renderer->Device());
+				g_apiName = std::strcmp(driver, "direct3d12") == 0 ? "Direct3D 12" : std::strcmp(driver, "vulkan") == 0 ? "Vulkan" : "OpenGL ES";
+				std::fprintf(stderr, "[gpu] the renderer draws and presents on %s\n", driver);
 			}
 			SDL_GPUDevice* dev = s.renderer->Device();
 			if (!claimed)
@@ -3896,8 +3898,6 @@ namespace kamite::gpu
 				s.settings.trilinear = std::clamp(i, -1, 2);
 			else if (k == "anisotropy")
 				s.settings.anisotropy = std::clamp(i, 0, 16);
-			else if (k == "texture_filtering")
-				s.settings.texture_filtering = std::clamp(i, 0, 3);
 			else if (k == "precise_depth")
 				s.settings.precise_depth = i != 0;
 			else if (k == "perspective_shading")
@@ -3925,9 +3925,9 @@ namespace kamite::gpu
 				return v && *v == value;
 			};
 			Settings& set = S().settings;
-			set.dof = !(off("PS2X_PCSX2_DOF", '0') || off("PS2X_PCSX2_SKIP_DOF", '1'));
-			set.precise_depth = !off("PS2X_PCSX2_PRECISE_DEPTH", '0');
-			set.perspective_shading = !off("PS2X_PCSX2_PERSPECTIVE_SHADING", '0');
+			set.dof = !off("KAMITE_DEPTH_OF_FIELD", '0');
+			set.precise_depth = !off("KAMITE_PRECISE_DEPTH", '0');
+			set.perspective_shading = !off("KAMITE_PERSPECTIVE_SHADING", '0');
 			return true;
 		}();
 
@@ -4110,6 +4110,8 @@ namespace kamite::gpu
 		std::fprintf(stderr, "[gpu] play: the frame list taken from the start\n");
 		return true;
 	}
+
+	const char* ApiName() { return g_apiName; }
 
 	void InstallWindowPrep() { ps2x::host::SetWindowPrep(&PrepareWindow); }
 

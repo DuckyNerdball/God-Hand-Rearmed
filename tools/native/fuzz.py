@@ -103,7 +103,7 @@ def plants(text, count, seed):
 def run(args, sos, rate, only=None, plant=False, options=True):
     with open(WORK + '/so.txt', 'w') as f:
         f.write('\n'.join(sos) + '\n')
-    env = dict(os.environ, DISPLAY=':7', PS2X_GS_DISCARD_DRAWS='1', KAMITE_LAB_NO_DRAW='1', KAMITE_NATIVE_OFF='all', KAMITE_NATIVE_SHADOW='none',
+    env = dict(os.environ, DISPLAY=':7', KAMITE_LAB_NO_DRAW='1', KAMITE_NATIVE_OFF='all', KAMITE_NATIVE_SHADOW='none',
                KAMITE_FUZZ=os.path.abspath(args.spec), KAMITE_FUZZ_SO=WORK + '/so.txt', KAMITE_FUZZ_CALLS=str(args.calls), KAMITE_FUZZ_SEED=str(args.seed), KAMITE_FUZZ_OUT=WORK + '/report.txt')
     if options:  # Mash Assistic and the other options with hooks in converted functions
         env['KAMITE_FUZZ_OPTIONS'] = '1'

@@ -17,6 +17,8 @@ namespace kamite::gpu
 	// Play (main.cpp, before the game window is made; the swap's step 5, option C): the window asks whether Direct3D 12 / Vulkan
 	// would open, and is made for OpenGL ES when neither would (or GraphicsAPI is gles)
 	void InstallWindowPrep();
+	// The graphics API play draws with, by its name in the menus; "none yet" before the first picture
+	const char* ApiName();
 	// The replay ends (native_render.cpp report): everything drawn, the digest written, render.txt's "gpu" lines.
 	void End(std::FILE* report);
 	// CI / dev (GHR --gpu-pipelines <driver>; the swap's step 3 part 3): opens SDL_GPU on that driver (vulkan, direct3d12), builds

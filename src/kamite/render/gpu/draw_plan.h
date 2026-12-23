@@ -36,7 +36,6 @@ namespace kamite::gpu
 		int crunchy = 0;          // Texture Filtering: 0 the game's, 1 the 3D unfiltered, 2 the 2D too
 		int trilinear = -1;       // -1 the game's (PCSX2's Automatic), 0 off, 1 PS2, 2 forced
 		int anisotropy = 16;      // 0 .. 16
-		int texture_filtering = 2; // PCSX2's BiFiltering: 0 nearest, 1 forced, 2 PS2, 3 forced but sprites
 		bool precise_depth = true;
 		bool perspective_shading = true;
 		bool dof = true;

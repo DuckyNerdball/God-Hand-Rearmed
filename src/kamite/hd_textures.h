@@ -12,20 +12,20 @@
 // resolution with the PS2's art (the radar's rope rings, which the pack's artist removed; the prompt sheets' letters).
 // This module lets those features see what the pack has (packFile by name), name the textures they make (name8, the
 // same hash PCSX2 computes) and write full-resolution images for them into a folder of the port's own that PCSX2
-// searches too (generatedDir, added to PS2X_PCSX2_TEXTURE_EXTRA). PCSX2 lists the replacement folders when the GS
+// searches too (generatedDir, added to KAMITE_TEXTURE_EXTRA). PCSX2 lists the replacement folders when the GS
 // opens, so the images have to be written before the game's first frame: install() and the features' prepare steps
 // run right after the runtime is initialised.
 //
 // The replacement textures' layers (K, Nov 22): the enabled mods' texture folders (a texture pack is a mod; mods.cpp,
-// mod_list.h), then the Texture Pack Folder ([Runtime] PS2X_PCSX2_TEXTURE_DIR; without one, textures/SLUS-21503 next
+// mod_list.h), then the Texture Pack Folder ([Runtime] KAMITE_TEXTURE_DIR; without one, textures/SLUS-21503 next
 // to the exe or up to three folders above it: the repository's when run from build/port/bin, and an install the
-// launcher has not moved into mods/ yet). They go to the GS as PS2X_PCSX2_TEXTURE_FIRST and are switched while running
-// ("Replacement Textures", [Runtime] PS2X_PCSX2_TEXTURES; the T hotkey): off = the game's own art. Never switched: the
-// port's own images (generatedDir) and the characters' textures (PS2X_PCSX2_TEXTURE_EXTRA).
+// launcher has not moved into mods/ yet). They go to the GS as KAMITE_TEXTURE_FIRST and are switched while running
+// ("Replacement Textures", [Runtime] KAMITE_TEXTURES; the T hotkey): off = the game's own art. Never switched: the
+// port's own images (generatedDir) and the characters' textures (KAMITE_TEXTURE_EXTRA).
 namespace kamite::hd_textures
 {
     // Lists the layers' file names, sets the GS's folders for the start (on or off) and adds <exe>/cache/hd-textures to
-    // PS2X_PCSX2_TEXTURE_EXTRA. Call after mods::prepare (PS2X_PCSX2_TEXTURE_FIRST) and characters::install (EXTRA).
+    // KAMITE_TEXTURE_EXTRA. Call after mods::prepare (KAMITE_TEXTURE_FIRST) and characters::install (EXTRA).
     void install(const std::filesystem::path &exeDir);
 
     // The generated folder usable (the port's own images; on whether the replacement textures are or not).

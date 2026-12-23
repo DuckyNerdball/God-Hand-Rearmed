@@ -23,7 +23,7 @@ bool GifArbiter::isImagePacket(const uint8_t *data, uint32_t sizeBytes)
     return flg == 2u;
 }
 
-// GIF path of the packet being processed, for PS2X_GS_TRACE (defined in gs_frontend.cpp).
+// GIF path of the packet being processed (defined in gs_frontend.cpp).
 extern thread_local int g_gsTracePath;
 
 void GifArbiter::submit(GifPathId pathId, const uint8_t *data, uint32_t sizeBytes, bool path2DirectHl)

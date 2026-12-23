@@ -2986,7 +2986,7 @@ void PS2Memory::flushMaskedPath3Packets(bool drainImmediately)
         m_gifArbiter->drain();
 }
 
-extern thread_local int g_gsTracePath; // gs_frontend.cpp, for PS2X_GS_TRACE
+extern thread_local int g_gsTracePath; // gs_frontend.cpp
 extern uint32_t g_gsTraceSrc;
 
 void PS2Memory::submitGifPacket(GifPathId pathId, const uint8_t *data, uint32_t sizeBytes, bool drainImmediately, bool path2DirectHl)

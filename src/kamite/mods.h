@@ -11,7 +11,7 @@
 namespace kamite::mods
 {
     // Before the pnach patches are applied (main.cpp: right after ps2x::pnach::loadFromEnvironment): lists the mods in
-    // the log, puts the enabled mods' textures/ ahead of the player's texture pack (PS2X_PCSX2_TEXTURE_FIRST, the last
+    // the log, puts the enabled mods' textures/ ahead of the player's texture pack (KAMITE_TEXTURE_FIRST, the last
     // mod in the order first: PCSX2 keeps the first image of a name), loads their patches/*.pnach after PS2X_PNACH's (in
     // load order, so a lower mod's lines are written last) and registers the save state's record of them. Returns the
     // patches loaded.

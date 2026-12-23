@@ -4,7 +4,8 @@ settings page follow the game: the settings rows come from the same table the la
 OPTIONS are drawn from (names, choices and help texts as they are there), the Preset row from presets.cpp.
 
 Sources: src/kamite/settings_table.cpp, presets.cpp and ini_file.cpp, built into a small dump tool
-(tools/recomplauncher/dump_settings.cpp) with the C++ compiler found: c++ / g++ / clang++ / cl.
+(tools/recomplauncher/dump_settings.cpp) with the C++ compiler found: c++ / g++ / clang++ / cl. The rows are Windows' ones
+wherever it runs (Graphics API): the manifest starts GHR.exe.
 
     python -I tools/recomplauncher/gen_manifest.py           rewrite recomplauncher.json
     python -I tools/recomplauncher/gen_manifest.py --check   exit 1 if recomplauncher.json is out of date
@@ -35,7 +36,7 @@ def dump_settings():
         sources = [str(ROOT / s) for s in SOURCES]
         for compiler in ("c++", "g++", "clang++"):
             if shutil.which(compiler):
-                cmd = [compiler, "-std=c++20", "-O0", "-I", str(ROOT / "src"), *sources, "-o", str(exe)]
+                cmd = [compiler, "-std=c++20", "-O0", "-DKAMITE_WINDOWS_SETTINGS", "-I", str(ROOT / "src"), *sources, "-o", str(exe)]
                 break
         else:
             if not shutil.which("cl"):
@@ -89,6 +90,8 @@ def when_of(setting, by_id):
     if parent["id"] == "Switching":
         return {"toggle": {"Game/ControlStyle": "modern"}, "brawl": {"Game/ControlStyle": "hold", "Game/HoldMode": "brawl"},
                 "cam": {"Game/ControlStyle": "hold", "Game/HoldMode": "cam"}}.get(setting["parentValue"])
+    if "|" in (setting["parentValue"] or ""):  # one of several values: a "when" holds one a key, so always listed
+        return None
     if setting["parentValue"]:
         return {key_name(parent["section"], parent["key"]): setting["parentValue"]}
     return {key_name(parent["section"], parent["key"]): "1"}
@@ -107,6 +110,8 @@ def setting_row(s, by_id):
                          "step": 5 if 5 in steps else min(steps), "format": "%d"}
     else:  # a choice (Display Mode and Camera & FOV write more than one key)
         row["choices"] = [{"label": c["label"], "set": keys_dict(c["keys"])} for c in s["choices"] if not c["planned"]]
+        if s["id"] == "GraphicsAPI":  # GHR.ini ships it empty: the best one the PC has (Direct3D 12 first)
+            row["choices"].insert(0, {"label": "Default", "set": {key_name(s["section"], s["key"]): ""}})
     row["defaults"] = keys_dict(s["fallbackKeys"])
     when = when_of(s, by_id)
     if when:

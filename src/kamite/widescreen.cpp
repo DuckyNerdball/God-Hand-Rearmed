@@ -7,7 +7,7 @@
 //   30B8F0/4 lui/ori at = 1.2444 (was 0.9333)      camera horizontal view: 0.93333 * A / (4/3)    (hook on the ori)
 //   2AF4F8/C lui/ori at = 0.675  (was 0.9)         font width:             0.9     * (4/3) / A    (hook on the ori)
 //   14300C   lui at = 0.75       (was 1.0)         health gauge width:     1.0     * (4/3) / A    (hook on the lui)
-//   gsaspectratio=16:9                             PS2X_PCSX2_ASPECT = A (PCSX2's custom aspect ratio)
+//   gsaspectratio=16:9                             KAMITE_DISPLAY_ASPECT = A (PCSX2's custom aspect ratio)
 //
 // recomp/kamite.toml has the three hooks (flag "widescreen"); they replace the instruction and set $at to the
 // computed float.
@@ -182,7 +182,7 @@ namespace kamite
         // PCSX2's custom aspect: ours unless the environment set it (then it is left alone; decided at the first call).
         bool ownPcsx2Aspect()
         {
-            static const bool own = std::getenv("PS2X_PCSX2_ASPECT") == nullptr;
+            static const bool own = std::getenv("KAMITE_DISPLAY_ASPECT") == nullptr;
             return own;
         }
 
@@ -190,9 +190,9 @@ namespace kamite
         {
             std::snprintf(text, sizeof(text), "%.6f", wide ? aspect : 0.0f);
 #if defined(_WIN32)
-            _putenv_s("PS2X_PCSX2_ASPECT", wide ? text : "");
+            _putenv_s("KAMITE_DISPLAY_ASPECT", wide ? text : "");
 #else
-            setenv("PS2X_PCSX2_ASPECT", wide ? text : "", 1);
+            setenv("KAMITE_DISPLAY_ASPECT", wide ? text : "", 1);
 #endif
         }
     }

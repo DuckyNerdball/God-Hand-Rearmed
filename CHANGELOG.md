@@ -5,6 +5,10 @@ Newest first, one line per change; the code comments say how.
 ## December 23, 2026
 
 - Fix: F2 > Debug's hitboxes and room walls no longer jitter against the picture when the camera moves.
+- Fix: F2 > Graphics names the graphics API that is really drawing.
+- GHR.ini: the settings named after PCSX2 have our own names now (KAMITE_*); an older file is brought over at the first start.
+- Removed: GHR.ini's Renderer and shader warm-up settings (nothing read them since the new renderer).
+- RecompLauncher: Graphics API offers Direct3D 12, Vulkan and OpenGL ES; the settings list follows the launcher's again.
 
 ## December 22, 2026
 

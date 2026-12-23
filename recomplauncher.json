@@ -467,9 +467,6 @@
       ],
       "defaults": {
         "Game/KbmModernAuto": "0"
-      },
-      "when": {
-        "Game/KbmControlStyle": "modern"
       }
     },
     {
@@ -724,29 +721,6 @@
       ],
       "defaults": {
         "Video/SteadyIdleCamera": "0"
-      }
-    },
-    {
-      "id": "SeeThrough",
-      "label": "See Through",
-      "help": "Instead of removing walls, the camera sees through them around Gene & enemies.",
-      "group": "Camera",
-      "choices": [
-        {
-          "label": "Off",
-          "set": {
-            "Video/SeeThrough": "0"
-          }
-        },
-        {
-          "label": "On",
-          "set": {
-            "Video/SeeThrough": "1"
-          }
-        }
-      ],
-      "defaults": {
-        "Video/SeeThrough": "0"
       }
     },
     {
@@ -1035,9 +1009,21 @@
     {
       "id": "GraphicsAPI",
       "label": "Graphics API",
-      "help": "Default: Vulkan | Fallback: DX11",
+      "help": "Default: Direct3D 12 | Fallback: Vulkan, then OpenGL ES",
       "group": "Renderer",
       "choices": [
+        {
+          "label": "Default",
+          "set": {
+            "Video/GraphicsAPI": ""
+          }
+        },
+        {
+          "label": "Direct3D 12",
+          "set": {
+            "Video/GraphicsAPI": "d3d12"
+          }
+        },
         {
           "label": "Vulkan",
           "set": {
@@ -1045,14 +1031,14 @@
           }
         },
         {
-          "label": "Direct3D 11",
+          "label": "OpenGL ES (compatibility)",
           "set": {
-            "Video/GraphicsAPI": "dx11"
+            "Video/GraphicsAPI": "gles"
           }
         }
       ],
       "defaults": {
-        "Video/GraphicsAPI": "vulkan"
+        "Video/GraphicsAPI": "d3d12"
       }
     },
     {
@@ -1117,18 +1103,18 @@
         {
           "label": "Off",
           "set": {
-            "Runtime/PS2X_PCSX2_TEXTURES": "0"
+            "Runtime/KAMITE_TEXTURES": "0"
           }
         },
         {
           "label": "On",
           "set": {
-            "Runtime/PS2X_PCSX2_TEXTURES": "1"
+            "Runtime/KAMITE_TEXTURES": "1"
           }
         }
       ],
       "defaults": {
-        "Runtime/PS2X_PCSX2_TEXTURES": "1"
+        "Runtime/KAMITE_TEXTURES": "1"
       }
     },
     {

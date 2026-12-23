@@ -499,7 +499,7 @@ namespace kamite::mods
                     first += (first.empty() ? "" : "|") + native(folder);
         if (!first.empty())
         {
-            setEnv("PS2X_PCSX2_TEXTURE_FIRST", first);
+            setEnv("KAMITE_TEXTURE_FIRST", first);
             KM_INFO(Boot, "mods: texture folders: " << first);
         }
         return patches;

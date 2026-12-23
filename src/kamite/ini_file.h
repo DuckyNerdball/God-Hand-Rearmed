@@ -24,6 +24,13 @@ namespace kamite
         // Adds the keys this file lacks from another settings text (a release's defaults), each at the end of its
         // section; the file's own values and order stay. Returns how many were added (not saved).
         int addMissing(const std::string &text);
+        // For names that changed. rename: the line keeps its value and place (dropped if the new name is there already);
+        // remove: with the comment right above it. False: no such key.
+        bool rename(const std::string &section, const std::string &from, const std::string &to);
+        bool remove(const std::string &section, const std::string &key);
+        // The comments' mentions of a name (whole words). Returns how many lines changed.
+        int renameInComments(const std::string &from, const std::string &to);
+        std::string text() const; // as save writes it
 
     private:
         int find(const std::string &section, const std::string &key) const; // line index or -1
@@ -31,6 +38,10 @@ namespace kamite
         std::vector<std::string> m_lines;
         std::string m_newline = "\r\n";
     };
+
+    // Settings from before a rename (Dec 23: PCSX2's names, from when its GS drew the game) under today's names, those nothing reads
+    // any more gone. Returns how many lines changed (not saved).
+    int renameOldSettings(IniFile &ini);
 
     // A setting changed in play (the OPTIONS screen, F2) also sets its environment variable, so what reads the
     // environment later (a test case's recorded settings) sees the value in force.

@@ -35,7 +35,7 @@ namespace kamite::characters
     // character's folder under a game file's disc path replaces that file through the file layer (file_layer.h: any
     // size, served at the read). A textures/ folder (PCSX2 replacement images named after the character's in-game
     // textures; every character's, the built-in ones' too) becomes an extra replacement folder of the hardware renderer
-    // (PS2X_PCSX2_TEXTURE_EXTRA), so the character draws at full resolution. Olivia and the built-in characters are
+    // (KAMITE_TEXTURE_EXTRA), so the character draws at full resolution. Olivia and the built-in characters are
     // served by their own modules (olivia_player.h, builtin_characters.h).
     void install(const std::filesystem::path &exeDir);
 

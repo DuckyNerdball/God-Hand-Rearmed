@@ -69,7 +69,7 @@ namespace kamite::tex::replace
 		u64 snapped_levels_hash = 0; // MatchOriginalAlpha's levels it was snapped to (0: never)
 		bool decoded = false;        // a BC file decoded on the CPU (the GPU lacks the format)
 		// The GPU texture's mip levels (CreateReplacementTexture): its own + 1, or the whole chain (an uncompressed image without
-		// mips, PS2X_PCSX2_HD_MIPMAPS on). generate_mips: levels 1.. are made on the GPU from level 0 (any uncompressed image
+		// mips, KAMITE_TEXTURE_MIPMAPS on). generate_mips: levels 1.. are made on the GPU from level 0 (any uncompressed image
 		// with levels: GSTexture::GenerateMipmapsIfNeeded draws over a file's own)
 		u32 levels = 1;
 		bool generate_mips = false;

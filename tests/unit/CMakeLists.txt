@@ -32,6 +32,7 @@ endif()
 add_executable(ghr_unit_tests
     unit_tests.cpp
     sinfl_impl.c
+    "${KAMITE_UNIT_ROOT}/src/kamite/ini_file.cpp"
     "${KAMITE_UNIT_ROOT}/src/kamite/paths.cpp"
     "${KAMITE_UNIT_ROOT}/src/kamite/portal_file_chooser.cpp"
     "${KAMITE_UNIT_ROOT}/src/kamite/steam_deck.cpp"

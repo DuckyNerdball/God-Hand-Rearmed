@@ -45,16 +45,16 @@ namespace kamite::settings
                                           {"4:3", "4:3: HUD where the PS2 had it", "4:3"}};
         constexpr Choice kMenuLayouts[] = {{"4:3", "4:3: as on the PS2, with side bars", "4:3"},
                                            {"stretch", "Stretched to the screen", "STRETCHED"}};
-#if defined(_WIN32)
+#if defined(_WIN32) || defined(KAMITE_WINDOWS_SETTINGS) // the second: tools/recomplauncher's, wherever it runs
         // d3d12 (K, Dec 12): the default, Vulkan its fallback; gles (K, Dec 14): OpenGL ES 3.0 (ANGLE on Windows), the last
-        // automatic fallback too. An old GHR.ini's dx11 is taken as d3d12 (main.cpp)
+        // automatic fallback too.
         constexpr Choice kGraphicsApis[] = {{"d3d12", "Direct3D 12", "D3D12"},
                                             {"vulkan", "Vulkan", "VULKAN"},
                                             {"gles", "OpenGL ES (compatibility)", "OPENGL ES"}};
         constexpr const char *kGraphicsApiHelp = "Default: Direct3D 12 | Fallback: Vulkan, then OpenGL ES";
         constexpr const char *kGraphicsApiDefault = "d3d12";
 #else
-        // (a GHR.ini copied from Windows that says d3d12 or dx11 gets Vulkan)
+        // (a GHR.ini copied from Windows that says d3d12 gets Vulkan)
         constexpr Choice kGraphicsApis[] = {{"vulkan", "Vulkan", "VULKAN"}, {"gles", "OpenGL ES (compatibility)", "OPENGL ES"}};
         constexpr const char *kGraphicsApiHelp = "Default: Vulkan | Fallback: OpenGL ES";
         constexpr const char *kGraphicsApiDefault = "vulkan";
@@ -71,7 +71,7 @@ namespace kamite::settings
         constexpr Choice kAnisotropies[] = {{"0", "Off", "OFF"}, {"2", "2x", "2X"}, {"4", "4x", "4X"},
                                             {"8", "8x", "8X"},   {"16", "16x", "16X"}};
         constexpr Choice kAntiAliasings[] = {{"1", "FXAA", "FXAA"}, {"0", "Off", "OFF"}};
-        constexpr Choice kVsyncs[] = {{"2", "On", "ON"}, {"0", "Off", "OFF"}}; // PS2X_PCSX2_VSYNC: 2 mailbox, 0 tearing
+        constexpr Choice kVsyncs[] = {{"2", "On", "ON"}, {"0", "Off", "OFF"}}; // KAMITE_VSYNC: 2 mailbox, 0 tearing
         // Brightness: 5 % steps round the game's own 100 %.
         constexpr int kBrightnesses[] = {50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110,
                                          115, 120, 125, 130, 135, 140, 145, 150};
@@ -349,7 +349,7 @@ namespace kamite::settings
         // launcher keeps it on its Mods tab, with the Texture Pack Folder.
         live(gameOnly(withId(toggle(Tab::Graphics, "Textures", "Replacement Textures",
                                     "Textures from your mods & texture packs.\nPress [T] in game to switch them on or off.",
-                                    "Runtime", "PS2X_PCSX2_TEXTURES", true),
+                                    "Runtime", "KAMITE_TEXTURES", true),
                              "ReplacementTextures"))),
         // Help texts: K's (Nov 17).
         live(gameList(choice(Tab::Graphics, "Textures", "Texture Filtering",

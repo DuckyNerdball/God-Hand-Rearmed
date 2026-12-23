@@ -1,6 +1,7 @@
 // GHR's unit tests: the pure logic of the operating-system layer (paths, the Steam Deck, update downloads and the
 // tar.gz, Steam's shortcut list). One plain program, no framework: each CHECK prints the failures, the exit code is
 // the number of them. Needs neither the game code nor a display. Run: ctest (or the ghr_unit_tests program itself).
+#include "kamite/ini_file.h"
 #include "kamite/paths.h"
 #include "kamite/portal_file_chooser.h"
 #include "kamite/steam_deck.h"
@@ -487,6 +488,39 @@ namespace
     }
 }
 
+namespace
+{
+    // GHR.ini from before the renames of Dec 23 (ini_file.cpp renameOldSettings)
+    void testOldSettingNames()
+    {
+        const TempDir tmp;
+        const fs::path path = tmp.path / "GHR.ini";
+        writeText(path, "[Game]\r\nFps60=1\r\n\r\n[Video]\r\n# pcsx2 = PCSX2's hardware renderer\r\n# (default).\r\nRenderer=pcsx2\r\n"
+                        "GraphicsAPI=dx11\r\nTextureFiltering=1\r\n\r\n[Runtime]\r\nPS2X_VU1_NATIVE=1\r\nPS2X_PCSX2_TEXTURE_FILTERING=0\r\n"
+                        "# PS2X_PCSX2_TEXTURES=0 turns PS2X_PCSX2_TEXTURE_DIR off\r\nPS2X_PCSX2_TEXTURE_DIR=C:\\Packs\\a=b\r\n"
+                        " ps2x_pcsx2_textures = 0\r\n#PS2X_PCSX2_DOF=0\r\nPS2X_GS_WARMUP=1\r\nPS2X_GS_SIGNAL_LOG=1\r\n"
+                        "PS2X_GS_SCALE=4\r\nKAMITE_INTERNAL_RESOLUTION=2\r\n");
+        kamite::IniFile ini;
+        CHECK(ini.load(path));
+        CHECK(kamite::renameOldSettings(ini) > 0);
+        CHECK_EQ(ini.text(), std::string("[Game]\r\nFps60=1\r\n\r\n[Video]\r\nGraphicsAPI=\r\nTextureFiltering=1\r\n\r\n[Runtime]\r\n"
+                                         "PS2X_VU1_NATIVE=1\r\n# KAMITE_TEXTURES=0 turns KAMITE_TEXTURE_DIR off\r\n"
+                                         "KAMITE_TEXTURE_DIR=C:\\Packs\\a=b\r\nKAMITE_TEXTURES= 0\r\n#KAMITE_DEPTH_OF_FIELD=0\r\n"
+                                         "PS2X_GS_SIGNAL_LOG=1\r\nKAMITE_INTERNAL_RESOLUTION=2\r\n"));
+        CHECK(ini.save());
+        kamite::IniFile again;
+        CHECK(again.load(path));
+        CHECK_EQ(kamite::renameOldSettings(again), 0); // once
+        CHECK_EQ(again.text(), ini.text());
+
+        // Today's own file has nothing old in it
+        kamite::IniFile now;
+        CHECK(now.load(fs::path(KAMITE_SOURCE_DIR) / "GHR.ini"));
+        CHECK_EQ(kamite::renameOldSettings(now), 0);
+        CHECK_EQ(now.get("Video", "GraphicsAPI", "missing"), std::string());
+    }
+}
+
 int main()
 {
     const struct
@@ -501,6 +535,7 @@ int main()
         {"file chooser portal", testPortalFileChooser},
         {"tar.gz extraction", testTarGz},
         {"steam shortcuts.vdf", testSteamShortcuts},
+        {"old setting names", testOldSettingNames},
     };
     for (const auto &test : tests)
     {

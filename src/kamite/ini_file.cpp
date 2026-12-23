@@ -78,9 +78,119 @@ namespace kamite
         std::ofstream file(m_path, std::ios::binary | std::ios::trunc);
         if (!file)
             return false;
-        for (const std::string &line : m_lines)
-            file << line << m_newline;
+        file << text();
         return static_cast<bool>(file);
+    }
+
+    std::string IniFile::text() const
+    {
+        std::string all;
+        for (const std::string &line : m_lines)
+            all += line + m_newline;
+        return all;
+    }
+
+    bool IniFile::rename(const std::string &section, const std::string &from, const std::string &to)
+    {
+        bool any = false;
+        for (int index = find(section, from); index >= 0; index = find(section, from), any = true)
+        {
+            if (find(section, to) >= 0)
+                m_lines.erase(m_lines.begin() + index);
+            else
+            {
+                std::string &line = m_lines[static_cast<size_t>(index)];
+                line = to + line.substr(line.find('='));
+            }
+        }
+        return any;
+    }
+
+    bool IniFile::remove(const std::string &section, const std::string &key)
+    {
+        bool any = false;
+        for (int index = find(section, key); index >= 0; index = find(section, key), any = true)
+        {
+            int first = index;
+            // its comment: up to a blank line, another setting or a setting commented out ("#key=...")
+            while (first > 0 && m_lines[static_cast<size_t>(first - 1)].rfind("# ", 0) == 0)
+                --first;
+            m_lines.erase(m_lines.begin() + first, m_lines.begin() + index + 1);
+        }
+        return any;
+    }
+
+    int IniFile::renameInComments(const std::string &from, const std::string &to)
+    {
+        const auto word = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) != 0 || c == '_'; };
+        int changed = 0;
+        for (std::string &line : m_lines)
+        {
+            const std::string start = trim(line);
+            if (start.empty() || (start[0] != '#' && start[0] != ';'))
+                continue;
+            bool any = false;
+            for (size_t at = line.find(from); at != std::string::npos; at = line.find(from, at))
+            {
+                const size_t end = at + from.size();
+                if ((at > 0 && word(line[at - 1])) || (end < line.size() && word(line[end])))
+                {
+                    at = end;
+                    continue;
+                }
+                line.replace(at, from.size(), to);
+                at += to.size();
+                any = true;
+            }
+            changed += any ? 1 : 0;
+        }
+        return changed;
+    }
+
+    int renameOldSettings(IniFile &ini)
+    {
+        // read by nothing any more; a value of 0 in the last one left every texture unsmoothed once Trilinear Filtering was PS2
+        static constexpr const char *kGone[][2] = {{"Video", "Renderer"},
+                                                   {"Runtime", "PS2X_GS_RENDERER"},
+                                                   {"Runtime", "PS2X_GS_WARMUP"},
+                                                   {"Runtime", "PS2X_GS_SHADER_CACHE_DIR"},
+                                                   {"Runtime", "PS2X_PCSX2_TEXTURE_FILTERING"}};
+        static constexpr const char *kNames[][2] = {{"PS2X_GS_SCALE", "KAMITE_INTERNAL_RESOLUTION"},
+                                                    {"PS2X_PCSX2_ANISOTROPY", "KAMITE_ANISOTROPY"},
+                                                    {"PS2X_PCSX2_API", "KAMITE_GRAPHICS_API"},
+                                                    {"PS2X_PCSX2_ASPECT", "KAMITE_DISPLAY_ASPECT"},
+                                                    {"PS2X_PCSX2_BRIGHTNESS_PERCENT", "KAMITE_BRIGHTNESS"},
+                                                    {"PS2X_PCSX2_CRUNCHY", "KAMITE_TEXTURE_FILTERING"},
+                                                    {"PS2X_PCSX2_DOF", "KAMITE_DEPTH_OF_FIELD"},
+                                                    {"PS2X_PCSX2_FXAA", "KAMITE_ANTI_ALIASING"},
+                                                    {"PS2X_PCSX2_HD_MIPMAPS", "KAMITE_TEXTURE_MIPMAPS"},
+                                                    {"PS2X_PCSX2_MATCH_ALPHA", "KAMITE_TEXTURE_MATCH_ALPHA"},
+                                                    {"PS2X_PCSX2_PERSPECTIVE_SHADING", "KAMITE_PERSPECTIVE_SHADING"},
+                                                    {"PS2X_PCSX2_PRECISE_DEPTH", "KAMITE_PRECISE_DEPTH"},
+                                                    {"PS2X_PCSX2_PRESENT_FILTER", "KAMITE_PRESENT_FILTER"},
+                                                    {"PS2X_PCSX2_TEXTURES", "KAMITE_TEXTURES"},
+                                                    {"PS2X_PCSX2_TEXTURE_DIR", "KAMITE_TEXTURE_DIR"},
+                                                    {"PS2X_PCSX2_TEXTURE_EXTRA", "KAMITE_TEXTURE_EXTRA"},
+                                                    {"PS2X_PCSX2_TEXTURE_FIRST", "KAMITE_TEXTURE_FIRST"},
+                                                    {"PS2X_PCSX2_TEXTURE_PRECACHE", "KAMITE_TEXTURE_PRECACHE"},
+                                                    {"PS2X_PCSX2_TEXTURE_SYNC", "KAMITE_TEXTURE_SYNC"},
+                                                    {"PS2X_PCSX2_TRILINEAR", "KAMITE_TRILINEAR"},
+                                                    {"PS2X_PCSX2_VSYNC", "KAMITE_VSYNC"}};
+        int changed = 0;
+        for (const auto &[section, key] : kGone)
+            changed += ini.remove(section, key) ? 1 : 0;
+        for (const auto &[from, to] : kNames)
+        {
+            changed += ini.rename("Runtime", from, to) ? 1 : 0;
+            changed += ini.renameInComments(from, to);
+        }
+        // Direct3D 11 went with PCSX2's GS: the default
+        if (ini.get("Video", "GraphicsAPI") == "dx11")
+        {
+            ini.set("Video", "GraphicsAPI", "");
+            ++changed;
+        }
+        return changed;
     }
 
     int IniFile::find(const std::string &section, const std::string &key) const

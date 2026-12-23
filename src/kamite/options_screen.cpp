@@ -984,7 +984,7 @@ namespace kamite::options_screen
                 ps2xSetVsyncLockWanted(value != "0"); // OFF: the display follows the game (EeScheduler.cpp)
             else if (id == "GraphicsAPI")
             {
-                // the renderer keeps its device until the next start (dx11: the old renderer's, taken as Direct3D 12)
+                // the renderer keeps its device until the next start
                 if (value != g_apiAtStart)
                     ps2x::menu::notify(std::string(value == "vulkan" ? "Vulkan" : value == "gles" ? "OpenGL ES" : "Direct3D 12") +
                                            " from the next start.", 4.0f);
@@ -3394,7 +3394,7 @@ namespace kamite::options_screen
             if (!g_iniPath.empty())
                 g_ini.load(g_iniPath);
             const bool on = !hd_textures::packOn();
-            g_ini.setBool("Runtime", "PS2X_PCSX2_TEXTURES", on);
+            g_ini.setBool("Runtime", "KAMITE_TEXTURES", on);
             if (!g_ini.save())
                 KM_WARN(Game, "options screen: could not write GHR.ini");
             hd_textures::setPackOn(on);

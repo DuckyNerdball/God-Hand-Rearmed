@@ -480,10 +480,10 @@ namespace kamite::tex::replace
 	namespace
 	{
 		// CreateReplacementTexture's levels: the file's mips + 1, or a generated chain for an uncompressed image without any
-		// (PS2X_PCSX2_HD_MIPMAPS=0: none); which levels the GPU makes itself
+		// (KAMITE_TEXTURE_MIPMAPS=0: none); which levels the GPU makes itself
 		void SetLevels(Image& img)
 		{
-			static const bool generate = !EnvOff("PS2X_PCSX2_HD_MIPMAPS");
+			static const bool generate = !EnvOff("KAMITE_TEXTURE_MIPMAPS");
 			const bool chain = generate && img.mips.empty() && !Compressed(img.format);
 			img.levels = chain ? MipLevelsFor(img.width, img.height) : static_cast<u32>(img.mips.size()) + 1u;
 			// GSTexture::GenerateMipmapsIfNeeded: level 0's upload marks the other levels to be made again from it before a draw
@@ -650,7 +650,7 @@ namespace kamite::tex::replace
 		std::string texture_dir;
 		std::vector<std::string> first, extra;
 		bool sync = false, precache = false;
-		bool match_alpha = !EnvOff("PS2X_PCSX2_MATCH_ALPHA");
+		bool match_alpha = !EnvOff("KAMITE_TEXTURE_MATCH_ALPHA");
 
 		// the names (s_replacement_texture_filenames) and texture_add's files (Bridge.cpp g_textureAdded)
 		std::unordered_map<Name, std::string, NameHasher> files;

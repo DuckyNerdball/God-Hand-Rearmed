@@ -43,7 +43,7 @@ namespace ps2x::asyncvif
             uint32_t offset = 0u;
             uint32_t size = 0u;
             uint32_t mxcsr = 0u;
-            int path = -1; // GIF path that produced it (g_gsTracePath), for PS2X_GS_TRACE and PS2X_MTVU_TRACE
+            int path = -1; // GIF path that produced it (g_gsTracePath), for PS2X_MTVU_TRACE
         };
 
         struct GifChunk

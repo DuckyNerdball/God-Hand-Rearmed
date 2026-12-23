@@ -85,7 +85,7 @@ namespace kamite
     // 0x394C18 (after relocation). The check result logged is computed the way func_00393F80 does it.
     void installDllLoadLogger(PS2Runtime &runtime);
 
-    // Internal resolution above 1x (PS2X_GS_SCALE > 1): sets the game's flicker-filter weight (0x3C3CCC) to 0x80 before
+    // Internal resolution above 1x (KAMITE_INTERNAL_RESOLUTION > 1): sets the game's flicker-filter weight (0x3C3CCC) to 0x80 before
     // each run of the flip-chain builder 0x30B870, so the FBP 0x70 -> FBP 0 copy is 1:1 instead of blending the lines
     // above and below (which at high resolution are whole native rows away: a triple image). 1x is unchanged.
     void installHiresFlipCopy(PS2Runtime &runtime);
