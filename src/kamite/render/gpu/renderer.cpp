@@ -23,6 +23,8 @@
 #include "kamite/render/gpu/gpu_shaders.h" // generated at build time (shaders/shaders.txt, shaderc/gpu_shaderc.cpp)
 #include "kamite/render/gpu/gpu_gles.h"	   // KAMITE_GLES: OpenGL ES 3.0 behind SDL_GPU's names (the swap's step 5)
 
+#include "ThreadNaming.h"
+
 #include <SDL3/SDL.h>
 
 #include <algorithm>
@@ -3933,6 +3935,7 @@ namespace kamite::gpu
 
 		void Run()
 		{
+			ThreadNaming::SetCurrentThreadName("RenderThread"); // profilers; thread_policy.cpp places it by this name
 			Shared& s = S();
 			u32 gen = 0;
 			{

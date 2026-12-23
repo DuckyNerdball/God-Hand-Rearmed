@@ -56,15 +56,15 @@ namespace kamite::threadpolicy
 
         Mode g_mode = Mode::Auto;
         bool g_priority = true;
-        // Threads with a hard mask in auto/spread (PS2X_THREAD_HARD=<name>,<name>|none). Default: the two OpenGL threads
+        // Threads with a hard mask in auto/spread (PS2X_THREAD_HARD=<name>,<name>|none). Default: the window's and the renderer's
         // (measured in the Urban Reign port: the NVIDIA driver's threaded-optimization worker goes away).
-        std::string g_hardNames = "MainThread,GSThread";
+        std::string g_hardNames = "MainThread,RenderThread";
         // Fewer than 4 cores in the process mask: no hard masks at all (ideal processors only).
         bool g_smallMachine = false;
 
         // The heavy threads, by name; helpers in the order they get cores (heaviest first).
         const char *const kGame = "GameThread";
-        const char *const kHelpers[] = {"VUThread", "GIFThread", "GSThread", "MainThread", "IOPThread"};
+        const char *const kHelpers[] = {"VUThread", "GIFThread", "RenderThread", "MainThread", "IOPThread"};
 
         std::vector<Core> readCores(uint64_t processMask, size_t &totalCores, size_t &l3Groups)
         {
@@ -343,7 +343,7 @@ namespace kamite::threadpolicy
         std::string g_sysRoot; // "" = the real /sys (a test's fake tree otherwise)
 
         const char *const kGame = "GameThread";
-        const char *const kHelpers[] = {"VUThread", "GIFThread", "GSThread", "MainThread", "IOPThread"};
+        const char *const kHelpers[] = {"VUThread", "GIFThread", "RenderThread", "MainThread", "IOPThread"};
 
         std::string readText(const std::string &path)
         {

@@ -14,6 +14,8 @@
 
 #include "TextureDecompress.h"
 
+#include "ThreadNaming.h"
+
 #include <algorithm>
 #include <atomic>
 #include <cinttypes>
@@ -684,6 +686,7 @@ namespace kamite::tex::replace
 			running = true;
 			stop = false;
 			worker = std::thread([this] {
+				ThreadNaming::SetCurrentThreadName("TextureLoader");
 				for (;;)
 				{
 					std::function<void()> fn;
