@@ -57,8 +57,8 @@ with kamite/git_commit.h):
        func_00135348_0x135348 SphereTriangle_0x135b18 SphereSquare_0x135d50 capVu0LengthSq_0x1f7e28
        sceVu0SubVector_0x30a4b8 sceVu0DivVector_0x30a468 func_0012FC20_0x12fc20 func_001311A0_0x1311a0
        func_001321D8_0x1321d8 Adjust_theta_0x1f7d48 capVu0Sin_0x1f7ef0 strcmp_0x3a5678 func_0015AF30_0x15af30
-       func_00107C68_0x107c68 func_00107360_0x107360 func_00106218_0x106218 PushStep_keepOutOfSpheres_0x1067b8
-       func_00106BF8_0x106bf8 func_00104010_0x104010 fRand0_1_0x31d000 fRand1_1_0x31d020 func_0030F518_0x30f518
+       func_00107C68_0x107c68 penClothAtCkParallel_0x107360 penClothAtMake_0x106218 penClothAtCk_0x1067b8
+       penClothAtCkBorder_0x106bf8 func_00104010_0x104010 fRand0_1_0x31d000 fRand1_1_0x31d020 func_0030F518_0x30f518
        func_0030F348_0x30f348 func_0030F2B0_0x30f2b0
        func_002FEC38_0x2fec38 func_002FE0D8_0x2fe0d8 func_002FE8A0_0x2fe8a0 func_002FDE60_0x2fde60
        func_002FDDA8_0x2fdda8 func_002FF748_0x2ff748 func_00307118_0x307118 func_002D5080_0x2d5080
@@ -519,13 +519,13 @@ recompiled function with its callees' checked natives; "pushes" counts the calls
 claude/rung4-cloth-map.md (the tech deck) has the maps. cloth.cpp (switch KAMITE_NATIVE_CLOTH) + cloth_core.h: the float
 ops are the recompiled code's own (FPU_*_S, ps2FpuDivide / Sqrt, PS2_V*, ps2VuSqrt / Divide) on opaque() operands (a
 volatile copy: GCC folds x + -0.0 and the like, which the game thread's DAZ does not), so no native declines on a float.
-Adjust_theta, capVu0Sin (whole context), strcmp (kChargeAtEnd), func_0015AF30, func_00107C68, func_00107360,
-func_00106218, func_001067B8 and func_00106BF8 (kRenderPath | kChargeAtEnd; ELF + 81 DLLs: 0 call sites read a scratch
+Adjust_theta, capVu0Sin (whole context), strcmp (kChargeAtEnd), func_0015AF30, func_00107C68, penClothAtCkParallel,
+penClothAtMake, func_001067B8 and penClothAtCkBorder (kRenderPath | kChargeAtEnd; ELF + 81 DLLs: 0 call sites read a scratch
 register after them). The fused ones run on images of their frames (and 0x106218 of each record of the volume list
 0x461600) copied back whole: every byte of their own frame and of their callees' dead frames as the original leaves it
 (0x15AF30's 0xE0 frame under 0x1067B8 / 0x106BF8, capVu0Acos's and the thunk's ra). Everything is read before anything
 is written; a read the original would make after one of its own writes to the same bytes declines up front.
-func_00106BF8's tangent case (the libm asinf chain) declines up front, the whole call (K, Dec 1).
+penClothAtCkBorder's tangent case (the libm asinf chain) declines up front, the whole call (K, Dec 1).
 
 shadow_test: setupClothLeaves, setupStrcmp, setupRotDir, setupNodePose (setupClothFixture), setupSegment, setupVolumes,
 setupBend (0x1067B8 and 0x106BF8); each accepted, uninterrupted call checks its own frame byte for byte against the

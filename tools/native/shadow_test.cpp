@@ -314,10 +314,10 @@ KM_RECOMPILED(capVu0Sin_0x1f7ef0)
 KM_RECOMPILED(strcmp_0x3a5678)
 KM_RECOMPILED(func_0015AF30_0x15af30)
 KM_RECOMPILED(func_00107C68_0x107c68)
-KM_RECOMPILED(func_00107360_0x107360)
-KM_RECOMPILED(func_00106218_0x106218)
-KM_RECOMPILED(PushStep_keepOutOfSpheres_0x1067b8)
-KM_RECOMPILED(func_00106BF8_0x106bf8)
+KM_RECOMPILED(penClothAtCkParallel_0x107360)
+KM_RECOMPILED(penClothAtMake_0x106218)
+KM_RECOMPILED(penClothAtCk_0x1067b8)
+KM_RECOMPILED(penClothAtCkBorder_0x106bf8)
 // rung 4 cloth, K2: the step and its twister
 KM_RECOMPILED(func_00104010_0x104010)
 KM_RECOMPILED(fRand0_1_0x31d000)
@@ -726,7 +726,7 @@ namespace
                                    {0x45F000u, 0x40u}, // M5: _LIB_VERSION (0x45F024)
                                    {0x41D600u, 0x100u},  // collision C3: the solids' corner tables (0x41D630 / 0x41D640)
                                    {0x5CAE50u, 0x1A0u}, // C4: ChkLine's scroll D_005CAE50
-                                   {0x461600u, 0x3500u}, // cloth K1: func_00106218's volume list (70 records)
+                                   {0x461600u, 0x3500u}, // cloth K1: penClothAtMake's volume list (70 records)
                                    {0x3BF700u, 0x1A0u}, // batch B: the dispatchers' phase tables (0x3BF738, 0x3BF878)
                                    {0x5CB000u, 0x20u},  // batch C: D_005CB010 (the hit reaction's easy flag)
                                    {0x4406C0u, 0xCC4u}, // batch C: the hit reaction's jump tables (hit_tables.inc)
@@ -7848,7 +7848,7 @@ namespace
         return true;
     }
 
-    // Rung 4 cloth K1 (Dec 1): func_00107360's link (n_l = A, n = B: two nodes' +0x40 in 0x70000-0x7FFFF, the same node,
+    // Rung 4 cloth K1 (Dec 1): penClothAtCkParallel's link (n_l = A, n = B: two nodes' +0x40 in 0x70000-0x7FFFF, the same node,
     // overlapping by a word, or in the frame: a decline) against a volume list (+0 count, +4 the 0xC0-byte records at
     // 0x74000 + 0 / 4 / 8 / 12): spheres (+0x90 centre, +0xB0 radius) near the segment, on it (a zero push: y = 1.0),
     // at an end; capsules (+0x50 to the volume's frame, +0x10 back, +0xB0 radius, +0xB4 height: rotations about y with
@@ -7965,7 +7965,7 @@ namespace
             call.dueAt = 0;
     }
 
-    // Rung 4 cloth K1 (Dec 1): func_00106218's description entries (0x30 each at 0x7C000: u16 type 0 / 1 (sometimes 2+:
+    // Rung 4 cloth K1 (Dec 1): penClothAtMake's description entries (0x30 each at 0x7C000: u16 type 0 / 1 (sometimes 2+:
     // a sphere), part bytes below and past self +0x2B4, blend t, radius, the ends' quadwords at +0x10 / +0x20) over
     // self (0x7E000: +0x278 the parts table, +0x2B4 its count, +0x114 the scale) and the parts' objects (+0x80 rigid
     // matrices, or any floats); the list 0x461600's records hold stale floats. Ends equal (zero axes: the unit inverse),
@@ -8090,7 +8090,7 @@ namespace
     // around p with radii that hold it or not, the centre on the link's line (the acos near 0 or pi: the push), at q (d =
     // 0: a zero divisor), p = q (L = 0); the tables 0x15AF30 reads (the atan table, the unit rows 0x3C3C40, (0, 0, 0, 1) at
     // 0x3BD880); a null list, count 0, past the cap (a decline), p over a record (a decline); wild floats.
-    // func_00106BF8 (the other bend helper) takes the same inputs: its records' type +0 is set (0 three times in four: only
+    // penClothAtCkBorder (the other bend helper) takes the same inputs: its records' type +0 is set (0 three times in four: only
     // type 0 is read further), centres also at the link's middle with small radii (the tangent case: a decline), on the line beyond p
     // with the surface just past p (the acos near 0: the push).
     void setupBend(const NativeFunction &fn, Call &call, bool wild, uint32_t seg)
@@ -12529,10 +12529,10 @@ int main(int argc, char **argv)
         {0x1F7D48u, &Adjust_theta_0x1f7d48},     {0x1F7EF0u, &capVu0Sin_0x1f7ef0},
         {0x3A5678u, &strcmp_0x3a5678},          {0x15AF30u, &func_0015AF30_0x15af30},
         {0x107C68u, &func_00107C68_0x107c68},
-        {0x107360u, &func_00107360_0x107360},
-        {0x106218u, &func_00106218_0x106218},
-        {0x1067B8u, &PushStep_keepOutOfSpheres_0x1067b8},
-        {0x106BF8u, &func_00106BF8_0x106bf8},
+        {0x107360u, &penClothAtCkParallel_0x107360},
+        {0x106218u, &penClothAtMake_0x106218},
+        {0x1067B8u, &penClothAtCk_0x1067b8},
+        {0x106BF8u, &penClothAtCkBorder_0x106bf8},
         {0x173E60u, &func_00173E60_0x173e60}, {0x174C28u, &func_00174C28_0x174c28}, {0x17A180u, &func_0017A180_0x17a180},
         {0x17CA90u, &func_0017CA90_0x17ca90}, {0x181C98u, &func_00181C98_0x181c98}, {0x186E08u, &func_00186E08_0x186e08},
         {0x18B718u, &func_0018B718_0x18b718}, {0x18C520u, &func_0018C520_0x18c520}, {0x18D310u, &func_0018D310_0x18d310},

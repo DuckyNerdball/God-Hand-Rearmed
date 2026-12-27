@@ -31,8 +31,8 @@ template <class Env> void gen_1067B8(StepCpu<Env> &s); // func_001067B8_0x1067b8
 template <class Env> void gen_1F7E28(StepCpu<Env> &s); // capVu0LengthSq_0x1f7e28
 template <class Env> void gen_101E28(StepCpu<Env> &s); // Tramp_001F7DF8_00101E28_0x101e28
 template <class Env> void gen_1F7DF8(StepCpu<Env> &s); // capVu0Length_0x1f7df8
-template <class Env> void gen_107360(StepCpu<Env> &s); // func_00107360_0x107360
-template <class Env> void gen_106218(StepCpu<Env> &s); // func_00106218_0x106218
+template <class Env> void gen_107360(StepCpu<Env> &s); // penClothAtCkParallel_0x107360
+template <class Env> void gen_106218(StepCpu<Env> &s); // penClothAtMake_0x106218
 template <class Env> void gen_147568(StepCpu<Env> &s); // MtxInverse_0x147568
 
 // ---- 0x104010 func_00104010_0x104010 (58 jal, 6 back-edges, hooks km_fps60_cloth_sway km_fps60_cloth_wind km_fps60_cloth_gravity_table km_fps60_cloth_gravity km_fps60_cloth_global_wind km_fps60_cloth_push km_fps60_cloth_flare km_fps60_cloth_spring_f2 km_fps60_cloth_spring_f2 km_fps60_cloth_spring_f1 km_fps60_cloth_spring_f1 km_fps60_cloth_damp) ----
@@ -8519,7 +8519,7 @@ void gen_1F7DF8(StepCpu<Env> &s)
 
 }
 
-// ---- 0x107360 func_00107360_0x107360 (8 jal, 1 back-edges) ----
+// ---- 0x107360 penClothAtCkParallel_0x107360 (8 jal, 1 back-edges) ----
 template <class Env>
 void gen_107360(StepCpu<Env> &s)
 {
@@ -9882,7 +9882,7 @@ label_107c24:
 
 }
 
-// ---- 0x106218 func_00106218_0x106218 (10 jal, 1 back-edges) ----
+// ---- 0x106218 penClothAtMake_0x106218 (10 jal, 1 back-edges) ----
 template <class Env>
 void gen_106218(StepCpu<Env> &s)
 {

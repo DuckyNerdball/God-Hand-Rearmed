@@ -1,11 +1,9 @@
 # The rung-4 functions (motion, collision, cloth, effects; tools/perf/subsystems.py) the decomp had not
 # matched at this commit: tools/native/decomp_watch.py lists the ones matched since. --update rewrites it.
-# commit 722a0cf
-0x00107360 func_00107360 cloth
+# commit 91ec875
 0x00107C68 func_00107C68 cloth
 0x0010A438 func_0010A438 collision
 0x0012DCB8 func_0012DCB8 collision
-0x0012ED60 func_0012ED60 collision
 0x0012F750 func_0012F750 collision
 0x0012FC20 func_0012FC20 collision
 0x00130700 func_00130700 collision
@@ -66,4 +64,3 @@
 0x003035D0 func_003035D0 effects
 0x00303A30 func_00303A30 effects
 0x003041B8 func_003041B8 effects
-0x00306528 SetEffect effects

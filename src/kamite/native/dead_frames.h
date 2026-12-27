@@ -27,10 +27,10 @@ namespace kamite::native::dead_frames
         {0x00100CE0u, 0x810u}, // cPartner_moveHover
         {0x00101E28u, 0x010u}, // Tramp_001F7DF8_00101E28
         {0x00104010u, 0x760u}, // func_00104010
-        {0x00106218u, 0x240u}, // func_00106218
-        {0x001067B8u, 0x250u}, // PushStep_keepOutOfSpheres
-        {0x00106BF8u, 0x270u}, // func_00106BF8
-        {0x00107360u, 0x1A0u}, // func_00107360
+        {0x00106218u, 0x240u}, // penClothAtMake
+        {0x001067B8u, 0x250u}, // penClothAtCk
+        {0x00106BF8u, 0x270u}, // penClothAtCkBorder
+        {0x00107360u, 0x1A0u}, // penClothAtCkParallel
         {0x00107C68u, 0x0D0u}, // func_00107C68
         {0x0010B6B0u, 0x010u}, // func_0010B6B0
         {0x0010B780u, 0x560u}, // StepPlayerSubscreenMode_10B780

@@ -544,7 +544,7 @@ namespace kamite::native::cloth
             return true;
         }
 
-        // ---- func_00107360 (n a0, n_l a1, list a2; asm): one link's segment against the body volumes ------------------
+        // ---- penClothAtCkParallel (n a0, n_l a1, list a2; asm): one link's segment against the body volumes ------------------
         // cloth_core.h's segmentBody on a copy of the frame [sp - 0x10, sp + 0x190) (the thunk's ra word below it), copied
         // back whole at the end, then n_l.x / .z / .y and n.x / .z / .y (the end's swc1 order). Frame: sq s0 +0x150, s6
         // +0xF0, s7 +0xE0, s1 +0x140, s2 +0x130, s3 +0x120, s4 +0x110, s5 +0x100, fp +0xD0, sd ra +0xC0, swc1 f25 .. f20
@@ -646,7 +646,7 @@ namespace kamite::native::cloth
             return true;
         }
 
-        // ---- func_00106218 (self a0, desc a1, count a2; asm) -> v0: the body volume list 0x461600 (or 0) ------------
+        // ---- penClothAtMake (self a0, desc a1, count a2; asm) -> v0: the body volume list 0x461600 (or 0) ------------
         // desc, count or self 0 -> v0 = 0. Else 0x461600 = count, +4 = 0x461608 (the records, 0xC0 each: rec = 8 mod 16,
         // so MtxInverse's quadwords sit 8 bytes before its words, and 0x107360's matrices too, as in the original); per
         // entry cloth_core.h's volumeEntry on a copy of its record and the frame, then sw index + 1 at +0x94. Frame 0x150:
@@ -779,7 +779,7 @@ namespace kamite::native::cloth
             return true;
         }
 
-        // ---- func_001067B8, PushStep_keepOutOfSpheres (pos a0 = p, center a1 = q, list a2; src/cod/001067b8.c) -----------
+        // ---- func_001067B8, penClothAtCk (pos a0 = p, center a1 = q, list a2; src/cod/001067b8.c) -----------
         // p pushed out of every sphere of the list it is inside; v0: 1 when it moved (the bend helper).
         // len = |p - q| (capVu0LengthSq, sqrt.s; the sqrtf after `c.eq.s f21, f21` never runs). Per sphere (the list's
         // records; their sphere fields +0x90 / +0xB0 whatever the type) with p inside it (|p - c|^2 < r^2): d = c - q, dist
@@ -993,7 +993,7 @@ namespace kamite::native::cloth
             return true;
         }
 
-        // ---- func_00106BF8 (p a0, q a1, list a2; asm) -> v0: 1 when p was moved (the bend helper with +0x5C & 0x80) ---
+        // ---- penClothAtCkBorder (p a0, q a1, list a2; asm) -> v0: 1 when p was moved (the bend helper with +0x5C & 0x80) ---
         // L^2 = |p - q|^2 (FPU; 0 -> v0 = 0), L = sqrt.s. Per type-0 record (countdown): skip when q is inside (|c - q|^2 <
         // r^2, (c - q) = 0 counted with y = 1.0); p outside: skip unless the link reaches the sphere ((L + r)^2 >= |c -
         // q|^2, the closest point t in [0, 1] within r). Then L^2 < |c - q|^2 - r^2: a = capVu0Acos(((r + 1e-4)^2 - L^2 -
@@ -1318,7 +1318,7 @@ namespace kamite::native::cloth
     void registerFunctions()
     {
         // K1 (Dec 1): the cloth step's leaves and helpers. Checked from K's plain run of 6791af7 (46 replays: ~22M calls
-        // shadowed, every one matched, 0 declines). func_00106BF8: no case calls it (nothing sets +0x5C & 0x80); checked from
+        // shadowed, every one matched, 0 declines). penClothAtCkBorder: no case calls it (nothing sets +0x5C & 0x80); checked from
         // the lab (K's rule, Dec 16: no dormant shadowed natives; claude/rung4-cloth-map.md "func_00106BF8 from the lab").
         registerFunction(NativeFunction{"Adjust_theta", kAdjustTheta, "cloth", true, &adjustThetaNative<RealEnv>,
                                         &adjustThetaNative<ShadowEnv>, nullptr});
@@ -1344,27 +1344,27 @@ namespace kamite::native::cloth
             registerFunction(fn);
         }
         {
-            NativeFunction fn{"func_00107360", kSegment, "cloth", true, &segmentNative<RealEnv>, &segmentNative<ShadowEnv>,
+            NativeFunction fn{"penClothAtCkParallel", kSegment, "cloth", true, &segmentNative<RealEnv>, &segmentNative<ShadowEnv>,
                               nullptr};
             fn.flags = NativeFunction::kRenderPath | NativeFunction::kChargeAtEnd;
             fn.returns = 0u;
             registerFunction(fn);
         }
         {
-            NativeFunction fn{"func_00106218", kVolumes, "cloth", true, &volumesNative<RealEnv>, &volumesNative<ShadowEnv>,
+            NativeFunction fn{"penClothAtMake", kVolumes, "cloth", true, &volumesNative<RealEnv>, &volumesNative<ShadowEnv>,
                               nullptr};
             fn.flags = NativeFunction::kRenderPath | NativeFunction::kChargeAtEnd;
             fn.returns = NativeFunction::kReturnsV0;
             registerFunction(fn);
         }
         {
-            NativeFunction fn{"PushStep_keepOutOfSpheres", kBend, "cloth", true, &bendNative<RealEnv>, &bendNative<ShadowEnv>, nullptr};
+            NativeFunction fn{"penClothAtCk", kBend, "cloth", true, &bendNative<RealEnv>, &bendNative<ShadowEnv>, nullptr};
             fn.flags = NativeFunction::kRenderPath | NativeFunction::kChargeAtEnd;
             fn.returns = NativeFunction::kReturnsV0;
             registerFunction(fn);
         }
         {
-            NativeFunction fn{"func_00106BF8", kBend2, "cloth", true, &bend2Native<RealEnv>, &bend2Native<ShadowEnv>, nullptr};
+            NativeFunction fn{"penClothAtCkBorder", kBend2, "cloth", true, &bend2Native<RealEnv>, &bend2Native<ShadowEnv>, nullptr};
             fn.flags = NativeFunction::kRenderPath | NativeFunction::kChargeAtEnd;
             fn.returns = NativeFunction::kReturnsV0;
             registerFunction(fn);

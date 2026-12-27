@@ -193,7 +193,7 @@ namespace kamite::native::cloth
         ctx->f[0] = ctx->f[12];            // mov.s f0, f12 (the jr's delay slot)
     }
 
-    // ---- func_00107360 (n a0, n_l a1, list a2; asm, frame 0x190): one link's segment pushed out of the body volumes ----
+    // ---- penClothAtCkParallel (n a0, n_l a1, list a2; asm, frame 0x190): one link's segment pushed out of the body volumes ----
     // The body runs the asm on a copy of the frame (SegFrame: [sp - 0x10, sp + 0x190), the thunk 0x101E28's ra word
     // below it), so the frame ends byte for byte as the original leaves it (C4); the caller wrote the prologue's saves
     // into it and copies it back. Every float op is the recompiled code's (FPU_*_S, ps2FpuDivide / Sqrt, PS2_V*,
@@ -579,7 +579,7 @@ namespace kamite::native::cloth
         (void)f11, (void)f21;
     }
 
-    // ---- func_00106218's callees, exact (the runtime's ops; their generated code's lanes) ------------------------------
+    // ---- penClothAtMake's callees, exact (the runtime's ops; their generated code's lanes) ------------------------------
     KM_NATIVE_INLINE __m128 yzx(__m128 v) { return _mm_shuffle_ps(v, v, _MM_SHUFFLE(3, 0, 2, 1)); }
     KM_NATIVE_INLINE __m128 zxy(__m128 v) { return _mm_shuffle_ps(v, v, _MM_SHUFFLE(3, 1, 0, 2)); }
     // sceVu0OuterProduct 0x30A328 (a0 = a1 x a2): vf6.xyz = vopmsub(vopmula(a.yzx b.zxy), b.yzx a.zxy), vf6.w -= vf6.w
@@ -685,7 +685,7 @@ namespace kamite::native::cloth
             std::memcpy(out + 16 * k, &r[k], 16);
     }
 
-    // ---- func_00106218 (self a0, desc a1, count a2; asm, frame 0x150) -> v0 0x461600 (the list) or 0 ------------------
+    // ---- penClothAtMake (self a0, desc a1, count a2; asm, frame 0x150) -> v0 0x461600 (the list) or 0 ------------------
     // One description entry (0x30 bytes) into its 0xC0-byte record (a byte image of it; recGuest its address), on the
     // frame image F, from 0x1062D0 (one loop turn). The inputs as the original reads them: bound = self +0x2B4 (lbu,
     // twice: sw to +0x60 each time), the two parts' matrices (obj +0x80, & ~0xF; obj 0 when the part byte >= bound), the
