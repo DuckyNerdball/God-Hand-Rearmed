@@ -18,6 +18,9 @@ namespace kamite::gpu
 	// Play (main.cpp, before the game window is made; the swap's step 5, option C): the window asks whether Direct3D 12 / Vulkan
 	// would open, and is made for OpenGL ES when neither would (or GraphicsAPI is gles)
 	void InstallWindowPrep();
+	// Play, once the window is up and before anything else is ready: the graphics device opened for it and the window filled with one
+	// colour (no pipeline needed). The renderer takes that device over at its first present.
+	void ShowPlain(float red, float green, float blue);
 	// The sun's flare (native/sun_flare.cpp, the game's thread): the depth of the newest question answered, never waited for. Returns
 	// that question, 0: none yet
 	uint32_t SunDepth(uint16_t (&depth)[16]);

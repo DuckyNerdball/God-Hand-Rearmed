@@ -8,6 +8,7 @@
 
 #include <algorithm>
 #include <cfloat>
+#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -59,11 +60,30 @@ namespace
 
 
     // The port's own screen (SetScreen, any thread): the OPTIONS screen's text.
+    struct ScreenLayer
+    {
+        std::vector<Ps2xScreenItem> items;
+        std::string strings;      // the items' strings (ends with a 0)
+        uint32_t stale = 0;       // presents since the list was last sent
+        std::vector<float> drawn; // each item's place at the last draw (x0 y0 x1 y1, client pixels; 0s: none)
+    };
     std::mutex g_screenMutex;
-    std::vector<Ps2xScreenItem> g_screenItems;
-    std::string g_screenStrings;  // the items' strings (ends with a 0)
-    uint32_t g_screenStale = 0;   // presents since the list was last sent
-    std::vector<float> g_screenDrawn; // each item's place at the last draw (x0 y0 x1 y1, client pixels; 0s: none)
+    ScreenLayer g_screen, g_windowScreen; // placed in the picture (SetScreen) / in the whole window (SetWindowScreen)
+    // SetCover: from cover.from to cover.to between two times
+    struct Cover
+    {
+        uint32_t bgr = 0u;
+        float from = 0.0f, to = 0.0f, seconds = 0.0f;
+        std::chrono::steady_clock::time_point start{};
+        float now() const
+        {
+            const float t = std::chrono::duration<float>(std::chrono::steady_clock::now() - start).count();
+            return seconds <= 0.0f || t >= seconds ? to : from + (to - from) * (t / seconds);
+        }
+    };
+    std::mutex g_coverMutex;
+    Cover g_cover;
+    float g_windowShared[2] = {}; // under g_presentMutex: the window's size at the last present
     constexpr uint32_t kScreenStaleLimit = 8; // a screen gone without clearing its list
     struct ScreenFont
     {
@@ -657,30 +677,30 @@ namespace
         list->AddLine(a, b, item.fill, thickness);
     }
 
-    // The list over the picture, under the menu and the OSD.
-    void DrawScreen()
+    // A layer's list over the picture, under the menu and the OSD. rect: what its fractions are of.
+    void DrawScreen(ScreenLayer &layer, const float *rect)
     {
         std::lock_guard<std::mutex> lock(g_screenMutex);
-        if (g_screenItems.empty())
+        if (layer.items.empty())
             return;
-        if (++g_screenStale > kScreenStaleLimit)
+        if (&layer == &g_screen && ++layer.stale > kScreenStaleLimit) // the main menu stays through a slow frame: it always clears its own
         {
-            g_screenItems.clear();
-            g_screenStrings.clear();
+            layer.items.clear();
+            layer.strings.clear();
             return;
         }
-        const float x0 = g_presentRect[0], y0 = g_presentRect[1];
-        const float w = g_presentRect[2] - x0, h = g_presentRect[3] - y0;
+        const float x0 = rect[0], y0 = rect[1];
+        const float w = rect[2] - x0, h = rect[3] - y0;
         if (w <= 1.0f || h <= 1.0f)
             return;
-        const auto str = [](uint32_t offset) { return offset < g_screenStrings.size() ? g_screenStrings.c_str() + offset : ""; };
+        const auto str = [&layer](uint32_t offset) { return offset < layer.strings.size() ? layer.strings.c_str() + offset : ""; };
         ImDrawList *list = ImGui::GetBackgroundDrawList();
         list->PushClipRect(ImVec2(x0, y0), ImVec2(x0 + w, y0 + h), true);
-        g_screenDrawn.assign(4u * g_screenItems.size(), 0.0f);
-        for (size_t i = 0; i < g_screenItems.size(); ++i)
+        layer.drawn.assign(4u * layer.items.size(), 0.0f);
+        for (size_t i = 0; i < layer.items.size(); ++i)
         {
-            const Ps2xScreenItem &item = g_screenItems[i];
-            float *drawn = g_screenDrawn.data() + 4u * i;
+            const Ps2xScreenItem &item = layer.items[i];
+            float *drawn = layer.drawn.data() + 4u * i;
             if (item.kind == PS2X_UI_SCREEN_TEXT)
                 DrawScreenText(list, item, str(item.text), str(item.font), x0, y0, w, h, drawn);
             else if (item.kind == PS2X_UI_SCREEN_TRIANGLE)
@@ -760,22 +780,45 @@ void SetOverlayText(const float *xy, const uint32_t *colors, const char *texts, 
     }
 }
 
-void SetScreen(const Ps2xScreenItem *items, uint32_t count, const char *strings, uint32_t bytes)
+static void SetLayer(ScreenLayer &layer, const Ps2xScreenItem *items, uint32_t count, const char *strings, uint32_t bytes)
 {
     std::lock_guard<std::mutex> lock(g_screenMutex);
-    g_screenStale = 0;
-    g_screenItems.clear();
-    g_screenStrings.clear();
+    layer.stale = 0;
+    layer.items.clear();
+    layer.strings.clear();
     if (!items || count == 0u)
     {
-        g_screenDrawn.clear();
+        layer.drawn.clear();
         return;
     }
     count = std::min(count, 1024u);
-    g_screenItems.assign(items, items + count);
+    layer.items.assign(items, items + count);
     if (strings && bytes)
-        g_screenStrings.assign(strings, std::min(bytes, 1u << 20));
-    g_screenStrings.push_back('\0'); // an offset past the end reads ""
+        layer.strings.assign(strings, std::min(bytes, 1u << 20));
+    layer.strings.push_back('\0'); // an offset past the end reads ""
+}
+
+void SetScreen(const Ps2xScreenItem *items, uint32_t count, const char *strings, uint32_t bytes)
+{
+    SetLayer(g_screen, items, count, strings, bytes);
+}
+
+void SetWindowScreen(const Ps2xScreenItem *items, uint32_t count, const char *strings, uint32_t bytes)
+{
+    SetLayer(g_windowScreen, items, count, strings, bytes);
+}
+
+void SetCover(uint32_t bgr, float alpha, float seconds)
+{
+    std::lock_guard<std::mutex> lock(g_coverMutex);
+    const float now = g_cover.now();
+    g_cover = {bgr & 0xFFFFFFu, now, std::clamp(alpha, 0.0f, 1.0f), std::max(seconds, 0.0f), std::chrono::steady_clock::now()};
+}
+
+bool Animating()
+{
+    std::lock_guard<std::mutex> lock(g_coverMutex);
+    return g_cover.now() != g_cover.to;
 }
 
 void SetSceneOffset(float ox, float oy)
@@ -802,10 +845,18 @@ void SetPresentRect(float x0, float y0, float x1, float y1, float width, float h
 bool ScreenItemRect(uint32_t index, float *out)
 {
     std::lock_guard<std::mutex> lock(g_screenMutex);
-    if (4u * static_cast<size_t>(index) + 4u > g_screenDrawn.size())
+    if (4u * static_cast<size_t>(index) + 4u > g_screen.drawn.size())
         return false;
-    std::memcpy(out, g_screenDrawn.data() + 4u * index, 4u * sizeof(float));
+    std::memcpy(out, g_screen.drawn.data() + 4u * index, 4u * sizeof(float));
     return out[2] - out[0] > 0.5f && out[3] - out[1] > 0.5f;
+}
+
+bool WindowRect(float *out)
+{
+    std::lock_guard<std::mutex> lock(g_presentMutex);
+    out[0] = out[1] = 0.0f;
+    out[2] = g_windowShared[0], out[3] = g_windowShared[1];
+    return out[2] > 1.0f && out[3] > 1.0f;
 }
 
 bool PresentRect(float *out)
@@ -920,7 +971,20 @@ void Render()
         }
     }
 
-    DrawScreen();
+    const ImVec2 window = ImGui::GetIO().DisplaySize;
+    {
+        std::lock_guard<std::mutex> lock(g_presentMutex);
+        g_windowShared[0] = window.x, g_windowShared[1] = window.y;
+    }
+    const float whole[4] = {0.0f, 0.0f, window.x, window.y};
+    DrawScreen(g_windowScreen, whole);
+    DrawScreen(g_screen, g_presentRect);
+    {
+        std::lock_guard<std::mutex> lock(g_coverMutex);
+        if (const float alpha = g_cover.now(); alpha > 0.0f)
+            ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(0.0f, 0.0f), window,
+                                                          g_cover.bgr | static_cast<uint32_t>(alpha * 255.0f + 0.5f) << 24);
+    }
 
     std::string top, bottom;
     uint32_t topRgba;

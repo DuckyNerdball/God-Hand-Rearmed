@@ -7,6 +7,7 @@
 #include "kamite/disc_files.h"
 #include "kamite/function_hooks.h"
 #include "kamite/log.h"
+#include "kamite/main_menu.h"
 #include "kamite/game_layout.h"
 #include "kamite/hud_layout.h"
 #include "kamite/jukebox.h"
@@ -639,6 +640,8 @@ namespace kamite::menu_buttons
         // style_presets' inPlay, Gene being hit or down is play: a press there is a move.
         bool genePlays()
         {
+            if (main_menu::open()) // its scene is a room with Gene in it
+                return false;
             // The shop's jukebox is a menu (K, Nov 30: its mouse pointer stayed hidden, the mouse camera had it): the
             // game's player-off bits say so too, but jukebox.cpp lifts them for Gene's Move each frame (to keep him in
             // the picture), so a read in that window saw him playing and the menus never got 4 vblanks in a row.
@@ -690,7 +693,7 @@ namespace kamite::menu_buttons
         {
             uint16_t room = 0;
             std::memcpy(&room, g_ram + (game::GameWork::address(game::GameWork::kRoom) & PS2_RAM_MASK), sizeof(room));
-            if (room == game::GameWork::kTitleRoom)
+            if (room == game::GameWork::kTitleRoom || main_menu::open())
                 return true;
             const uint32_t subScr = rd32(game::SubScr::kPointer);
             if (!ramPointer(subScr, 0x1000u))

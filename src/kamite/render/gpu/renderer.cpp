@@ -48,6 +48,7 @@
 #include <tuple>
 #include <unordered_map>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace kamite::gpu
@@ -89,6 +90,13 @@ namespace kamite::gpu
 #endif
 
 		std::vector<std::string> DriverOrder();
+		// ShowPlain's device and whether it has the window, until the renderer opens on it (the window's thread)
+		struct Early
+		{
+			SDL_GPUDevice* dev = nullptr;
+			std::string driver;
+			bool claimed = false;
+		} g_early;
 
 		uint64_t PrepareWindow()
 		{
@@ -3212,7 +3220,11 @@ namespace kamite::gpu
 			// OpenGL ES draws for play's window (made with gles::Prepare()'s flags), elsewhere for a hidden window of its own
 			gles::SetWindow(m_play ? static_cast<SDL_Window*>(ps2x::host::sdlWindow()) : nullptr);
 #endif
-			m_dev = SDL_CreateGPUDevice(BuiltShaderFormats(), false, m_driver.c_str());
+			// play: the device ShowPlain opened for the window already
+			if (m_play && g_early.dev && g_early.driver == m_driver)
+				m_dev = std::exchange(g_early.dev, nullptr);
+			else
+				m_dev = SDL_CreateGPUDevice(BuiltShaderFormats(), false, m_driver.c_str());
 			if (!m_dev)
 			{
 				Error(std::string("SDL_GPU device: ") + SDL_GetError());
@@ -3694,6 +3706,12 @@ namespace kamite::gpu
 						break;
 					why += (why.empty() ? "" : "; ") + driver + ": " + s.renderer->FirstError();
 					std::fprintf(stderr, "[gpu] the new renderer can't open on %s (%s)\n", driver.c_str(), s.renderer->FirstError().c_str());
+					bool release = std::exchange(g_early.claimed, false) && s.renderer->Device();
+#if KAMITE_GLES
+					release = release && !gles::Active(); // its device holds no swapchain
+#endif
+					if (release)
+						SDL_ReleaseWindowFromGPUDevice(s.renderer->Device(), win); // the next driver claims it
 					s.renderer->Close(nullptr);
 				}
 				if (!s.open_ok)
@@ -3706,7 +3724,7 @@ namespace kamite::gpu
 			SDL_GPUDevice* dev = s.renderer->Device();
 			if (!claimed)
 			{
-				if (!SDL_ClaimWindowForGPUDevice(dev, win))
+				if (!g_early.claimed && !SDL_ClaimWindowForGPUDevice(dev, win))
 					return fail(std::string("window: ") + SDL_GetError());
 				claimed = true;
 				// SDL's blit pipeline for the swapchain's format built now, not at the first picture (no pipeline while playing)
@@ -3773,7 +3791,7 @@ namespace kamite::gpu
 				std::unique_lock<std::mutex> lock(s.shown_m);
 				s.shown_cv.wait_for(lock, std::chrono::milliseconds(20), [&] { return s.shown_seq != presentedSeq; });
 				const bool fresh = s.shown_seq != presentedSeq;
-				if (!fresh && std::chrono::steady_clock::now() - lastPresent < std::chrono::milliseconds(100))
+				if (!fresh && std::chrono::steady_clock::now() - lastPresent < std::chrono::milliseconds(kamite::host_ui::Animating() ? 15 : 100))
 					return;
 				presentedSeq = s.shown_seq;
 				slotIndex = s.shown_latest;
@@ -4145,6 +4163,35 @@ namespace kamite::gpu
 	}
 
 	const char* ApiName() { return g_apiName; }
+
+	void ShowPlain(float red, float green, float blue)
+	{
+		SDL_Window* win = static_cast<SDL_Window*>(ps2x::host::sdlWindow());
+		if (!win || g_early.dev || S().renderer)
+			return;
+		g_early.driver = DriverOrder().front();
+#if KAMITE_GLES
+		gles::SetWindow(win);
+#endif
+		g_early.dev = SDL_CreateGPUDevice(BuiltShaderFormats(), false, g_early.driver.c_str());
+		if (!g_early.dev)
+			return; // the first present tries again, then the other driver, and says why
+		g_early.claimed = SDL_ClaimWindowForGPUDevice(g_early.dev, win);
+		SDL_GPUCommandBuffer* cb = g_early.claimed ? SDL_AcquireGPUCommandBuffer(g_early.dev) : nullptr;
+		if (!cb)
+			return;
+		SDL_GPUColorTargetInfo ct = {};
+		if (!SDL_WaitAndAcquireGPUSwapchainTexture(cb, win, &ct.texture, nullptr, nullptr) || !ct.texture)
+		{
+			SDL_CancelGPUCommandBuffer(cb);
+			return;
+		}
+		ct.load_op = SDL_GPU_LOADOP_CLEAR;
+		ct.store_op = SDL_GPU_STOREOP_STORE;
+		ct.clear_color = {red, green, blue, 1.0f};
+		SDL_EndGPURenderPass(SDL_BeginGPURenderPass(cb, &ct, 1, nullptr));
+		SDL_SubmitGPUCommandBuffer(cb);
+	}
 
 	void InstallWindowPrep() { ps2x::host::SetWindowPrep(&PrepareWindow); }
 

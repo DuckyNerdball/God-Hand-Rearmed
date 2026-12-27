@@ -74,6 +74,7 @@
 #if KAMITE_HAS_LAUNCHER
 #include "kamite/launcher.h"
 #endif
+#include "kamite/main_menu.h"
 #include "kamite/layout_fixes.h"
 #include "kamite/pc_sampler.h"
 #include "kamite/native/native.h"
@@ -1115,7 +1116,9 @@ int main(int argc, char *argv[])
     {
         std::error_code isoError;
 #if KAMITE_HAS_LAUNCHER
-        const bool showAtStart = launcherAllowed && kamite::launcher::wanted(!iso.empty() && fs::is_regular_file(iso, isoError));
+        // KAMITE_NEW_LAUNCHER=1: the game's own window with the main menu in it; the old launcher only finds the disc
+        const bool haveIso = !iso.empty() && fs::is_regular_file(iso, isoError);
+        const bool showAtStart = launcherAllowed && (kamite::main_menu::wanted() ? !haveIso : kamite::launcher::wanted(haveIso));
 #else
         const bool showAtStart = false;
 #endif
@@ -1269,6 +1272,7 @@ int main(int argc, char *argv[])
             std::fflush(stdout);
             endProcess(kExitInitFailed);
         }
+        kamite::main_menu::coverWindow(); // KAMITE_NEW_LAUNCHER=1: white from here to the menu
         KM_INFO(Boot, "runtime initialized; loading " << disc.bootElfPath.string());
         if (!runtime.loadELF(disc.bootElfPath.string()))
         {
@@ -1342,6 +1346,7 @@ int main(int argc, char *argv[])
         kamite::taunt_voice::install(runtime);   // the taunts' lines at the Voices volume (after olivia_player: her lines)
         kamite::gene_costume::install(runtime); // [Mods] Costume for Gene: the launcher's pick answers cCoreSave_getCostumeNo
         kamite::installSteadyIdleCamera(runtime); // [Video] SteadyIdleCamera
+        kamite::main_menu::install(runtime); // KAMITE_NEW_LAUNCHER=1: the menu over a live scene in the title's place
         kamite::jukebox::install(runtime); // the shop's radio: Gene stays in the picture while it plays
         kamite::message_guard::install(runtime); // an empty message text no longer hangs the text measurer
         kamite::bone_tweaks::install(runtime);   // the character's hair (character.ini [Hair]) swung at draw time

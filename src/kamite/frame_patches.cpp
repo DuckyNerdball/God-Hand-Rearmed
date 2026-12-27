@@ -58,6 +58,7 @@
 #include "kamite/function_hooks.h"
 #include "kamite/pc_sampler.h"
 #include "kamite/log.h"
+#include "kamite/main_menu.h"
 #include "kamite/game_layout.h"
 #include "ps2_runtime_macros.h" // FPU_CVT_W_S (the recompiled CVT.W.S)
 #include "runtime/ee_scheduler.h"
@@ -2023,6 +2024,7 @@ namespace kamite
             counterfinder::onFrame(rdram);
             hud::onFrame(rdram);
             options_screen::onFrame(rdram, ctx, runtime); // the game's own options from GHR.ini, the volumes
+            main_menu::onFrame(); // the start-up film under the white window
             npc_poses::onFrame(rdram, ctx, runtime);
             debug_tools::onFrame(rdram, ctx, runtime);
             sprint_traversal::onFrame(rdram, ctx, runtime); // Busta-Chan Jive: a window with a room jump starts it

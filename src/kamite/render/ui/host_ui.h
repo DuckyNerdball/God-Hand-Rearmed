@@ -35,6 +35,11 @@ namespace kamite::host_ui
     uint32_t LinesForPicture();
     // The port's own screen (Options, Controls): Ps2xScreenItem items and their strings; count 0 clears
     bool SetScreen(const void *items, uint32_t count, const char *strings, uint32_t bytes);
+    // The main menu's (overlay_ui.h): items placed in the whole window; one colour over the window, fading; the window's size
+    bool SetWindowScreen(const void *items, uint32_t count, const char *strings, uint32_t bytes);
+    void SetCover(uint32_t bgr, float alpha, float seconds); // kept from before the overlays are up
+    bool WindowRect(float *out);
+    bool Animating(); // the presenter: present without a new picture
     // Where the last present put the picture / SetScreen's item (x0 y0 x1 y1, client pixels). False: nowhere
     bool PictureRect(float *out);
     bool ScreenItemRect(uint32_t index, float *out);

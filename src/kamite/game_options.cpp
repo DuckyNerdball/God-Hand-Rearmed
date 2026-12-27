@@ -240,6 +240,7 @@ namespace kamite
 
         // The volumes as gains: the player's percent squared (an audio taper: 50 % is about -12 dB).
         std::atomic<float> g_musicGain{1.0f}, g_voicesGain{1.0f}, g_effectsGain{1.0f};
+        std::atomic<bool> g_sceneMuted{false};
         float gainOf(int percent)
         {
             const float v = static_cast<float>(std::clamp(percent, 0, 100)) / 100.0f;
@@ -301,6 +302,8 @@ namespace kamite
         void streamGain(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
             const uint32_t node = GPR_U32(ctx, NodeReg);
+            if (g_sceneMuted.load(std::memory_order_relaxed))
+                ctx->f[20] = 0.0f;
             ctx->f[20] *= (musicNode(rdram, node) ? g_musicGain : g_voicesGain).load(std::memory_order_relaxed);
         }
     }
@@ -1715,7 +1718,13 @@ namespace kamite
         g_voicesGain.store(gainOf(voices), std::memory_order_relaxed);
         g_effectsGain.store(gainOf(effects), std::memory_order_relaxed);
         kamite::audio::setVoiceGain(gainOf(effects));
-        kamite::audio::setVoicesGain(gainOf(voices)); // Gene's voice bank (K, Dec 14)
+        kamite::audio::setVoicesGain(g_sceneMuted.load(std::memory_order_relaxed) ? 0.0f : gainOf(voices)); // Gene's voice bank (K, Dec 14)
+    }
+
+    void setSceneMuted(bool on)
+    {
+        g_sceneMuted.store(on, std::memory_order_relaxed);
+        kamite::audio::setVoicesGain(on ? 0.0f : voicesGain());
     }
 
     float effectsGain() { return g_effectsGain.load(std::memory_order_relaxed); }

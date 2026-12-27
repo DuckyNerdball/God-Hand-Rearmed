@@ -42,3 +42,5 @@ bill inks it through its perspective.
 `cursor_hand.png`: K's hand, GHR's mouse pointer everywhere, the launcher included (src/kamite/menu_mouse.cpp install,
 runtime ps2_host_cursor: a GLFW cursor; hot spot at the index fingertip, (80, 8) of 474 x 556; 0.055 of the window's
 height).
+
+`menu_hand.png`: the same hand turned to point right, the main menu's row marker (src/kamite/main_menu.cpp).

@@ -250,6 +250,15 @@ namespace kamite::host_ui
 			overlay_ui::SetScreen(static_cast<const Ps2xScreenItem*>(items), count, strings, bytes);
 		return g_open;
 	}
+	bool SetWindowScreen(const void* items, uint32_t count, const char* strings, uint32_t bytes)
+	{
+		if (g_open)
+			overlay_ui::SetWindowScreen(static_cast<const Ps2xScreenItem*>(items), count, strings, bytes);
+		return g_open;
+	}
+	void SetCover(uint32_t bgr, float alpha, float seconds) { overlay_ui::SetCover(bgr, alpha, seconds); }
+	bool WindowRect(float* out) { return g_open && overlay_ui::WindowRect(out); }
+	bool Animating() { return g_open && overlay_ui::Animating(); }
 	bool PictureRect(float* out) { return g_open && overlay_ui::PresentRect(out); }
 	bool ScreenItemRect(uint32_t index, float* out) { return g_open && overlay_ui::ScreenItemRect(index, out); }
 } // namespace kamite::host_ui
@@ -264,6 +273,10 @@ namespace kamite::host_ui
 	bool SetLabels(const float*, const uint32_t*, const char*, uint32_t) { return false; }
 	uint32_t LinesForPicture() { return 0u; }
 	bool SetScreen(const void*, uint32_t, const char*, uint32_t) { return false; }
+	bool SetWindowScreen(const void*, uint32_t, const char*, uint32_t) { return false; }
+	void SetCover(uint32_t, float, float) {}
+	bool WindowRect(float*) { return false; }
+	bool Animating() { return false; }
 	bool PictureRect(float*) { return false; }
 	bool ScreenItemRect(uint32_t, float*) { return false; }
 } // namespace kamite::host_ui
