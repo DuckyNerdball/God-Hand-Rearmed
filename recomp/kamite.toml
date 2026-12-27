@@ -781,18 +781,6 @@ address = "0x001148D8"
 hook = "km_fps60_countdown"
 flag = "fps60"
 replace = true
-[[patches.hooks]] # +0x568 in func at 0x117238
-address = "0x00117238"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-# Gene's +0x56E follow countdown (fps60-notes family 1, store form): grab finishers and mash roulette moves, phases
-# 57..107 (case 2026-10-31_11-18-03, phase 57); load and decrement in delay slots, so the plain sh is replaced.
-[[patches.hooks]]
-address = "0x0011FB60"
-hook = "km_fps60_pl56e_store_s1"
-replace = true
-flag = "fps60"
 # The menu styles in the roulette (menu_buttons.cpp; flag menu_roulette, on for Western and Japanese): its OK tests
 # one button (bits 33|35 = cross|circle -> the cross for Western, the circle for Japanese), its cancel window (Gene
 # +0x626) is filled by the circle / the cross instead of the triangle, and the cancel clears that button's attack
@@ -892,77 +880,6 @@ address = "0x0010425C"
 hook = "km_fps60_cloth_wind"
 replace = true
 flag = "fps60"
-# Alpha fades (+0x24C, family 3; Nov 2, case enemy_fade: enemies vanished twice as fast at 60): every main-ELF
-# 'alpha +-= constant' step (scan: lwc1 0x24C, add.s / sub.s with a lui constant, swc1 0x24C) halved at 60. Steps
-# scaled by the enemy's +0x5A8 (func_00217980 / 00218C48 / 0023FA88 / 00240548) are right already. Not scanned:
-# r*.rel modules (enemies have no modules). 1.0 / 0.1 / 0.02 end on the same frame count (10 -> 20, 51 -> 101).
-[[patches.conditional]] # object state func_001C0678: alpha -= 0.02
-address = "0x001C1D9C"
-value = "0x3C013C23"
-flag = "fps60"
-[[patches.conditional]] # finishes the constant of 0x1C1D9C (its word unchanged at k = 2)
-address = "0x001C1DA0"
-value = "0x3421D70A"
-flag = "fps60"
-k = ["0x3BDA740D", "0x3BA3D70A", "0x3B83126E", "0x3B5A740D", "0x3B3B3EE7", "0x3B23D70A"]  # k = 3..8: c/k (constant from 0x1C1D9C)
-[[patches.conditional]] # object state func_001C0678: alpha -= 0.02
-address = "0x001C1FEC"
-value = "0x3C013C23"
-flag = "fps60"
-[[patches.conditional]] # finishes the constant of 0x1C1FEC (its word unchanged at k = 2)
-address = "0x001C1FF0"
-value = "0x3421D70A"
-flag = "fps60"
-k = ["0x3BDA740D", "0x3BA3D70A", "0x3B83126E", "0x3B5A740D", "0x3B3B3EE7", "0x3B23D70A"]  # k = 3..8: c/k (constant from 0x1C1FEC)
-# Nov 7 (K's case pickup_animations_and_subboss_intro: pickups rise too high and spin too fast at 60): per-frame
-# steps inside loops whose countdowns already count at 30 (km_fps60_countdown*: +0x568 / +0x60C / +0x602), so the
-# step ran twice per 30 FPS frame: twice the rise, spin and flip. Halved (the lui of the constant, exponent - 1):
-# the values at every even vblank are the 30 FPS ones.
-[[patches.conditional]] # func_001C0678 (items): on the ground, yaw += 5 deg a frame -> 2.5
-address = "0x001C0BB4"
-value = "0x3C013D32"
-flag = "fps60"
-[[patches.conditional]] # finishes the constant of 0x1C0BB4 (its word unchanged at k = 2)
-address = "0x001C0BB8"
-value = "0x3421B8C2"
-flag = "fps60"
-k = ["0x3CEE4BAD", "0x3CB2B8C2", "0x3C8EFA35", "0x3C6E4BAD", "0x3C4C40DE", "0x3C32B8C2"]  # k = 3..8: c/k (constant from 0x1C0BB4)
-[[patches.conditional]] # func_001C0678: picked up, yaw += 30 deg a frame -> 15
-address = "0x001C1A80"
-value = "0x3C013E86"
-flag = "fps60"
-[[patches.conditional]] # finishes the constant of 0x1C1A80 (its word unchanged at k = 2)
-address = "0x001C1A84"
-value = "0x34210A92"
-flag = "fps60"
-k = ["0x3E32B8C3", "0x3E060A92", "0x3DD67750", "0x3DB2B8C3", "0x3D9930A7", "0x3D860A92"]  # k = 3..8: c/k (constant from 0x1C1A80)
-[[patches.conditional]] # func_001C0678: picked up, y += 0.2 a frame while +0x568 counts -> 0.1
-address = "0x001C1AB4"
-value = "0x3C013DCC"
-flag = "fps60"
-[[patches.conditional]] # finishes the constant of 0x1C1AB4 (its word unchanged at k = 2)
-address = "0x001C1AB8"
-value = "0x3421CCCD"
-flag = "fps60"
-k = ["0x3D888889", "0x3D4CCCCD", "0x3D23D70A", "0x3D088889", "0x3CEA0EA1", "0x3CCCCCCD"]  # k = 3..8: c/k + countdown guard (constant from 0x1C1AB4)
-[[patches.conditional]] # func_001C0678: part 0 pitch += -10 deg a frame down to -90 -> -5
-address = "0x001C1B6C"
-value = "0x3C01BDB2"
-flag = "fps60"
-[[patches.conditional]] # finishes the constant of 0x1C1B6C (its word unchanged at k = 2)
-address = "0x001C1B70"
-value = "0x3421B8C2"
-flag = "fps60"
-k = ["0xBD6E4BAD", "0xBD32B8C2", "0xBD0EFA35", "0xBCEE4BAD", "0xBCCC40DE", "0xBCB2B8C2"]  # k = 3..8: c/k (constant from 0x1C1B6C)
-[[patches.conditional]] # func_001C0678: the shown item (+0x678) y += 0.18 a frame while +0x568 counts -> 0.09
-address = "0x001C1F98"
-value = "0x3C013DB8"
-flag = "fps60"
-[[patches.conditional]] # finishes the constant of 0x1C1F98 (its word unchanged at k = 2)
-address = "0x001C1F9C"
-value = "0x342151EC"
-flag = "fps60"
-k = ["0x3D75C290", "0x3D3851EC", "0x3D1374BD", "0x3CF5C290", "0x3CD2A6C5", "0x3CB851EC"]  # k = 3..8: c/k (constant from 0x1C1F98)
 # Nov 2 (cases enemyfade30 / enemyfade60: the goon's death fade still 0.15 s at 60): the scan above missed loads in
 # branch delay slots (bc1fl / bnel ... lwc1 0x24C) far from the step. Wider scan: every lui 0x3DCC / 0x3CA3 in a
 # function that stores +0x24C. Removed again: func_001CE6C8 / 001CED40 / 001CEF28 multiply 0.1 by
@@ -1179,43 +1096,10 @@ address = "0x002F4098"
 hook = "km_cam60_shake_length_y"
 flag = "fps60"
 replace = true
-# The pummel (func_00116A88, mode 0 phase 56; found by the rate lab, Dec 7): Gene steps toward the enemy by 0.1 m a frame (step 1), then
-# 0.05 toward or away (step 3), straight onto his position, no rate: halved at 60.
-[[patches.conditional]]
-address = "0x00116F04"
-value = "0x3C013D4C"
-flag = "fps60"
-[[patches.conditional]] # finishes the constant of 0x116F04 (its word unchanged at k = 2)
-address = "0x00116F08"
-value = "0x3421CCCD"
-flag = "fps60"
-k = ["0x3D088889", "0x3CCCCCCD", "0x3CA3D70A", "0x3C888889", "0x3C6A0EA1", "0x3C4CCCCD"]  # k = 3..8: c/k (constant from 0x116F04)
-[[patches.conditional]]
-address = "0x001173B0"
-value = "0x3C013CCC"
-flag = "fps60"
-[[patches.conditional]] # finishes the constant of 0x1173B0 (its word unchanged at k = 2)
-address = "0x001173B4"
-value = "0x3421CCCD"
-flag = "fps60"
-k = ["0x3C888889", "0x3C4CCCCD", "0x3C23D70A", "0x3C088889", "0x3BEA0EA1", "0x3BCCCCCD"]  # k = 3..8: c/k (constant from 0x1173B0)
-[[patches.conditional]]
-address = "0x0011748C"
-value = "0x3C013CCC"
-flag = "fps60"
-[[patches.conditional]] # finishes the constant of 0x11748C (its word unchanged at k = 2)
-address = "0x00117490"
-value = "0x3421CCCD"
-flag = "fps60"
-k = ["0x3C888889", "0x3C4CCCCD", "0x3C23D70A", "0x3C088889", "0x3BEA0EA1", "0x3BCCCCCD"]  # k = 3..8: c/k (constant from 0x11748C)
 # Gene's stick turn in mode 0 phases 0-3 (standing, and the 1-3 states that share the code): heading +0x104 +=
 # (stick +0x608 - 0.526) x 0.2 (0.4), capped, a frame, with no rate: twice as fast at 60 (case spinning_broken, Nov 4:
 # 6 degrees a vblank). The step is in f1 at the heading's lwc1; halved there. Three more copies in func_001027D8 /
 # 00102938 / 00102A80 turn the dog Gene is turned into (pl03): native, src/kamite/game/gene/pl03.cpp.
-[[patches.hooks]]
-address = "0x0010C1A8"
-hook = "km_fps60_stick_turn_half"
-flag = "fps60"
 [[patches.hooks]] # float +0x15D0 -= 1.0
 address = "0x00108DE8"
 hook = "km_fps60_countdown_float"
@@ -1372,23 +1256,6 @@ replace = true
 [[patches.hooks]] # race wait before the fade
 address = "0x001EAC44"
 hook = "km_fps60_dograce_cd_s1_10"
-flag = "fps60"
-replace = true
-
-# Button-mash meter, eleven pl00 states (func_0010F720, 001162C0, 00116A88, 001179C8, 00118158, 00118690, 00118B68,
-# 001191A0, 00119750, 00119BF0, 0011FD10): each direction press (GameWork pressed & 0xF0) raises the level (+0x15B4)
-# when the game frames since the last one (+0x15B0, +1 a frame) are under the level's limit (the jump tables' case
-# immediates) and lowers it when over; the level also decays when +0x15B8 (counted down a frame; 10 after a press,
-# 5 per level) runs out. At 60 both counters count every other frame (family 1; replaces the doubled limits of the
-# two copies 1f88879 patched; the other nine had none).
-[[patches.hooks]] # mash +0x15B0 (frames since the last press) +1, func_00116A88
-address = "0x00117060"
-hook = "km_fps60_countup_self"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # mash decay +0x15B8: lw before the delay-slot decrement, func_00116A88
-address = "0x00117048"
-hook = "km_fps60_countdown_pl15b8"
 flag = "fps60"
 replace = true
 
@@ -2001,67 +1868,6 @@ flag = "sprint_traversal"
 address = "0x001097DC"
 hook = "km_trav_lift_end"
 flag = "sprint_traversal"
-# (func_0018C520's +0x654 countdown, 0x18C558: the native's tick rule since 09e2006, live at both rates in K's
-# 60NATIVE_BARREL_PUNCHING batch, Dec 5; native-60-plan.md decision 7)
-[[patches.hooks]] # func_00192700 lhu +0x600
-address = "0x001927FC"
-hook = "km_fps60_countdown_self"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # func_00192700 lhu +0x600 (decrement in a delay slot: load-raise)
-address = "0x00192820"
-hook = "km_fps60_om_cd_s0_600_2"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # func_001947C8 lhu +0xAF0
-address = "0x001949BC"
-hook = "km_fps60_countdown_self"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # func_001947C8 lhu +0xAF0
-address = "0x00194BD8"
-hook = "km_fps60_countdown_self"
-flag = "fps60"
-replace = true
-# (func_001A7F58's +0x615 / +0x612 are not timers: the loop counters of a one-shot routine, called once on a state
-# change; hooked, a call on a second half looped round all 16 slots. Unhooked Nov 7, census.)
-[[patches.hooks]] # func_001B51B0 lhu +0x60A (decrement in a delay slot: load-raise)
-address = "0x001B53E0"
-hook = "km_fps60_om_cd_s0_60a_2"
-flag = "fps60"
-replace = true
-# func_001B93E8 (the bullets cOmbe) +0x61C at 0x1B9ED8 / 0x1BA0E4 is not a per-frame countdown (Nov 6): it counts the
-# bursts of a float interval (+0x618 from 3.0, reset at each burst), so it is left unhooked. The interval itself steps
-# by the rate (subtypes 0x4 / 0x10 / 0x18: -= GetSpeedRate) or by 0.5 at 60 (Gene's 0x2C / 0x2D, below). With the
-# parity hook an interval of 6 vblanks always ended on the same half: half of those bullets never counted down.
-# Gene's projectiles (his phases 30 / 31 / 34 / 35, func_0012BC00: subtypes 0x29..0x2F) move by their velocity once a
-# game frame with no rate (0x1B9C98, 0x1BA06C; the enemies' bullets multiply by GetSpeedRate) and their burst interval
-# counts 1.0 a frame (0x1BA078): half the step at 60.
-[[patches.hooks]] # func_001C0678 lhu +0x56A
-address = "0x001C0DD0"
-hook = "km_fps60_countdown_self"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # func_001C0678 lhu +0x568
-address = "0x001C1AB0"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # func_001C0678 lhu +0x568
-address = "0x001C1F88"
-hook = "km_fps60_countdown_self"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # func_001C0678 lhu +0x568
-address = "0x001C2054"
-hook = "km_fps60_countdown_self"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # func_001CD9C0 lhu +0x568
-address = "0x001CE018"
-hook = "km_fps60_countdown_self"
-flag = "fps60"
-replace = true
 
 # 60 FPS, the halved-rate record (Dec 11, claude/f1-map.md "The halved rate"): every store to +0x5A8 outside
 # Gene's states, cEm00 and cEmManage_Main, noted with where the value came from (frame_patches.cpp halvedStore,
@@ -2112,10 +1918,6 @@ flag = "fps60"
 # the step hold doesn't hold the vblank after such a change: at 30 that frame was already the new step's first.
 # Generated: python3 tools/fps60/fallthrough_census.py <SLUS_215.03> recomp/kamite_functions.csv recomp/kamite.toml --toml
 # Gene's states: 177 stores
-[[patches.hooks]] # func_0010BE18 -> step 1
-address = "0x0010C0F4"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
 [[patches.hooks]] # func_00114608 -> step 1
 address = "0x00114738"
 hook = "km_fps60_step_ft_s1_v0"
@@ -2124,75 +1926,11 @@ flag = "fps60"
 address = "0x00114A10"
 hook = "km_fps60_step_ft_s1_v0"
 flag = "fps60"
-[[patches.hooks]] # func_00116A88 -> step 1
-address = "0x00116CA0"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-[[patches.hooks]] # func_00116A88 -> step 3
-address = "0x00117018"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-[[patches.hooks]] # func_00116A88 -> step 5
-address = "0x00117530"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-[[patches.hooks]] # func_0011D4B0 -> step 1
-address = "0x0011D874"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-[[patches.hooks]] # func_0011E1E0 -> step 1
-address = "0x0011E4A8"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-[[patches.hooks]] # func_0011E1E0 -> step 3
-address = "0x0011E5B0"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-[[patches.hooks]] # func_0011E748 -> step 1
-address = "0x0011EA10"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-[[patches.hooks]] # func_0011E748 -> step 3
-address = "0x0011EB18"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-[[patches.hooks]] # func_0011F810 -> step 1
-address = "0x0011FB44"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
 # 60 FPS, F1 (Dec 10): the objects' phase (+0x2F5) and step (+0x2F6) stores that run straight on into the new phase or
 # step: an observer before each (frame_patches.cpp phaseFallThrough / stepFallThrough), so the objects' step hold doesn't
 # hold the update after such a change (at 30 that frame was already the new state's first).
 # Generated: python3 tools/fps60/fallthrough_census.py <SLUS_215.03> recomp/kamite_functions.csv recomp/kamite.toml --toml objects
 # the objects' steps: 68 stores
-[[patches.hooks]] # func_001947C8 -> step 1
-address = "0x001949AC"
-hook = "km_fps60_step_ft_s1_v1"
-flag = "fps60"
-[[patches.hooks]] # func_001ADDF8 -> step 3
-address = "0x001ADF14"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001ADDF8 -> step 0
-address = "0x001ADF5C"
-hook = "km_fps60_step_ft_s1_zero"
-flag = "fps60"
-[[patches.hooks]] # func_001C0678 -> step 1
-address = "0x001C07BC"
-hook = "km_fps60_step_ft_s2_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001C0678 -> step 5
-address = "0x001C1A78"
-hook = "km_fps60_step_ft_s2_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001C0678 -> step 7
-address = "0x001C1B04"
-hook = "km_fps60_step_ft_s2_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001C8288 -> step 1
-address = "0x001C838C"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
 [[patches.hooks]] # func_001CA5C8 -> step 1
 address = "0x001CA71C"
 hook = "km_fps60_step_ft_s1_v0"
@@ -2205,51 +1943,6 @@ flag = "fps60"
 address = "0x001CAD00"
 hook = "km_fps60_step_ft_s1_v0"
 flag = "fps60"
-[[patches.hooks]] # func_001CCA08 -> step 1
-address = "0x001CCAAC"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CCA08 -> step 3
-address = "0x001CCC68"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CD1A0 -> step 1
-address = "0x001CD2DC"
-hook = "km_fps60_step_ft_s1_v1"
-flag = "fps60"
-[[patches.hooks]] # func_001CD1A0 -> step 3
-address = "0x001CD500"
-hook = "km_fps60_step_ft_s1_v1"
-flag = "fps60"
-[[patches.hooks]] # func_001CD9C0 -> step 1
-address = "0x001CDB94"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CD9C0 -> step 3
-address = "0x001CE010"
-hook = "km_fps60_step_ft_s1_v1"
-flag = "fps60"
-[[patches.hooks]] # func_001CE6C8 -> step 1
-address = "0x001CE720"
-hook = "km_fps60_step_ft_s0_v0"
-flag = "fps60"
-# the objects' phases: 92 stores
-[[patches.hooks]] # func_0017F6C0 -> phase 1
-address = "0x0017F7D4"
-hook = "km_fps60_phase_ft_s1_s2"
-flag = "fps60"
-[[patches.hooks]] # func_0017F828 -> phase 1
-address = "0x0017F944"
-hook = "km_fps60_phase_ft_s1_v1"
-flag = "fps60"
-[[patches.hooks]] # func_00192700 -> phase 1
-address = "0x001927E8"
-hook = "km_fps60_phase_ft_s0_s1"
-flag = "fps60"
-[[patches.hooks]] # func_001B5B30 -> phase 2
-address = "0x001B5E40"
-hook = "km_fps60_phase_ft_s0_v0"
-flag = "fps60"
 
 # 60 FPS, the 1 -> 0 step (Nov 7 census of every countdown hook, claude/countdown-step.md): the signed guard loads in front
 # of hooked decrements (`lh v0,X; beqz v0; lhu v1,X; addiu v0,v1,-1`, or `if (n < 0) act; n--` with bgez). On the
@@ -2258,29 +1951,6 @@ flag = "fps60"
 [[patches.hooks]]
 address = "0x001148CC"
 hook = "km_fps60_cd_guard_s1_568"
-flag = "fps60"
-replace = true
-
-# 60 FPS: dropped items' pop-up and fall (func_001C0678 substep 1 and its settled state: pos += vel; vel.y -= g once a
-# frame, twice as fast at 60; T1's case "Item drop speed", Nov 7). frame_patches.cpp itemDropMove / itemDropPull.
-[[patches.hooks]]
-address = "0x001C07FC"
-hook = "km_fps60_item_drop_move"
-flag = "fps60"
-replace = true
-[[patches.hooks]]
-address = "0x001C0838"
-hook = "km_fps60_item_drop_pull"
-flag = "fps60"
-replace = true
-[[patches.hooks]]
-address = "0x001C0ACC"
-hook = "km_fps60_item_drop_move"
-flag = "fps60"
-replace = true
-[[patches.hooks]]
-address = "0x001C0B08"
-hook = "km_fps60_item_drop_pull"
 flag = "fps60"
 replace = true
 
@@ -2321,25 +1991,6 @@ hook = "km_fps60_gene_trail"
 flag = "fps60"
 replace = false
 
-# Doors open after 5 frames of pushing (func_001BD430, every cOmDoor; Dec 7, claude/rate-lab-b.md O2).
-[[patches.hooks]] # +0x630: updates an actor has pushed the door; it opens at 5
-address = "0x001BD4B0"
-hook = "km_fps60_countup_self"
-flag = "fps60"
-replace = true
-
-# Room 0x201's grab-arm machine (cOm5c func_001ADDF8 step 4: the spin; cOm59 func_001AB168 step 4: the pull-back; Dec 7, claude/rate-lab-b.md O3).
-[[patches.hooks]] # cOm5c: 6 deg an update
-address = "0x001AE50C"
-hook = "km_fps60_om5c_spin"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # cOm5c: for 61 updates
-address = "0x001AE520"
-hook = "km_fps60_countup_v1"
-flag = "fps60"
-replace = true
-
 # Gene's small per-update steps (Dec 7, claude/rate-lab-b.md G2, G3, G5).
 [[patches.conditional]] # the hip dip on slopes x 0.85 -> sqrt 0.85
 address = "0x0010976C"
@@ -2370,44 +2021,6 @@ replace = true
 [[patches.hooks]] # mov.s f21,f13: Cloth_AddWind, an impulse a call
 address = "0x002AE248"
 hook = "km_fps60_cloth_addwind"
-flag = "fps60"
-replace = true
-
-# Props' looks, stepped once an update with no rate (Dec 7, claude/rate-lab-b.md O6, O7, O13).
-[[patches.conditional]] # cOmWeapon phase 12: the orbit's speed += 1 deg
-address = "0x001CCCF4"
-value = "0x3C013C0E"
-flag = "fps60"
-[[patches.conditional]] # finishes the constant of 0x1CCCF4 (its word unchanged at k = 2)
-address = "0x001CCCF8"
-value = "0x3421FA35"
-flag = "fps60"
-k = ["0x3BBEA2F1", "0x3B8EFA35", "0x3B64C388", "0x3B3EA2F1", "0x3B236718", "0x3B0EFA35"]  # k = 3..8: c/k (constant from 0x1CCCF4)
-
-# A picked-up item rises 0.2 a frame while +0x568 counts: its last half step was lost (the 1 -> 0 step; Dec 8, claude/rate-lab-b.md).
-[[patches.hooks]] # lh v0,0x568(s2)
-address = "0x001C1AA0"
-hook = "km_fps60_cd_guard_s2_568"
-flag = "fps60"
-replace = true
-# The item shown when picked up (+0x678) rises 0.18 a frame while +0x568 counts down from 30, the state ending on n < 0
-# (bgezl): the test after the tick that stepped 0 -> -1 ended it on that frame's second half, an update early and 0.09 short
-# (Dec 9, chat C's census).
-[[patches.hooks]] # lh v0,0x568(s2)
-address = "0x001C1EF8"
-hook = "km_fps60_cd_guard_neg_s2_568"
-flag = "fps60"
-replace = true
-
-# Thrown things keep the PS2's arc (arcFall).
-[[patches.hooks]] # bombs (cOm60): sub.s f3,f3,f2
-address = "0x001B11A4"
-hook = "km_fps60_arc_f3f2_s1"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # cOmThrow thrown: sub.s f1,f1,f0
-address = "0x001C8438"
-hook = "km_fps60_arc_f1f0_s0"
 flag = "fps60"
 replace = true
 
@@ -2463,15 +2076,3 @@ address = "0x001E4C8C"
 hook = "km_own_divider"
 flag = "test_cases"
 replace = false
-
-# 60 FPS, the flying pieces (F2, Dec 11; frame_patches.cpp debrisArc): before the position's sqc2, its y on the
-# 30 FPS frame's arc. Generated: tools/fps60/debris_census.py <SLUS_215.03> recomp/kamite_functions.csv --toml
-# (and --inc)
-[[patches.hooks]] # func_001842B0
-address = "0x001845D4"
-hook = "km_fps60_debris_arc"
-flag = "fps60"
-[[patches.hooks]] # func_001A6558
-address = "0x001A67B0"
-hook = "km_fps60_debris_arc"
-flag = "fps60"

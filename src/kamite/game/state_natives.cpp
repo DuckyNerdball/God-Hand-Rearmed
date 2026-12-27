@@ -11,6 +11,7 @@ namespace kamite::game
         void registerStatesBNatives(); // gene/states_b.cpp: his God Hand and item states, 0x1101A8..0x116000
         void registerStatesCNatives(); // gene/states_c.cpp: his dispatcher, running, dodging and attacks
         void registerPl03Natives();    // gene/pl03.cpp: the dog he is turned into
+        void registerStateDNatives();  // gene/states_d.cpp: standing, mashed blows, four catches
     }
 
     namespace objects
@@ -26,6 +27,8 @@ namespace kamite::game
         void registerOmFlyANatives(); // objects/om_fly_a.cpp .. om_fly_c.cpp: thrown, dropped and fired things on the rate arc (item 1)
         void registerOmFlyBNatives();
         void registerOmFlyCNatives();
+        void registerGimmickStateNatives(); // objects/gimmick_states.cpp: the rooms' gimmicks (doors, lids, falling pieces, arms ...)
+        void registerWeaponStateNatives();  // objects/weapon_states.cpp: weapons in flight, thrown things, items
     }
     namespace enemies // the hit reactions (modes 1 and 2)
     {
@@ -97,12 +100,15 @@ namespace kamite::game
         gene::registerStatesBNatives();
         gene::registerStatesCNatives();
         gene::registerPl03Natives();
+        gene::registerStateDNatives();
         events::registerActionButtonNatives();
         events::registerCockpitNatives();
         objects::registerOmMoreNatives();
         objects::registerOmFlyANatives();
         objects::registerOmFlyBNatives();
         objects::registerOmFlyCNatives();
+        objects::registerGimmickStateNatives();
+        objects::registerWeaponStateNatives();
         enemies::registerDecisionNatives();
         enemies::registerDecideNatives();
         enemies::registerChecksNatives();

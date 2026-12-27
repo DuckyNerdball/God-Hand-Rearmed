@@ -8,6 +8,7 @@ Newest first, one line per change; the code comments say how.
 - Fix: turned into a dog, Gene stays one as long at 60 FPS as at 30 (10 seconds, was 5), and turns and falls at the right speed (was twice as fast).
 - Internal: 326 function names from the matching decomp (254 new, 72 better ones).
 - Internal: 760 more functions carry the game's own names.
+- Internal: 23 more of the game's functions are native code with their own 60 FPS rules: items, weapons and thrown things, eleven room gimmicks, Gene standing, his mashed blows and four of the grabs he is caught in.
 - Internal: the build guide says what the first build needs, and its library download no longer fails on Windows' path length.
 
 ## December 26, 2026

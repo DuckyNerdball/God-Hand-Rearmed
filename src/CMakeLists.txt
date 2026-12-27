@@ -66,6 +66,8 @@ set(KAMITE_HOST_SOURCES
     kamite/game/objects/om_fly_a.cpp
     kamite/game/objects/om_fly_b.cpp
     kamite/game/objects/om_fly_c.cpp
+    kamite/game/objects/gimmick_states.cpp
+    kamite/game/objects/weapon_states.cpp
     kamite/game/motion_step.cpp
     kamite/game/events/cockpit.cpp
     kamite/game/gene/states_c.cpp
@@ -73,6 +75,7 @@ set(KAMITE_HOST_SOURCES
     kamite/game/enemies/big_a.cpp
     kamite/game/gene/states_a.cpp
     kamite/game/gene/pl03.cpp
+    kamite/game/gene/states_d.cpp
     kamite/game/enemies/act_f.cpp
     kamite/game/enemies/act_e.cpp
     kamite/game/enemies/act_d.cpp
@@ -462,6 +465,8 @@ if(NOT MSVC)
                                 kamite/game/objects/om_fly_a.cpp
                                 kamite/game/objects/om_fly_b.cpp
                                 kamite/game/objects/om_fly_c.cpp
+                                kamite/game/objects/gimmick_states.cpp
+                                kamite/game/objects/weapon_states.cpp
                                 kamite/game/motion_step.cpp
                                 kamite/game/events/cockpit.cpp
                                 kamite/game/gene/states_c.cpp
@@ -469,6 +474,7 @@ if(NOT MSVC)
                                 kamite/game/enemies/big_a.cpp
                                 kamite/game/gene/states_a.cpp
                                 kamite/game/gene/pl03.cpp
+                                kamite/game/gene/states_d.cpp
                                 kamite/game/enemies/act_f.cpp
                                 kamite/game/enemies/act_e.cpp
                                 kamite/game/enemies/act_d.cpp

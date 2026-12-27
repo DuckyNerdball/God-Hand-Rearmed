@@ -4,132 +4,15 @@
 // Frame-rate lines are marked [fr] with the hook they stand for (kamite/game/handler.h has each rule). At 30 they are the
 // original's plain lines.
 
-#include "kamite/game/handler.h"
-#include "kamite/native/cloth_core.h" // cloth::opaque
+#include "kamite/game/objects/om_object.h"
 
 namespace kamite::game::objects
 {
     namespace
     {
-        using kamite::native::NativeFunction;
+        using namespace om; // PLANTS FROM HERE
         using kamite::native::RealEnv;
         using kamite::native::ShadowEnv;
-
-        // The callees (the decomp's names).
-        constexpr uint32_t kGetPlayer = 0x2DB6B0u;     // Getplayer()
-        constexpr uint32_t kSeCallObj = 0x2CBA48u;     // cSnd_SeCall_2CBA48(&D_005FEE00, bank, se, self, 0, 0, 0, 0): a handle
-        constexpr uint32_t kSeCall = 0x2CB968u;        // cSnd_SeCall(&D_005FEE00, bank, se, &pos, 0, 0)
-        constexpr uint32_t kSeStop = 0x2CBBA0u;        // cSnd_SeStop(&D_005FEE00, handle)
-        constexpr uint32_t kRand = 0x31D020u;          // fRand1_1(): -1 .. 1
-        constexpr uint32_t kSetEffect = 0x306528u;     // SetEffect(kind, effect, self, 0, 0, -1)
-        constexpr uint32_t kSetEffectPos = 0x306838u;  // SetEffectPos(kind, effect, 0, &pos, -1, f12 = scale)
-        constexpr uint32_t kKillEffect = 0x306200u;    // KillEffect(self, 0, 2)
-        constexpr uint32_t kSound = 0x5FEE00u;         // D_005FEE00
-        constexpr uint32_t kEmManage = 0x5864F0u;      // D_005864F0
-        constexpr uint32_t kSpeedRate = 0x292F50u;     // cEmManage_GetSpeedRate(&D_005864F0)
-        constexpr uint32_t kChkLine = 0x131E10u;       // ChkLine(from, &a, &b, 0, 7, 0, 0, 0, stack...): 1 = hit
-        constexpr uint32_t kVecRotY = 0x150888u;       // VecRotY(&out, &in, f12 = yaw)
-        constexpr uint32_t kTurnTo = 0x2DA7A8u;        // func_002DA7A8(&from, &to, f12 = yaw): the turn toward `to`, f0
-        constexpr uint32_t kParabola = 0x1B7C48u;      // cOmBase_calcParabolaVector(self, &vel, &from, &to, f12, f13)
-        constexpr uint32_t kCheckDamage = 0x1B7380u;   // cOmBase_checkDamage(self, unit): 1 = hit
-        constexpr uint32_t kCollActive = 0x1FD668u;    // cDamageUnit_SetDamageCollActive(unit, on)
-        constexpr uint32_t kCollOffset = 0x1FD888u;    // cDamageUnit_SetDamageCollOffset(unit, &offset)
-        constexpr uint32_t kCollRadius = 0x1FD7B0u;    // cDamageUnit_SetDamageCollRadius(unit, id, f12 = radius)
-        constexpr uint32_t kUnitKind = 0x1FD988u;      // func_001FD988(unit, kind): unitKind
-        constexpr uint32_t kSetHitVec = 0x1FD308u;     // cDamageGive_SetDmgGiveHitVec(give, &vec)
-        constexpr uint32_t kTurnBehind = 0x292F70u;    // func_00292F70(&D_005864F0, &pos)
-        constexpr uint32_t kAtan2 = 0x1F8180u;         // capVu0Atan2(f12 = y, f13 = x): f0
-        constexpr uint32_t kCos = 0x1F7FB8u;           // capVu0Cos(f12): f0
-        constexpr uint32_t kSin = 0x1F7EF0u;           // capVu0Sin(f12): f0
-        constexpr uint32_t kAdjustTheta = 0x1F7D48u;   // Adjust_theta(f12 = angle): f0
-        constexpr uint32_t kTurnDestDir = 0x2DA1F8u;   // Turn_dest_dir(f12 = now, f13 = dest, f14 = speed): the turn, f0
-        constexpr uint32_t kSetTgtTurn = 0x2A7498u;    // cGameObj_SetTgtTurn(self, &target, f12 = speed)
-        constexpr uint32_t kMtxInitRotVec = 0x147728u; // MtxInitRotVec(&matrix, &rotation, 0)
-        constexpr uint32_t kApplyMatrix = 0x30A2B0u;   // sceVu0ApplyMatrix(&out, &matrix, &in)
-        constexpr uint32_t kIrand = 0x31CFE0u;         // irand()
-        constexpr uint32_t kGetGameLevel = 0x1FA010u;  // cCoreSave_getGameLevel(&D_00569B70)
-        constexpr uint32_t kCoreSave = 0x569B70u;      // D_00569B70
-
-        struct Function
-        {
-            const char *name;
-            uint32_t address, size, frame, object; // frame: its stack frame; object: the bytes of the object it uses
-        };
-
-        template <class Env>
-        struct Om : Handler<Env> // PLANTS FROM HERE
-        {
-            using H = Handler<Env>;
-            using H::ctx, H::env, H::obj, H::s, H::self;
-            using Handler<Env>::Handler;
-
-            template <class T>
-            view::Field<Env, T> f(uint32_t offset) const { return this->template field<T>(offset); }
-            view::Field<Env, uint8_t> u8(uint32_t o) const { return f<uint8_t>(o); }
-            view::Field<Env, uint16_t> u16(uint32_t o) const { return f<uint16_t>(o); }
-            view::Field<Env, int16_t> s16(uint32_t o) const { return f<int16_t>(o); }
-            view::Field<Env, uint32_t> u32(uint32_t o) const { return f<uint32_t>(o); }
-            view::Field<Env, float> flt32(uint32_t o) const { return f<float>(o); }
-            view::Field<Env, uint32_t> loc32(uint32_t o) const { return this->template local<uint32_t>(o); }
-            view::Field<Env, float> locf(uint32_t o) const { return this->template local<float>(o); }
-            view::Field<Env, uint32_t> m32(uint32_t address) const { return this->template mem<uint32_t>(address); }
-            view::Field<Env, float> memf(uint32_t address) const { return this->template mem<float>(address); }
-            uint32_t at32(uint32_t address) const { return this->template mem<uint32_t>(address); }
-            // The countdown's addiu on a value loaded earlier (km_fps60_countdown*: on a held update the value as it was).
-            void countDownFrom(const view::Field<Env, uint16_t> &n, uint16_t loaded) const
-            {
-                n = static_cast<uint16_t>(this->held() ? loaded : loaded - 1u);
-            }
-            // xyz of the vector at `from` -> `to`, one float at a time (lwc1 / swc1), unless they are the same address
-            void copyXyz(uint32_t to, uint32_t from) const
-            {
-                if (to != from)
-                    for (uint32_t i = 0; i < 12u; i += 4u)
-                        m32(to + i) = m32(from + i);
-            }
-            // xyz of r, w of a (the VU0's .xyz forms)
-            static __m128 keepW(__m128 a, __m128 r) { return PS2_VBLEND(a, r, _mm_castsi128_ps(_mm_set_epi32(0, -1, -1, -1))); }
-            static __m128 mulx(__m128 a, float k) { return keepW(a, PS2_VMUL(a, _mm_set1_ps(k))); } // vmulx.xyz
-            static __m128 addXyzOf(__m128 a, __m128 b) { return keepW(a, PS2_VADD(a, b)); }        // vadd.xyz
-            static __m128 subXyzOf(__m128 a, __m128 b) { return keepW(a, PS2_VSUB(a, b)); }        // vsub.xyz
-            // v.xyz = v.xyz * k, w kept (vmulx.xyz), in memory
-            void scaleXyz(uint32_t v, float k) const { this->storeVec(v, mulx(this->loadVec(v), k)); }
-            // The stack frame's quadwords (lqc2 / sqc2 at sp + o).
-            __m128 lv(uint32_t o) const { return this->loadVec(this->localAddress(o)); }
-            void sv(uint32_t o, __m128 v) const { this->storeVec(this->localAddress(o), v); }
-            // out = a x b on the frame's floats (out.w = 1), each product and difference as the code orders them
-            void cross(uint32_t out, uint32_t a, uint32_t b) const
-            {
-                const float ax = locf(a), ay = locf(a + 4u), az = locf(a + 8u), bx = locf(b), by = locf(b + 4u), bz = locf(b + 8u);
-                const float x = fsub(fmul(ay, bz), fmul(az, by)), y = fsub(fmul(az, bx), fmul(ax, bz)), z = fsub(fmul(ax, by), fmul(ay, bx));
-                locf(out + 12u) = 1.0f;
-                locf(out) = x;
-                locf(out + 8u) = z;
-                locf(out + 4u) = y;
-            }
-            // out = in / len where 0 < len (Tramp_001F7DF8_00101E28's length; out was set to (0, 0, 0, 1) before), w copied
-            void normalizeInto(uint32_t out, uint32_t in, float len) const
-            {
-                if (!flt(0.0f, len))
-                    return;
-                const float inv = ps2FpuDivide(ctx->fcr31, 1.0f, len);
-                const float x = locf(in), y = locf(in + 4u), z = locf(in + 8u);
-                loc32(out + 12u) = loc32(in + 12u);
-                locf(out + 8u) = fmul(z, inv);
-                locf(out) = fmul(x, inv);
-                locf(out + 4u) = fmul(y, inv);
-            }
-            // A virtual call on any object through the entry at `slot` of its vtable (+0x214): v0 as the callee left it.
-            uint64_t virtualCall(uint32_t object, uint32_t slot, uint32_t ra) const
-            {
-                const uint32_t vt = at32(object + 0x214u);
-                const uint32_t target = at32(vt + 8u * slot + 4u);
-                const int32_t delta = this->template mem<int16_t>(vt + 8u * slot);
-                ee::setLow64(ctx, ee::a0, word(object + static_cast<uint32_t>(delta)).v);
-                env.callGuest(ctx, target, kamite::native::Ra{ra}, true, 1, 0);
-                return ee::u64(ctx, ee::v0);
-            }
-        };
 
         // ---- func_001B8A50 (r200's lobbed shot, cOmbd): wait, throw on an arc, burst, rest -----------------------------------------
         // Phase 0 starts its effect, keeps its place (+0x600) and sets the wait (+0x628: 90 the first time, 180 after) and runs on as
@@ -790,29 +673,13 @@ namespace kamite::game::objects
 
         constexpr Function kLobbedShot{"func_001B8A50", 0x1B8A50u, 0x538u, 0xC0u, 0x634u},
             kHomingShot{"func_001CE068", 0x1CE068u, 0x660u, 0x170u, 0x680u}, kRollOnSlope{"func_001B27A8", 0x1B27A8u, 0xDA0u, 0x1E0u, 0x634u};
-
-        template <class Env, const Function &F, void (*Body)(Om<Env> &)>
-        bool onObject(Env &env, R5900Context *ctx)
-        {
-            Om<Env> h(env, ctx, F.frame);
-            if (!h.enter(F.object, F.frame))
-                return false;
-            Body(h);
-            return h.leave();
-        }
-        template <const Function &F, void (*Real)(Om<RealEnv> &), void (*Shadow)(Om<ShadowEnv> &)>
-        void add()
-        {
-            kamite::native::registerFunction(handlerNative(F.name, F.address, F.size, "om_states", true, &guest::onFiber<&onObject<RealEnv, F, Real>>,
-                                                           &onObject<ShadowEnv, F, Shadow>));
-        }
     }
 
     // Family "om_states" (KAMITE_NATIVE_OM_STATES=0 / KAMITE_NATIVE_OFF=om_states: the recompiled functions with their hooks).
     void registerOmFlyBNatives()
     {
-        add<kLobbedShot, &lobbedShot<RealEnv>, &lobbedShot<ShadowEnv>>();
-        add<kHomingShot, &homingShot<RealEnv>, &homingShot<ShadowEnv>>();
-        add<kRollOnSlope, &rollOnSlope<RealEnv>, &rollOnSlope<ShadowEnv>>();
+        add<kLobbedShot, &lobbedShot<RealEnv>, &lobbedShot<ShadowEnv>>("om_states");
+        add<kHomingShot, &homingShot<RealEnv>, &homingShot<ShadowEnv>>("om_states");
+        add<kRollOnSlope, &rollOnSlope<RealEnv>, &rollOnSlope<ShadowEnv>>("om_states");
     }
 }
