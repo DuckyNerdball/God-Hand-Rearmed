@@ -1,5 +1,6 @@
-// The main menu over a live game scene (main_menu.h). Stage 1, "the way in": white window -> the scene -> New Game / Load Game
-// / Quit, and back from play (the game's own reset ends in the title's room, which is the scene now).
+// The main menu over a live game scene (main_menu.h): white window -> the scene -> "press any button" -> Continue / New Game /
+// Load Game / Options / Quit, a trailer when it is left alone, and back from play (the game's own reset ends in the title's
+// room, which is the scene now).
 //
 // What it stands on (claude/launcher-scene.md; the addresses are the retail disc's):
 // - func_002A5EC0 starts the room in GameWork.room. The boot and the reset (0x30B420) both store 0x020, the title, there:
@@ -9,18 +10,25 @@
 // - The scene's cutscene is the room's own (r100 after cCoreSave_gameInit: ev01, the walk into town). No cutscene on the
 //   disc has a looping cut, but the player has the slots for it: the held cut's motions are put in them, its "stay" bit set.
 // - New Game: cR020::MoveJump's calls. Load Game: cR020::titleGameSel's (a fade, cSaveLoad_openLoad, then the save's
-//   own room jump, or back here when it was cancelled).
+//   own room jump, or back here when it was cancelled). Continue: the same screen under a black cover, its steps set as
+//   its own list sets them (cMcLoad), on the newest save. Which one that is: the card's twenty save heads as the game's
+//   own card screens read them (the boot's check, the save and the load screen).
+// - Options: the title's own sub screen (cSubScrOptionT), which the port's OPTIONS screen draws.
+// - The trailers (public.sfd, e3.sfd): the gallery's calls (cSubScr::moveMovie), in the title's room with its title held back. A film
+//   needs 6.5 MB of the room's memory, the gate leaves 4.9.
 #include "kamite/main_menu.h"
 
 #include "kamite/function_hooks.h"
 #include "kamite/game_layout.h"
 #include "kamite/game_options.h"
 #include "kamite/log.h"
+#include "kamite/menu_music.h"
 #include "kamite/paths.h"
 #if defined(KAMITE_HAS_GPU)
 #include "kamite/render/gpu/gpu.h"
 #endif
 #include "kamite/render/ui/host_ui.h"
+#include "ps2_host.h"
 #include "ps2_host_input.h"
 #include "ps2_runtime_macros.h"
 #include "runtime/ee_scheduler.h"
@@ -28,11 +36,15 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <initializer_list>
+#include <random>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace kamite::main_menu
@@ -68,6 +80,20 @@ namespace kamite::main_menu
         constexpr uint32_t kRoomAt = game::GameWork::address(game::GameWork::kRoom);
         constexpr uint32_t kSta = game::GameWork::address(game::GameWork::kFlags5E4);
         constexpr uint32_t kCameraTarget = 0x200u, kCameraEye = 0x210u, kCameraFov = 0x250u;
+        constexpr uint32_t kDsp = game::GameWork::address(game::GameWork::kFlagsDsp);
+        constexpr uint32_t kSubScrOn = 0x160020u, kTitleOptions = 5u; // cSubScr::SubScrOn(subScr, SUB_SCR_OPTION_T, 0, 0)
+        // cMovie (0x5E79D0): Start(movie, number, 0) -> its id (0: no player free), PauseOff, Stop, GetStatus (0 over, 2 it plays)
+        constexpr uint32_t kMovie = 0x5E79D0u, kMovieStart = 0x2B4BE8u, kMoviePauseOff = 0x2B4D38u, kMovieStop = 0x2B4D68u,
+                           kMovieStatus = 0x2B4EC8u;
+        constexpr uint32_t kTrailers[2] = {3u, 5u}; // movie/public.sfd, movie/e3.sfd
+        // McPort.rel (always linked at 0x7C0080): the memory card's screens, one at a time, under kCardTask (word 2 of flags5E4)
+        constexpr uint32_t kCardTask = 0x80000000u;
+        constexpr uint32_t kMcLoaded = 0x5E6900u; // cMc::m_IsLoaded (u8): the module is in
+        constexpr uint32_t kMcBoot = 0x7D1500u, kMcLoad = 0x7D1600u, kMcPort = 0x7D1740u, kMcSave = 0x7D1800u;
+        constexpr uint32_t kMcInfo = 0x80u, kMcIsFile = 0x88u, kMcTop = 0xD4u, kMcCursor = 0xD8u, kMcCount = 0xE8u, kMcStep = 0xF0u,
+                           kMcSubStep = 0xF4u, kMcWork = 0xF8u; // cMcSys, then cMcLoad's / cMcSave's own (the save it holds)
+        constexpr uint32_t kSaveFiles = 20u, kSaveHead = 0x400u;
+
         constexpr uint64_t kOk = 1ull << 28, kCancel = 1ull << 29;
         constexpr uint64_t kUp = 0x0001000001000000ull, kDown = 0x0002000002000000ull;
 
@@ -91,13 +117,15 @@ namespace kamite::main_menu
             Logos,    // r020 runs: the publisher's logos
             Entering, // the room is starting under the white cover
             Menu,
+            Options,  // the title's OPTIONS over it
+            Film,     // a trailer: to the title's room, the film, back to the scene
             LoadFade, // to black, then the game's load screen
             Load,     // up to the loaded save's own room jump (the map comes first)
             Leaving,  // a room jump is under way
         };
         const char *phaseName(Phase p)
         {
-            constexpr const char *kNames[] = {"off", "logos", "entering", "menu", "load fade", "load", "leaving"};
+            constexpr const char *kNames[] = {"off", "logos", "entering", "menu", "options", "film", "load fade", "load", "leaving"};
             return kNames[static_cast<int>(p)];
         }
 
@@ -131,13 +159,13 @@ namespace kamite::main_menu
             g_frames = 0u;
         }
 
-        // A guest function run to its end on a copy of the registers. f12: its float argument.
-        void call(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t address, std::initializer_list<uint32_t> args,
+        // A guest function run to its end on a copy of the registers; what it gives back. f12: its float argument.
+        uint32_t call(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t address, std::initializer_list<uint32_t> args,
                   float f12 = 0.0f, uint32_t stack = 0u)
         {
             const PS2Runtime::RecompiledFunction fn = runtime->lookupFunction(address);
             if (!fn)
-                return;
+                return 0u;
             const R5900Context saved = *ctx;
             int reg = 4;
             for (uint32_t a : args)
@@ -152,7 +180,21 @@ namespace kamite::main_menu
             runtime->eeScheduler().beginHostCall();
             fn(rdram, ctx, runtime);
             runtime->eeScheduler().endHostCall();
+            const uint32_t result = GPR_U32(ctx, 2);
             *ctx = saved;
+            return result;
+        }
+        // In place of the hooked function this frame: the game goes on in address and from there back to the hook's caller. For the
+        // functions that wait for another thread, which a host call would cut off (the films' Start).
+        void goOnIn(R5900Context *ctx, uint32_t address, std::initializer_list<uint32_t> args)
+        {
+            int reg = 4;
+            for (uint32_t a : args)
+            {
+                SET_GPR_U32(ctx, reg, a);
+                ++reg;
+            }
+            ctx->pc = address;
         }
         void sound(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint16_t id)
         {
@@ -230,34 +272,140 @@ namespace kamite::main_menu
                                         << actors << " actors in it");
         }
 
+        // ---- the saves on the card ------------------------------------------------------------------------------
+        // The heads of the twenty saves, copied whenever one of the game's card screens has them in memory: GH_SAVE_WORK's first
+        // bytes (version 0.1, the save point, the room, times cleared, the difficulty, the clock it was saved at).
+        struct SaveHead
+        {
+            bool there = false;
+            uint16_t room = 0u;
+            uint8_t level = 0u;
+            uint64_t clock = 0u; // year month day hour minute second, a byte each, as cMcSys::GetNewFile compares them
+        };
+        std::array<SaveHead, kSaveFiles> g_saves;
+
+        SaveHead saveHead(uint32_t head)
+        {
+            SaveHead save;
+            const uint8_t *p = at(head);
+            save.there = rd<float>(head) == 0.1f && rd<int32_t>(head + 4u) != -1;
+            save.room = rd<uint16_t>(head + 0xCu);
+            save.level = p[0x10];
+            const uint8_t *clock = p + 0x12u; // stat second minute hour pad day month year
+            for (const int part : {7, 6, 5, 3, 2, 1})
+                save.clock = save.clock << 8u | clock[part];
+            return save;
+        }
+        void readSaves()
+        {
+            if ((rd<uint32_t>(kFlags5E8) & kCardTask) == 0u || rd<uint8_t>(kMcLoaded) != 1u)
+                return;
+            for (const uint32_t screen : {kMcBoot, kMcLoad, kMcSave})
+            {
+                const uint32_t info = rd<uint32_t>(screen + kMcInfo) & PS2_RAM_MASK, files = rd<uint32_t>(screen + kMcIsFile);
+                if (info == 0u || !valid(info, kSaveHead * kSaveFiles))
+                    continue;
+                for (uint32_t i = 0; i < kSaveFiles; ++i)
+                    if (const SaveHead save = saveHead(info + kSaveHead * i); (files >> i & 1u) != 0u && save.there)
+                        g_saves[i] = save;
+            }
+            // a save just written (cMcSave's STEP_COMPLETE): from the block it wrote
+            const uint32_t work = rd<uint32_t>(kMcSave + kMcWork) & PS2_RAM_MASK;
+            if (rd<uint32_t>(kMcSave + kMcInfo) != 0u && rd<uint32_t>(kMcSave + kMcStep) == 14u && valid(work, 0x20u))
+                if (const SaveHead save = saveHead(work); save.there)
+                    g_saves[(rd<uint32_t>(kMcSave + kMcTop) + rd<uint32_t>(kMcSave + kMcCursor)) % kSaveFiles] = save;
+        }
+        // The newest save's number, -1: none
+        int newestSave()
+        {
+            int newest = -1;
+            for (uint32_t i = 0; i < kSaveFiles; ++i)
+                if (g_saves[i].there && (newest < 0 || g_saves[i].clock > g_saves[static_cast<size_t>(newest)].clock))
+                    newest = static_cast<int>(i);
+            return newest;
+        }
+
         // ---- the menu ------------------------------------------------------------------------------------------
+        enum class Page : uint8_t
+        {
+            Press, // "press any button": once a start
+            Main,
+            Difficulty,
+            Quit,
+        };
         enum class Row : uint8_t
         {
+            Continue,
             NewGame,
             LoadGame,
+            Options,
             Quit,
             Easy,
             Normal,
             Hard,
+            No,
+            Yes,
         };
         struct RowText
         {
             Row row;
-            const char *text, *help;
+            const char *text;
+            std::string help;
         };
-        constexpr std::array<RowText, 3> kMain{{{Row::NewGame, "NEW GAME", "Start from the beginning."},
-                                                {Row::LoadGame, "LOAD GAME", "Select a save file."},
-                                                {Row::Quit, "QUIT", "Quit to the desktop."}}};
-        constexpr std::array<RowText, 3> kDifficulty{{{Row::Easy, "EASY", ""}, {Row::Normal, "NORMAL", ""}, {Row::Hard, "HARD", ""}}};
-        bool g_difficulty = false; // the difficulties are up
+        Page g_page = Page::Press;
+        std::vector<RowText> g_rows;
         int g_row = 0, g_mainRow = 0;
-        uint32_t g_pointerMoves = 0u;
+        uint32_t g_pointerMoves = 0u, g_presses = 0u;
+        bool g_continue = false; // the load screen runs by itself, on the newest save
 
-        const std::array<RowText, 3> &rows() { return g_difficulty ? kDifficulty : kMain; }
+        std::string newestText()
+        {
+            const SaveHead &save = g_saves[static_cast<size_t>(std::max(newestSave(), 0))];
+            constexpr const char *kLevels[] = {"Easy", "Normal", "Hard"};
+            const uint32_t stage = save.room >> 8u; // the last is the "FINAL STAGE" on the game's own list; 0: no stage's room
+            const std::string where = stage == 8u ? "Final stage, " : stage != 0u ? "Stage " + std::to_string(stage) + ", " : std::string();
+            return where + kLevels[std::min<size_t>(save.level, 2u)] + ". Pick up where you left off.";
+        }
+        // back: the row it was left at (the main menu's), else the page's own first choice
+        void setPage(Page page, bool back = false)
+        {
+            if (g_page == Page::Main && !back)
+                g_mainRow = g_row;
+            g_page = page;
+            g_rows.clear();
+            g_row = 0;
+            switch (page)
+            {
+            case Page::Press:
+                break;
+            case Page::Main:
+                if (newestSave() >= 0)
+                    g_rows.push_back({Row::Continue, "CONTINUE", newestText()});
+                g_rows.push_back({Row::NewGame, "NEW GAME", "Start from the beginning."});
+                g_rows.push_back({Row::LoadGame, "LOAD GAME", "Select a save file."});
+                g_rows.push_back({Row::Options, "OPTIONS", "Controls, graphics, sound and gameplay."});
+                g_rows.push_back({Row::Quit, "QUIT", "Quit to the desktop."});
+                g_row = back ? std::min(g_mainRow, static_cast<int>(g_rows.size()) - 1) : 0;
+                break;
+            case Page::Difficulty:
+                g_rows = {{Row::Easy, "EASY", ""}, {Row::Normal, "NORMAL", ""}, {Row::Hard, "HARD", ""}};
+                g_row = 1;
+                break;
+            case Page::Quit:
+                g_rows = {{Row::No, "NO", "Really? Quit the game? What are you, chicken?"},
+                          {Row::Yes, "YES", "Really? Quit the game? What are you, chicken?"}};
+                break;
+            }
+        }
         bool hardUnlocked()
         {
             return ps2xPatchFlag("unlock_hard") || (rd<uint32_t>(game::GameWork::address(game::GameWork::kSaveFlags)) & 0x200000u) != 0u;
         }
+
+        // Since when nothing was pressed or moved
+        using Clock = std::chrono::steady_clock;
+        Clock::time_point g_lastTouch{};
+        float idleSeconds() { return std::chrono::duration<float>(Clock::now() - g_lastTouch).count(); }
 
         std::vector<Ps2xScreenItem> g_items;
         std::string g_strings;
@@ -279,6 +427,9 @@ namespace kamite::main_menu
         constexpr float kLeft = 0.115f, kTop = 0.475f, kStep = 0.092f, kCap = 0.052f;
         void draw()
         {
+            static int traced = -1; // the menu walker reads it
+            if (const int now = static_cast<int>(g_page) * 16 + g_row; std::exchange(traced, now) != now)
+                KM_TRACE(Game, "main menu: page " << static_cast<int>(g_page) << " row " << (g_rows.empty() ? "-" : g_rows[static_cast<size_t>(g_row)].text));
             float window[4] = {};
             if (!host_ui::WindowRect(window))
                 return;
@@ -314,7 +465,13 @@ namespace kamite::main_menu
             image("images", "logo.png", 0.06f, 0.075f, kLogoW, kLogoH, 0xFFFFFFFFu);
             image("images", "rearmed.png", 0.06f, 0.075f, kLogoW, kLogoH, 0xFFFFFFFFu);
             image("images", "rearmed_text.png", 0.06f, 0.075f, kLogoW, kLogoH, 0xFF5ACEF0u);
-            const auto &list = rows();
+            if (g_page == Page::Press)
+            {
+                const float t = std::chrono::duration<float>(Clock::now().time_since_epoch()).count();
+                const uint32_t alpha = static_cast<uint32_t>(255.0f * (0.65f + 0.35f * std::cos(2.6f * std::fmod(t, 6.2831853f / 2.6f))));
+                letters("PRESS ANY BUTTON", western, kLeft, kTop, kCap, alpha << 24u | 0x3C9CFFu, 0.0035f);
+            }
+            const auto &list = g_rows;
             for (int i = 0; i < static_cast<int>(list.size()); ++i)
             {
                 const float base = kTop + kStep * static_cast<float>(i);
@@ -323,10 +480,13 @@ namespace kamite::main_menu
                 if (lit) // K's hand (cursor_hand.png turned to point right: menu_hand.png, 560 x 549)
                     image("images", "menu_hand.png", kLeft - 0.088f, base - 0.5f * kCap - 0.039f, 0.080f, 0.0784f, 0xFFFFFFFFu);
             }
-            const RowText &now = list[g_row];
-            const char *help = now.row == Row::Hard && !hardUnlocked() ? "Finish the game once to unlock it." : now.help;
-            if (*help)
-                letters(help, plain, kLeft, 0.93f, 0.02f, 0xFFD8F0FAu, 0.002f);
+            if (!list.empty())
+            {
+                const RowText &now = list[static_cast<size_t>(g_row)];
+                const std::string help = now.row == Row::Hard && !hardUnlocked() ? "Finish the game once to unlock it." : now.help;
+                if (!help.empty())
+                    letters(help.c_str(), plain, kLeft, 0.93f, 0.02f, 0xFFD8F0FAu, 0.002f);
+            }
             host_ui::SetWindowScreen(g_items.data(), static_cast<uint32_t>(g_items.size()), g_strings.data(),
                                      static_cast<uint32_t>(g_strings.size()));
         }
@@ -338,17 +498,38 @@ namespace kamite::main_menu
             {
             case Row::NewGame:
                 sound(rdram, ctx, runtime, kSeOk);
-                g_mainRow = g_row;
-                g_difficulty = true;
-                g_row = 1; // Normal
+                setPage(Page::Difficulty);
                 break;
+            case Row::Continue:
             case Row::LoadGame:
                 sound(rdram, ctx, runtime, kSeOk);
+                g_mainRow = g_row;
+                g_continue = row == Row::Continue;
+                if (g_continue)
+                    host_ui::SetCover(0u, 1.0f, 0.4f);
                 fade(rdram, ctx, runtime, 0u, 0xFF000000u, 0x1Eu);
                 clear();
                 setPhase(Phase::LoadFade);
                 break;
+            case Row::Options:
+                sound(rdram, ctx, runtime, kSeOk);
+                g_mainRow = g_row;
+                clear();
+                // SubScrOn does nothing with a cutscene's state bits on
+                wr<uint32_t>(kSta, rd<uint32_t>(kSta) & ~g_sceneSta);
+                setSceneMuted(true, false);
+                call(rdram, ctx, runtime, kSubScrOn, {rd<uint32_t>(game::SubScr::kPointer), kTitleOptions, 0u, 0u});
+                setPhase(Phase::Options);
+                break;
             case Row::Quit:
+                sound(rdram, ctx, runtime, kSeOk);
+                setPage(Page::Quit);
+                break;
+            case Row::No:
+                sound(rdram, ctx, runtime, kSeBack);
+                setPage(Page::Main, true);
+                break;
+            case Row::Yes:
                 sound(rdram, ctx, runtime, kSeOk);
                 KM_INFO(Game, "main menu: quit");
                 runtime->requestStop();
@@ -376,7 +557,23 @@ namespace kamite::main_menu
         {
             const uint64_t pressed = rd<uint64_t>(game::GameWork::address(game::GameWork::kTrg));
             const uint64_t repeat = rd<uint64_t>(game::GameWork::address(game::GameWork::kRep));
-            const int count = static_cast<int>(rows().size());
+            const uint32_t presses = ps2_host_input::anyPresses();
+            const bool any = std::exchange(g_presses, presses) != presses;
+            const ps2_host_input::MenuPointer pointer = ps2_host_input::menuPointer();
+            if (any || pressed != 0u || repeat != 0u || pointer.moves != g_pointerMoves || !ps2x::host::IsWindowFocused())
+                g_lastTouch = Clock::now(); // no trailer beside another window
+            const int count = static_cast<int>(g_rows.size());
+            if (count == 0) // press any button
+            {
+                g_pointerMoves = pointer.moves;
+                ps2_host_input::setMenuPointer(false);
+                if (any || pressed != 0u)
+                {
+                    sound(rdram, ctx, runtime, kSeOk);
+                    setPage(Page::Main);
+                }
+                return;
+            }
             const int step = ((repeat & kDown) != 0u ? 1 : 0) - ((repeat & kUp) != 0u ? 1 : 0);
             if (step != 0)
             {
@@ -384,7 +581,6 @@ namespace kamite::main_menu
                 sound(rdram, ctx, runtime, kSeMove);
             }
             // the mouse: the row under the pointer; its click is the menus' OK button (setMenuPointer)
-            const ps2_host_input::MenuPointer pointer = ps2_host_input::menuPointer();
             int over = -1;
             if (float window[4]; pointer.active && pointer.shown && host_ui::WindowRect(window))
             {
@@ -401,23 +597,189 @@ namespace kamite::main_menu
             g_pointerMoves = pointer.moves;
             ps2_host_input::setMenuPointer(over >= 0);
             if ((pressed & kOk) != 0u)
-                choose(rdram, ctx, runtime, rows()[static_cast<size_t>(g_row)].row);
-            else if ((pressed & kCancel) != 0u && g_difficulty)
+                choose(rdram, ctx, runtime, g_rows[static_cast<size_t>(g_row)].row);
+            else if ((pressed & kCancel) != 0u && g_page != Page::Main)
             {
                 sound(rdram, ctx, runtime, kSeBack);
-                g_difficulty = false;
-                g_row = g_mainRow;
+                setPage(Page::Main, true);
             }
+        }
+
+        // The load screen on its own, under the black cover: the newest save, as its list would take it. An error is the
+        // screen's own to tell: the cover goes and the player has it.
+        void continueFrame()
+        {
+            const auto uncover = [] {
+                host_ui::SetCover(0u, 0.0f, 0.3f);
+                g_continue = false;
+            };
+            if ((rd<uint32_t>(kFlags5E8) & kCardTask) == 0u)
+            {
+                if ((rd<uint32_t>(kFlags584) & 0x40u) != 0u) // loaded: the game's map comes
+                    uncover();
+                return;
+            }
+            const int file = newestSave();
+            if (rd<uint8_t>(kMcLoaded) != 1u || rd<uint32_t>(kMcLoad + kMcInfo) == 0u || file < 0)
+                return;
+            const uint32_t step = rd<uint32_t>(kMcLoad + kMcStep), sub = rd<uint32_t>(kMcLoad + kMcSubStep);
+            const auto go = [](uint32_t toStep, uint32_t toSub) {
+                wr<uint32_t>(kMcLoad + kMcStep, toStep);
+                wr<uint32_t>(kMcLoad + kMcSubStep, toSub);
+                wr<uint32_t>(kMcLoad + kMcCount, 0u);
+            };
+            const uint32_t top = std::min(static_cast<uint32_t>(file), kSaveFiles - 3u); // the list's row (20 files, 3 rows)
+            if (step == 1u && sub == 0u) // STEP_FILE_CHECK about to look for all twenty: straight to STEP_READ_FILE
+            {
+                wr<uint32_t>(kMcLoad + kMcTop, top);
+                wr<uint32_t>(kMcLoad + kMcCursor, static_cast<uint32_t>(file) - top);
+                wr<uint8_t>(kMcPort + 0x14u + 18u, static_cast<uint8_t>('0' + file / 10)); // cMcPort::SetDirName
+                wr<uint8_t>(kMcPort + 0x14u + 19u, static_cast<uint8_t>('0' + file % 10));
+                go(5u, 0u);
+                KM_INFO(Game, "main menu: continue: save " << file + 1 << " after " << g_frames << " frames");
+            }
+            else if (step == 6u && sub == 1u) // STEP_COMPLETE's 90 frames of "Load completed"
+                wr<uint32_t>(kMcLoad + kMcCount, 0u);
+            else if (step == 7u || step == 3u) // STEP_ERROR, or the list after all
+                uncover();
+        }
+
+        // ---- the trailers ----------------------------------------------------------------------------------------
+        float idleLimit()
+        {
+            static const float seconds = [] { // KAMITE_MENU_IDLE=<seconds>: for tests
+                const char *v = std::getenv("KAMITE_MENU_IDLE");
+                return v && *v ? static_cast<float>(std::atof(v)) : 120.0f;
+            }();
+            return seconds;
+        }
+        constexpr uint32_t kFilmFade = 20u; // frames under the cover before and after
+        enum class FilmStep : uint8_t
+        {
+            Cover, // to black
+            Room,  // on the way to the title's room
+            Start, // asked for: its player is made
+            Play,
+            Over, // black, the player goes
+            Back, // on the way to the scene
+        };
+        struct Film
+        {
+            FilmStep step = FilmStep::Back;
+            uint32_t frames = 0u; // in this step
+            uint32_t id = 0u;     // cMovie's number
+            bool shown = false;
+        } g_film;
+        bool g_noFilm = false; // one did not start: no more of them this run
+
+        void filmBegin()
+        {
+            clear();
+            host_ui::SetCover(0u, 1.0f, 0.4f);
+            g_film = {FilmStep::Cover};
+            setPhase(Phase::Film);
+        }
+        // True: the game's frame is spent on one of the film's own functions (goOnIn)
+        bool filmFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        {
+            Film &film = g_film;
+            const auto next = [&film](FilmStep step) {
+                film.step = step;
+                film.frames = 0u;
+            };
+            const auto movieId = [] { // cMovie::m_Id: one film at a time here
+                return rd<uint32_t>(kMovie + 4u) | rd<uint32_t>(kMovie + 8u) | rd<uint32_t>(kMovie + 12u);
+            };
+            const uint32_t presses = ps2_host_input::anyPresses();
+            const bool any = std::exchange(g_presses, presses) != presses || rd<uint64_t>(game::GameWork::address(game::GameWork::kTrg)) != 0u;
+            ps2_host_input::setMenuPointer(false);
+            ++film.frames;
+            switch (film.step)
+            {
+            case FilmStep::Cover:
+                if (film.frames < kFilmFade)
+                    return false;
+                jumpTo(rdram, ctx, runtime, game::GameWork::kTitleRoom, 0u);
+                next(FilmStep::Room);
+                return false;
+            case FilmStep::Room:
+            {
+                const uint32_t title = rd<uint32_t>(kTitlePtr);
+                if (rd<uint16_t>(kRoomAt) != game::GameWork::kTitleRoom || !valid(title))
+                    return false;
+                wr<uint8_t>(title, 5u); // its state after MoveJump: no logos, no title
+                if (film.frames < 5u)
+                    return false;
+                static std::minstd_rand random{std::random_device{}()};
+                const uint32_t movie = kTrailers[random() / 7u % 2u];
+                KM_INFO(Game, "main menu: trailer " << movie);
+                next(FilmStep::Start);
+                goOnIn(ctx, kMovieStart, {kMovie, movie, 0u});
+                return true;
+            }
+            case FilmStep::Start:
+                if (film.frames < 5u) // as the gallery waits
+                    return false;
+                film.id = movieId();
+                next(FilmStep::Play);
+                goOnIn(ctx, kMoviePauseOff, {kMovie, film.id});
+                return true;
+            case FilmStep::Play:
+            {
+                const uint32_t status = call(rdram, ctx, runtime, kMovieStatus, {kMovie, film.id});
+                if (!film.shown && status == 2u)
+                {
+                    setSceneMuted(false);
+                    host_ui::SetCover(0u, 0.0f, 0.3f);
+                    film.shown = true;
+                }
+                if (status != 0u && !any && (film.shown || film.frames < 600u))
+                    return false;
+                g_noFilm = !film.shown && !any;
+                KM_INFO(Game, "main menu: the trailer is over after " << film.frames << " frames (status " << status << ")");
+                host_ui::SetCover(0u, 1.0f, 0.0f);
+                setSceneMuted(true);
+                next(FilmStep::Over);
+                goOnIn(ctx, kMovieStop, {kMovie, film.id});
+                return true;
+            }
+            case FilmStep::Over:
+                if (movieId() == 0u || film.frames > 300u)
+                {
+                    jumpTo(rdram, ctx, runtime, g_scene.room, 0u);
+                    next(FilmStep::Back);
+                }
+                return false;
+            case FilmStep::Back:
+                return false;
+            }
+            return false;
         }
 
         // ---- the hooks -----------------------------------------------------------------------------------------
         constexpr uint32_t kWhite = 0xFFFFFFu;
 
+        // "Press any button" once a start, the rows at once when coming back from play
+        void enterPage()
+        {
+            static bool pressed = false;
+            g_page = Page::Press; // no row to come back to
+            setPage(std::exchange(pressed, true) ? Page::Main : Page::Press);
+            g_mainRow = 0;
+            g_continue = false;
+            g_presses = ps2_host_input::anyPresses();
+            g_lastTouch = Clock::now();
+        }
+
         void startRoom(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
             const uint16_t room = rd<uint16_t>(kRoomAt);
             const uint32_t flags = rd<uint32_t>(kFlags584);
-            if (room == game::GameWork::kTitleRoom)
+            const bool filmRoom = g_phase == Phase::Film && g_film.step == FilmStep::Room;
+            const bool filmOver = g_phase == Phase::Film && g_film.step == FilmStep::Back && room == g_scene.room;
+            if (room == game::GameWork::kTitleRoom && filmRoom)
+                g_film.frames = 0u;
+            else if (room == game::GameWork::kTitleRoom)
             {
                 const bool logos = (flags & 0x800u) == 0u && !ps2xPatchFlag("skip_intro");
                 g_jumpAsked = false;
@@ -434,13 +796,14 @@ namespace kamite::main_menu
                 }
                 g_held = false;
             }
-            else if (g_phase == Phase::Logos && g_jumpAsked && room == g_scene.room)
+            else if (filmOver || (g_phase == Phase::Logos && g_jumpAsked && room == g_scene.room))
             {
                 setPhase(Phase::Entering);
                 g_held = false;
             }
             else if (g_phase != Phase::Off)
             {
+                g_continue = false;
                 host_ui::SetCover(kWhite, 0.0f, 0.0f);
                 setSceneMuted(false);
                 setPhase(Phase::Off);
@@ -449,10 +812,10 @@ namespace kamite::main_menu
             {
                 g_staBefore = rd<uint32_t>(kSta);
                 g_sceneSta = 0u;
-                host_ui::SetCover(kWhite, 1.0f, 0.0f);
+                host_ui::SetCover(filmOver ? 0u : kWhite, 1.0f, 0.0f);
                 setSceneMuted(true);
-                g_difficulty = false;
-                g_row = g_mainRow = 0;
+                if (!filmOver)
+                    enterPage();
             }
             g_startRoom(rdram, ctx, runtime);
         }
@@ -475,7 +838,7 @@ namespace kamite::main_menu
         // unlinked as the reset does it (the room's end only forgets it), and the states it set go, as its own end takes them back.
         void leaveRoom(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
-            if (g_phase != Phase::Off && g_phase != Phase::Logos)
+            if (g_phase != Phase::Off && g_phase != Phase::Logos && rd<uint16_t>(kRoomAt) == g_scene.room)
             {
                 call(rdram, ctx, runtime, kEventRelease, {kEvent});
                 wr<uint32_t>(kSta, rd<uint32_t>(kSta) & ~g_sceneSta);
@@ -491,8 +854,7 @@ namespace kamite::main_menu
                 {
                     g_held = true;
                     g_sceneSta = rd<uint32_t>(kSta);
-                    g_difficulty = false;
-                    g_row = g_mainRow = 0;
+                    enterPage();
                     setSceneMuted(true);
                     setPhase(Phase::Menu);
                 }
@@ -504,15 +866,19 @@ namespace kamite::main_menu
                 logosFrame(rdram, ctx, runtime);
                 return g_gameLoop(rdram, ctx, runtime);
             }
-            if (rd<uint16_t>(kRoomAt) != g_scene.room || (g_held && !sceneHeld())) // a save state of play was loaded
+            // A film's rooms: the title's, and the scene's until the jump there and from the jump back
+            const uint16_t room = rd<uint16_t>(kRoomAt);
+            const bool filmRoom = g_phase == Phase::Film && g_film.step != FilmStep::Cover &&
+                                  (room == game::GameWork::kTitleRoom || (room == g_scene.room && g_film.step == FilmStep::Room));
+            if (!filmRoom && (room != g_scene.room || (g_held && !sceneHeld()))) // a save state of play was loaded
             {
+                g_continue = false;
                 clear();
                 host_ui::SetCover(kWhite, 0.0f, 0.0f);
                 setSceneMuted(false);
                 setPhase(Phase::Off);
                 return g_gameLoop(rdram, ctx, runtime);
             }
-            constexpr uint32_t kDsp = game::GameWork::address(game::GameWork::kFlagsDsp);
             if (g_phase != Phase::Load)
                 wr<uint32_t>(kDsp, rd<uint32_t>(kDsp) | game::Dsp::kCock);
             switch (g_phase)
@@ -528,14 +894,34 @@ namespace kamite::main_menu
                     if (!g_held)
                         KM_WARN(Game, "main menu: " << g_scene.name << "'s cutscene did not start; the room as it is");
                     g_sceneSta = rd<uint32_t>(kSta) & ~g_staBefore;
-                    host_ui::SetCover(kWhite, 0.0f, 0.7f);
+                    host_ui::SetCover(g_film.id != 0u ? 0u : kWhite, 0.0f, 0.7f);
+                    g_film = {};
+                    g_presses = ps2_host_input::anyPresses();
+                    g_lastTouch = Clock::now();
                     setPhase(Phase::Menu);
                 }
                 break;
             case Phase::Menu:
                 control(rdram, ctx, runtime);
+                if (g_phase == Phase::Menu && !g_noFilm && idleLimit() > 0.0f && idleSeconds() > idleLimit())
+                    filmBegin();
                 if (g_phase == Phase::Menu)
                     draw();
+                break;
+            case Phase::Film:
+                if (filmFrame(rdram, ctx, runtime))
+                    return;
+                break;
+            case Phase::Options: // until the sub screen is closed again
+                if (const uint32_t screen = rd<uint32_t>(game::SubScr::kPointer); rd<uint16_t>(screen + game::SubScr::kOpen) == 0u)
+                {
+                    wr<uint32_t>(kSta, rd<uint32_t>(kSta) | g_sceneSta);
+                    setSceneMuted(true);
+                    g_presses = ps2_host_input::anyPresses();
+                    g_lastTouch = Clock::now();
+                    setPage(Page::Main, true);
+                    setPhase(Phase::Menu);
+                }
                 break;
             case Phase::LoadFade:
                 if (fadeDone())
@@ -547,10 +933,19 @@ namespace kamite::main_menu
                 }
                 break;
             case Phase::Load:
+                if (g_continue)
+                    continueFrame();
+                if ((rd<uint32_t>(kFlags584) & 0x40u) != 0u)
+                    setSceneMuted(false); // the game's map: its own sounds
                 if ((rd<uint32_t>(kFlags5E8) & 0x40000000u) == 0u && (rd<uint32_t>(kFlags584) & 0x40u) == 0u) // cancelled
                 {
                     wr<uint32_t>(kSta, rd<uint32_t>(kSta) | g_sceneSta);
                     fade(rdram, ctx, runtime, 0xFF000000u, 0u, 0x14u);
+                    if (std::exchange(g_continue, false))
+                        host_ui::SetCover(0u, 0.0f, 0.3f);
+                    g_presses = ps2_host_input::anyPresses();
+                    g_lastTouch = Clock::now();
+                    setPage(Page::Main, true);
                     setPhase(Phase::Menu);
                 }
                 break;
@@ -558,7 +953,8 @@ namespace kamite::main_menu
                 break;
             }
             // The game's frame without the pad while the menu has it (Start skips a cutscene)
-            if (g_phase == Phase::Entering || g_phase == Phase::Menu || g_phase == Phase::LoadFade || g_phase == Phase::Leaving)
+            if (g_phase == Phase::Entering || g_phase == Phase::Menu || g_phase == Phase::LoadFade || g_phase == Phase::Leaving ||
+                g_phase == Phase::Film)
             {
                 std::array<uint8_t, 16> buttons;
                 std::memcpy(buttons.data(), at(game::GameWork::address(game::GameWork::kPadHeld)), buttons.size());
@@ -603,13 +999,23 @@ namespace kamite::main_menu
 #endif
     }
 
-    bool open() { return g_phase == Phase::Menu || g_phase == Phase::Entering || g_phase == Phase::LoadFade; }
+    bool open()
+    {
+        return g_phase == Phase::Menu || g_phase == Phase::Entering || g_phase == Phase::LoadFade || g_phase == Phase::Options ||
+               g_phase == Phase::Film;
+    }
 
     void onFrame()
     {
         // The boot's one film (Clover's, without Intro Skipper) plays before the first room
         static bool booted = false;
-        if (booted || !g_ram)
+        if (!g_ram)
+            return;
+        readSaves();
+        const bool music = g_phase == Phase::Menu || g_phase == Phase::Options || g_phase == Phase::LoadFade ||
+                           (g_phase == Phase::Load && (rd<uint32_t>(kFlags584) & 0x40u) == 0u);
+        menu_music::frame(music, music ? 1.5f : 0.6f);
+        if (booted)
             return;
         booted = g_phase != Phase::Off;
         if (!booted && (rd<uint32_t>(kSta) & game::Sta::kMovie) != 0u)
@@ -625,6 +1031,7 @@ namespace kamite::main_menu
         if (!wanted())
             return;
         g_ram = runtime.memory().getRDRAM();
+        menu_music::prepare();
         if (const char *shot = std::getenv("KAMITE_SCENE_CAMERA")) // dev, until F2 > Scene: "eye xyz target xyz fov"
             std::sscanf(shot, "%f %f %f %f %f %f %f", &g_scene.eye[0], &g_scene.eye[1], &g_scene.eye[2], &g_scene.target[0],
                         &g_scene.target[1], &g_scene.target[2], &g_scene.fov);
@@ -645,8 +1052,10 @@ namespace kamite::main_menu
         }
         // the reset wipes the screen at once: white from here to the scene
         hooks.observeEntry(kReset, "func_0030B420 (main menu)", [](uint8_t *, R5900Context *, PS2Runtime *) {
-            KM_INFO(Game, "main menu: the game resets");
             clear();
+            if (g_phase == Phase::Film) // a jump to the title's room is a reset too
+                return;
+            KM_INFO(Game, "main menu: the game resets");
             host_ui::SetCover(kWhite, 1.0f, 0.0f);
         });
         KM_INFO(Boot, "main menu: on (" << g_scene.name << ", room " << std::hex << g_scene.room << std::dec << ")");

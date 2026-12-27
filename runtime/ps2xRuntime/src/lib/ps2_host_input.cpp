@@ -1146,9 +1146,29 @@ namespace ps2_host_input
 
         // Each sample, before the pads are read: a button newly pressed on a controller other than player 1's makes it
         // player 1's (g_activePad); a controller that went away gives the place back.
+        std::atomic<uint32_t> g_anyPresses{0u}; // anyPresses()
+        void updateAnyPress(bool pad)
+        {
+            if (!ps2x::host::IsWindowFocused())
+                return;
+            bool any = pad || ps2x::host::IsMouseButtonPressed(MOUSE_BUTTON_LEFT) || ps2x::host::IsMouseButtonPressed(MOUSE_BUTTON_RIGHT) ||
+                       ps2x::host::IsMouseButtonPressed(MOUSE_BUTTON_MIDDLE);
+            const auto keys = [&any](int first, int last) {
+                for (int key = first; key <= last && !any; ++key)
+                    any = ps2x::host::IsKeyPressed(key);
+            };
+            keys(KEY_SPACE, KEY_GRAVE);     // the printable ones
+            keys(KEY_ESCAPE, KEY_END);      // Escape, Enter, Tab, Backspace, Insert, Delete, the arrows, Page Up / Down, Home, End
+            keys(KEY_KP_0, KEY_KP_EQUAL);
+            any = any || ps2x::host::IsKeyPressed(KEY_LEFT_SHIFT) || ps2x::host::IsKeyPressed(KEY_RIGHT_SHIFT);
+            if (any)
+                g_anyPresses.fetch_add(1u, std::memory_order_relaxed);
+        }
+
         void updateActivePad()
         {
             namespace gp = ps2_host_gamepads;
+            bool any = false;
             if (g_activePad >= 0 && !gp::connected(g_activePad))
             {
                 g_activePad = -1;
@@ -1169,12 +1189,14 @@ namespace ps2_host_input
                 }
                 const uint32_t pressed = held & ~g_padHeld[static_cast<size_t>(d)];
                 g_padHeld[static_cast<size_t>(d)] = held;
+                any = any || pressed != 0u;
                 if (pressed != 0u && g_extraDevice >= 0 && d != playerOneDevice())
                 {
                     g_activePad = d == g_extraDevice ? -1 : d;
                     std::cerr << "[input] player 1's controller: #" << d + 1 << " (pressed last)" << std::endl;
                 }
             }
+            updateAnyPress(any);
         }
 
         // Each sample, before the pads are read: the paddles there are, and the commands (a SaveLoad hold's Start is
@@ -2892,6 +2914,11 @@ namespace ps2_host_input
     bool takeMenuDelete()
     {
         return g_menuDelete.exchange(false, std::memory_order_relaxed);
+    }
+
+    uint32_t anyPresses()
+    {
+        return g_anyPresses.load(std::memory_order_relaxed);
     }
 
     bool keyboardDodge()

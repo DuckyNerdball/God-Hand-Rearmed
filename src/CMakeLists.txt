@@ -134,6 +134,7 @@ set(KAMITE_HOST_SOURCES
     kamite/ses_bank.cpp
     kamite/gene_costume.cpp
     kamite/main_menu.cpp
+    kamite/menu_music.cpp
     kamite/olivia_player_build.cpp
     kamite/jukebox.cpp
     kamite/widescreen.cpp

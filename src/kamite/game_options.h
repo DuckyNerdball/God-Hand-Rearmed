@@ -36,9 +36,12 @@ namespace kamite
     float effectsGain();
     // The Voices volume's gain (any thread): for the port's own voice lines (taunt_voice, olivia_voice).
     float voicesGain();
+    // The Music volume's gain (any thread): for the main menu's track (menu_music).
+    float musicGain();
     // The main menu's scene is silent: the streams (music, the cutscenes' own sound) and Gene's voice bank at 0 whatever
-    // the volumes say, until off again; the menus' sounds stay. Any thread.
-    void setSceneMuted(bool on);
+    // the volumes say, until off again; the menus' sounds stay. voices: Gene's bank too (off under the menu's OPTIONS, whose
+    // Voices slider plays a line). Any thread.
+    void setSceneMuted(bool on, bool voices = true);
     // Game thread: every playing stream asks for its volume again, so a Music / Voices change is heard at once.
     void reapplyStreamVolumes(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime);
     // The F2 menu (any thread): Tension is Placable and Off the Cuff, live (the next R2 press).

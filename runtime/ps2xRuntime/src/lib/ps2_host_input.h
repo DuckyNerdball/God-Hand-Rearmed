@@ -85,6 +85,10 @@ namespace ps2_host_input
     [[nodiscard]] int takeMenuDigit();
     // Delete pressed while the menu layer was in use, since the last call (the keyboard page's Reset). Any thread.
     [[nodiscard]] bool takeMenuDelete();
+    // Counts the samples a key, a mouse button or a controller's button (any controller's) went down in, the window focused: the main
+    // menu's "press any button" and its idle time. Not the keys that belong to the window or the port (F1-F12, Alt, Ctrl, Print...). Any
+    // thread.
+    [[nodiscard]] uint32_t anyPresses();
     // Player 1's Dodge Modifier ([Pad1] DodgeModifier, Shift by default) was held at the last sample of play: the keys
     // and mouse buttons on the left stick moved the right stick instead (the game's dodges). For the pad filter (Modern
     // leaves that right stick to the game even in the free camera). Window thread (the filter), or any thread.

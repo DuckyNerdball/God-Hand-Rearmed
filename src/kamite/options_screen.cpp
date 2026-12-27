@@ -44,6 +44,7 @@
 #include "kamite/hud_layout.h"
 #include "kamite/ini_file.h"
 #include "kamite/log.h"
+#include "kamite/main_menu.h"
 #include "kamite/keys_page.h"
 #include "kamite/mapping_page.h"
 #include "kamite/mash_assist.h"
@@ -159,6 +160,7 @@ namespace kamite::options_screen
         constexpr Text kExitText{"EXIT GAME", "Quit game"}; // quits the game (K, Nov 26), here and in the pause menu;
                                                              // "EXIT GAME" (K, Nov 29: clearer)
         constexpr const char *kQuitQuestion = "Really? Quit the game?\nWhat are you, chicken?"; // K's; a second confirm quits
+        constexpr const char *kMenuQuestion = "Really? Back to the main menu?\nWhat are you, chicken?"; // over the main menu
         constexpr const char *kResetQuestion = "Would you really like to reset?"; // the game's own (message 0x2008)
         constexpr const char *kRestoreQuestion = "Set every option back to its default?";
 
@@ -168,6 +170,13 @@ namespace kamite::options_screen
         constexpr std::array<Action, 11> kPauseActions{Action::Presets,  Action::Controls,  Action::Display, Action::Graphics,
                                                        Action::Interface, Action::Gameplay, Action::Sound,   Action::LoadGame,
                                                        Action::ResetGame, Action::Restore,  Action::Exit};
+        // Over the main menu (main_menu.h): the pause menu's EXIT leads back to it and only its QUIT ends the game, so neither
+        // OPTIONS has a way out of the game (K, Dec 27).
+        constexpr std::array<Text, 9> kPauseMenuText{kPresetsText,   kControlsText, kDisplayText, kGraphicsText, kInterfaceText,
+                                                     kGameplayText, kSoundText,    kLoadText,    kRestoreText};
+        constexpr std::array<Action, 9> kPauseMenuActions{Action::Presets,   Action::Controls, Action::Display,
+                                                          Action::Graphics,  Action::Interface, Action::Gameplay,
+                                                          Action::Sound,     Action::LoadGame, Action::Restore};
         constexpr std::array<Text, 9> kTitleText{kPresetsText,  kControlsText, kDisplayText, kGraphicsText, kInterfaceText,
                                                  kGameplayText, kSoundText,    kRestoreText, kExitText};
         constexpr std::array<Action, 9> kTitleActions{Action::Presets,  Action::Controls, Action::Display,
@@ -186,7 +195,7 @@ namespace kamite::options_screen
             const Action *actions;
             int rowCount;
         };
-        const Kind kKinds[2] = {
+        Kind kKinds[2] = { // the rows by the launcher in use: set once, by install
             {"pause", "idsubscroption_us.idd", 0x166638u, 0x166730u, 0x166780u, 0x166BB8u, 0x166B60u, 0xE0u, 24, 15,
              kPauseText.data(), kPauseActions.data(), static_cast<int>(kPauseText.size())},
             {"title", "idsubscroptiont_us.idd", 0x1673D0u, 0x1674C8u, 0x167518u, 0x167908u, 0x1678B8u, 0xC0u, 16, 13,
@@ -3185,7 +3194,13 @@ namespace kamite::options_screen
             {
                 if ((pressed & kOk) && !(pressed & kCancel))
                 {
-                    if (g_pauseArmed)
+                    if (g_pauseArmed && main_menu::wanted())
+                    {
+                        sound(rdram, ctx, runtime, kSeOk);
+                        g_pauseArmed = false;
+                        wr32(self + kResult, static_cast<uint32_t>(kResultReset)); // as OPTIONS' RESET GAME: the main menu
+                    }
+                    else if (g_pauseArmed)
                         quitGame(runtime);
                     else
                     {
@@ -3220,11 +3235,11 @@ namespace kamite::options_screen
             g_pauseOriginal[2](rdram, ctx, runtime);
             if (!valid(self, 0x2A4u) || static_cast<int8_t>(*at(self + kPauseCursor)) != kPauseExitRow || caseRun())
                 return;
-            writeMenuText(kQuitText, "Quit game", 0x20u);
+            writeMenuText(kQuitText, main_menu::wanted() ? "Main menu" : "Quit game", 0x20u);
             pointMenuMessage(kQuitMessage, kQuitText);
             if (!g_pauseArmed)
                 return;
-            writeMenuText(kChickenText, kQuitQuestion, 0x80u);
+            writeMenuText(kChickenText, main_menu::wanted() ? kMenuQuestion : kQuitQuestion, 0x80u);
             if (!pointMenuMessage(kChickenMessage, kChickenText))
                 return;
             for (const uint32_t slot : {kPauseHelpA, kPauseHelpB})
@@ -3296,6 +3311,13 @@ namespace kamite::options_screen
                     KM_WARN(Game, "options screen: 0x" << std::hex << address << std::dec << " is not hookable; the game's own Options screens stay");
                     return;
                 }
+        if (main_menu::wanted())
+        {
+            kKinds[kPause].text = kPauseMenuText.data();
+            kKinds[kPause].actions = kPauseMenuActions.data();
+            kKinds[kPause].rowCount = static_cast<int>(kPauseMenuText.size());
+            --kKinds[kTitle].rowCount; // EXIT, the last
+        }
         if (!hookKind<kPause>(runtime) || !hookKind<kTitle>(runtime))
         {
             KM_WARN(Game, "options screen: hooking failed; the Options screens may be the game's");
