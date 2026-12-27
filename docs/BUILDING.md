@@ -20,6 +20,7 @@ Open a terminal (PowerShell) and run these one at a time:
 git clone https://github.com/God-Hand-Rearmed/God-Hand-Rearmed.git
 cd God-Hand-Rearmed
 copy "D:\path\to\your-disc.iso" game\
+$env:KAMITE_ALLOW_DOWNLOADS = "1"
 python -I build.py generate
 python -I tools\snr2\snr2.py --iso "game\your-disc.iso" extract
 python -I tools\snr2\gen_modules.py
@@ -31,7 +32,8 @@ python -I build.py build
 
 - `generate` and the SNR2 steps turn the code from your disc into C++ and take a while; `vu` compiles the PS2's VU1
   microcode ahead of time. The playable characters need no step: the game makes them from your disc when it starts.
-- `build` downloads a few libraries the first time and then compiles everything (expect 10+ minutes).
+- `generate` and `configure` download a few libraries the first time; without `KAMITE_ALLOW_DOWNLOADS` they stop instead.
+- `build` compiles everything (expect 10+ minutes).
 
 ### Play
 
