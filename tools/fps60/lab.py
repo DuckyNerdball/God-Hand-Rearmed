@@ -31,6 +31,7 @@ def trials(argv):
 
 def run(ghr, case, path, stem):
     total = sum(1 for line in open(path) if len(line.split()) >= 3)
+    waits = [sum(int(w[5:]) for w in line.split() if w.startswith('wait=')) for line in open(path) if len(line.split()) >= 3]
     for fps60 in (0, 1):
         out = f'{stem}.{60 if fps60 else 30}.lab'
         open(out, 'wb').close()
@@ -40,7 +41,7 @@ def run(ghr, case, path, stem):
             size = os.path.getsize(out)
             try:
                 code = subprocess.run([ghr, '--headless', '--replay-case', case, '--fps60', str(fps60)], env=env, stdout=subprocess.DEVNULL,
-                                      stderr=subprocess.DEVNULL, timeout=120 + 12 * (total - at)).returncode
+                                      stderr=subprocess.DEVNULL, timeout=120 + 12 * (total - at) + sum(waits[at:]) // 10).returncode
             except subprocess.TimeoutExpired:
                 code = 'hang'
             last = at

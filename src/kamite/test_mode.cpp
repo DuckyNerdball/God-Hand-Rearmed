@@ -932,9 +932,11 @@ namespace kamite::test_mode
             if (run.rec.divider == 2u && fps60())
                 use |= 1u;
             use = use < last ? use : last;
-            if (rate_lab::on())
-                rate_lab::pad(run.rec.samples.data() + static_cast<size_t>(use) * kSample);
-            fromStatus(run.rec.samples.data() + static_cast<size_t>(use) * kSample, state);
+            uint8_t sample[kSample];
+            std::memcpy(sample, run.rec.samples.data() + static_cast<size_t>(use) * kSample, kSample);
+            if (rate_lab::on()) // on a copy: written into the recording, a trial's stick was still held in the trials after it
+                rate_lab::pad(sample);
+            fromStatus(sample, state);
             run.sampleUsed = use;
         }
 

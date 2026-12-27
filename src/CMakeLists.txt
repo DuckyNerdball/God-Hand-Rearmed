@@ -597,6 +597,7 @@ elseif(MINGW)
     target_link_options(kamite PRIVATE -mwindows)
 endif()
 
+target_sources(kamite PRIVATE kamite/render/ui/host_ui.cpp) # without the renderer (the rate lab): its empty versions
 # The new renderer (KAMITE_GPU, the SDL_GPU swap's step 3: src/kamite/render/gpu): its shaders are built by the top-level
 # CMakeLists.txt (gpu_shaders.h); SDL3 from the runtime's FetchContent (PS2X_ENABLE_SDL_GPU)
 if(KAMITE_GPU)
@@ -640,7 +641,6 @@ if(KAMITE_GPU)
     # The swap's step 4 D2: the overlays on the new renderer's window (kamite/render/ui): one Dear ImGui (GHR's, the
     # launcher's and F12's) on SDL_GPU through ImGui's own SDL3 / SDLGPU3 backends; without ImGui the picture shows
     # without overlays.
-    target_sources(kamite PRIVATE kamite/render/ui/host_ui.cpp)
     if(KAMITE_DEBUG_UI AND TARGET imgui)
         get_target_property(KAMITE_IMGUI_DIR imgui INTERFACE_INCLUDE_DIRECTORIES)
         target_sources(kamite PRIVATE kamite/render/ui/overlay_ui.cpp
