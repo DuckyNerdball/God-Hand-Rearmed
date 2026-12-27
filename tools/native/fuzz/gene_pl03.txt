@@ -1,0 +1,158 @@
+#native src/kamite/game/gene/pl03.cpp kamite::game::gene::registerPl03Natives
+# pl03, the dog Gene is turned into (src/kamite/game/gene/pl03.cpp): his update, the three states that turn with the stick, his death.
+
+# the update: Gene = object A; the position is his +0x700, now and then the +0x490 it is copied to (then no copy), Gene's his own or the
+# dog's; the mode's entry a function (index < 0) or a method (index 0..; the table at the field that is the function's low half);
+# the floor's record comes back through the stack's +0x14 (entry sp 0x1C60000)
+fn func_00102150 0x102150 gene
+g 747A78 0 0 0 0 1 2000000 7FFFFFFF 80000000 FFFFFFFF
+f 14B4 0 0 1 1 2 3 12B 12C FFFFFFFF 80000000
+f 14B0 0 1 1 1 3 2 FFFFFFFF
+f 250 0 10000 FFFFFFFF 12345678 FFFEFFFF
+f 2F4:1 0 1 2 3 4
+g 3BC748:2 0 0 10 FFF0
+g 3BC74A:2 FFFF FFFF FFFE 0 1 2
+g 3BC74C @s+FE701400
+g 3BC750:2 0 0 10 FFF0
+g 3BC752:2 FFFF FFFF FFFE 0 1 2
+g 3BC754 @s+FE6914F8
+g 3BC758:2 0 0 10 FFF0
+g 3BC75A:2 FFFF FFFF FFFE 0 1 2
+g 3BC75C @s+FE5515B0
+g 3BC760:2 0 0 10 FFF0
+g 3BC762:2 FFFF FFFF FFFE 0 1 2
+g 3BC764 @s+FE551638
+g 3BC768:2 0 0 10 FFF0
+g 3BC76A:2 FFFF FFFF FFFE 0 1 2
+g 3BC76C @s+FE701400
+F 1400 @s+8 @s+28
+F 14F8 @s+28 @s+48
+F 15B0 @s+48 @s+68
+F 1638 @s+68 @s+88
+g s+0:2 0 8 FFF8
+g s+4 @s+FE701400 @s+FE6914F8
+g s+8:2 0 8 FFF8
+g s+C @s+FE6914F8 @s+FE5515B0
+g s+10:2 0 8 FFF8
+g s+14 @s+FE5515B0 @s+FE551638
+g s+18:2 0 8 FFF8
+g s+1C @s+FE551638 @s+FE701400
+g s+20:2 0 8 FFF8
+g s+24 @s+FE701400 @s+FE6914F8
+g s+28:2 0 8 FFF8
+g s+2C @s+FE6914F8 @s+FE5515B0
+g s+30:2 0 8 FFF8
+g s+34 @s+FE5515B0 @s+FE551638
+g s+38:2 0 8 FFF8
+g s+3C @s+FE551638 @s+FE701400
+g s+40:2 0 8 FFF8
+g s+44 @s+FE701400 @s+FE6914F8
+g s+48:2 0 8 FFF8
+g s+4C @s+FE6914F8 @s+FE5515B0
+g s+50:2 0 8 FFF8
+g s+54 @s+FE5515B0 @s+FE551638
+g s+58:2 0 8 FFF8
+g s+5C @s+FE551638 @s+FE701400
+g s+60:2 0 8 FFF8
+g s+64 @s+FE701400 @s+FE6914F8
+g s+68:2 0 8 FFF8
+g s+6C @s+FE6914F8 @s+FE5515B0
+g s+70:2 0 8 FFF8
+g s+74 @s+FE5515B0 @s+FE551638
+g s+78:2 0 8 FFF8
+g s+7C @s+FE551638 @s+FE701400
+g s+80:2 0 8 FFF8
+g s+84 @s+FE701400 @s+FE6914F8
+g s+88:2 0 8 FFF8
+g s+8C @s+FE6914F8 @s+FE5515B0
+g s+90:2 0 8 FFF8
+g s+94 @s+FE5515B0 @s+FE551638
+g s+98:2 0 8 FFF8
+g s+9C @s+FE551638 @s+FE701400
+F F0:4 @self+700 @self+700 @self+700 @self+490
+f 490 f-20..20 f0
+f 494 f-20..20 f0
+f 498 f-20..20 f0
+f 700 f-20..20 f0
+f 704 f-20..20 f0 f-20 f20
+f 708 f-20..20 f0
+f 474 0 1 5 FFFFFFFF
+f 5B8 f0.02 f0.02 f0..0.5 f0
+f 5BC f0 f-0.02 f-3..1
+f 100 f-4..4
+f 104 f-4..4
+f 108 f-4..4
+G a+F0:4 @a+800 @a+800 @self+700
+g a+100:4 f-4..4
+g a+104:4 f-4..4
+g a+108:4 f-4..4
+g a+800:4 f-20..20
+g a+804:4 f-20..20
+g a+808:4 f-20..20
+G 1C5FF84:4 @s+2000 @s+2010
+g s+2000:2 0..FFFF
+g s+2010:2 0..FFFF
+r 2DB6B0 @a @a @a @self
+r 132DA0 0 1 1
+r 1329C0 0 1 1
+w 132DA0 1 16
+w 1329C0 1 16
+i 132DA0 1 16
+i 1329C0 1 16
+
+# standing: no turn while the hands are off (0x2000000)
+fn func_001027D8 0x1027D8 gene
+g 747A78 0 0 0 1 2000000 2000001 80000000 FDFFFFFF
+F 304 @s
+F 2F6:1 0 1 1 2 3 FF
+G s+C:4 100..10F
+G s+10:4 110..11F
+f 104 f-4..4 f0
+g a+61F:1 0 1 1 2 FF
+g a+604:4 f-2..2 f0 f-0
+g a+608:4 f0..3.2 f0.5235988 f0.8 f0.6 f0.55 f3.1415927 f2.6179938 f2.6 f2.5 f-1..1
+r 2DB6B0 @a
+r 157C18 0 1
+q 1F7D48 f-4..4
+
+# walking
+fn func_00102938 0x102938 gene
+g 747A78 0 0 0 1 2000000 2000001 80000000 FDFFFFFF
+F 304 @s
+F 2F6:1 0 1 1 2 3 FF
+G s+14:4 100..10F
+G s+18:4 110..11F
+f 104 f-4..4 f0
+g a+61F:1 0 1 1 2 FF
+g a+604:4 f-2..2 f0 f-0
+g a+608:4 f0..3.2 f0.5235988 f0.8 f0.6 f0.55 f3.1415927 f2.6179938 f2.6 f2.5 f-1..1
+r 2DB6B0 @a
+r 157C18 0 1
+q 1F7D48 f-4..4
+
+# walking back: the angle from straight back
+fn func_00102A80 0x102A80 gene
+g 747A78 0 0 0 1 2000000 2000001 80000000 FDFFFFFF
+F 304 @s
+F 2F6:1 0 1 1 2 3 FF
+G s+1C:4 100..10F
+G s+20:4 110..11F
+f 104 f-4..4 f0
+g a+61F:1 0 1 1 2 FF
+g a+604:4 f-2..2 f0 f-0
+g a+608:4 f0..3.2 f0.5235988 f0.8 f0.6 f0.55 f3.1415927 f2.6179938 f2.6 f2.5 f-1..1
+r 2DB6B0 @a
+r 157C18 0 1
+q 1F7D48 f-4..4
+
+# his death: 130 frames (or the motion's end) to the game over
+fn func_00103370 0x103370 gene
+F 304 @s
+F 2F6:1 0 1 1 1 2 3 FF
+G s+4C:4 100..10F
+G s+50:4 110..11F
+f 1490 0 0 1 1 2 82 81 FFFFFFFF
+f 54C f0 f30 f5
+g 747A24 0 8 1 FFFFFFF7
+r 2DB6B0 @a
+r 157C18 0 0 1

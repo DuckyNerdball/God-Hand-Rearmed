@@ -10,6 +10,7 @@ namespace kamite::game
         void registerStatesANatives(); // gene/states_a.cpp: his throws, finishers and being held
         void registerStatesBNatives(); // gene/states_b.cpp: his God Hand and item states, 0x1101A8..0x116000
         void registerStatesCNatives(); // gene/states_c.cpp: his dispatcher, running, dodging and attacks
+        void registerPl03Natives();    // gene/pl03.cpp: the dog he is turned into
     }
 
     namespace objects
@@ -95,6 +96,7 @@ namespace kamite::game
         enemies::registerBigANatives();
         gene::registerStatesBNatives();
         gene::registerStatesCNatives();
+        gene::registerPl03Natives();
         events::registerActionButtonNatives();
         events::registerCockpitNatives();
         objects::registerOmMoreNatives();

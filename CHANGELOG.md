@@ -2,6 +2,10 @@
 
 Newest first, one line per change; the code comments say how.
 
+## December 27, 2026
+
+- Fix: turned into a dog, Gene stays one as long at 60 FPS as at 30 (10 seconds, was 5), and turns and falls at the right speed (was twice as fast).
+
 ## December 26, 2026
 
 - Faster: the game no longer waits for the graphics card while the sun's lens flare is in the picture. The first cutscene stuttered from it on slow graphics chips.

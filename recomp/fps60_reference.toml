@@ -9937,3 +9937,37 @@ address = "0x001C8A70"
 hook = "km_fps60_arc_f2f1_s0"
 flag = "fps60"
 replace = true
+
+# pl03, the dog a shot of Shannon's turns Gene into (Dec 27; native from the start: src/kamite/game/gene/pl03.cpp).
+[[patches.hooks]] # func_00102150: lw v0,0x14B4(s1), the 300 frames as the dog
+address = "0x0010218C"
+hook = "km_fps60_pl03_cd_s1_14b4"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # sub.s f1,f1,f0: his fall speed
+address = "0x00102314"
+hook = "km_fps60_pl03_fall_v"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # add.s f0,f0,f1: his height
+address = "0x00102320"
+hook = "km_fps60_pl03_fall_y"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # func_001027D8: standing
+address = "0x001028D8"
+hook = "km_fps60_stick_turn_half"
+flag = "fps60"
+[[patches.hooks]] # func_00102938: walking
+address = "0x00102A20"
+hook = "km_fps60_stick_turn_half"
+flag = "fps60"
+[[patches.hooks]] # func_00102A80: walking back
+address = "0x00102B78"
+hook = "km_fps60_stick_turn_half"
+flag = "fps60"
+[[patches.hooks]] # func_00103370: lw v0,0x1490(s2), the 130 frames to the game over
+address = "0x00103450"
+hook = "km_fps60_pl03_cd_s2_1490"
+flag = "fps60"
+replace = true

@@ -1461,11 +1461,11 @@ namespace kamite
         {
             ctx->f[Dst] = ctx->f[V] - ctx->f[G] * perUpdate();
         }
-        template <int Dst, int V>
+        template <int Dst, int V, uint32_t Gravity = 0x1604u>
         void geneFallY(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) // add.s Dst, Dst, V (y + new vy); Gene in s1
         {
             float g = 0.0f;
-            std::memcpy(&g, rdram + ((GPR_U32(ctx, 17) + 0x1604u) & PS2_RAM_MASK), 4);
+            std::memcpy(&g, rdram + ((GPR_U32(ctx, 17) + Gravity) & PS2_RAM_MASK), 4);
             ctx->f[Dst] = ctx->f[Dst] + ctx->f[V] * perUpdate() - g * arcTerm();
         }
 
@@ -3507,6 +3507,11 @@ namespace kamite
         ps2xRegisterHostHook("km_fps60_gene_fall_y_f0", &geneFallY<0, 1>);
         ps2xRegisterHostHook("km_fps60_gene_fall_v_f0", &geneFallSpeed<0, 2, 0>);
         ps2xRegisterHostHook("km_fps60_gene_fall_y_f1", &geneFallY<1, 0>);
+        // pl03, the dog Gene is turned into (game/gene/pl03.cpp has the rules; these: the lab's reference)
+        ps2xRegisterHostHook("km_fps60_pl03_cd_s1_14b4", &countdownLoadExact<17, 0x14B4u, 2, 4>);
+        ps2xRegisterHostHook("km_fps60_pl03_cd_s2_1490", &countdownLoadExact<18, 0x1490u, 2, 4>);
+        ps2xRegisterHostHook("km_fps60_pl03_fall_v", &geneFallSpeed<1, 1, 0>);
+        ps2xRegisterHostHook("km_fps60_pl03_fall_y", &geneFallY<0, 1, 0x5B8u>);
         ps2xRegisterHostHook("km_fps60_air_step_f0_s2", &airStep<0, 18>);
         ps2xRegisterHostHook("km_fps60_air_step_f2_s2", &airStep<2, 18>);
         ps2xRegisterHostHook("km_fps60_motion_first_rate", &motionFirstRate);

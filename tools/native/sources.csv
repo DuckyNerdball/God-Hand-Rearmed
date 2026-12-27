@@ -888,3 +888,8 @@ func_0013BD40,0x0013BD40,decomp,func_0013BD40,src/cod/0013bd40.c,722a0cf,8ffc214
 StepPlayerMode1ByPhase_11A820,0x0011A820,decomp,StepPlayerMode1ByPhase_11A820,src/cod/0011a820.c,722a0cf,1e98c090170a,Gene's mode 1 (game/gene/states_c.cpp)
 classCFILTER_TAG_Filter_main,0x002A0940,decomp,classCFILTER_TAG_Filter_main,src/cod/002a0940.c,722a0cf,c896b054e842,the screen passes (native/screen_passes.cpp): the pass's numbers queued in the packet's place, no GS packet
 Panel_setupOnce,0x002E8318,decomp,Panel_setupOnce,src/cod/001df890.c,722a0cf,eb1da8550884,the screen passes (native/screen_passes.cpp): the pass's numbers queued in the packet's place, no GS packet
+func_00102150,0x00102150,decomp,func_00102150,src/cod/00102150.c,91ec875,72a93e50b661,pl03.cpp, the dog: update: the 300 frames, the fall
+func_001027D8,0x001027D8,decomp,func_001027D8,src/cod/001027d8.c,91ec875,72740ee71b77,pl03.cpp, the dog: standing: the stick's turn
+func_00102938,0x00102938,decomp,func_00102938,src/cod/00102938.c,91ec875,056d99a42094,pl03.cpp, the dog: walking
+func_00102A80,0x00102A80,decomp,func_00102A80,src/cod/00102a80.c,91ec875,a1c46d821894,pl03.cpp, the dog: walking back
+func_00103370,0x00103370,decomp,func_00103370,src/cod/00103370.c,91ec875,fa9de451d3a7,pl03.cpp, the dog: death: the 130 frames

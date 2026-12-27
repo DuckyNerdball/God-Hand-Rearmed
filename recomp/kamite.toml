@@ -1211,7 +1211,7 @@ k = ["0x3C888889", "0x3C4CCCCD", "0x3C23D70A", "0x3C088889", "0x3BEA0EA1", "0x3B
 # Gene's stick turn in mode 0 phases 0-3 (standing, and the 1-3 states that share the code): heading +0x104 +=
 # (stick +0x608 - 0.526) x 0.2 (0.4), capped, a frame, with no rate: twice as fast at 60 (case spinning_broken, Nov 4:
 # 6 degrees a vblank). The step is in f1 at the heading's lwc1; halved there. Three more copies in func_001027D8 /
-# 00102938 / 00102A80 turn another object (s0) from the player's stick: not touched until a case shows them at 60.
+# 00102938 / 00102A80 turn the dog Gene is turned into (pl03): native, src/kamite/game/gene/pl03.cpp.
 [[patches.hooks]]
 address = "0x0010C1A8"
 hook = "km_fps60_stick_turn_half"

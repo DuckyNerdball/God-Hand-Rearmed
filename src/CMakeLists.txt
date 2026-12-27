@@ -72,6 +72,7 @@ set(KAMITE_HOST_SOURCES
     kamite/game/gene/states_b.cpp
     kamite/game/enemies/big_a.cpp
     kamite/game/gene/states_a.cpp
+    kamite/game/gene/pl03.cpp
     kamite/game/enemies/act_f.cpp
     kamite/game/enemies/act_e.cpp
     kamite/game/enemies/act_d.cpp
@@ -465,6 +466,7 @@ if(NOT MSVC)
                                 kamite/game/gene/states_b.cpp
                                 kamite/game/enemies/big_a.cpp
                                 kamite/game/gene/states_a.cpp
+                                kamite/game/gene/pl03.cpp
                                 kamite/game/enemies/act_f.cpp
                                 kamite/game/enemies/act_e.cpp
                                 kamite/game/enemies/act_d.cpp
