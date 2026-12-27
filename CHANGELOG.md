@@ -7,6 +7,7 @@ Newest first, one line per change; the code comments say how.
 - Internal: the first parts of the new main menu, over a live scene in the game's own window: Continue, New Game, Load Game, Options, Quit, its music, the trailers when it is left alone, and the pause menu's Exit leading back to it (off unless KAMITE_NEW_LAUNCHER=1; the launcher stays as it is).
 - Fix: turned into a dog, Gene stays one as long at 60 FPS as at 30 (10 seconds, was 5), and turns and falls at the right speed (was twice as fast).
 - Internal: 326 function names from the matching decomp (254 new, 72 better ones).
+- Internal: 760 more functions carry the game's own names.
 - Internal: the build guide says what the first build needs, and its library download no longer fails on Windows' path length.
 
 ## December 26, 2026

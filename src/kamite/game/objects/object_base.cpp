@@ -250,9 +250,9 @@ namespace kamite::game::objects
             h.returns(h.self);
         }
 
-        // ---- func_002A73F0 (001e66c0.c): an object's start values ------------------------------------------------------------------------------------
+        // ---- cGameObj_Initialize (001e66c0.c): an object's start values ------------------------------------------------------------------------------------
         template <class Env>
-        void func_002A73F0(Object<Env> &h)
+        void cGameObj_Initialize(Object<Env> &h)
         {
             for (const uint32_t o : {0x520u, 0x524u, 0x528u, 0x54Cu, 0x5A0u}) // stored, hitFlash, scrFlags
                 h.u32(o) = 0u;
@@ -407,7 +407,7 @@ namespace kamite::game::objects
             kTurn{"Turn_dest", 0x2DA038u, 0x1C0u, 0x30u, 0xCu, NativeFunction::kReturnsF0},
             kTurnTo{"cGameObj_SetTgtTurn", 0x2A7498u, 0x48u, 0x20u, 0x110u}, kNewMotion{"func_002A8578", 0x2A8578u, 0x90u, 0x70u, 0x5ACu},
             kConstruct{"cGameObj", 0x2A7338u, 0x90u, 0x20u, 0x5ACu, NativeFunction::kReturnsV0},
-            kStartValues{"func_002A73F0", 0x2A73F0u, 0x58u, 0u, 0x5ACu, NativeFunction::kReturnsV0},
+            kStartValues{"cGameObj_Initialize", 0x2A73F0u, 0x58u, 0u, 0x5ACu, NativeFunction::kReturnsV0},
             kBody{"cCollisionSolidManage_SetActive", 0x1351D8u, 0x38u, 0x20u, 0x4u},
             kWindowById{"cDamageUnit_SetDamageCollFlashActiveById", 0x1FD6B8u, 0x60u, 0u, 0x40u},
             kWindow{"cDamageUnit_SetDamageCollFlashActive", 0x1FD718u, 0x58u, 0u, 0x40u},
@@ -425,7 +425,7 @@ namespace kamite::game::objects
         add<kTurnTo, &cGameObj_SetTgtTurn<RealEnv>, &cGameObj_SetTgtTurn<ShadowEnv>>();
         add<kNewMotion, &func_002A8578<RealEnv>, &func_002A8578<ShadowEnv>>();
         add<kConstruct, &cGameObj<RealEnv>, &cGameObj<ShadowEnv>>();
-        add<kStartValues, &func_002A73F0<RealEnv>, &func_002A73F0<ShadowEnv>>();
+        add<kStartValues, &cGameObj_Initialize<RealEnv>, &cGameObj_Initialize<ShadowEnv>>();
         add<kBody, &cCollisionSolidManage_SetActive<RealEnv>, &cCollisionSolidManage_SetActive<ShadowEnv>>();
         add<kWindowById, &setFlashActiveById<RealEnv>, &setFlashActiveById<ShadowEnv>>();
         add<kWindow, &setFlashActive<RealEnv>, &setFlashActive<ShadowEnv>>();

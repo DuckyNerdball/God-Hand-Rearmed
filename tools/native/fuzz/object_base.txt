@@ -108,7 +108,7 @@ fn cGameObj 0x2A7338 em
 halved
 f 5A8 f1 f0.5
 F 214 @s+300
-fn func_002A73F0 0x2A73F0 em
+fn cGameObj_Initialize 0x2A73F0 em
 halved
 f 254 0 8000000 FFFFFFFF F7FFFFFF
 f 5A8 f1 f0.5

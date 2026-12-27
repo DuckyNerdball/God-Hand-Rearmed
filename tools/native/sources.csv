@@ -874,7 +874,7 @@ Turn_dest,0x002DA038,decomp,Turn_dest,src/cod/002da038.c,722a0cf,1180038dddb7,ob
 cGameObj_SetTgtTurn,0x002A7498,decomp,cGameObj_SetTgtTurn,src/cod/001351d8.c,722a0cf,7c57885a2ff1,object base (game/objects/object_base.cpp)
 func_002A8578,0x002A8578,decomp,func_002A8578,src/cod/00134880.c,722a0cf,d469945ab39f,object base (game/objects/object_base.cpp)
 cGameObj,0x002A7338,decomp,cGameObj,src/cod/002a7338.c,722a0cf,5d45382efc7a,object base (game/objects/object_base.cpp)
-func_002A73F0,0x002A73F0,decomp,func_002A73F0,src/cod/001e66c0.c,722a0cf,05a2b77f929f,object base (game/objects/object_base.cpp)
+cGameObj_Initialize,0x002A73F0,decomp,func_002A73F0,src/cod/001e66c0.c,722a0cf,05a2b77f929f,object base (game/objects/object_base.cpp)
 cCollisionSolidManage_SetActive,0x001351D8,decomp,cCollisionSolidManage_SetActive,src/cod/001351d8.c,722a0cf,639968fe0d1f,object base (game/objects/object_base.cpp)
 cDamageUnit_SetDamageCollFlashActiveById,0x001FD6B8,decomp,cDamageUnit_SetDamageCollFlashActiveById,src/cod/001fd6b8.c,722a0cf,6dea3480d219,object base (game/objects/object_base.cpp)
 cDamageUnit_SetDamageCollFlashActive,0x001FD718,decomp,cDamageUnit_SetDamageCollFlashActive,src/cod/00151630.c,722a0cf,265c801e2260,object base (game/objects/object_base.cpp)

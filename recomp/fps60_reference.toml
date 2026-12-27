@@ -9724,7 +9724,7 @@ flag = "fps60"
 address = "0x002A7398"
 hook = "km_fps60_halved_store"
 flag = "fps60"
-[[patches.hooks]] # func_002A73F0 (plain)
+[[patches.hooks]] # cGameObj_Initialize (plain)
 address = "0x002A7430"
 hook = "km_fps60_halved_store"
 flag = "fps60"

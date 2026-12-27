@@ -25,5 +25,5 @@ constexpr HalvedStoreSite kHalvedStoreSites[] = {
     {0x2819ACu, 16, 0, 0, 0}, // func_00281968
     {0x282BDCu, 16, 0, 1, 2}, // func_00282BB0
     {0x2A7398u, 16, 0, 3, 0}, // cGameObj
-    {0x2A7430u, 4, 0, 3, 0}, // func_002A73F0
+    {0x2A7430u, 4, 0, 3, 0}, // cGameObj_Initialize
 };
