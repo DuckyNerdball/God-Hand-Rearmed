@@ -281,6 +281,8 @@ namespace kamite::options_overlay
     // A title image's letters (title_<name>.png, name in lower case): their left and right pixel columns in its canvas,
     // measured once at start (the glow left out), so the L1 / R1 hints sit beside the letters whatever their width.
     void setTitleLetters(const std::string &name, float left, float right);
+    // Where they start in it, 0..1 of its width (0: not measured)
+    float titleLeft(const std::string &name);
     // The rows a page shows at once (scrolling keeps the cursor among them).
     int pageRowsShown(const Page &page, int scroll);
 

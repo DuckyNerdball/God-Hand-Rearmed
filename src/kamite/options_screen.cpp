@@ -49,6 +49,7 @@
 #include "kamite/mapping_page.h"
 #include "kamite/mash_assist.h"
 #include "kamite/menu_buttons.h"
+#include "kamite/menu_look.h"
 #include "kamite/menu_mouse.h"
 #include "kamite/modern_controls.h"
 #include "kamite/npc_poses.h"
@@ -771,7 +772,17 @@ namespace kamite::options_screen
             bool mouseReset = false;      // the Reset hint clicked this move (BUTTON MAPPING's left face button, the keys' Delete)
             bool mouseBack = false;       // "< BACK" clicked this move (K, Nov 29): out of the screen
             bool keysWaitRelease = false; // a key capture ended: the mouse picks nothing until the left button is up
+            int32_t result = 0;           // over the main menu's scene (self 0): what the game's screen has at kResult
         };
+        // How it is left: the game's screen object is told (+0x60); over the scene, frameOverScene
+        void leaveWith(Screen &s, int32_t result)
+        {
+            if (s.self != 0u)
+                wr32(s.self + kResult, static_cast<uint32_t>(result));
+            else
+                s.result = result;
+        }
+        bool g_overScene = false; // OPTIONS over the main menu's live scene (frameOverScene), not on the game's own screen
         constexpr int kCustomSlot = presets::kCount; // CUSTOM's place in the carousel: after Sleazy Mode
         Screen g_screen[2];
         // The last L1 / R1 category switch, for the titles' slide (options_overlay View::titleDir): the row it left.
@@ -1099,6 +1110,12 @@ namespace kamite::options_screen
             }
         }
 
+        bool isToggle(const PageData &d, int row)
+        {
+            const settings::Setting *s = row >= 0 && row < static_cast<int>(d.rows.size()) ? d.setting[static_cast<size_t>(row)] : nullptr;
+            return s && s->kind == settings::Kind::Toggle;
+        }
+
         // Left / right (dir -1 / +1) on a page's row; ok: A on it (toggles flip, choices go round, sliders stay).
         // Returns true when the value changed (saved and applied).
         bool commit(const settings::Setting &s, const std::string &before, const std::string &value);
@@ -1397,6 +1414,10 @@ namespace kamite::options_screen
             KM_INFO(Game, "options screen: preset " << presets::text(preset).name << " (" << changed.size() << " settings changed)");
         }
 
+        int rowsShown(const options_overlay::Page &page, int scroll)
+        {
+            return g_overScene ? menu_look::kPanelLines : options_overlay::pageRowsShown(page, scroll);
+        }
         // Keeps the page's cursor among the rows shown.
         void scrollToCursor(Screen &s, const PageData &d)
         {
@@ -1408,7 +1429,7 @@ namespace kamite::options_screen
                 if (s.pageScroll > 0 && d.rows[static_cast<size_t>(s.pageScroll - 1)].header)
                     --s.pageScroll;
             }
-            while (s.pageScroll < s.pageCursor && s.pageCursor >= s.pageScroll + options_overlay::pageRowsShown(d.page, s.pageScroll))
+            while (s.pageScroll < s.pageCursor && s.pageCursor >= s.pageScroll + rowsShown(d.page, s.pageScroll))
                 ++s.pageScroll;
         }
 
@@ -2022,7 +2043,7 @@ namespace kamite::options_screen
         }
 
         // The page beside the list (16:10 and wider): Right opens a category, Left at a row's left end comes back.
-        bool splitView() { return g_aspect >= options_overlay::kSplitAspect; }
+        bool splitView() { return !g_overScene && g_aspect >= options_overlay::kSplitAspect; }
 
         // Whether Left has nowhere further to go on a page's row (K, Nov 14): a row with no value (BUTTON MAPPING), a
         // toggle on ON, a slider at its lowest, choices shown side by side on the first. Lists that go round (< value >)
@@ -2293,12 +2314,11 @@ namespace kamite::options_screen
         void act(int kind, Screen &s, uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
             const Kind &k = kKinds[kind];
-            const uint32_t self = s.self;
             switch (k.actions[s.row])
             {
             case Action::LoadGame:
                 sound(rdram, ctx, runtime, kSeOk);
-                wr32(self + kResult, static_cast<uint32_t>(kResultLoad));
+                leaveWith(s, kResultLoad);
                 break;
             case Action::ResetGame:
             case Action::Restore: // Yes / No first (No selected)
@@ -2309,7 +2329,7 @@ namespace kamite::options_screen
             case Action::Exit: // the first confirm asks (K, Nov 26); moveHook quits on the second
                 sound(rdram, ctx, runtime, kSeOk);
                 if (caseRun())
-                    wr32(self + kResult, static_cast<uint32_t>(kResultBack));
+                    leaveWith(s, kResultBack);
                 else
                     s.quitArmed = true;
                 break;
@@ -2332,7 +2352,7 @@ namespace kamite::options_screen
             {
                 sound(rdram, ctx, runtime, kSeOk);
                 if (k.actions[s.confirmRow] == Action::ResetGame)
-                    wr32(s.self + kResult, static_cast<uint32_t>(kResultReset));
+                    leaveWith(s, kResultReset);
                 else if (restoreNeedsFade())
                 {
                     // One fade round the whole reset when it rebuilds something (K, Nov 13).
@@ -2718,9 +2738,8 @@ namespace kamite::options_screen
                 KM_WARN(Game, "options screen: could not read GHR.ini");
         }
 
-        // Entry 3 (close: releases the layout), wrapped: our text goes with it.
-        template <int N>
-        void closeHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        // The screen goes: what waits is applied now.
+        void settleChanges()
         {
             // Closed mid-fade (the game's own closing fade takes over): a change not made yet is made now.
             if (g_fade.step == FadeStep::Out)
@@ -2736,30 +2755,315 @@ namespace kamite::options_screen
             g_fade = FadeRun{};
             g_wallStarted = false;
             flushPending(); // the screen closed on a row with a change waiting
+        }
+
+        // Entry 3 (close: releases the layout), wrapped: our text goes with it.
+        template <int N>
+        void closeHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        {
+            settleChanges();
             clearOverlay();
             g_screen[N] = Screen{};
             g_original[N][1](rdram, ctx, runtime);
         }
 
-        // Entry 5 (move): the pad.
-        template <int N>
-        void moveHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        // ---- over the main menu's live scene (main_menu.cpp; K, Dec 29) ---------------------------------------------
+        // The same rows, settings and saving; the game's own Options screen stays out of it, so the room runs on underneath and a
+        // change shows in it at once. The look is the main menu's (menu_look): the list as its rows, a page as a column beside
+        // the scene. BUTTON MAPPING and the keyboard's page are their own whole-picture pages over the darkened scene.
+        menu_look::View g_sceneView;
+        std::string g_scenePage;               // what the page number below stands for
+        uint32_t g_scenePageNumber = 0x10000u; // (the main menu's own count from 0)
+        uint32_t g_sceneMoves = 0u, g_scenePresses = 0u;
+
+        std::string optionsFile(const std::string &file)
         {
-            const uint32_t self = GPR_U32(ctx, 4);
-            if (mode(self) != 0)
-                return g_original[N][3](rdram, ctx, runtime);
-            const uint32_t ra = GPR_U32(ctx, 31);
-            Screen &s = screenOf(N, self);
-            const Kind &k = kKinds[N];
-            g_visibleKind = N;
+            const std::u8string path = (kamite::paths::resources() / "options" / file).u8string();
+            return std::string(path.begin(), path.end());
+        }
+        std::string fileWord(std::string text) // "RESTORE DEFAULTS" -> "restore_defaults"
+        {
+            for (char &c : text)
+                c = c == ' ' ? '_' : static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+            return text;
+        }
+
+        menu_look::Panel scenePanel(int kind, const Screen &s)
+        {
+            using Line = menu_look::Setting::Kind;
+            const Kind &k = kKinds[kind];
+            menu_look::Panel panel;
+            const std::string name = fileWord(k.text[s.row].name);
+            panel.title = optionsFile("title_" + name + ".png");
+            panel.titleLeft = options_overlay::titleLeft(name);
+            const HintArt &hints = hintArt();
+            if (s.row > 0 && isPage(k.actions[s.row - 1]))
+                panel.prev = k.text[s.row - 1].name, panel.prevArt = hints.l1;
+            if (s.row + 1 < k.rowCount && isPage(k.actions[s.row + 1]))
+                panel.next = k.text[s.row + 1].name, panel.nextArt = hints.r1;
+            if (k.actions[s.row] == Action::Presets)
+            {
+                const int now = presets::current(g_ini), slots = now == presets::kCustom ? kCustomSlot + 1 : presets::kCount;
+                for (int slot = 0; slot < slots; ++slot)
+                    panel.lines.push_back({Line::Open, presets::text(presetOfSlot(slot)).title, slot == slotOfPreset(now) ? "IN USE" : ""});
+                panel.cursor = std::clamp(s.presetShown, 0, slots - 1);
+                panel.picture = g_presetPhoto[static_cast<size_t>(panel.cursor)];
+                panel.pictureShape = presets::kPhotoAspect;
+                panel.note = presets::text(presetOfSlot(panel.cursor)).tagline;
+                return panel;
+            }
+            buildPage(g_page, tabOf(k.actions[s.row]));
+            for (const options_overlay::PageRow &row : g_page.rows)
+            {
+                menu_look::Setting line{Line::Open, row.name, "", 0.0f, row.sub};
+                if (row.header)
+                    line.kind = Line::Header;
+                else if (row.valueCount > 0)
+                {
+                    const int value = row.values[std::clamp(row.choice, 0, row.valueCount - 1)];
+                    line.kind = Line::Slider;
+                    line.value = std::to_string(value) + row.unit;
+                    line.share = static_cast<float>(value) / static_cast<float>(std::max(row.values[row.valueCount - 1], 1));
+                }
+                else if (row.choiceCount > 0)
+                    line.kind = Line::Value, line.value = row.choices[std::clamp(row.choice, 0, row.choiceCount - 1)];
+                panel.lines.push_back(std::move(line));
+            }
+            panel.cursor = s.pageCursor;
+            panel.first = std::clamp(s.pageScroll, 0, std::max(static_cast<int>(g_page.rows.size()) - menu_look::kPanelLines, 0));
+            return panel;
+        }
+
+        // The question a No / Yes page asks now, nullptr: none
+        const char *sceneQuestion(const Screen &s)
+        {
+            return s.confirmRow >= 0 ? kRestoreQuestion : s.inPage && s.presetAsking ? "Replace your custom settings?" : nullptr;
+        }
+
+        void showOverScene(int kind, Screen &s)
+        {
+            const Kind &k = kKinds[kind];
+            menu_look::View view;
+            const HintArt &hints = hintArt();
+            view.confirm[0] = hints.confirm[0], view.confirm[1] = hints.confirm[1], view.cancel = hints.cancel;
+            view.mouse = ps2_host_input::menuPointer().shown;
+            std::string page = "list";
+            const bool ownPage = s.inPage && s.inMapping;
+            if (ownPage)
+            {
+                view.dark = true;
+                page = "mapping";
+            }
+            else if (const char *question = sceneQuestion(s))
+            {
+                const bool restore = s.confirmRow >= 0;
+                view.heading = page = question;
+                view.rows = {{"NO", "lit_no.png"}, {"YES", "lit_yes.png"}};
+                view.row = (restore ? s.confirmYes : s.presetYes) ? 1 : 0;
+                view.help = view.row == 0 ? "Leave everything as it is." : restore ? "Every option, with the buttons and keys." : "Your own settings are not kept.";
+            }
+            else if (s.inPage)
+            {
+                view.panel = scenePanel(kind, s);
+                page = k.text[s.row].name;
+                if (k.actions[s.row] == Action::Presets)
+                    view.help = presetFit(view.panel->cursor).band;
+                else if (s.pageCursor >= 0 && s.pageCursor < static_cast<int>(g_page.rows.size()))
+                    view.help = g_page.rows[static_cast<size_t>(s.pageCursor)].help;
+            }
+            else
+            {
+                view.small = true;
+                for (int i = 0; i < k.rowCount; ++i)
+                    view.rows.push_back({k.text[i].name, "lit_" + fileWord(k.text[i].name) + ".png"});
+                view.row = s.row;
+                view.help = k.text[s.row].help;
+            }
+            if (std::exchange(g_scenePage, page) != page)
+                ++g_scenePageNumber;
+            view.page = g_scenePageNumber;
+            {
+                static std::string traced; // the menu walker reads it
+                std::string now = page + " row ";
+                if (view.panel && !view.panel->lines.empty())
+                {
+                    const menu_look::Setting &line = view.panel->lines[static_cast<size_t>(std::max(view.panel->cursor, 0))];
+                    now += line.name + " = " + line.value;
+                }
+                else if (!view.rows.empty())
+                    now += view.rows[static_cast<size_t>(view.row)].text;
+                if (traced != now)
+                    KM_TRACE(Game, "main menu: options " << now);
+                traced = std::move(now);
+            }
+            g_sceneView = view;
+            menu_look::show(std::move(view));
+            static bool own = false, black = false;
+            if (ownPage)
+                sendOverlay(kind, s, 1.0f);
+            else if (own)
+                clearOverlay();
+            own = ownPage;
+            if (const float now = blackout(); now > 0.0f || black) // a change behind the fade
+            {
+                kamite::host_ui::SetCover(0u, now, 0.0f);
+                black = now > 0.0f;
+            }
+        }
+
+        // The mouse over the scene (hover selects, a click picks, a value's left and right half step it, sliders and the scroll bar drag),
+        // and up / down where the game's screen has left / right (the presets, No / Yes): this move's buttons
+        void sceneInput(int kind, Screen &s, uint64_t &pressed, uint64_t &repeat, uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        {
+            const Kind &k = kKinds[kind];
+            const bool presetsPage = s.inPage && k.actions[s.row] == Action::Presets, asking = sceneQuestion(s) != nullptr;
+            const auto choose = [&](bool yes) {
+                bool &answer = s.confirmRow >= 0 ? s.confirmYes : s.presetYes;
+                if (std::exchange(answer, yes) != yes)
+                    sound(rdram, ctx, runtime, kSeMove);
+            };
+            if (asking)
+            {
+                if (repeat & (kUp | kDown))
+                    choose((repeat & kDown) != 0u);
+                repeat &= ~(kUp | kDown | kLeft | kRight);
+            }
+            else if (presetsPage)
+                repeat = (repeat & ~(kUp | kDown | kLeft | kRight)) | ((repeat & kUp) ? kLeft : (repeat & kDown) ? kRight : 0u);
+
+            const ps2_host_input::MenuPointer pointer = ps2_host_input::menuPointer();
+            const bool moved = std::exchange(g_sceneMoves, pointer.moves) != pointer.moves && !pointer.held;
+            const bool clicked = std::exchange(g_scenePresses, pointer.presses) != pointer.presses;
+            ps2_host_input::setMenuPointer(true, false); // no click is the menus' OK by itself: each is for what it is on
+            float window[4];
+            if (!pointer.active || !pointer.shown || !kamite::host_ui::WindowRect(window) || window[3] - window[1] < 1.0f)
+            {
+                s.dragRow = -1, s.dragScroll = false;
+                return;
+            }
+            const float height = window[3] - window[1], x = pointer.x / height, y = pointer.y / height;
+            const bool category = s.inPage && !presetsPage && !asking;
+            if (category)
+                buildPage(g_page, tabOf(k.actions[s.row]));
+            const int count = static_cast<int>(g_page.rows.size());
+            const auto moveCursor = [&](int row) {
+                if (row < 0 || row >= count || row == s.pageCursor || g_page.rows[static_cast<size_t>(row)].header)
+                    return;
+                s.pageCursor = row;
+                sound(rdram, ctx, runtime, kSeMove);
+                leavePending(rdram, ctx, runtime);
+            };
+            const auto slide = [&](int row, float share) { // the stop nearest the pointer
+                const options_overlay::PageRow &r = g_page.rows[static_cast<size_t>(row)];
+                if (r.valueCount <= 0)
+                    return;
+                const float want = share * static_cast<float>(std::max(r.values[r.valueCount - 1], 1));
+                int best = 0;
+                for (int v = 1; v < r.valueCount; ++v)
+                    if (std::fabs(static_cast<float>(r.values[v]) - want) < std::fabs(static_cast<float>(r.values[best]) - want))
+                        best = v;
+                if (pick(g_page, row, best))
+                    changedSound(g_page, row, rdram, ctx, runtime);
+            };
+            const auto scroll = [&](float share) {
+                const int lines = menu_look::kPanelLines;
+                s.pageScroll = std::clamp(static_cast<int>(share * static_cast<float>(count)) - lines / 2, 0, std::max(count - lines, 0));
+                if (s.pageCursor < s.pageScroll)
+                    moveCursor(nextOption(g_page, s.pageScroll - 1, 1));
+                else if (s.pageCursor >= s.pageScroll + lines)
+                    moveCursor(nextOption(g_page, s.pageScroll + lines, -1));
+            };
+            if (s.dragRow >= 0 || s.dragScroll)
+            {
+                if (!pointer.leftDown || !category || s.dragRow >= count || g_fade.step != FadeStep::Idle)
+                    s.dragRow = -1, s.dragScroll = false;
+                else if (s.dragRow >= 0)
+                    slide(s.dragRow, menu_look::shareAt(x));
+                else
+                    scroll(menu_look::scrollAt(y));
+                return;
+            }
+            using Spot = menu_look::Spot::Kind;
+            const menu_look::Spot spot = menu_look::spotAt(g_sceneView, x, y, (window[2] - window[0]) / height);
+            const bool line = spot.kind == Spot::Row || spot.kind == Spot::Less || spot.kind == Spot::More || spot.kind == Spot::Slider;
+            if (line && (moved || clicked))
+            {
+                if (asking)
+                    choose(spot.index == 1);
+                else if (presetsPage && spot.index != s.presetShown)
+                {
+                    s.presetShown = spot.index;
+                    sound(rdram, ctx, runtime, kSeMove);
+                }
+                else if (category)
+                    moveCursor(spot.index);
+                else if (!s.inPage && spot.index != s.row && spot.index < k.rowCount)
+                {
+                    s.row = spot.index;
+                    sound(rdram, ctx, runtime, kSeMove);
+                }
+            }
+            if (!clicked || g_fade.step != FadeStep::Idle)
+                return;
+            switch (spot.kind)
+            {
+            case Spot::Row:
+                if (!category || spot.index == g_page.mappingRow)
+                    pressed |= kOk;
+                break;
+            case Spot::Less:
+            case Spot::More:
+                if (category && change(g_page, spot.index, spot.kind == Spot::Less ? -1 : 1, isToggle(g_page, spot.index))) // ON / OFF flips
+                    changedSound(g_page, spot.index, rdram, ctx, runtime);
+                break;
+            case Spot::Slider:
+                if (category)
+                {
+                    slide(spot.index, spot.share);
+                    s.dragRow = spot.index;
+                }
+                break;
+            case Spot::Scroll:
+                if (category)
+                {
+                    scroll(spot.share);
+                    s.dragScroll = true;
+                }
+                break;
+            case Spot::Prev:
+            case Spot::Next:
+                if (s.inPage && !asking)
+                {
+                    switchCategory(kind, s, spot.kind == Spot::Prev ? -1 : 1, rdram, ctx, runtime);
+                    leavePending(rdram, ctx, runtime);
+                }
+                break;
+            case Spot::Confirm:
+                pressed |= kOk;
+                break;
+            case Spot::Back:
+                pressed |= kCancel;
+                break;
+            case Spot::None:
+                break;
+            }
+        }
+
+        // A frame of the screen: a change's fade, the mouse, the pad.
+        void moveScreen(int kind, Screen &s, uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        {
+            const Kind &k = kKinds[kind];
+            g_visibleKind = kind;
             if (g_fade.step != FadeStep::Idle)
             {
-                stepFade(N, rdram, ctx, runtime); // the menu's input waits for the fade
-                ctx->pc = ra;
+                stepFade(kind, rdram, ctx, runtime); // the menu's input waits for the fade
                 return;
             }
             uint64_t pressed = rd64(kCommand), repeat = rd64(kCommandRepeat);
-            optionsMouse(N, s, pressed, repeat, rdram, ctx, runtime); // before the keys: a click is this move's buttons
+            if (g_overScene && !s.inMapping) // before the keys: a click is this move's buttons
+                sceneInput(kind, s, pressed, repeat, rdram, ctx, runtime);
+            else
+                optionsMouse(kind, s, pressed, repeat, rdram, ctx, runtime);
             if (g_voiceDueMs)
             {
                 // Still held on the d-pad (the keyboard's arrows drive it too): wait on. The stick has no held word here,
@@ -2783,8 +3087,7 @@ namespace kamite::options_screen
                 s.mapEdit.drum = false;
                 s.confirmRow = -1;
                 sound(rdram, ctx, runtime, kSeBack);
-                wr32(self + kResult, static_cast<uint32_t>(kResultBack));
-                ctx->pc = ra;
+                leaveWith(s, kResultBack);
                 return;
             }
             if (s.quitArmed)
@@ -2793,14 +3096,12 @@ namespace kamite::options_screen
                 if ((pressed & kOk) && !(pressed & kCancel) && k.actions[s.row] == Action::Exit)
                 {
                     quitGame(runtime);
-                    ctx->pc = ra;
                     return;
                 }
                 if (pressed & kCancel)
                 {
                     sound(rdram, ctx, runtime, kSeBack);
                     s.quitArmed = false;
-                    ctx->pc = ra;
                     return;
                 }
                 if (pressed || (repeat & (kUp | kDown)))
@@ -2809,10 +3110,10 @@ namespace kamite::options_screen
             if ((pressed & (kOk | kStart)) == kStart)
             {
                 sound(rdram, ctx, runtime, kSeBack);
-                wr32(self + kResult, static_cast<uint32_t>(kResultClose));
+                leaveWith(s, kResultClose);
             }
             else if (s.confirmRow >= 0)
-                confirm(N, s, pressed, repeat, rdram, ctx, runtime);
+                confirm(kind, s, pressed, repeat, rdram, ctx, runtime);
             else if (s.inPage && s.inMapping && mappingDeviceChanged(s))
                 swapMappingPage(s); // the device in use picks the page (K, Nov 16): swapped at once, that press dropped
             else if (s.inPage && s.inMapping && s.inKeys)
@@ -2820,22 +3121,33 @@ namespace kamite::options_screen
             else if (s.inPage && s.inMapping)
                 mappingInput(s, pressed, repeat, rdram, ctx, runtime);
             else if (s.inPage)
-                pageInput(N, s, pressed, repeat, rdram, ctx, runtime);
+                pageInput(kind, s, pressed, repeat, rdram, ctx, runtime);
             else if (pressed & kOk)
-                act(N, s, rdram, ctx, runtime);
+                act(kind, s, rdram, ctx, runtime);
             else if ((pressed & kCancel) != 0u)
             {
                 sound(rdram, ctx, runtime, kSeBack);
-                wr32(self + kResult, static_cast<uint32_t>(kResultBack));
+                leaveWith(s, kResultBack);
             }
             else if ((pressed & kRight) && splitView() && isPage(k.actions[s.row]))
-                enterPage(N, s, rdram, ctx, runtime); // the page beside the list (K, Nov 14)
+                enterPage(kind, s, rdram, ctx, runtime); // the page beside the list (K, Nov 14)
             else if ((repeat & (kUp | kDown)) && k.rowCount > 1)
             {
                 // Round from the last row to the first and back (K, Nov 14).
                 s.row = (s.row + ((repeat & kUp) ? k.rowCount - 1 : 1)) % k.rowCount;
                 sound(rdram, ctx, runtime, kSeMove);
             }
+        }
+
+        // Entry 5 (move): the pad.
+        template <int N>
+        void moveHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        {
+            const uint32_t self = GPR_U32(ctx, 4);
+            if (mode(self) != 0)
+                return g_original[N][3](rdram, ctx, runtime);
+            const uint32_t ra = GPR_U32(ctx, 31);
+            moveScreen(N, screenOf(N, self), rdram, ctx, runtime);
             ctx->pc = ra;
         }
 
@@ -3360,6 +3672,34 @@ namespace kamite::options_screen
         ps2_host_display::setFpsCounterListener([](bool on) { g_fpsCounterKey.store(on ? 1 : 0, std::memory_order_relaxed); });
         std::thread(prepare, exeDir, g_aspect, g_wallGeneration.load(), 0).detach();
         KM_INFO(Game, "options screen: the title and pause Options open the God Hand: Rearmed screen (aspect " << g_aspect << ")");
+    }
+
+    void openOverScene()
+    {
+        g_overScene = true;
+        g_screen[kTitle] = Screen{};
+        g_titleSwitch = TitleSwitch{};
+        g_scenePage.clear();
+        const ps2_host_input::MenuPointer pointer = ps2_host_input::menuPointer();
+        g_sceneMoves = pointer.moves, g_scenePresses = pointer.presses;
+        if (!g_iniPath.empty() && !g_ini.load(g_iniPath))
+            KM_WARN(Game, "options screen: could not read GHR.ini");
+    }
+
+    bool frameOverScene(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        Screen &s = g_screen[kTitle];
+        moveScreen(kTitle, s, rdram, ctx, runtime);
+        if (s.result == 0)
+        {
+            showOverScene(kTitle, s);
+            return false;
+        }
+        settleChanges();
+        clearOverlay();
+        s = Screen{};
+        g_overScene = false;
+        return true;
     }
 
     bool showLineHints(const options_overlay::LineHint *hints, int count, float width2d, std::vector<std::pair<int, int>> &where)

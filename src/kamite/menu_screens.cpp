@@ -5,6 +5,7 @@
 #include "kamite/function_hooks.h"
 #include "kamite/game_layout.h"
 #include "kamite/log.h"
+#include "kamite/main_menu.h"
 #include "kamite/button_prompts.h"
 #include "kamite/menu_mouse.h"
 #include "ps2_host_input.h"
@@ -1538,7 +1539,7 @@ namespace kamite::menu_screens
                 return;
             const uint8_t state = *at(g_dlgDrawn + 0xCu);
             const bool sub = subScreenUp();
-            if (state != 4u && state != 5u && !sub)
+            if (state != 4u && state != 5u && !sub && !main_menu::open())
             {
                 const menu_mouse::Rect everywhere{-1e6f, -1e6f, 1e6f, 1e6f};
                 menu_mouse::hoverIfIdle(rdram, &everywhere, 1); // never over another menu's items
@@ -1576,10 +1577,11 @@ namespace kamite::menu_screens
         bool staBit(uint32_t bit) { return (rd32(0x007474A0u + 0x5E4u) & bit) != 0u; }
         // A page's end (state 3): a left click anywhere is OK (the whole screen one item). Bit 4 set or not (K, Nov 29:
         // the costume seller's "You have marvelous taste." took no click): whatever takes the pad then (the event's
-        // script) gets the click's OK as it gets the pad's.
+        // script) gets the click's OK as it gets the pad's. Not under the main menu: its scene is held at such a page's end,
+        // and the clicks are the menu's own.
         void onDialogWait(uint8_t *rdram, R5900Context *, PS2Runtime *)
         {
-            if (!g_ram)
+            if (!g_ram || main_menu::open())
                 return;
             const menu_mouse::Rect everywhere{-1e6f, -1e6f, 1e6f, 1e6f};
             menu_mouse::hover(rdram, &everywhere, 1);

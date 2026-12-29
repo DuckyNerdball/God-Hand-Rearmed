@@ -13,7 +13,7 @@
 //   own room jump, or back here when it was cancelled). Continue: the same screen under a black cover, its steps set as
 //   its own list sets them (cMcLoad), on the newest save. Which one that is: the card's twenty save heads as the game's
 //   own card screens read them (the boot's check, the save and the load screen).
-// - Options: the title's own sub screen (cSubScrOptionT), which the port's OPTIONS screen draws.
+// - Options: the port's own (options_screen), over the running scene: the game's sub screen would stop and cover it.
 // - The trailers (public.sfd, e3.sfd): the gallery's calls (cSubScr::moveMovie), in the title's room with its title held back. A film
 //   needs 6.5 MB of the room's memory, the gate leaves 4.9.
 #include "kamite/main_menu.h"
@@ -83,7 +83,6 @@ namespace kamite::main_menu
         constexpr uint32_t kSta = game::GameWork::address(game::GameWork::kFlags5E4);
         constexpr uint32_t kCameraTarget = 0x200u, kCameraEye = 0x210u, kCameraFov = 0x250u;
         constexpr uint32_t kDsp = game::GameWork::address(game::GameWork::kFlagsDsp);
-        constexpr uint32_t kSubScrOn = 0x160020u, kTitleOptions = 5u; // cSubScr::SubScrOn(subScr, SUB_SCR_OPTION_T, 0, 0)
         // cMovie (0x5E79D0): Start(movie, number, 0) -> its id (0: no player free), PauseOff, Stop, GetStatus (0 over, 2 it plays)
         constexpr uint32_t kMovie = 0x5E79D0u, kMovieStart = 0x2B4BE8u, kMoviePauseOff = 0x2B4D38u, kMovieStop = 0x2B4D68u,
                            kMovieStatus = 0x2B4EC8u;
@@ -119,7 +118,7 @@ namespace kamite::main_menu
             Logos,    // r020 runs: the publisher's logos
             Entering, // the room is starting under the white cover
             Menu,
-            Options,  // the title's OPTIONS over it
+            Options,  // the port's OPTIONS over it (options_screen::frameOverScene)
             Film,     // a trailer: to the title's room, the film, back to the scene
             LoadFade, // to black, then the game's load screen
             Load,     // up to the loaded save's own room jump (the map comes first)
@@ -378,6 +377,7 @@ namespace kamite::main_menu
         std::vector<RowText> g_rows;
         const char *g_heading = "";      // over the rows: what they answer
         uint32_t g_pageNumber = 0u;      // a new one: other rows (menu_look)
+        menu_look::View g_view;          // as last shown
         std::optional<Clock::time_point> g_chosen; // since when the row is chosen: its bar burns, then it acts
         int g_row = 0, g_mainRow = 0;
         uint32_t g_pointerMoves = 0u, g_pointerPresses = 0u, g_presses = 0u;
@@ -439,7 +439,7 @@ namespace kamite::main_menu
         void show()
         {
             static int traced = -1; // the menu walker reads it
-            if (const int now = static_cast<int>(g_page) * 16 + g_row; std::exchange(traced, now) != now)
+            if (const int now = static_cast<int>(g_pageNumber) * 16 + g_row; std::exchange(traced, now) != now)
                 KM_TRACE(Game, "main menu: page " << static_cast<int>(g_page) << " row " << (g_rows.empty() ? "-" : g_rows[static_cast<size_t>(g_row)].text));
             menu_look::View view;
             view.title = g_page == Page::Press;
@@ -457,6 +457,7 @@ namespace kamite::main_menu
             view.confirm[0] = art(hints.confirm[0]), view.confirm[1] = art(hints.confirm[1]);
             if (g_page != Page::Main) // nothing to go back to there
                 view.cancel = art(hints.cancel);
+            g_view = view;
             menu_look::show(std::move(view));
         }
         void clear() { menu_look::hide(); }
@@ -479,6 +480,17 @@ namespace kamite::main_menu
             }
             if (newestSave() < 0)
                 view.rows.push_back({"CONTINUE", "lit_continue.png"}); // the first save may come later
+            // OPTIONS: its list (locked: the small rows' size, menu_look::prepare), its pages' titles
+            view.panel.emplace();
+            for (const char *name : {"presets", "controls", "display", "graphics", "interface", "gameplay", "sound"})
+            {
+                std::string word = name;
+                const std::u8string title = (paths::resources() / "options" / ("title_" + word + ".png")).u8string();
+                view.panel->lines.push_back({menu_look::Setting::Kind::Value, std::string(title.begin(), title.end()), "0123456789% FPS"});
+                std::transform(word.begin(), word.end(), word.begin(), [](unsigned char c) { return static_cast<char>(std::toupper(c)); });
+                view.rows.push_back({word, std::string("lit_") + name + ".png", true});
+            }
+            view.rows.push_back({"RESTORE DEFAULTS", "lit_restore_defaults.png", true});
             view.help = "Continue: a stage, a difficulty, 0123456789.";
             const options_screen::MenuHints hints = options_screen::menuHints();
             view.confirm[0] = hints.confirm[0] ? hints.confirm[0] : "", view.confirm[1] = hints.confirm[1] ? hints.confirm[1] : "";
@@ -510,11 +522,8 @@ namespace kamite::main_menu
                 break;
             case Row::Options:
                 g_mainRow = g_row;
-                clear();
-                // SubScrOn does nothing with a cutscene's state bits on
-                wr<uint32_t>(kSta, rd<uint32_t>(kSta) & ~g_sceneSta);
                 setSceneMuted(true, false);
-                call(rdram, ctx, runtime, kSubScrOn, {rd<uint32_t>(game::SubScr::kPointer), kTitleOptions, 0u, 0u});
+                options_screen::openOverScene();
                 setPhase(Phase::Options);
                 break;
             case Row::Quit:
@@ -577,8 +586,14 @@ namespace kamite::main_menu
             }
             // the mouse: the row under the pointer; its click is the menus' OK button (setMenuPointer)
             int over = -1;
+            bool onConfirm = false, onBack = false; // the foot's words
             if (float window[4]; pointer.active && pointer.shown && host_ui::WindowRect(window))
-                over = menu_look::rowAt(pointer.x / (window[3] - window[1]), pointer.y / (window[3] - window[1]), g_rows.size(), *g_heading != '\0');
+            {
+                const float height = window[3] - window[1];
+                const menu_look::Spot spot = menu_look::spotAt(g_view, pointer.x / height, pointer.y / height, (window[2] - window[0]) / height);
+                over = spot.kind == menu_look::Spot::Kind::Row ? spot.index : -1;
+                onConfirm = spot.kind == menu_look::Spot::Kind::Confirm, onBack = spot.kind == menu_look::Spot::Kind::Back;
+            }
             // a click takes the row it is on, also one that came up under a mouse at rest (NEW GAME's click, then EASY there)
             if (over >= 0 && over != g_row && (clicked || (!pointer.held && pointer.moves != g_pointerMoves)))
             {
@@ -587,7 +602,7 @@ namespace kamite::main_menu
             }
             g_pointerMoves = pointer.moves;
             ps2_host_input::setMenuPointer(over >= 0);
-            if ((pressed & kOk) != 0u)
+            if ((pressed & kOk) != 0u || (clicked && onConfirm))
             {
                 const Row row = g_rows[static_cast<size_t>(g_row)].row;
                 const bool locked = row == Row::Hard && !hardUnlocked();
@@ -595,7 +610,7 @@ namespace kamite::main_menu
                 if (!locked)
                     g_chosen = Clock::now();
             }
-            else if ((pressed & kCancel) != 0u && g_page != Page::Main)
+            else if (((pressed & kCancel) != 0u || (clicked && onBack)) && g_page != Page::Main)
             {
                 sound(rdram, ctx, runtime, kSeBack);
                 setPage(Page::Main, true);
@@ -887,7 +902,7 @@ namespace kamite::main_menu
                 if (g_held)
                     call(rdram, ctx, runtime, kFadeKill, {kFade}); // the cutscene's own way in from black
                 // the held cut's sixth frame, or anything at all after 10 s: never a white window for good
-                if ((g_held && g_frames >= 6u) || g_frames >= 600u)
+                if ((g_held && g_frames >= 6u && menu_look::prepared()) || g_frames >= 600u)
                 {
                     if (!g_held)
                         KM_WARN(Game, "main menu: " << g_scene.name << "'s cutscene did not start; the room as it is");
@@ -910,15 +925,17 @@ namespace kamite::main_menu
                 if (filmFrame(rdram, ctx, runtime))
                     return;
                 break;
-            case Phase::Options: // until the sub screen is closed again
-                if (const uint32_t screen = rd<uint32_t>(game::SubScr::kPointer); rd<uint16_t>(screen + game::SubScr::kOpen) == 0u)
+            case Phase::Options:
+                if (options_screen::frameOverScene(rdram, ctx, runtime)) // left
                 {
-                    wr<uint32_t>(kSta, rd<uint32_t>(kSta) | g_sceneSta);
                     setSceneMuted(true);
                     g_presses = ps2_host_input::anyPresses();
                     g_lastTouch = Clock::now();
+                    const ps2_host_input::MenuPointer pointer = ps2_host_input::menuPointer();
+                    g_pointerMoves = pointer.moves, g_pointerPresses = pointer.presses;
                     setPage(Page::Main, true);
                     setPhase(Phase::Menu);
+                    show();
                 }
                 break;
             case Phase::LoadFade:
@@ -959,8 +976,8 @@ namespace kamite::main_menu
                 wr<uint32_t>(kEventEnv + 0x28u, rd<uint32_t>(kEventEnv + 0x28u) | 0x40u);
             }
             // The game's frame without the pad while the menu has it (Start skips a cutscene)
-            if (g_phase == Phase::Entering || g_phase == Phase::Menu || g_phase == Phase::LoadFade || g_phase == Phase::Leaving ||
-                g_phase == Phase::Film)
+            if (g_phase == Phase::Entering || g_phase == Phase::Menu || g_phase == Phase::Options || g_phase == Phase::LoadFade ||
+                g_phase == Phase::Leaving || g_phase == Phase::Film)
             {
                 std::array<uint8_t, 16> buttons;
                 std::memcpy(buttons.data(), at(game::GameWork::address(game::GameWork::kPadHeld)), buttons.size());

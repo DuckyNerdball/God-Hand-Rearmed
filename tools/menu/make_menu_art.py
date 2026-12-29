@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
-"""The main menu's own images (src/kamite/main_menu.cpp), written to resources/images/menu.
+"""The main menu's own images (src/kamite/menu_look.cpp), written to resources/images/menu.
 
 usage: make_menu_art.py [out folder]
 
 shade.png                    the dark at the left and the foot of the scene, stretched over the whole window
-bar.png, bar_end.png         the selected row's fill, one row's height by up to 12.8 of them, and its diagonal end, drawn after it
-                             wherever it stops; their alpha is what lets the scene through
-bar_hot.png, bar_hot_end.png the same burning: sweeps over it when the row is chosen
-bar_ember.png                the ember along the cut, over the end: main_menu.cpp makes it flicker
+panel.png                    the dark behind a settings page, 1.24 heights of the window wide
 lit_<row>.png                each row's letters burning: Wendyville (resources/fonts) in fire, white-hot at the head. The canvas is
                              CANVAS_H high with the baseline at BASE and the first letter at LEFT, capitals CAP high.
 A new row: add it to ROWS and run this again. Needs numpy, opencv-python-headless, pillow. (hand.png is K's.)
@@ -21,10 +18,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 ROOT = Path(__file__).resolve().parents[2]
-ROWS = ["CONTINUE", "NEW GAME", "LOAD GAME", "OPTIONS", "QUIT", "EASY", "NORMAL", "HARD", "NO", "YES"]
-CAP, CANVAS_H, BASE, LEFT, TRACK = 96, 192, 144, 48, 6  # pixels; main_menu.cpp's kArt* say the same
-BAR_W, BAR_H, END_W, END_IN, SLANT = 2048, 160, 256, 120, 92  # END_IN: the cut's foot in the end's file; SLANT: its head beyond that
-FILL, FILL_ALPHA, HOT = (122, 17, 17), 0.93, (218, 78, 14)  # crimson, a trace of the scene through it; burning
+ROWS = ["CONTINUE", "NEW GAME", "LOAD GAME", "OPTIONS", "QUIT", "EASY", "NORMAL", "HARD", "NO", "YES",
+        "PRESETS", "CONTROLS", "DISPLAY", "GRAPHICS", "INTERFACE", "GAMEPLAY", "SOUND", "RESTORE DEFAULTS"]
+CAP, CANVAS_H, BASE, LEFT, TRACK = 96, 192, 144, 48, 6  # pixels; menu_look.cpp's kArt* say the same
 STOPS, FIRE = (0.0, 0.40, 0.72, 1.0), ((255, 252, 232), (255, 232, 150), (255, 170, 58), (246, 96, 22))  # the letters, head to foot
 GLOW, SEAM, LICK = (255, 120, 24), (52, 5, 5), 1.1  # behind them; around them; how unevenly the fire climbs them
 
@@ -55,28 +51,12 @@ def shade(out):
     rgba(np.full((h, w, 3), (13, 7, 5), np.float32), a).save(out / "shade.png")
 
 
-def bar(out):
-    """The fill and, right of BAR_W, its end: cut along a diagonal, a thin ember along the cut."""
-    rng = np.random.default_rng(7)
-    w = BAR_W + END_W
-    x, y = np.arange(w, dtype=np.float32)[None, :] + 0.5, np.arange(BAR_H, dtype=np.float32)[:, None] + 0.5
-    lift = 1.10 - 0.24 * y / BAR_H + 0.07 * (noise(w, BAR_H, 700, 14, 3, rng) - 0.5)  # clean: a soft light from above, a trace of brush
-    cut = BAR_W + END_IN + SLANT * (1 - y / BAR_H)  # its foot END_IN into the end's file, its head SLANT further
-    depth = (cut - x) / np.hypot(1, SLANT / BAR_H)  # pixels in from the cut
-    inside = np.clip(np.minimum(y, BAR_H - y) - 5.5, 0, 1)
-    ember = np.exp(-np.clip(depth, 0, None) / 26.0)
-    parts = {"": (FILL, FILL_ALPHA, 0.42), "_hot": (HOT, 1.0, 0.9)}
-    for name, (fill, strength, glow) in parts.items():
-        rgb = np.array(fill, np.float32) * lift[..., None]
-        rgb = rgb + (np.array((255, 176, 72), np.float32) - rgb) * (glow * ember)[..., None]
-        whole = np.array(rgba(rgb, inside * np.clip(depth + 0.5, 0, 1) * (strength + (1 - strength) * ember)))
-        Image.fromarray(whole[:, :BAR_W]).save(out / f"bar{name}.png")
-        Image.fromarray(whole[:, BAR_W:]).save(out / f"bar{name}_end.png")
-    # the ember alone, spilling a little over the cut
-    ends = np.clip(np.minimum(y - 5, BAR_H - 5 - y) / 5, 0, 1)
-    glow = np.where(depth < 0, 0.55 * np.exp(np.clip(depth, None, 0) / 9.0), np.exp(-np.clip(depth, 0, None) / 7.0)) * ends
-    rgb = np.array((255, 122, 30), np.float32) + np.array((0, 110, 150), np.float32) * np.exp(-((depth / 3.0) ** 2))[..., None]
-    Image.fromarray(np.array(rgba(np.broadcast_to(rgb, (*glow.shape, 3)), glow))[:, BAR_W:]).save(out / "bar_ember.png")
+def panel(out):
+    """Behind a settings page: even, then gone over its last third (the values stand there: they need most of it)."""
+    x = np.linspace(0, 1, 512, dtype=np.float32)
+    fall = np.clip((x - 0.66) / 0.34, 0, 1)
+    alpha = 0.80 * (1 - fall * fall * (3 - 2 * fall))
+    Image.fromarray(np.array(rgba(np.broadcast_to(np.array((10, 7, 5), np.float32), (4, 512, 3)), np.broadcast_to(alpha, (4, 512))))).save(out / "panel.png")
 
 
 def lit(out):
@@ -115,6 +95,6 @@ if __name__ == "__main__":
     folder = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "resources/images/menu"
     folder.mkdir(parents=True, exist_ok=True)
     shade(folder)
-    bar(folder)
+    panel(folder)
     lit(folder)
     print(sorted(p.name for p in folder.iterdir()))

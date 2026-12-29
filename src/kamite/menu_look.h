@@ -21,6 +21,34 @@ namespace kamite::menu_look
         std::string lit; // its letters burning (resources/images/menu, tools/menu/make_menu_art.py)
         bool locked = false;
     };
+    // One line of a settings page
+    struct Setting
+    {
+        enum class Kind : uint8_t
+        {
+            Header, // a group's name, which the cursor skips
+            Value,  // < value >
+            Slider, // a bar and its number (value)
+            Open,   // a page of its own, or a choice of the whole line; value: a word beside it
+        };
+        Kind kind = Kind::Value;
+        std::string name, value;
+        float share = 0.0f; // a slider's, 0..1
+        bool sub = false;   // belongs to the line above
+    };
+    // A settings page (OPTIONS over the scene): a column at the left, the scene free beside it
+    struct Panel
+    {
+        std::string title;                // its name's image
+        float titleLeft = 0.0f;           // where its letters start in it, 0..1 of its width
+        std::string prev, next;           // the pages either side ("": none) and their buttons' pictures
+        std::string prevArt, nextArt;
+        std::vector<Setting> lines;
+        int cursor = 0, first = 0;        // the selected line; the first one shown
+        std::string picture;              // under the lines ("": none), 0..: its width by its height
+        float pictureShape = 1.0f;
+        std::string note;                 // a line under the picture
+    };
     struct View
     {
         bool title = false;        // the title: the logo and "press any button" in the middle, no rows
@@ -31,16 +59,44 @@ namespace kamite::menu_look
         bool mouse = false;        // the mouse's own hand is the pointer
         std::optional<Clock::time_point> chosen; // since when the selected row burns
         std::string confirm[2], cancel; // the buttons' pictures; no cancel: no Back
+        bool small = false;             // more rows, closer together (the OPTIONS list)
+        std::optional<Panel> panel;     // a settings page in place of the rows
+        bool dark = false;              // only the scene, darkened: a page of the overlay's own is over it (BUTTON MAPPING)
     };
     // How long a chosen row burns before it acts (main_menu's control)
     inline constexpr float kBurnSeconds = 0.50f;
 
     // The game thread. show: this is on the screen from now on.
     void show(View view);
-    // Before the first show, while the window is covered: every picture, letter and the fire this view needs with any of its rows selected
-    // is made ready (off the screen), so nothing loads while the menu moves
+    // Before the first show, while the window is covered: every picture and letter these rows need and the fire are made ready (off the
+    // screen, a part at each present), so nothing loads while the menu moves. A row marked locked: it is on a small page; the panel's
+    // lines: the titles' images. prepared: all of it is
     void prepare(View view);
+    [[nodiscard]] bool prepared();
     void hide();
-    // The row at a place in the window (heights of the window from its top left corner), of a page with this many rows, -1: none
-    int rowAt(float x, float y, size_t rows, bool heading);
+    // What is at a place in the window (heights of the window from its top left corner)
+    struct Spot
+    {
+        enum class Kind : uint8_t
+        {
+            None,
+            Row,     // a row (index), or a settings page's line, its name
+            Less,    // the line's value, its left half
+            More,    // its right half
+            Slider,  // a slider's bar (share: along it)
+            Scroll,  // the scroll bar (share: along it)
+            Prev,    // the pages either side
+            Next,
+            Confirm, // the foot's words
+            Back,
+        };
+        Kind kind = Kind::None;
+        int index = -1;
+        float share = 0.0f;
+    };
+    // wide: the window's width in its heights
+    Spot spotAt(const View &view, float x, float y, float wide);
+    float shareAt(float x);       // along a slider's bar, any x (a drag)
+    float scrollAt(float y);      // along the scroll bar, any y
+    inline constexpr int kPanelLines = 14; // shown at once
 } // namespace kamite::menu_look

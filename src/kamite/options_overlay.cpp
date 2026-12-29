@@ -91,6 +91,12 @@ namespace kamite::options_overlay
 
     void setTitleLetters(const std::string &name, float left, float right) { g_titleLetters[name] = {left, right}; }
 
+    float titleLeft(const std::string &name)
+    {
+        const auto found = g_titleLetters.find(name);
+        return found != g_titleLetters.end() ? found->second.first / 2467.0f : 0.0f; // the titles' canvas
+    }
+
     void setAssets(const std::string &labelFont, const std::string &helpFont, const std::string &titleDir)
     {
         g_labelFont = labelFont;

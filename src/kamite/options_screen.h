@@ -30,6 +30,10 @@ namespace kamite::options_screen
     // vibration) written into the game whenever they differ from GHR.ini's (a loaded save brings its own), and the
     // playing streams' volumes re-applied after a volume change.
     void onFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime);
+    // OPTIONS over the main menu's live scene (main_menu.cpp), without the game's own Options screen: open it, then a frame of it in every
+    // game frame until it says true (left; what waited is applied). Game thread.
+    void openOverScene();
+    bool frameOverScene(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime);
     // A game screen's hint lines as ours over the picture (menu_screens.cpp: the Techniques screen's, K Nov 29), sent
     // this game frame (game thread); onFrame takes them off once a frame passes without them. False (nothing sent)
     // while the pause menu's own hints are up. width2d: the game's 2D width; where: each hint's first and last overlay
