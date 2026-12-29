@@ -43,6 +43,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <initializer_list>
+#include <optional>
 #include <random>
 #include <string>
 #include <utility>
@@ -354,13 +355,15 @@ namespace kamite::main_menu
             std::string help;
             const char *lit; // its letters burning (resources/images/menu, tools/menu/make_menu_art.py)
         };
+        using Clock = std::chrono::steady_clock;
         Page g_page = Page::Press;
         std::vector<RowText> g_rows;
         const char *g_heading = "";      // over the rows: what they answer
         std::array<float, 12> g_burn{};  // how far each row's bar has burnt in, 0..1
+        std::optional<Clock::time_point> g_chosen; // since when the row is chosen: its bar burns, then it acts
         float g_hand = 0.0f;             // how far K's hand is out, 0..1 (not beside the mouse's own)
         int g_row = 0, g_mainRow = 0;
-        uint32_t g_pointerMoves = 0u, g_presses = 0u;
+        uint32_t g_pointerMoves = 0u, g_pointerPresses = 0u, g_presses = 0u;
         bool g_continue = false; // the load screen runs by itself, on the newest save
 
         std::string newestText()
@@ -380,6 +383,7 @@ namespace kamite::main_menu
             g_rows.clear();
             g_heading = "";
             g_burn = {}; // the new page's row burns in
+            g_chosen.reset();
             g_row = 0;
             switch (page)
             {
@@ -411,7 +415,6 @@ namespace kamite::main_menu
         }
 
         // Since when nothing was pressed or moved
-        using Clock = std::chrono::steady_clock;
         Clock::time_point g_lastTouch{};
         float idleSeconds() { return std::chrono::duration<float>(Clock::now() - g_lastTouch).count(); }
 
@@ -431,15 +434,17 @@ namespace kamite::main_menu
         }
 
         // The look (K, Dec 27 and 29, claude/launcher-scene.md): the scene over the whole window, dark at the left and the foot; pale
-        // western letters; the selected row a filled bar with a burnt end, its letters burning; K's hand before it unless the mouse,
-        // whose pointer it is, was used last. Everything in heights of the window from its left edge (toX makes them fractions of
-        // its width), so it stays put at every shape. The rows: the first's baseline, the step to the next, the capitals' height.
+        // western letters; the selected row a crimson bar cut diagonally at its end, its letters burning; the fire sweeps through the
+        // bar once it is chosen; K's hand before it unless the mouse, whose pointer it is, was used last. Everything in heights of the
+        // window from its left edge (toX makes them fractions of its width), so it stays put at every shape. The rows: the first's
+        // baseline, the step to the next, the capitals' height.
         constexpr float kLeft = 0.105f, kTop = 0.400f, kStep = 0.0722f, kLast = 0.850f, kCap = 0.040f, kLitCap = 0.047f;
         constexpr float kIndent = 0.018f, kHandIndent = 0.062f, kHandSize = 0.074f; // the selected row's, without and with the hand
-        constexpr float kBarW = 0.80f, kBarH = 0.082f, kBurnIn = 0.17f, kBurnOut = 0.12f; // the bar; seconds
+        constexpr float kBarW = 0.74f, kBarH = 0.082f, kBarTip = kBarW + 212.0f / 160.0f * kBarH; // the bar; the head of its diagonal end
+        constexpr float kBurnIn = 0.17f, kBurnOut = 0.12f, kFireSweep = 0.14f, kFire = 0.20f; // seconds; a chosen row acts after kFire
         constexpr float kMargin = 0.05f, kFootLine = 0.905f, kFoot = 0.957f, kFootCap = 0.0225f;
         // make_menu_art.py's pixels: the bar's height, its two parts' widths; the letters' canvas
-        constexpr float kArtBarH = 160.0f, kArtBarW = 2048.0f, kArtEndW = 320.0f;
+        constexpr float kArtBarH = 160.0f, kArtBarW = 2048.0f, kArtEndW = 256.0f;
         constexpr float kArtCap = 96.0f, kArtH = 192.0f, kArtBase = 144.0f, kArtLeft = 48.0f;
         constexpr uint32_t kPale = 0xFFC2DEECu, kCream = 0xFFB2D1DAu; // the rows; the foot (the OPTIONS help's)
 
@@ -532,7 +537,7 @@ namespace kamite::main_menu
             if (g_page == Page::Press)
                 rowText("PRESS ANY BUTTON", kLeft, kTop, kCap, faded(kPale, 0.62f + 0.38f * std::cos(2.6f * seconds)));
             if (*g_heading)
-                footText(g_heading, PS2X_UI_ALIGN_LEFT, kLeft * toX, kTop, 0.026f, wide - kLeft - kMargin);
+                footText(g_heading, PS2X_UI_ALIGN_LEFT, kLeft * toX, kTop - 0.010f, 0.026f, wide - kLeft - kMargin);
 
             const auto &list = g_rows;
             const RowPlace place = rowPlace();
@@ -543,22 +548,29 @@ namespace kamite::main_menu
             {
                 if (g_burn[i] <= 0.0f)
                     continue;
-                const float end = std::min(kBarW, 0.62f * wide) * ease(g_burn[i]), middle = place.top + place.step * static_cast<float>(i) - 0.5f * kCap;
+                const float middle = place.top + place.step * static_cast<float>(i) - 0.5f * kCap, endW = kArtEndW * kBarH / kArtBarH;
                 const uint32_t tint = locked(i) ? 0xFF909090u : 0xFFFFFFFFu;
-                const float edge = std::round(end * height) / height; // the two parts meet on a pixel
-                Ps2xScreenItem item{};
-                item.kind = PS2X_UI_SCREEN_LINE;
-                item.text = text(resource("images", "menu/bar.png"));
-                item.fill = tint;
-                item.x1 = edge * toX, item.y = item.y1 = middle;
-                item.stroke_width = kBarH;
-                item.x2 = 1.0f - edge / (kBarH / kArtBarH * kArtBarW), item.y2 = 1.0f; // the file's right end: its burnt end goes on from there
-                g_items.push_back(item);
-                const float endW = kArtEndW * kBarH / kArtBarH;
-                image("menu/bar_end.png", edge, middle - 0.5f * kBarH, endW, kBarH, tint);
+                float edge = 0.0f; // where the bar's two parts meet: on a pixel
+                const auto bar = [&](const char *fill, const char *cut, float grown) {
+                    edge = std::round(std::min(kBarW, 0.62f * wide) * grown * height) / height;
+                    Ps2xScreenItem item{};
+                    item.kind = PS2X_UI_SCREEN_LINE;
+                    item.text = text(resource("images", fill));
+                    item.fill = tint;
+                    item.x1 = edge * toX, item.y = item.y1 = middle;
+                    item.stroke_width = kBarH;
+                    item.x2 = 1.0f - edge / (kBarH / kArtBarH * kArtBarW), item.y2 = 1.0f; // the file's right end: the cut goes on from there
+                    g_items.push_back(item);
+                    image(cut, edge, middle - 0.5f * kBarH, endW, kBarH, tint);
+                };
+                bar("menu/bar.png", "menu/bar_end.png", ease(g_burn[i]));
+                const bool chosen = g_chosen && static_cast<int>(i) == g_row;
+                if (chosen)
+                    bar("menu/bar_hot.png", "menu/bar_hot_end.png",
+                        ease(std::clamp(std::chrono::duration<float>(Clock::now() - *g_chosen).count() / kFireSweep, 0.0f, 1.0f)));
                 const float ember = 0.62f + 0.22f * std::sin(7.3f * seconds) + 0.16f * std::sin(17.9f * seconds + 1.0f);
                 if (!locked(i))
-                    image("menu/bar_ember.png", edge, middle - 0.5f * kBarH, endW, kBarH, faded(0xFFFFFFFFu, g_burn[i] < 1.0f ? 1.0f : ember));
+                    image("menu/bar_ember.png", edge, middle - 0.5f * kBarH, endW, kBarH, faded(0xFFFFFFFFu, chosen || g_burn[i] < 1.0f ? 1.0f : ember));
             }
             for (size_t i = 0; i < count; ++i)
             {
@@ -628,17 +640,17 @@ namespace kamite::main_menu
         }
         void clear() { host_ui::SetWindowScreen(nullptr, 0u, nullptr, 0u); }
 
+        // What a row does, once its bar has burnt (its sound came with the press)
         void choose(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, Row row)
         {
+            g_chosen.reset();
             switch (row)
             {
             case Row::NewGame:
-                sound(rdram, ctx, runtime, kSeOk);
                 setPage(Page::Difficulty);
                 break;
             case Row::Continue:
             case Row::LoadGame:
-                sound(rdram, ctx, runtime, kSeOk);
                 g_mainRow = g_row;
                 g_continue = row == Row::Continue;
                 if (g_continue)
@@ -648,7 +660,6 @@ namespace kamite::main_menu
                 setPhase(Phase::LoadFade);
                 break;
             case Row::Options:
-                sound(rdram, ctx, runtime, kSeOk);
                 g_mainRow = g_row;
                 clear();
                 // SubScrOn does nothing with a cutscene's state bits on
@@ -658,27 +669,18 @@ namespace kamite::main_menu
                 setPhase(Phase::Options);
                 break;
             case Row::Quit:
-                sound(rdram, ctx, runtime, kSeOk);
                 setPage(Page::Quit);
                 break;
             case Row::No:
-                sound(rdram, ctx, runtime, kSeBack);
                 setPage(Page::Main, true);
                 break;
             case Row::Yes:
-                sound(rdram, ctx, runtime, kSeOk);
                 KM_INFO(Game, "main menu: quit");
                 runtime->requestStop();
                 break;
             case Row::Easy:
             case Row::Normal:
             case Row::Hard:
-                if (row == Row::Hard && !hardUnlocked())
-                {
-                    sound(rdram, ctx, runtime, kSeBack);
-                    break;
-                }
-                sound(rdram, ctx, runtime, kSeOk);
                 clear();
                 call(rdram, ctx, runtime, kSetDifficulty, {kCoreSave, static_cast<uint32_t>(row) - static_cast<uint32_t>(Row::Easy)});
                 call(rdram, ctx, runtime, kGameInit, {kCoreSave});
@@ -696,9 +698,17 @@ namespace kamite::main_menu
             const uint32_t presses = ps2_host_input::anyPresses();
             const bool any = std::exchange(g_presses, presses) != presses;
             const ps2_host_input::MenuPointer pointer = ps2_host_input::menuPointer();
+            const bool clicked = std::exchange(g_pointerPresses, pointer.presses) != pointer.presses;
             if (any || pressed != 0u || repeat != 0u || pointer.moves != g_pointerMoves || !ps2x::host::IsWindowFocused())
                 g_lastTouch = Clock::now(); // no trailer beside another window
             const int count = static_cast<int>(g_rows.size());
+            if (g_chosen) // the fire runs through its bar: nothing else is heard till it acts
+            {
+                g_pointerMoves = pointer.moves;
+                if (std::chrono::duration<float>(Clock::now() - *g_chosen).count() >= kFire)
+                    choose(rdram, ctx, runtime, g_rows[static_cast<size_t>(g_row)].row);
+                return;
+            }
             if (count == 0) // press any button
             {
                 g_pointerMoves = pointer.moves;
@@ -723,10 +733,11 @@ namespace kamite::main_menu
                 const float height = window[3] - window[1], x = pointer.x / height;
                 const RowPlace place = rowPlace();
                 const float row = (pointer.y / height - (place.top - 0.5f * (place.step + kCap))) / place.step; // each row's whole band
-                if (x < kBarW && row >= 0.0f && row < static_cast<float>(count))
+                if (x < kBarTip && row >= 0.0f && row < static_cast<float>(count))
                     over = static_cast<int>(row);
             }
-            if (over >= 0 && over != g_row && !pointer.held && pointer.moves != g_pointerMoves)
+            // a click takes the row it is on, also one that came up under a mouse at rest (NEW GAME's click, then EASY there)
+            if (over >= 0 && over != g_row && (clicked || (!pointer.held && pointer.moves != g_pointerMoves)))
             {
                 g_row = over;
                 sound(rdram, ctx, runtime, kSeMove);
@@ -734,7 +745,13 @@ namespace kamite::main_menu
             g_pointerMoves = pointer.moves;
             ps2_host_input::setMenuPointer(over >= 0);
             if ((pressed & kOk) != 0u)
-                choose(rdram, ctx, runtime, g_rows[static_cast<size_t>(g_row)].row);
+            {
+                const Row row = g_rows[static_cast<size_t>(g_row)].row;
+                const bool locked = row == Row::Hard && !hardUnlocked();
+                sound(rdram, ctx, runtime, locked || row == Row::No ? kSeBack : kSeOk);
+                if (!locked)
+                    g_chosen = Clock::now();
+            }
             else if ((pressed & kCancel) != 0u && g_page != Page::Main)
             {
                 sound(rdram, ctx, runtime, kSeBack);
