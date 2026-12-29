@@ -137,6 +137,7 @@ set(KAMITE_HOST_SOURCES
     kamite/ses_bank.cpp
     kamite/gene_costume.cpp
     kamite/main_menu.cpp
+    kamite/menu_look.cpp
     kamite/menu_music.cpp
     kamite/olivia_player_build.cpp
     kamite/jukebox.cpp
@@ -612,7 +613,7 @@ if(KAMITE_GPU)
     if(NOT TARGET SDL3::SDL3-shared)
         message(FATAL_ERROR "KAMITE_GPU needs SDL3 (runtime/ps2xRuntime/CMakeLists.txt, PS2X_ENABLE_SDL_GPU)")
     endif()
-    target_sources(kamite PRIVATE kamite/render/gpu/draw_plan.cpp kamite/render/gpu/renderer.cpp
+    target_sources(kamite PRIVATE kamite/render/gpu/draw_plan.cpp kamite/render/gpu/renderer.cpp kamite/render/ui/menu_fire.cpp
         kamite/render/textures/gs_memory.cpp kamite/render/textures/gs_clut.cpp kamite/render/textures/texture.cpp)
     target_link_libraries(kamite PRIVATE SDL3::SDL3-shared)
     # The swap's step 4 B: replacement textures of our own (replacements.cpp): PNG by stb_image (github.com/nothings/stb v2.30,

@@ -7,6 +7,7 @@
 #include "imgui_internal.h" // ImGui::RegisterUserTexture (the screen's images)
 
 #include <algorithm>
+#include <atomic>
 #include <cfloat>
 #include <chrono>
 #include <cmath>
@@ -68,7 +69,12 @@ namespace
         std::vector<float> drawn; // each item's place at the last draw (x0 y0 x1 y1, client pixels; 0s: none)
     };
     std::mutex g_screenMutex;
-    ScreenLayer g_screen, g_windowScreen; // placed in the picture (SetScreen) / in the whole window (SetWindowScreen)
+    ScreenLayer g_screen; // placed in the picture (SetScreen)
+    // The main menu's, in the whole window: built anew at each present (SetWindowScreen)
+    std::atomic<WindowScreenFn> g_windowBuild{nullptr};
+    std::atomic<bool> g_windowMoves{false};
+    WindowScreen g_window; // the drawing thread
+    ScreenLayer g_windowScreen;
     // SetCover: from cover.from to cover.to between two times
     struct Cover
     {
@@ -645,7 +651,9 @@ namespace
             {
                 if (item.align == PS2X_UI_ALIGN_LEFT && item.x1 == item.x) // as wide as the file's proportions make it
                     drawn[2] = a.x + (b.y - a.y) * static_cast<float>(tex->Width) / static_cast<float>(tex->Height);
-                list->AddImage(tex->GetTexRef(), a, ImVec2(drawn[2], b.y), ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), item.fill);
+                const float wide = std::max(drawn[2] - a.x, 1.0f);
+                const float u0 = item.y2 > 0.0f ? std::clamp(item.x2 * h / wide, 0.0f, 1.0f) : 0.0f, u1 = item.y2 > 0.0f ? std::clamp(item.y2 * h / wide, u0, 1.0f) : 1.0f;
+                list->AddImage(tex->GetTexRef(), ImVec2(a.x + u0 * wide, a.y), ImVec2(a.x + u1 * wide, b.y), ImVec2(u0, 0.0f), ImVec2(u1, 1.0f), item.fill);
             }
             return;
         }
@@ -690,7 +698,7 @@ namespace
         std::lock_guard<std::mutex> lock(g_screenMutex);
         if (layer.items.empty())
             return;
-        if (&layer == &g_screen && ++layer.stale > kScreenStaleLimit) // the main menu stays through a slow frame: it always clears its own
+        if (&layer == &g_screen && ++layer.stale > kScreenStaleLimit)
         {
             layer.items.clear();
             layer.strings.clear();
@@ -716,6 +724,12 @@ namespace
                 DrawScreenRect(list, item, x0, y0, w, h);
             else if (item.kind == PS2X_UI_SCREEN_IMAGE)
                 DrawScreenImage(list, item, str(item.text), x0, y0, w, h, drawn);
+            else if (item.kind == PS2X_UI_SCREEN_FIRE)
+            {
+                if (const uint64_t fire = menu_fire::Texture())
+                    list->AddImage(ImTextureRef(static_cast<ImTextureID>(fire)), ImVec2(x0 + item.x * w, y0 + item.y * h),
+                                   ImVec2(x0 + item.x1 * w, y0 + item.y1 * h), ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), item.fill);
+            }
             else if (item.kind == PS2X_UI_SCREEN_LINE)
                 DrawScreenLine(list, item, str(item.text), x0, y0, w, h);
         }
@@ -810,9 +824,25 @@ void SetScreen(const Ps2xScreenItem *items, uint32_t count, const char *strings,
     SetLayer(g_screen, items, count, strings, bytes);
 }
 
-void SetWindowScreen(const Ps2xScreenItem *items, uint32_t count, const char *strings, uint32_t bytes)
+void SetWindowScreen(WindowScreenFn build)
 {
-    SetLayer(g_windowScreen, items, count, strings, bytes);
+    g_windowBuild.store(build, std::memory_order_release);
+    if (!build)
+        g_windowMoves.store(false, std::memory_order_relaxed);
+}
+
+const menu_fire::Fire &BuildWindowScreen(float width, float height)
+{
+    g_window.items.clear();
+    g_window.strings.clear();
+    g_window.fire = {};
+    g_window.moves = false;
+    if (const WindowScreenFn build = g_windowBuild.load(std::memory_order_acquire))
+        build(width, height, g_window);
+    g_windowMoves.store(g_window.moves, std::memory_order_relaxed);
+    SetLayer(g_windowScreen, g_window.items.data(), static_cast<uint32_t>(g_window.items.size()), g_window.strings.data(),
+             static_cast<uint32_t>(g_window.strings.size()));
+    return g_window.fire;
 }
 
 void SetCover(uint32_t bgr, float alpha, float seconds)
@@ -824,6 +854,8 @@ void SetCover(uint32_t bgr, float alpha, float seconds)
 
 bool Animating()
 {
+    if (g_windowMoves.load(std::memory_order_relaxed))
+        return true;
     std::lock_guard<std::mutex> lock(g_coverMutex);
     return g_cover.now() != g_cover.to;
 }

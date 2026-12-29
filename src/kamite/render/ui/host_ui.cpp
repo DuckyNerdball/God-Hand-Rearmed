@@ -38,6 +38,7 @@ namespace kamite::host_ui
 	namespace
 	{
 		ImGuiContext* g_ctx = nullptr;
+		SDL_GPUDevice* g_dev = nullptr;
 		std::atomic<bool> g_open{false}; // the host thread writes, the game layer's calls read
 		bool g_gl = false; // the swap's step 5: the device is OpenGL ES's, the overlays drawn by ImGui's OpenGL ES 3 backend
 		bool g_failed = false;
@@ -114,6 +115,8 @@ namespace kamite::host_ui
 		ImFont* osd = io.Fonts->AddFontFromFileTTF(roboto.c_str(), 20.0f, &config);
 		overlay_ui::SetOsdFont(osd ? osd : io.Fonts->AddFontDefault());
 		overlay_ui::SetImageLoader(&LoadPng);
+		g_dev = dev;
+		menu_fire::Open(dev); // without it: the rows without their bars
 #if KAMITE_GLES
 		if (kamite::gpu::gles::Active())
 		{
@@ -182,6 +185,7 @@ namespace kamite::host_ui
 		io.DeltaTime = std::clamp(std::chrono::duration<float>(now - g_last).count(), 1.0e-4f, 0.25f);
 		g_last = now;
 		io.DisplaySize = ImVec2(static_cast<float>(std::max(1u, width)), static_cast<float>(std::max(1u, height)));
+		menu_fire::Draw(g_dev, cb, overlay_ui::BuildWindowScreen(io.DisplaySize.x, io.DisplaySize.y), io.DisplaySize.y);
 		if (rect[2] > rect[0] && rect[3] > rect[1])
 		{
 			std::memcpy(g_rect, rect, sizeof(g_rect));
@@ -250,12 +254,7 @@ namespace kamite::host_ui
 			overlay_ui::SetScreen(static_cast<const Ps2xScreenItem*>(items), count, strings, bytes);
 		return g_open;
 	}
-	bool SetWindowScreen(const void* items, uint32_t count, const char* strings, uint32_t bytes)
-	{
-		if (g_open)
-			overlay_ui::SetWindowScreen(static_cast<const Ps2xScreenItem*>(items), count, strings, bytes);
-		return g_open;
-	}
+	void SetWindowScreen(WindowScreenFn build) { overlay_ui::SetWindowScreen(build); }
 	void SetCover(uint32_t bgr, float alpha, float seconds) { overlay_ui::SetCover(bgr, alpha, seconds); }
 	bool WindowRect(float* out) { return g_open && overlay_ui::WindowRect(out); }
 	bool Animating() { return g_open && overlay_ui::Animating(); }
@@ -273,7 +272,7 @@ namespace kamite::host_ui
 	bool SetLabels(const float*, const uint32_t*, const char*, uint32_t) { return false; }
 	uint32_t LinesForPicture() { return 0u; }
 	bool SetScreen(const void*, uint32_t, const char*, uint32_t) { return false; }
-	bool SetWindowScreen(const void*, uint32_t, const char*, uint32_t) { return false; }
+	void SetWindowScreen(WindowScreenFn) {}
 	void SetCover(uint32_t, float, float) {}
 	bool WindowRect(float*) { return false; }
 	bool Animating() { return false; }

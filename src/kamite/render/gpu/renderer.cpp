@@ -20,6 +20,7 @@
 #include "runtime/gs/gs_aspect.h"
 #include "ps2_host.h"
 #include "kamite/render/ui/host_ui.h"
+#include "kamite/render/ui/menu_fire.h"
 
 #include "kamite/render/gpu/gpu_shaders.h" // generated at build time (shaders/shaders.txt, shaderc/gpu_shaderc.cpp)
 #include "kamite/render/gpu/gpu_gles.h"	   // KAMITE_GLES: OpenGL ES 3.0 behind SDL_GPU's names (the swap's step 5)
@@ -77,6 +78,15 @@ namespace kamite::gpu
 				if (!b.dxbc)
 					return f;
 			return f | SDL_GPU_SHADERFORMAT_DXBC;
+		}
+
+		// the one of them this device takes
+		SDL_GPUShaderFormat ShaderFormatFor(SDL_GPUDevice* dev)
+		{
+			const SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(dev) & BuiltShaderFormats();
+			return (formats & SDL_GPU_SHADERFORMAT_SPIRV) ? SDL_GPU_SHADERFORMAT_SPIRV
+				   : (formats & SDL_GPU_SHADERFORMAT_DXBC) ? SDL_GPU_SHADERFORMAT_DXBC
+														   : formats & SDL_GPU_SHADERFORMAT_PRIVATE;
 		}
 
 		// step 4 E: the SDL_GPU drivers to try, in order. KAMITE_GPU_DRIVER (dev: the replays' check, the picture dump, CI's pipeline
@@ -613,25 +623,27 @@ namespace kamite::gpu
 		};
 
 		// ---------------------------------------------------------------------------------------------------------------
-		SDL_GPUShader* Renderer::Shader(const char* name, SDL_GPUShaderStage stage, u32 samplers, u32 uniforms)
+		// a shader of gpu_shaders.h in this format; null: SDL_GetError says why
+		SDL_GPUShader* MakeShader(SDL_GPUDevice* dev, SDL_GPUShaderFormat format, const char* name, SDL_GPUShaderStage stage, u32 samplers,
+			u32 uniforms)
 		{
 			const ShaderBlob* b = FindShader(name);
 			if (!b)
 			{
-				Error(std::string("no shader ") + name);
+				SDL_SetError("no shader %s", name);
 				return nullptr;
 			}
 			SDL_GPUShaderCreateInfo ci = {};
-			const bool dxbc = m_shaderFormat == SDL_GPU_SHADERFORMAT_DXBC;
+			const bool dxbc = format == SDL_GPU_SHADERFORMAT_DXBC;
 			ci.code_size = dxbc ? b->dxbc_size : b->size;
 			ci.code = dxbc ? b->dxbc : b->data;
 			ci.entrypoint = "main";
-			ci.format = m_shaderFormat;
+			ci.format = format;
 			ci.stage = stage;
 			ci.num_samplers = samplers;
 			ci.num_uniform_buffers = uniforms;
 #if KAMITE_GLES
-			if (m_shaderFormat == SDL_GPU_SHADERFORMAT_PRIVATE) // the GLES back end: GLSL ES 3.00 and its names by slot
+			if (format == SDL_GPU_SHADERFORMAT_PRIVATE) // the GLES back end: GLSL ES 3.00 and its names by slot
 			{
 				ci.code = reinterpret_cast<const Uint8*>(b->gles);
 				ci.code_size = std::strlen(b->gles);
@@ -640,9 +652,15 @@ namespace kamite::gpu
 				SDL_SetStringProperty(ci.props, KAMITE_GL_PROP_SHADER_SAMPLERS, b->gles_samplers);
 			}
 #endif
-			SDL_GPUShader* s = SDL_CreateGPUShader(m_dev, &ci);
+			SDL_GPUShader* s = SDL_CreateGPUShader(dev, &ci);
 			if (ci.props)
 				SDL_DestroyProperties(ci.props);
+			return s;
+		}
+
+		SDL_GPUShader* Renderer::Shader(const char* name, SDL_GPUShaderStage stage, u32 samplers, u32 uniforms)
+		{
+			SDL_GPUShader* s = MakeShader(m_dev, m_shaderFormat, name, stage, samplers, uniforms);
 			if (!s)
 				Error(std::string("shader ") + name + ": " + SDL_GetError());
 			return s;
@@ -3230,11 +3248,8 @@ namespace kamite::gpu
 				Error(std::string("SDL_GPU device: ") + SDL_GetError());
 				return false;
 			}
-			const SDL_GPUShaderFormat formats = SDL_GetGPUShaderFormats(m_dev) & BuiltShaderFormats();
-			m_shaderFormat = (formats & SDL_GPU_SHADERFORMAT_SPIRV) ? SDL_GPU_SHADERFORMAT_SPIRV
-							 : (formats & SDL_GPU_SHADERFORMAT_DXBC) ? SDL_GPU_SHADERFORMAT_DXBC
-																	 : SDL_GPU_SHADERFORMAT_PRIVATE;
-			if (!(formats & m_shaderFormat))
+			m_shaderFormat = ShaderFormatFor(m_dev);
+			if (m_shaderFormat == SDL_GPU_SHADERFORMAT_INVALID)
 			{
 				Error(std::string("no shaders built for ") + SDL_GetGPUDeviceDriver(m_dev));
 				return false;
@@ -3784,14 +3799,28 @@ namespace kamite::gpu
 					SDL_ReleaseGPUFence(dev, f);
 					f = nullptr;
 				}
-			// a new picture, or the old one again after 100 ms (a resize, the window shown again)
+			// a new picture, or the old one again after 100 ms (a resize, the window shown again). While a menu of ours moves: the newest
+			// picture at every refresh of the display, whatever the game's own rate (30 in a cutscene)
+			const bool animating = kamite::host_ui::Animating();
+			static std::chrono::steady_clock::time_point nextPresent{};
+			if (animating)
+			{
+				const SDL_DisplayMode* display = SDL_GetCurrentDisplayMode(SDL_GetDisplayForWindow(win));
+				const double rate = std::clamp(display && display->refresh_rate > 0.0f ? static_cast<double>(display->refresh_rate) : 60.0, 30.0, 360.0);
+				const auto period = std::chrono::duration_cast<std::chrono::steady_clock::duration>(std::chrono::duration<double>(1.0 / rate));
+				const auto now = std::chrono::steady_clock::now();
+				nextPresent = nextPresent + period < now ? now : nextPresent + period; // late: from here on
+				if (nextPresent > now)
+					SDL_DelayPrecise(static_cast<Uint64>(std::chrono::duration_cast<std::chrono::nanoseconds>(nextPresent - now).count()));
+			}
 			int slotIndex = -1;
 			Shared::Shown slot;
 			{
 				std::unique_lock<std::mutex> lock(s.shown_m);
-				s.shown_cv.wait_for(lock, std::chrono::milliseconds(20), [&] { return s.shown_seq != presentedSeq; });
+				if (!animating)
+					s.shown_cv.wait_for(lock, std::chrono::milliseconds(20), [&] { return s.shown_seq != presentedSeq; });
 				const bool fresh = s.shown_seq != presentedSeq;
-				if (!fresh && std::chrono::steady_clock::now() - lastPresent < std::chrono::milliseconds(kamite::host_ui::Animating() ? 15 : 100))
+				if (!fresh && !animating && std::chrono::steady_clock::now() - lastPresent < std::chrono::milliseconds(100))
 					return;
 				presentedSeq = s.shown_seq;
 				slotIndex = s.shown_latest;
@@ -4164,6 +4193,11 @@ namespace kamite::gpu
 
 	const char* ApiName() { return g_apiName; }
 
+	SDL_GPUShader* OverlayShader(SDL_GPUDevice* dev, const char* name, bool vertex, uint32_t samplers, uint32_t uniforms)
+	{
+		return MakeShader(dev, ShaderFormatFor(dev), name, vertex ? SDL_GPU_SHADERSTAGE_VERTEX : SDL_GPU_SHADERSTAGE_FRAGMENT, samplers, uniforms);
+	}
+
 	void ShowPlain(float red, float green, float blue)
 	{
 		SDL_Window* win = static_cast<SDL_Window*>(ps2x::host::sdlWindow());
@@ -4228,9 +4262,13 @@ namespace kamite::gpu
 		setenv("KAMITE_GPU_DRIVER", driver, 1);
 #endif
 		Renderer r;
-		const bool ok = r.Open(Settings{}, "");
+		const bool drawing = r.Open(Settings{}, "");
+		const bool ok = drawing && kamite::menu_fire::Open(r.Device());
+		std::fprintf(stderr, "[gpu] pipeline check on %s: %s\n", driver,
+			ok ? "every pipeline built" : drawing ? "the menus' fire has none" : r.FirstError().c_str());
+		if (drawing)
+			kamite::menu_fire::Close(r.Device());
 		r.Close(nullptr);
-		std::fprintf(stderr, "[gpu] pipeline check on %s: %s\n", driver, ok ? "every pipeline built" : r.FirstError().c_str());
 		return ok ? 0 : 1;
 	}
 } // namespace kamite::gpu

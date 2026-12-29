@@ -2005,11 +2005,12 @@ namespace kamite
             // 0x30D168 never stores less than 2. The 60 FPS mode's fixes assume one vblank a frame, so in a cutscene
             // they halved 33 ms frames: the cloth took its real step every other frame with a half step between (Gene's
             // coat and Olivia's hair jittered in the hotel cutscene, K Nov 1, overlay "Game 30 FPS"). The mode stands
-            // down for the cutscene's frames (as when the player switches it), exactly the PS2's cutscene.
+            // down for the cutscene's frames (as when the player switches it), exactly the PS2's cutscene. The main menu's held
+            // cutscene (main_menu::sceneAt60) takes half steps instead: one vblank a frame, the mode's fixes as in play.
             {
                 uint32_t sta = 0;
                 std::memcpy(&sta, &ram8(rdram, game::GameWork::address(game::GameWork::kFlags5E4)), sizeof(sta));
-                const bool cutscene = (sta & game::Sta::kEvent) != 0u;
+                const bool cutscene = (sta & game::Sta::kEvent) != 0u && !main_menu::sceneAt60();
                 if (g_ownDivider1Room != roomNow(rdram))
                     g_ownDivider1Room = 0xFFFFFFFFu;
                 const bool own = g_ownDivider1Room != 0xFFFFFFFFu;

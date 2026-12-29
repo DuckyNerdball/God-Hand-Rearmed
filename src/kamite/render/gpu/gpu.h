@@ -7,6 +7,9 @@
 #include <cstdio>
 #include <string>
 
+struct SDL_GPUDevice;
+struct SDL_GPUShader;
+
 namespace kamite::gpu
 {
 	// A dev replay starts (src/kamite/render/native_render.cpp report): the renderer opens its device and takes the frame list's
@@ -31,4 +34,6 @@ namespace kamite::gpu
 	// CI / dev (GHR --gpu-pipelines <driver>; the swap's step 3 part 3): opens SDL_GPU on that driver (vulkan, direct3d12), builds
 	// every pipeline of the closed key set from gpu_shaders.h as a replay's start does, and says so on stderr. 0: all built.
 	int PipelineCheck(const char* driver);
+	// A shader of shaders.txt for the overlays' own drawing (ui/menu_fire.cpp), in the device's format. Null: SDL_GetError says why
+	SDL_GPUShader* OverlayShader(SDL_GPUDevice* dev, const char* name, bool vertex, uint32_t samplers, uint32_t uniforms);
 } // namespace kamite::gpu

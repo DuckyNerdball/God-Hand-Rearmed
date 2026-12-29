@@ -22,6 +22,7 @@
 #include "kamite/game_layout.h"
 #include "kamite/game_options.h"
 #include "kamite/log.h"
+#include "kamite/menu_look.h"
 #include "kamite/menu_music.h"
 #include "kamite/options_screen.h"
 #include "kamite/paths.h"
@@ -33,7 +34,6 @@
 #include "ps2_host_input.h"
 #include "ps2_runtime_macros.h"
 #include "runtime/ee_scheduler.h"
-#include "runtime/ps2_ui.h"
 
 #include <algorithm>
 #include <array>
@@ -240,6 +240,24 @@ namespace kamite::main_menu
             return cut != 0u && (rd<uint8_t>(cut + 5u) & 2u) != 0u;
         }
 
+        // Half a frame on in the held cut, but never between a motion's last key and its loop: posed there it loses its place for good
+        float halfFrameOn(float frame)
+        {
+            const uint32_t actors = rd<uint32_t>(kEventActor + 4u), works = rd<uint32_t>(kEventActor + 0x14u);
+            const float next = frame + 0.5f;
+            if (actors > 64u || !valid(works, 0x48u * std::max(actors, 1u)))
+                return frame + 1.0f;
+            for (uint32_t i = 0; i < actors; ++i)
+            {
+                const uint32_t actorCut = rd<uint32_t>(works + 0x48u * i + 0x44u) + 0x1Cu * g_scene.cut;
+                const uint32_t loop = valid(actorCut, 0x1Cu) ? rd<uint32_t>(actorCut + 8u) & PS2_RAM_MASK : 0u;
+                const uint16_t length = valid(loop, 8u) ? rd<uint16_t>(loop + 4u) : uint16_t{0}; // MOTION_DATA::m_FrameNum
+                if (length > 1u && std::fmod(next, static_cast<float>(length)) > static_cast<float>(length - 1u))
+                    return frame + 1.0f;
+            }
+            return next;
+        }
+
         // The held cut: its own motions in the loop slots (the camera's and each actor's), the stay bit, the player at its start
         void holdCut()
         {
@@ -355,13 +373,12 @@ namespace kamite::main_menu
             std::string help;
             const char *lit; // its letters burning (resources/images/menu, tools/menu/make_menu_art.py)
         };
-        using Clock = std::chrono::steady_clock;
+        using Clock = menu_look::Clock;
         Page g_page = Page::Press;
         std::vector<RowText> g_rows;
         const char *g_heading = "";      // over the rows: what they answer
-        std::array<float, 12> g_burn{};  // how far each row's bar has burnt in, 0..1
+        uint32_t g_pageNumber = 0u;      // a new one: other rows (menu_look)
         std::optional<Clock::time_point> g_chosen; // since when the row is chosen: its bar burns, then it acts
-        float g_hand = 0.0f;             // how far K's hand is out, 0..1 (not beside the mouse's own)
         int g_row = 0, g_mainRow = 0;
         uint32_t g_pointerMoves = 0u, g_pointerPresses = 0u, g_presses = 0u;
         bool g_continue = false; // the load screen runs by itself, on the newest save
@@ -382,7 +399,7 @@ namespace kamite::main_menu
             g_page = page;
             g_rows.clear();
             g_heading = "";
-            g_burn = {}; // the new page's row burns in
+            ++g_pageNumber;
             g_chosen.reset();
             g_row = 0;
             switch (page)
@@ -418,227 +435,59 @@ namespace kamite::main_menu
         Clock::time_point g_lastTouch{};
         float idleSeconds() { return std::chrono::duration<float>(Clock::now() - g_lastTouch).count(); }
 
-        std::vector<Ps2xScreenItem> g_items;
-        std::string g_strings;
-        uint32_t text(const std::string &s)
-        {
-            const uint32_t offset = static_cast<uint32_t>(g_strings.size());
-            g_strings += s;
-            g_strings += '\0';
-            return offset;
-        }
-        std::string resource(const char *folder, const char *file)
-        {
-            const std::u8string path = (paths::resources() / folder / file).u8string();
-            return std::string(path.begin(), path.end());
-        }
-
-        // The look (K, Dec 27 and 29, claude/launcher-scene.md): the scene over the whole window, dark at the left and the foot; pale
-        // western letters; the selected row a crimson bar cut diagonally at its end, its letters burning; the fire sweeps through the
-        // bar once it is chosen; K's hand before it unless the mouse, whose pointer it is, was used last. Everything in heights of the
-        // window from its left edge (toX makes them fractions of its width), so it stays put at every shape. The rows: the first's
-        // baseline, the step to the next, the capitals' height.
-        constexpr float kLeft = 0.105f, kTop = 0.400f, kStep = 0.0722f, kLast = 0.850f, kCap = 0.040f, kLitCap = 0.047f;
-        constexpr float kIndent = 0.018f, kHandIndent = 0.062f, kHandSize = 0.074f; // the selected row's, without and with the hand
-        constexpr float kBarW = 0.74f, kBarH = 0.082f, kBarTip = kBarW + 212.0f / 160.0f * kBarH; // the bar; the head of its diagonal end
-        constexpr float kBurnIn = 0.17f, kBurnOut = 0.12f, kFireSweep = 0.14f, kFire = 0.20f; // seconds; a chosen row acts after kFire
-        constexpr float kMargin = 0.05f, kFootLine = 0.905f, kFoot = 0.957f, kFootCap = 0.0225f;
-        // make_menu_art.py's pixels: the bar's height, its two parts' widths; the letters' canvas
-        constexpr float kArtBarH = 160.0f, kArtBarW = 2048.0f, kArtEndW = 256.0f;
-        constexpr float kArtCap = 96.0f, kArtH = 192.0f, kArtBase = 144.0f, kArtLeft = 48.0f;
-        constexpr uint32_t kPale = 0xFFC2DEECu, kCream = 0xFFB2D1DAu; // the rows; the foot (the OPTIONS help's)
-
-        // The rows' first baseline and step: closer when they would run into the foot
-        struct RowPlace
-        {
-            float top, step;
-        };
-        RowPlace rowPlace()
-        {
-            const float top = *g_heading ? kTop + kStep : kTop;
-            return {top, g_rows.size() < 2u ? kStep : std::min(kStep, (kLast - top) / static_cast<float>(g_rows.size() - 1u))};
-        }
-
-        // The rows' movement since the last frame
-        void animate()
-        {
-            static Clock::time_point last{};
-            const Clock::time_point now = Clock::now();
-            const float dt = std::clamp(std::chrono::duration<float>(now - std::exchange(last, now)).count(), 0.0f, 0.1f);
-            for (size_t i = 0; i < g_burn.size(); ++i)
-                g_burn[i] = std::clamp(g_burn[i] + (static_cast<int>(i) == g_row ? dt / kBurnIn : -dt / kBurnOut), 0.0f, 1.0f);
-            const bool mouse = ps2_host_input::menuPointer().shown;
-            g_hand = std::clamp(g_hand + (mouse ? -dt : dt) / kBurnOut, 0.0f, 1.0f);
-        }
-
-        void draw()
+        // What is on the screen, drawn on the window's thread (menu_look)
+        void show()
         {
             static int traced = -1; // the menu walker reads it
             if (const int now = static_cast<int>(g_page) * 16 + g_row; std::exchange(traced, now) != now)
                 KM_TRACE(Game, "main menu: page " << static_cast<int>(g_page) << " row " << (g_rows.empty() ? "-" : g_rows[static_cast<size_t>(g_row)].text));
-            float window[4] = {};
-            if (!host_ui::WindowRect(window))
-                return;
-            animate();
-            const float height = window[3] - window[1], toX = height / (window[2] - window[0]), wide = 1.0f / toX;
-            const float seconds = std::chrono::duration<float>(Clock::now().time_since_epoch() % std::chrono::minutes(10)).count();
-            const std::string sharp = "|" + std::to_string(static_cast<int>(std::ceil(height / 360.0f)) * 360); // ScreenImageFor
-            g_items.clear();
-            g_strings.clear();
-            const auto faded = [](uint32_t colour, float k) {
-                return (static_cast<uint32_t>(static_cast<float>(colour >> 24) * std::clamp(k, 0.0f, 1.0f)) << 24) | (colour & 0xFFFFFFu);
-            };
-            const auto image = [&](const char *file, float x, float y, float width, float tall, uint32_t tint) {
-                Ps2xScreenItem item{};
-                item.kind = PS2X_UI_SCREEN_IMAGE;
-                item.text = text(resource("images", file) + sharp);
-                item.fill = tint;
-                item.x = x * toX, item.y = y, item.x1 = (x + width) * toX, item.y1 = y + tall;
-                g_items.push_back(item);
-            };
-            const std::string western = resource("fonts", "Wendyville.ttf"), plain = resource("fonts", "DejaVuSans-Bold.ttf");
-            const auto rowText = [&](const char *s, float x, float y, float cap, uint32_t fill) {
-                Ps2xScreenItem item{};
-                item.kind = PS2X_UI_SCREEN_TEXT;
-                item.text = text(s);
-                item.font = text(western);
-                item.fill = fill;
-                item.shadow = faded(0xC0000000u, static_cast<float>(fill >> 24) / 255.0f);
-                item.shadow_x = 0.0016f, item.shadow_y = 0.0032f;
-                item.scale_x = 1.0f;
-                item.tracking = cap * 6.0f / kArtCap;
-                item.size = cap;
-                item.x = x * toX, item.y = y;
-                g_items.push_back(item);
-            };
-            // The foot's font and shadow: the OPTIONS help's (options_overlay)
-            const auto footText = [&](const char *s, uint32_t align, float x, float y, float cap, float maxWidth) {
-                Ps2xScreenItem item{};
-                item.kind = PS2X_UI_SCREEN_TEXT;
-                item.align = align;
-                item.text = text(s);
-                item.font = text(plain);
-                item.fill = kCream;
-                item.shadow = 0xBE000000u, item.shadow_x = 0.12f * cap, item.shadow_y = 0.11f * cap;
-                item.scale_x = 0.73f * 7.0f / 6.0f;
-                item.size = cap;
-                item.max_width = maxWidth;
-                item.x = x, item.y = y;
-                g_items.push_back(item);
-            };
-
-            image("menu/shade.png", 0.0f, 0.0f, wide, 1.0f, 0xFFFFFFFFu);
-            // the logo's layers: one canvas (2800 x 1223), REARMED's letters white in the file
-            constexpr float kLogoW = 0.52f, kLogoH = kLogoW * 1223.0f / 2800.0f, kLogoY = 0.028f;
-            for (const char *layer : {"kana.png", "logo.png", "rearmed.png"})
-                image(layer, kMargin, kLogoY, kLogoW, kLogoH, 0xFFFFFFFFu);
-            image("rearmed_text.png", kMargin, kLogoY, kLogoW, kLogoH, 0xFF5ACEF0u);
-
-            if (g_page == Page::Press)
-                rowText("PRESS ANY BUTTON", kLeft, kTop, kCap, faded(kPale, 0.62f + 0.38f * std::cos(2.6f * seconds)));
-            if (*g_heading)
-                footText(g_heading, PS2X_UI_ALIGN_LEFT, kLeft * toX, kTop - 0.010f, 0.026f, wide - kLeft - kMargin);
-
-            const auto &list = g_rows;
-            const RowPlace place = rowPlace();
-            const auto ease = [](float t) { return 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t); };
-            const size_t count = std::min(list.size(), g_burn.size());
-            const auto locked = [&](size_t i) { return list[i].row == Row::Hard && !hardUnlocked(); };
-            for (size_t i = 0; i < count; ++i) // the bars under every row's letters
-            {
-                if (g_burn[i] <= 0.0f)
-                    continue;
-                const float middle = place.top + place.step * static_cast<float>(i) - 0.5f * kCap, endW = kArtEndW * kBarH / kArtBarH;
-                const uint32_t tint = locked(i) ? 0xFF909090u : 0xFFFFFFFFu;
-                float edge = 0.0f; // where the bar's two parts meet: on a pixel
-                const auto bar = [&](const char *fill, const char *cut, float grown) {
-                    edge = std::round(std::min(kBarW, 0.62f * wide) * grown * height) / height;
-                    Ps2xScreenItem item{};
-                    item.kind = PS2X_UI_SCREEN_LINE;
-                    item.text = text(resource("images", fill));
-                    item.fill = tint;
-                    item.x1 = edge * toX, item.y = item.y1 = middle;
-                    item.stroke_width = kBarH;
-                    item.x2 = 1.0f - edge / (kBarH / kArtBarH * kArtBarW), item.y2 = 1.0f; // the file's right end: the cut goes on from there
-                    g_items.push_back(item);
-                    image(cut, edge, middle - 0.5f * kBarH, endW, kBarH, tint);
-                };
-                bar("menu/bar.png", "menu/bar_end.png", ease(g_burn[i]));
-                const bool chosen = g_chosen && static_cast<int>(i) == g_row;
-                if (chosen)
-                    bar("menu/bar_hot.png", "menu/bar_hot_end.png",
-                        ease(std::clamp(std::chrono::duration<float>(Clock::now() - *g_chosen).count() / kFireSweep, 0.0f, 1.0f)));
-                const float ember = 0.62f + 0.22f * std::sin(7.3f * seconds) + 0.16f * std::sin(17.9f * seconds + 1.0f);
-                if (!locked(i))
-                    image("menu/bar_ember.png", edge, middle - 0.5f * kBarH, endW, kBarH, faded(0xFFFFFFFFu, chosen || g_burn[i] < 1.0f ? 1.0f : ember));
-            }
-            for (size_t i = 0; i < count; ++i)
-            {
-                const float burn = ease(g_burn[i]), base = place.top + place.step * static_cast<float>(i);
-                const float x = kLeft + burn * (kIndent + g_hand * (kHandIndent - kIndent)), cap = kCap + burn * (kLitCap - kCap);
-                const float baseline = base + 0.5f * (cap - kCap); // it grows about its middle
-                const float lit = locked(i) ? 0.0f : std::clamp((g_burn[i] - 0.15f) / 0.5f, 0.0f, 1.0f);
-                if (lit < 1.0f)
-                    rowText(list[i].text, x, baseline, cap, faded(locked(i) ? 0xFF6E7478u : kPale, 1.0f - lit));
-                if (lit > 0.0f)
-                {
-                    const float k = cap / kArtCap; // a pixel of the art
-                    Ps2xScreenItem item{}; // its width comes from the file: as wide as its proportions say
-                    item.kind = PS2X_UI_SCREEN_IMAGE;
-                    item.text = text(resource("images", (std::string("menu/") + list[i].lit).c_str()) + sharp);
-                    item.fill = faded(0xFFFFFFFFu, lit);
-                    item.x = (x - kArtLeft * k) * toX, item.y = baseline - kArtBase * k, item.y1 = item.y + kArtH * k;
-                    item.x1 = item.x; // the file's own proportions
-                    g_items.push_back(item);
-                }
-                if (const float hand = burn * g_hand; hand > 0.0f && static_cast<int>(i) == g_row) // hand.png: 560 x 549
-                {
-                    const float width = kHandSize * 560.0f / 549.0f;
-                    image("menu/hand.png", x - 0.012f - width - 0.02f * (1.0f - hand), base - 0.5f * kCap - 0.5f * kHandSize, width, kHandSize,
-                          faded(0xFFFFFFFFu, hand));
-                }
-            }
-
-            if (!list.empty()) // the foot: the row's help, the buttons
-            {
-                Ps2xScreenItem line{};
-                line.kind = PS2X_UI_SCREEN_LINE;
-                line.text = text(""); // no image along it
-                line.fill = 0x50C2DEECu;
-                line.x = kMargin * toX, line.x1 = 1.0f - kMargin * toX, line.y = line.y1 = kFootLine;
-                line.stroke_width = std::max(1.0f / height, 0.001f);
-                g_items.push_back(line);
-                const RowText &now = list[static_cast<size_t>(g_row)];
-                const std::string help = locked(static_cast<size_t>(g_row)) ? "Finish the game once to unlock it." : now.help;
-                if (!help.empty())
-                    footText(help.c_str(), PS2X_UI_ALIGN_LEFT, kMargin * toX, kFoot, kFootCap, wide - 0.50f);
-                // from the right end: Back (nothing to go back to on the main page), Confirm
-                const options_screen::MenuHints hints = options_screen::menuHints();
-                const float art = 24.0f / 14.0f * kFootCap; // the OPTIONS hints' proportions
-                bool first = true;
-                const auto hint = [&](const char *word, const char *a, const char *b) {
-                    footText(word, first ? PS2X_UI_ALIGN_RIGHT : PS2X_UI_ALIGN_BEFORE_LAST, first ? 1.0f - kMargin * toX : 0.024f, kFoot, kFootCap, 0.0f);
-                    first = false;
-                    for (const char *file : {b, a})
-                        if (file && *file)
-                        {
-                            Ps2xScreenItem item{};
-                            item.kind = PS2X_UI_SCREEN_IMAGE;
-                            item.align = PS2X_UI_ALIGN_BEFORE_LAST;
-                            item.text = text(file + sharp);
-                            item.fill = 0xFFFFFFFFu;
-                            item.x = 0.004f, item.x1 = art, item.y = kFoot - 0.5f * kFootCap - 0.5f * art, item.y1 = item.y + art;
-                            g_items.push_back(item);
-                        }
-                };
-                if (g_page != Page::Main)
-                    hint("Back", hints.cancel, nullptr);
-                hint("Confirm", hints.confirm[0], hints.confirm[1]);
-            }
-            host_ui::SetWindowScreen(g_items.data(), static_cast<uint32_t>(g_items.size()), g_strings.data(),
-                                     static_cast<uint32_t>(g_strings.size()));
+            menu_look::View view;
+            view.title = g_page == Page::Press;
+            view.heading = g_heading;
+            view.page = g_pageNumber;
+            view.row = g_row;
+            view.mouse = ps2_host_input::menuPointer().shown;
+            view.chosen = g_chosen;
+            for (const RowText &row : g_rows)
+                view.rows.push_back({row.text, row.lit, row.row == Row::Hard && !hardUnlocked()});
+            if (!g_rows.empty())
+                view.help = view.rows[static_cast<size_t>(g_row)].locked ? "Finish the game once to unlock it." : g_rows[static_cast<size_t>(g_row)].help;
+            const options_screen::MenuHints hints = options_screen::menuHints();
+            const auto art = [](const char *file) { return std::string(file ? file : ""); };
+            view.confirm[0] = art(hints.confirm[0]), view.confirm[1] = art(hints.confirm[1]);
+            if (g_page != Page::Main) // nothing to go back to there
+                view.cancel = art(hints.cancel);
+            menu_look::show(std::move(view));
         }
-        void clear() { host_ui::SetWindowScreen(nullptr, 0u, nullptr, 0u); }
+        void clear() { menu_look::hide(); }
+
+        // Under the cover at the start: every page's pictures and letters made ready
+        void prepare()
+        {
+            static bool done = false;
+            if (std::exchange(done, true))
+                return;
+            menu_look::View view;
+            const Page page = g_page;
+            const int row = g_row, mainRow = g_mainRow;
+            for (const Page p : {Page::Main, Page::Difficulty, Page::Quit})
+            {
+                setPage(p);
+                for (const RowText &text : g_rows)
+                    view.rows.push_back({text.text, text.lit});
+                view.heading += g_heading; // their letters
+            }
+            if (newestSave() < 0)
+                view.rows.push_back({"CONTINUE", "lit_continue.png"}); // the first save may come later
+            view.help = "Continue: a stage, a difficulty, 0123456789.";
+            const options_screen::MenuHints hints = options_screen::menuHints();
+            view.confirm[0] = hints.confirm[0] ? hints.confirm[0] : "", view.confirm[1] = hints.confirm[1] ? hints.confirm[1] : "";
+            view.cancel = hints.cancel ? hints.cancel : "";
+            g_page = page == Page::Main ? Page::Press : page;
+            setPage(page);
+            g_row = row, g_mainRow = mainRow;
+            menu_look::prepare(std::move(view));
+        }
 
         // What a row does, once its bar has burnt (its sound came with the press)
         void choose(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, Row row)
@@ -705,7 +554,7 @@ namespace kamite::main_menu
             if (g_chosen) // the fire runs through its bar: nothing else is heard till it acts
             {
                 g_pointerMoves = pointer.moves;
-                if (std::chrono::duration<float>(Clock::now() - *g_chosen).count() >= kFire)
+                if (std::chrono::duration<float>(Clock::now() - *g_chosen).count() >= menu_look::kBurnSeconds)
                     choose(rdram, ctx, runtime, g_rows[static_cast<size_t>(g_row)].row);
                 return;
             }
@@ -729,13 +578,7 @@ namespace kamite::main_menu
             // the mouse: the row under the pointer; its click is the menus' OK button (setMenuPointer)
             int over = -1;
             if (float window[4]; pointer.active && pointer.shown && host_ui::WindowRect(window))
-            {
-                const float height = window[3] - window[1], x = pointer.x / height;
-                const RowPlace place = rowPlace();
-                const float row = (pointer.y / height - (place.top - 0.5f * (place.step + kCap))) / place.step; // each row's whole band
-                if (x < kBarTip && row >= 0.0f && row < static_cast<float>(count))
-                    over = static_cast<int>(row);
-            }
+                over = menu_look::rowAt(pointer.x / (window[3] - window[1]), pointer.y / (window[3] - window[1]), g_rows.size(), *g_heading != '\0');
             // a click takes the row it is on, also one that came up under a mouse at rest (NEW GAME's click, then EASY there)
             if (over >= 0 && over != g_row && (clicked || (!pointer.held && pointer.moves != g_pointerMoves)))
             {
@@ -1038,6 +881,7 @@ namespace kamite::main_menu
             switch (g_phase)
             {
             case Phase::Entering:
+                prepare();
                 if (!g_held)
                     holdCut();
                 if (g_held)
@@ -1060,7 +904,7 @@ namespace kamite::main_menu
                 if (g_phase == Phase::Menu && !g_noFilm && idleLimit() > 0.0f && idleSeconds() > idleLimit())
                     filmBegin();
                 if (g_phase == Phase::Menu)
-                    draw();
+                    show();
                 break;
             case Phase::Film:
                 if (filmFrame(rdram, ctx, runtime))
@@ -1105,6 +949,14 @@ namespace kamite::main_menu
                 break;
             default:
                 break;
+            }
+            // At 60 the cutscene goes on by half a frame: its next frame given, as cEventEnv::skipToFrame gives one (its motions are posed
+            // between two of their frames, as in play)
+            if (sceneAt60() && rd<uint8_t>(game::GameWork::address(game::GameWork::kVblankDivider)) == 1u && sceneHeld())
+            {
+                wr<uint32_t>(kEventEnv + 0x18u, rd<uint32_t>(kEventEnv + 0x10u));
+                wr<float>(kEventEnv + 0x1Cu, halfFrameOn(rd<float>(kEventEnv + 0x14u)));
+                wr<uint32_t>(kEventEnv + 0x28u, rd<uint32_t>(kEventEnv + 0x28u) | 0x40u);
             }
             // The game's frame without the pad while the menu has it (Start skips a cutscene)
             if (g_phase == Phase::Entering || g_phase == Phase::Menu || g_phase == Phase::LoadFade || g_phase == Phase::Leaving ||
@@ -1153,6 +1005,10 @@ namespace kamite::main_menu
 #endif
     }
 
+    bool sceneAt60()
+    {
+        return g_held && (g_phase == Phase::Menu || g_phase == Phase::Options || g_phase == Phase::LoadFade || g_phase == Phase::Leaving);
+    }
     bool open()
     {
         return g_phase == Phase::Menu || g_phase == Phase::Entering || g_phase == Phase::LoadFade || g_phase == Phase::Options ||

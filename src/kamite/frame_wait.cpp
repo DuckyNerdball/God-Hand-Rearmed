@@ -17,6 +17,7 @@
 #include "kamite/frame_wait.h"
 #include "kamite/game_layout.h"
 #include "kamite/log.h"
+#include "kamite/main_menu.h"
 #include "runtime/ee_scheduler.h"
 
 #include <cstdlib>
@@ -45,6 +46,13 @@ namespace kamite
         template <uint32_t kCounter, bool kByteTarget>
         void frameWait(uint8_t *rdram, R5900Context *, PS2Runtime *runtime)
         {
+            // The main menu's scene at 60: one vblank. The cutscene writes its 2 anew every frame (cEventWait), the loop reads it again
+            // after this
+            if (!kByteTarget && rdram[kTargetByte] == 1u && main_menu::sceneAt60())
+            {
+                const uint32_t one = 1u;
+                std::memcpy(rdram + kTargetWord, &one, sizeof(one));
+            }
             if (!g_on || rdram[kMovieManager + kMoviePolls] != 0u)
                 return; // a movie plays: its server runs in the poll every time round
             const uint32_t target = kByteTarget ? rdram[kTargetByte] : read32(rdram, kTargetWord);

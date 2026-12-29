@@ -1083,6 +1083,7 @@ namespace kamite::gpu::gles
 	}
 
 	bool Active() { return g_device != nullptr; }
+	unsigned TextureName(const SDL_GPUTexture* texture) { return texture ? texture->tex : 0u; }
 	bool HasClipControl() { return g_device && g_device->clip_control; }
 	const char* Description() { return g_device ? g_device->description.c_str() : ""; }
 	void SetOverlayHook(void (*hook)(int w, int h)) { g_overlay = hook; }

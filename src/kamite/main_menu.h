@@ -16,6 +16,8 @@ namespace kamite::main_menu
     void install(PS2Runtime &runtime);
     // Game thread, once a main loop (frame_patches' frame hook), before the first room too.
     void onFrame();
+    // Game thread: the scene is held and may run at one vblank a frame, its cutscene in half steps (frame_patches, with Fps60)
+    [[nodiscard]] bool sceneAt60();
     // Game thread: the menu has the controls (the menu layer: ps2_host_input::setMenuLayer).
     [[nodiscard]] bool open();
 }

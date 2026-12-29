@@ -78,10 +78,12 @@ enum
     PS2X_UI_SCREEN_IMAGE = 3,    // a PNG (path in text): x y top left, x1 y1 bottom right, tinted by fill (align left and x1 = x:
                                  // as wide as the file's proportions make it). size > 0:
                                  // that fraction of the image's height at its top and at its bottom keeps the image's
-                                 // proportions and only the middle stretches (a bar with rounded ends)
+                                 // proportions and only the middle stretches (a bar with rounded ends). y2 > 0: only the part from
+                                 // x2 to y2 of its width (fractions of the height, from its left edge), where it is in the whole
     PS2X_UI_SCREEN_LINE = 4,     // from x y to x1 y1, stroke_width thick (a fraction of the height), in fill. With a
                                  // PNG (path in text) the image is laid along it: u from x2 to y2 (both 0: the whole
                                  // width) along the line, its height across, tinted by fill
+    PS2X_UI_SCREEN_FIRE = 5,     // the menus' fire as drawn this present (kamite/render/ui/menu_fire.h): x y, x1 y1, tinted by fill
     PS2X_UI_ALIGN_LEFT = 0, PS2X_UI_ALIGN_CENTRE = 1, PS2X_UI_ALIGN_RIGHT = 2,
     PS2X_UI_ALIGN_AFTER_TEXT = 3, // a rect: x is how far (a fraction of the height) after the right end of the last
                                   // text item drawn it starts. Text: it starts there. An image: it starts there and is

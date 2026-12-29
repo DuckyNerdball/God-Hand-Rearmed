@@ -36,6 +36,8 @@ namespace kamite::gpu::gles
 	SDL_WindowFlags Prepare();
 	// True while the OpenGL ES device is the one in use.
 	bool Active();
+	// A texture's own GL name, for the overlays' ImGui
+	unsigned TextureName(const SDL_GPUTexture* texture);
 	// EXT_clip_control (zero-to-one depth, exact): without it the vertex shaders remap z and depth isn't exact
 	bool HasClipControl();
 	// GL_VERSION and GL_RENDERER, e.g. "OpenGL ES 3.0.0 (ANGLE 2.1); ANGLE (NVIDIA ..., Direct3D11 ...)"; empty before the device
