@@ -305,9 +305,12 @@ namespace
     }
 
     ImageLoader g_imageLoader = nullptr; // the side's PNG loader (SetImageLoader)
+    // path: the file's, and after a '|' anything that tells this copy from another (each is shrunk to the size it is first
+    // drawn at: the main menu names the window's height, so a window grown larger gets sharper ones)
     bool LoadScreenImage(const char *path, std::vector<uint8_t> &rgba, int &width, int &height)
     {
-        return g_imageLoader && g_imageLoader(path, rgba, width, height);
+        const std::string file(path, std::strcspn(path, "|"));
+        return g_imageLoader && g_imageLoader(file.c_str(), rgba, width, height);
     }
 }
 
@@ -639,7 +642,11 @@ namespace
         if (item.size <= 0.0f)
         {
             if (ImTextureData *tex = ScreenImageFor(path, b.y - a.y))
-                list->AddImage(tex->GetTexRef(), a, b, ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), item.fill);
+            {
+                if (item.align == PS2X_UI_ALIGN_LEFT && item.x1 == item.x) // as wide as the file's proportions make it
+                    drawn[2] = a.x + (b.y - a.y) * static_cast<float>(tex->Width) / static_cast<float>(tex->Height);
+                list->AddImage(tex->GetTexRef(), a, ImVec2(drawn[2], b.y), ImVec2(0.0f, 0.0f), ImVec2(1.0f, 1.0f), item.fill);
+            }
             return;
         }
         // Ends kept in proportion (at most half the drawn height each), the middle stretched.

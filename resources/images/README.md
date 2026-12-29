@@ -43,4 +43,6 @@ bill inks it through its perspective.
 runtime ps2_host_cursor: a GLFW cursor; hot spot at the index fingertip, (80, 8) of 474 x 556; 0.055 of the window's
 height).
 
-`menu_hand.png`: the same hand turned to point right, the main menu's row marker (src/kamite/main_menu.cpp).
+`menu/`: the main menu's (src/kamite/main_menu.cpp). `hand.png`: K's hand turned to point right, the selected row's marker. The rest
+is made by `tools/menu/make_menu_art.py`: the scene's shade, the selected row's bar with its burnt end and ember, each row's
+letters burning (the Wendyville font filled with the cracks of K's title art).

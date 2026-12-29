@@ -75,7 +75,8 @@ enum
     PS2X_UI_SCREEN_TEXT = 0,     // text in a font file: the baseline's anchor at x y
     PS2X_UI_SCREEN_TRIANGLE = 1, // filled: points x y, x1 y1, x2 y2
     PS2X_UI_SCREEN_RECT = 2,     // filled: x y top left, x1 y1 bottom right (blur > 0: a softened edge)
-    PS2X_UI_SCREEN_IMAGE = 3,    // a PNG (path in text): x y top left, x1 y1 bottom right, tinted by fill. size > 0:
+    PS2X_UI_SCREEN_IMAGE = 3,    // a PNG (path in text): x y top left, x1 y1 bottom right, tinted by fill (align left and x1 = x:
+                                 // as wide as the file's proportions make it). size > 0:
                                  // that fraction of the image's height at its top and at its bottom keeps the image's
                                  // proportions and only the middle stretches (a bar with rounded ends)
     PS2X_UI_SCREEN_LINE = 4,     // from x y to x1 y1, stroke_width thick (a fraction of the height), in fill. With a

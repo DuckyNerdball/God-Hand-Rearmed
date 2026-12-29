@@ -3462,4 +3462,10 @@ namespace kamite::options_screen
         if (g_reapplyVolumes.exchange(false))
             reapplyStreamVolumes(rdram, ctx, runtime);
     }
+
+    MenuHints menuHints()
+    {
+        const HintArt &art = hintArt();
+        return {{art.confirm[0].c_str(), art.confirm[1].c_str()}, art.cancel.c_str()};
+    }
 }

@@ -39,4 +39,11 @@ namespace kamite::options_screen
     // this game frame as showLineHints is (the dog race's "Fast Forward", K Nov 29). where: its first and last overlay
     // item (-1 when not shown). False while the pause menu's own hints are up.
     bool showCornerHint(const char *word, bool lit, std::pair<int, int> &where);
+    // The menus' confirm (one or two) and cancel buttons as image files, in the prompts' art of the device in use; valid until the
+    // next call. Game thread. For the main menu's foot (main_menu).
+    struct MenuHints
+    {
+        const char *confirm[2], *cancel;
+    };
+    MenuHints menuHints();
 }
