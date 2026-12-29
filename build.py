@@ -296,10 +296,16 @@ def stage_toml(toml_path, elf, staging, lab=False):
 
 
 def sync_tree(src, dst):
-    """Copies only changed files, so an incremental build recompiles only what changed; removes stale ones."""
+    """Copies only changed files, so an incremental build recompiles only what changed; removes stale ones.
+    The stale ones go first: to Windows a name that changed only in case (ADXF_ReadNw -> adxf_ReadNw) is the same
+    file, so removing the old name after writing the new one deleted the new file (and the game failed to link)."""
     dst.mkdir(parents=True, exist_ok=True)
     wanted = {p.name for p in src.iterdir() if p.is_file()}
     changed = removed = 0
+    for target in list(dst.iterdir()):
+        if target.is_file() and target.name not in wanted:
+            target.unlink()
+            removed += 1
     for name in wanted:
         new = (src / name).read_bytes()
         target = dst / name
@@ -307,10 +313,9 @@ def sync_tree(src, dst):
             continue
         target.write_bytes(new)
         changed += 1
-    for target in dst.iterdir():
-        if target.is_file() and target.name not in wanted:
-            target.unlink()
-            removed += 1
+    missing = sorted(name for name in wanted if not (dst / name).is_file())
+    if missing:
+        raise SystemExit(f"{len(missing)} generated files are missing in {dst} (first: {missing[0]})")
     print(f"generated sources: {len(wanted)} total, {changed} written, {removed} removed")
 
 
