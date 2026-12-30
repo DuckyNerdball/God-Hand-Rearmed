@@ -1,6 +1,7 @@
 // See menu_look.h.
 #include "kamite/menu_look.h"
 
+#include "kamite/menu_sfx.h"
 #include "kamite/paths.h"
 #include "kamite/render/ui/host_ui.h"
 #include "runtime/ps2_ui.h"
@@ -18,17 +19,18 @@ namespace kamite::menu_look
     {
         // Everything in heights of the window from its left edge (Paper::toX makes them fractions of its width), so it stays put at every
         // shape. A list's rows: the first's baseline, the step to the next, the capitals' height; the selected row's: its letters', its
-        // indent without and with the hand, the hand, the bar and the foot of its diagonal end.
+        // indent without and with the hand, the hand, the foot of the bar's diagonal end.
         struct Size
         {
-            float top, step, cap, litCap, indent, handIndent, hand, bar, barFoot;
+            float top, step, cap, litCap, indent, handIndent, hand, barFoot;
         };
-        constexpr Size kBig{0.400f, 0.0722f, 0.040f, 0.047f, 0.018f, 0.062f, 0.074f, 0.082f, 0.8015f};
-        constexpr Size kSmall{0.350f, 0.0600f, 0.033f, 0.0385f, 0.015f, 0.052f, 0.062f, 0.068f, 0.7350f};
+        constexpr Size kBig{0.400f, 0.0880f, 0.040f, 0.047f, 0.018f, 0.062f, 0.074f, 0.8015f};
+        constexpr Size kSmall{0.350f, 0.0700f, 0.033f, 0.0385f, 0.015f, 0.052f, 0.062f, 0.7350f};
+        constexpr float kBarShare = 0.82f; // a bar's height, of the step: two rows' bars never touch (K, Dec 30)
         constexpr float kLeft = 0.105f, kLast = 0.850f, kLean = 0.575f; // the rows' left end; the last one's baseline at the lowest; the bars' slant
         constexpr float kMargin = 0.05f, kFootLine = 0.905f, kFoot = 0.957f, kFootCap = 0.0225f;
         // A settings page: its right end, the first line's middle, the step, its bar; where a value ends, a slider's bar
-        constexpr float kPanelRight = 0.965f, kPanelTop = 0.2235f, kPanelStep = 0.0466f, kPanelBar = 0.046f, kPanelCap = 0.0215f;
+        constexpr float kPanelRight = 0.965f, kPanelTop = 0.2235f, kPanelStep = 0.0466f, kPanelBar = kBarShare * kPanelStep, kPanelCap = 0.0215f;
         constexpr float kPanelName = 0.075f, kPanelValue = 0.905f, kPanelMiddle = 0.780f, kSliderLeft = 0.610f, kSliderRight = 0.800f;
         constexpr float kPrevNext = 0.170f, kScrollX = 0.978f;
         constexpr float kIn = 0.30f, kOut = 0.28f, kFire = 0.42f; // seconds: a bar burns in, away; the fire's way along a chosen one
@@ -171,6 +173,7 @@ namespace kamite::menu_look
             std::array<RowTime, 96> rows;
             float hand = 0.0f;
             float seed = 0.0f;
+            std::optional<Clock::time_point> burns; // the newest bar starts to burn in then: its sound, once
         } g_motion;
 
         int selected(const View &view) { return view.panel ? view.panel->cursor : view.row; }
@@ -182,6 +185,7 @@ namespace kamite::menu_look
                 return;
             m.seed = std::fmod(m.seed + 13.7f, 97.0f);
             m.rows[static_cast<size_t>(row)] = {when, std::nullopt, 0.0f, m.seed};
+            m.burns = when;
         }
         // The newest view, and what changed since the last present
         void follow(Motion &m, View next, Clock::time_point now)
@@ -204,8 +208,15 @@ namespace kamite::menu_look
                         left.reached = ease(seconds(*left.on, now) / kIn), left.off = now;
                 select(m, row, now);
             }
+            if (next.chosen && (!m.any || next.chosen != m.view.chosen))
+                menu_sfx::burnChosen();
             m.view = std::move(next);
             m.any = true;
+            if (m.burns && now >= *m.burns)
+            {
+                m.burns.reset();
+                menu_sfx::burnIn();
+            }
         }
 
         void title(const Paper &p, const View &view, float wide, float corner, float time)
@@ -305,10 +316,10 @@ namespace kamite::menu_look
             const Size &size = sizeOf(view);
             const size_t count = std::min(view.rows.size(), m.rows.size());
             const RowPlace place = rowPlace(view);
-            const float length = std::min(size.barFoot, 0.65f * wide);
+            const float length = std::min(size.barFoot, 0.65f * wide), barH = kBarShare * place.step;
             const size_t chosen = static_cast<size_t>(std::clamp(view.row, 0, static_cast<int>(count) - 1));
             const auto middle = [&](size_t i) { return place.top + place.step * static_cast<float>(i) - 0.5f * size.cap; };
-            bars(p, m, count, chosen, size.bar, length, middle(0), middle(count - 1u), wide, height, now, middle, [&](size_t i) { return view.rows[i].locked; });
+            bars(p, m, count, chosen, barH, length, middle(0), middle(count - 1u), wide, height, now, middle, [&](size_t i) { return view.rows[i].locked; });
 
             const float since = m.rows[chosen].on ? seconds(*m.rows[chosen].on, now) : 0.0f, in = ease(since / kIn);
             for (size_t i = 0; i < count; ++i)
@@ -332,8 +343,8 @@ namespace kamite::menu_look
                 {
                     // the burning letters, up to a little behind the bar's front, their edge soft
                     constexpr int kSlices = 8;
-                    const float soft = 0.9f * size.bar, k = size.litCap / kArtCap, left = kLeft + indent - kArtLeft * k; // k: a pixel of the art
-                    const float front = litTo(in, length, size.bar) - left;
+                    const float soft = 0.9f * barH, k = size.litCap / kArtCap, left = kLeft + indent - kArtLeft * k; // k: a pixel of the art
+                    const float front = litTo(in, length, barH) - left;
                     const auto part = [&](float from, float to, float alpha) {
                         Ps2xScreenItem &item = p.add(PS2X_UI_SCREEN_IMAGE, faded(0xFFFFFFFFu, alpha));
                         item.text = p.text(resource("images", "menu/" + row.lit) + p.sharp + (view.small ? "small" : ""));
@@ -591,6 +602,7 @@ namespace kamite::menu_look
     }
     void prepare(View view)
     {
+        menu_sfx::prepare();
         {
             std::lock_guard<std::mutex> lock(g_mutex);
             g_view = std::move(view);
@@ -639,7 +651,7 @@ namespace kamite::menu_look
             return {Kind::Row, line};
         }
         const Size &size = sizeOf(view);
-        if (view.rows.empty() || x >= size.barFoot + kLean * size.bar)
+        if (view.rows.empty() || x >= size.barFoot + kLean * kBarShare * size.step)
             return {};
         const RowPlace place = rowPlace(view);
         const float row = (y - (place.top - 0.5f * (place.step + size.cap))) / place.step; // each row's whole band

@@ -139,6 +139,7 @@ set(KAMITE_HOST_SOURCES
     kamite/main_menu.cpp
     kamite/menu_look.cpp
     kamite/menu_music.cpp
+    kamite/menu_sfx.cpp
     kamite/olivia_player_build.cpp
     kamite/jukebox.cpp
     kamite/widescreen.cpp
