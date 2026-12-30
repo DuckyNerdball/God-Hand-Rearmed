@@ -115,6 +115,24 @@ namespace kamite::debug_tools
             {Dsp::kActBtn, "Action-button prompt (DSP_ACTBTN)"},
         };
 
+        // The game's own stop switches (GameWork STP): a set bit stops that part's update; it is still drawn. The pause menu sets the
+        // first six (cSubScr_SubScrOn 0x160020), so together they are the game's own pause without its screen.
+        constexpr uint32_t kPauseStops = Stp::kPl | Stp::kEm | Stp::kOm | Stp::kEff | Stp::kScr | Stp::kCockpit;
+        constexpr Switch kStops[] = {
+            {Stp::kPl, "Gene (STP_PL)"},
+            {Stp::kEm, "Enemies and NPCs (STP_EM)"},
+            {Stp::kOm, "Objects (STP_OM)"},
+            {Stp::kEff, "Effects (STP_EFF)"},
+            {Stp::kScr, "Stage (STP_SCR)"},
+            {Stp::kCockpit, "HUD (STP_COCKPIT)"},
+            {Stp::kCam, "Camera (STP_CAM)"},
+            {Stp::kKey, "Controls (STP_KEY)"},
+            {Stp::kObj, "Game objects (STP_OBJ)"},
+            {Stp::kSce, "Scenario (STP_SCE)"},
+            {Stp::kTime, "Timers (STP_TIME)"},
+            {Stp::kWorldLight, "World light (STP_WORLD_LIGHT)"},
+        };
+
         std::atomic<bool> g_godMode{false};
         std::atomic<bool> g_enemiesNoDeath{false};
         std::atomic<bool> g_oneHitKills{false};
@@ -148,6 +166,7 @@ namespace kamite::debug_tools
             }
         };
         ForcedBits g_hide;       // GameWork DSP: a set bit hides that part
+        ForcedBits g_stop;       // GameWork STP: a set bit stops that part
         ForcedBits g_dbg[4];     // GameWork DBG words 0..3
 
         struct DbgSwitch
@@ -641,6 +660,21 @@ namespace kamite::debug_tools
                 if (hide && ui->button("Show everything##showall"))
                     g_hide.wanted.store(0);
             }
+            if (ui->collapsing_header("Freeze", 0))
+            {
+                ui->text_disabled("The game's own stop switches: what is ticked stands still and is still drawn.");
+                uint32_t stop = g_stop.wanted.load();
+                int all = (stop & kPauseStops) == kPauseStops ? 1 : 0;
+                if (ui->checkbox("The world, as the pause menu stops it (the first six)", &all))
+                    stop = all ? (stop | kPauseStops) : (stop & ~kPauseStops);
+                for (const Switch &s : kStops)
+                {
+                    int on = (stop & s.bit) ? 1 : 0;
+                    if (ui->checkbox(s.label, &on))
+                        stop = on ? (stop | s.bit) : (stop & ~s.bit);
+                }
+                g_stop.wanted.store(stop);
+            }
         }
     }
 
@@ -708,6 +742,7 @@ namespace kamite::debug_tools
         }
         // Display switches and developer switches.
         g_hide.apply(rdram, GameWork::address(GameWork::kFlagsDsp));
+        g_stop.apply(rdram, GameWork::address(GameWork::kFlags5D8));
         for (uint32_t i = 0; i < 4; ++i)
             g_dbg[i].apply(rdram, GameWork::address(Dbg::word(i)));
         // Room jump.

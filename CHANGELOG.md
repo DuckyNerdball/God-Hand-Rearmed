@@ -2,6 +2,12 @@
 
 Newest first, one line per change; the code comments say how.
 
+## December 30, 2026
+
+- Voices volume: Gene's line comes at the first step and is no longer cut off by the next.
+- F2 > Debug > Freeze: the game's own stop switches (Gene, enemies, objects, effects, stage, HUD and more).
+- Internal: in the new main menu Gene and Olivia no longer lose their bodies after a cancelled Load Game at 60 FPS.
+
 ## December 27, 2026
 
 - Internal: the first parts of the new main menu, over a live scene in the game's own window: Continue, New Game, Load Game, Options, Quit, its music, the trailers when it is left alone, and the pause menu's Exit leading back to it (off unless KAMITE_NEW_LAUNCHER=1; the launcher stays as it is).

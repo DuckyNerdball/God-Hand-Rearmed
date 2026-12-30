@@ -969,11 +969,18 @@ namespace kamite::main_menu
             }
             // At 60 the cutscene goes on by half a frame: its next frame given, as cEventEnv::skipToFrame gives one (its motions are posed
             // between two of their frames, as in play)
-            if (sceneAt60() && rd<uint8_t>(game::GameWork::address(game::GameWork::kVblankDivider)) == 1u && sceneHeld())
+            // Where the game steps it by itself again (the load screen, 60 FPS switched off) a half frame goes on to the next whole one:
+            // its own steps of a whole frame from there would come to the place without a pose (the bodies lost after a cancelled load, K, Dec 30)
+            if (sceneHeld())
             {
-                wr<uint32_t>(kEventEnv + 0x18u, rd<uint32_t>(kEventEnv + 0x10u));
-                wr<float>(kEventEnv + 0x1Cu, halfFrameOn(rd<float>(kEventEnv + 0x14u)));
-                wr<uint32_t>(kEventEnv + 0x28u, rd<uint32_t>(kEventEnv + 0x28u) | 0x40u);
+                const float frame = rd<float>(kEventEnv + 0x14u);
+                const bool halves = sceneAt60() && rd<uint8_t>(game::GameWork::address(game::GameWork::kVblankDivider)) == 1u;
+                if (halves || frame != std::floor(frame))
+                {
+                    wr<uint32_t>(kEventEnv + 0x18u, rd<uint32_t>(kEventEnv + 0x10u));
+                    wr<float>(kEventEnv + 0x1Cu, halves ? halfFrameOn(frame) : std::ceil(frame));
+                    wr<uint32_t>(kEventEnv + 0x28u, rd<uint32_t>(kEventEnv + 0x28u) | 0x40u);
+                }
             }
             // The game's frame without the pad while the menu has it (Start skips a cutscene)
             if (g_phase == Phase::Entering || g_phase == Phase::Menu || g_phase == Phase::Options || g_phase == Phase::LoadFade ||

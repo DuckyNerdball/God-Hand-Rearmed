@@ -305,6 +305,8 @@ namespace kamite::options_screen
         // while held, so it plays once the slider is let go). 0 = none waiting.
         constexpr int64_t kVoiceSettleMs = 450;
         int64_t g_voiceDueMs = 0;
+        constexpr int64_t kLineMs = 1000; // the lines take up to about a second
+        int64_t g_lineUntilMs = 0;
         uint32_t g_pickupPatched = 0u; // record 48 while it points at a preview's line
         int64_t g_pickupBackAt = 0;
         int g_lastLine = -1;
@@ -2104,9 +2106,10 @@ namespace kamite::options_screen
                 previewSound(rdram, ctx, runtime, kSeSpank);
             else if (setting && std::strcmp(setting->id, "VoicesVolume") == 0)
             {
-                // K (Nov 16): held, a line a step hitched; the line waits until the slider is let go (previewVoiceLater).
-                stopPreview(rdram, ctx, runtime);
-                g_voiceDueMs = nowMsSteady() + kVoiceSettleMs;
+                // K (Nov 16): held, a line a step hitched; the line waits until the slider is let go (previewVoiceLater). The first
+                // one comes at once and a line that has begun is left to end: steps half a second apart cut every one off (K, Dec 30).
+                const int64_t now = nowMsSteady();
+                g_voiceDueMs = now >= g_lineUntilMs && !g_voiceDueMs ? now : std::max(now + kVoiceSettleMs, g_lineUntilMs);
                 sound(rdram, ctx, runtime, kSeMove);
             }
             else
@@ -3077,6 +3080,7 @@ namespace kamite::options_screen
             if (g_voiceDueMs && nowMsSteady() >= g_voiceDueMs)
             {
                 g_voiceDueMs = 0;
+                g_lineUntilMs = nowMsSteady() + kLineMs;
                 previewSound(rdram, ctx, runtime, kSePickupLine); // the Voices slider settled
             }
             if (std::exchange(s.mouseBack, false))
