@@ -319,7 +319,7 @@ KM_RECOMPILED(penClothAtMake_0x106218)
 KM_RECOMPILED(penClothAtCk_0x1067b8)
 KM_RECOMPILED(penClothAtCkBorder_0x106bf8)
 // rung 4 cloth, K2: the step and its twister
-KM_RECOMPILED(func_00104010_0x104010)
+KM_RECOMPILED(PenClothMove_0x104010)
 KM_RECOMPILED(fRand0_1_0x31d000)
 KM_RECOMPILED(fRand1_1_0x31d020)
 KM_RECOMPILED(func_0030F518_0x30f518)
@@ -12026,7 +12026,7 @@ namespace
     }
 }
 
-// ==== Rung 4 cloth K2 (Dec 2): the step func_00104010 fused, on the cases' whole guest RAM ============================
+// ==== Rung 4 cloth K2 (Dec 2): the step PenClothMove fused, on the cases' whole guest RAM ============================
 // The pace the step reads (frame_patches.cpp's clothBegin / cloth_pace::current in the game) and the twelve fps60 hooks
 // of the recompiled step (frame_patches.cpp's registrations, on cloth_pace.h), driven by the bench.
 namespace
@@ -12282,7 +12282,7 @@ namespace
                         ++st.accepted, ++st.paced[regime], ++ly.accepted;
                         caseAccepted += !wild;
                         st.chkLines += floorPath;
-                        const Outcome ref = runFrom(call, [&](R5900Context *ctx) { func_00104010_0x104010(g_ramA, ctx, g_rt); });
+                        const Outcome ref = runFrom(call, [&](R5900Context *ctx) { PenClothMove_0x104010(g_ramA, ctx, g_rt); });
                         const auto t2 = std::chrono::steady_clock::now();
                         // as in play today: the recompiled step with every checked callee native (K1's eight, the libvu0
                         // leaves, ChkLine) on RAM D; what lasts must equal the native's (its dead stack differs: the
@@ -12293,7 +12293,7 @@ namespace
                             static const char *except = std::getenv("KM_K2_PLAYEXCEPT");
                             g_nativeCalleeExcept = except ? static_cast<uint32_t>(std::strtoul(except, nullptr, 16)) : 0u;
                         }
-                        const Outcome play = runFrom(call, [&](R5900Context *ctx) { func_00104010_0x104010(g_ramD, ctx, g_rt); });
+                        const Outcome play = runFrom(call, [&](R5900Context *ctx) { PenClothMove_0x104010(g_ramD, ctx, g_rt); });
                         g_nativeCalleeOnly = 0x131E10u;
                         const auto t3 = std::chrono::steady_clock::now();
                         st.nsNative += std::chrono::duration<double, std::nano>(t1 - t0).count();
@@ -12550,7 +12550,7 @@ int main(int argc, char **argv)
         {0x3029C0u, &func_003029C0_0x3029c0}, {0x3041B8u, &func_003041B8_0x3041b8},
         {0x2E7E10u, &func_002E7E10_0x2e7e10}, {0x2EA9F0u, &UvScroll_step_0x2ea9f0},
         {0x2EC310u, &ScrollObj_advanceScroll_0x2ec310}, {0x2F5BF8u, &func_002F5BF8_0x2f5bf8}};
-    g_callees.push_back({0x104010u, &func_00104010_0x104010}); // K2: the step (its native: the k2 mode) and its twister
+    g_callees.push_back({0x104010u, &PenClothMove_0x104010}); // K2: the step (its native: the k2 mode) and its twister
     g_callees.push_back({0x31D000u, &fRand0_1_0x31d000});
     g_callees.push_back({0x31D020u, &fRand1_1_0x31d020});
     g_callees.push_back({0x30F518u, &func_0030F518_0x30f518});

@@ -30,6 +30,22 @@ namespace kamite::game
         void registerGimmickStateNatives(); // objects/gimmick_states.cpp: the rooms' gimmicks (doors, lids, falling pieces, arms ...)
         void registerWeaponStateNatives();  // objects/weapon_states.cpp: weapons in flight, thrown things, items
     }
+    namespace cameras
+    {
+        void registerAreaCameraNatives(); // camera/area_camera.cpp: the area cameras' pull, a shake's start
+    }
+    namespace hud
+    {
+        void registerArenaPanelNatives();  // hud/arena_panel.cpp: the coliseum's panel opening and closing
+        void registerCockpitPartNatives(); // hud/cockpit_parts.cpp: the cockpit's draw pass, the money, the points, the last boss's bar
+        void registerEnemyBarNatives();    // hud/enemy_bars.cpp: the health bars over the enemies
+        void registerMidBossBarNatives();  // hud/mid_boss_bars.cpp: the mid-bosses' bars
+        void registerPlayerBarNatives();   // hud/player_bar.cpp: Gene's life and tension, the gods' items, the level meter
+    }
+    namespace scenery
+    {
+        void registerMapObjectNatives(); // scenery/map_objects.cpp: the map's own objects: colour, moving textures, program
+    }
     namespace enemies // the hit reactions (modes 1 and 2)
     {
         void registerHitANatives(); // enemies/hit_a.cpp .. hit_e.cpp
@@ -109,6 +125,13 @@ namespace kamite::game
         objects::registerOmFlyCNatives();
         objects::registerGimmickStateNatives();
         objects::registerWeaponStateNatives();
+        scenery::registerMapObjectNatives();
+        cameras::registerAreaCameraNatives();
+        hud::registerArenaPanelNatives();
+        hud::registerCockpitPartNatives();
+        hud::registerEnemyBarNatives();
+        hud::registerMidBossBarNatives();
+        hud::registerPlayerBarNatives();
         enemies::registerDecisionNatives();
         enemies::registerDecideNatives();
         enemies::registerChecksNatives();

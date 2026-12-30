@@ -1,4 +1,4 @@
-// The cloth step's 60 FPS pace (func_00104010; claude/rung4-cloth-map.md "K2: the map", grill 8), shared by the twelve
+// The cloth step's 60 FPS pace (PenClothMove; claude/rung4-cloth-map.md "K2: the map", grill 8), shared by the twelve
 // fps60 hooks in the recompiled step (frame_patches.cpp) and the step's native (native/cloth.cpp), so the native's paced
 // numbers are the hooks' by construction. The maths is the host's (the game thread's MXCSR), not the PS2 ops: with the
 // fps60 flag on these replace the asm's instruction on every frame, the even frames included (display false).

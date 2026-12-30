@@ -1870,7 +1870,7 @@ namespace kamite::game::gene
         constexpr uint32_t kMtxRotY = 0x147988u; // MtxInitRotY(mtx, f12)
         constexpr uint32_t kVecLength = 0x101E28u; // Tramp_001F7DF8_00101E28(&v): f0 = its length
         constexpr uint32_t kSin = 0x1F7EF0u;       // capVu0Sin(f12)
-        constexpr uint32_t kClothStep = 0x104010u; // func_00104010(self, work, self + 0x4D0)
+        constexpr uint32_t kClothStep = 0x104010u; // PenClothMove(self, work, self + 0x4D0)
         constexpr uint32_t kWind = 0x3BC730u;      // the wind x, y, z (+0x0, +0x4, +0x8), the strength (+0xC), the phase (+0x10), its step (+0x14)
         template <class Env>
         struct Hover100CE0 : Gs<Env>

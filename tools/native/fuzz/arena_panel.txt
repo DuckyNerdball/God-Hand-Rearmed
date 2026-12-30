@@ -1,0 +1,32 @@
+#native src/kamite/game/hud/arena_panel.cpp kamite::game::hud::registerArenaPanelNatives
+# The coliseum's panel opening and closing (src/kamite/game/hud/arena_panel.cpp)
+
+fn func_001F2D60 0x1F2D60 em
+F 0 0..7 7 7 7 FFFFFFFF
+f 918 0 1 2 3 0 1 2 3 4 FFFFFFFF
+f 91C 0 0 1 2 F 12345 FFFFFFFF
+f 920 0 1 0 1 2 FFFFFFFF
+f 924 0 0 1 2 F FFFFFFFF
+f 928 0 1 0 1 2 FFFFFFFF
+f 92C 0 0 1 2 F FFFFFFFF
+g 5CAFF0 @s @a
+
+fn func_001F3118 0x1F3118 em
+F 0 0..7 7 7 7 FFFFFFFF
+f 918 0 1 2 3 0 1 2 3 4 FFFFFFFF
+f 91C 0 0 1 2 F 12345 FFFFFFFF
+f 920 0 1 0 1 2 FFFFFFFF
+f 924 0 0 1 2 F FFFFFFFF
+f 928 0 1 0 1 2 FFFFFFFF
+f 92C 0 0 1 2 F FFFFFFFF
+g 5CAFF0 @s @a
+
+fn func_001F32A0 0x1F32A0 em
+F 0 0..7 7 7 7 FFFFFFFF
+f 918 0 1 2 3 0 1 2 3 4 FFFFFFFF
+f 91C 0 0 1 2 F 12345 FFFFFFFF
+f 920 0 1 0 1 2 FFFFFFFF
+f 924 0 0 1 2 F FFFFFFFF
+f 928 0 1 0 1 2 FFFFFFFF
+f 92C 0 0 1 2 F FFFFFFFF
+g 5CAFF0 @s @a

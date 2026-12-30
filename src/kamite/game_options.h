@@ -28,6 +28,8 @@ namespace kamite
     void deadPanFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime);
     // Game thread, once a game frame: Sway Bar puts back anything a mid-boss's gauge draw changed (nothing normally).
     void swayBarFrame(uint8_t *rdram);
+    // Sway Bar: the stun gauge under an enemy's health bar, once the bar is drawn (game/hud/enemy_bars.cpp). lagId: the bar's lag entry.
+    void afterEnemyBar(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t enemy, int lagId);
 
     // [Sound] MusicVolume / EffectsVolume / VoicesVolume in percent (any thread): the streams' gains (taken at their next
     // volume change: reapplyStreamVolumes makes that now) and the SPU2's voice gain (at once).

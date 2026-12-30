@@ -58,7 +58,7 @@ with kamite/git_commit.h):
        sceVu0SubVector_0x30a4b8 sceVu0DivVector_0x30a468 func_0012FC20_0x12fc20 func_001311A0_0x1311a0
        func_001321D8_0x1321d8 Adjust_theta_0x1f7d48 capVu0Sin_0x1f7ef0 strcmp_0x3a5678 func_0015AF30_0x15af30
        func_00107C68_0x107c68 penClothAtCkParallel_0x107360 penClothAtMake_0x106218 penClothAtCk_0x1067b8
-       penClothAtCkBorder_0x106bf8 func_00104010_0x104010 fRand0_1_0x31d000 fRand1_1_0x31d020 func_0030F518_0x30f518
+       penClothAtCkBorder_0x106bf8 PenClothMove_0x104010 fRand0_1_0x31d000 fRand1_1_0x31d020 func_0030F518_0x30f518
        func_0030F348_0x30f348 func_0030F2B0_0x30f2b0
        func_002FEC38_0x2fec38 func_002FE0D8_0x2fe0d8 func_002FE8A0_0x2fe8a0 func_002FDE60_0x2fde60
        func_002FDDA8_0x2fdda8 func_002FF748_0x2ff748 func_00307118_0x307118 func_002D5080_0x2d5080
@@ -551,7 +551,7 @@ The 2D's quad writer, Gp_draw_polyFT4 (the 2D / HUD rung), has a mode of its own
 calls it with the textures the snapshots hold and random points, attributes and lists, the recompiled function on RAM A,
 the native on RAM B. tools/native/hud_cases.inc.
 
-The cloth step itself, func_00104010 (rung 4 K2), is not in the call loop: its setups are whole guest RAMs. `k2
+The cloth step itself, PenClothMove (rung 4 K2), is not in the call loop: its setups are whole guest RAMs. `k2
 [sequences] [steps]` with `KM_K2=<dir>` (a sandbox's step_cases.py output, never committed: NN.ram, a case's 32 MB of
 guest RAM, and NN.cloths, "self work model layout" per candidate cloth found by the step's callers' layouts) steps each
 cloth from its case's state: per step a random pace (30 / 60 even / 60 odd), sp and callee-saved registers; on two

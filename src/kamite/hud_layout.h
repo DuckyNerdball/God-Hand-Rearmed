@@ -48,9 +48,8 @@ namespace kamite::hud
     void quadVertices(const uint8_t *rdram, int32_t (&v)[4][4], uint32_t caller);
     void quadDone();
 
-    // For the font and gauge width hooks of widescreen.cpp: whether those draws still need narrowing there.
+    // For the font width hook of widescreen.cpp: whether that draw still needs narrowing there.
     bool narrowFont();
-    bool narrowGauge();
 
     // The F2 menu (any thread): the HUD layout (0 = 16:9 at the edges, 1 = 4:3) and the menu width (0 = 4:3 with
     // side bars, 1 = stretched); a request is applied at the next game frame.

@@ -1017,9 +1017,8 @@ namespace kamite::hud
         }
     }
 
-    // All text and gauges go through the 2D narrowing: the pnach's own font and gauge narrowing is not used.
+    // All text goes through the 2D narrowing: the pnach's own font narrowing is not used.
     bool narrowFont() { return false; }
-    bool narrowGauge() { return false; }
 
     bool menuActive() { return menuShown() || g_ownClaimed || g_ownScreen; }
 

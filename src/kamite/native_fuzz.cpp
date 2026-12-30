@@ -1,5 +1,6 @@
 // native_fuzz.h. A spec (tools/native/fuzz/*.txt), one function a block; '#' starts a comment:
-//     fn <name> <address> gene|em [<frame bytes>]    the native, and what its object is cloned from
+//     fn <name> <address> gene|em|map [<frame bytes>]    the native, and what its object is cloned from (map: a call each, one of the
+//                                                    room's own scenery objects, objScroll)
 //     f <offset>:<bytes> <values>                    a field of the object, drawn for every call (and rewritten by stubs)
 //     F <offset>:<bytes> <values>                    the same, never rewritten by a stub
 //     g <address>:<bytes> <values>                   a global; with a name in front (a+10:4, b+0:1, s+0:4): the object A / B, the buffer
@@ -21,6 +22,8 @@
 //     tick                                           called by the object's handler on a tick: the step hold's recorders write to
 //                                                    its record (motionCalled, turnAsked, requestMade)
 //     halved                                         the halved rate's record holds the object now and then (its class and rate, or others)
+//     leaf                                           the native runs what the original calls in place: every callee runs for
+//                                                    real and the calls aren't compared, only what they leave (and the cycles)
 //     motionset                                      SetMotion's share noted for the object now and then (motion_step)
 // The options run (KAMITE_FUZZ_OPTIONS) also puts the Modern camera's enemy view on, with the free camera's yaw drawn
 // for every call (kamite::enemy_view).
@@ -106,6 +109,8 @@ namespace kamite::native_fuzz
             std::string name;
             uint32_t address = 0, frame = 0;
             bool gene = true;
+            bool map = false;  // `map`
+            bool leaf = false; // `leaf`
             std::vector<Field> fields;
             std::vector<std::pair<int, std::vector<Value>>> args;
             std::vector<Value> ra;
@@ -206,7 +211,13 @@ namespace kamite::native_fuzz
                     s >> f.name >> address >> who;
                     f.address = static_cast<uint32_t>(std::strtoul(address.c_str(), nullptr, 16));
                     f.gene = who != "em";
+                    f.map = who == "map";
                     out.push_back(f);
+                    continue;
+                }
+                if (k == "leaf" && !out.empty())
+                {
+                    out.back().leaf = true;
                     continue;
                 }
                 if (k == "inner" && !out.empty())
@@ -420,7 +431,7 @@ namespace kamite::native_fuzz
                     l.memory[i].assign(rdram + (p & (kRam - 1u)), rdram + (p & (kRam - 1u)) + bytes);
             }
             g_log.push_back(l);
-            if (c.real)
+            if (c.real || g_spec->leaf)
             {
                 ++g_nested;
                 g_table[(target - g_ps2RecompiledFunctionTableBase) >> 2](rdram, ctx, runtime);
@@ -487,6 +498,21 @@ namespace kamite::native_fuzz
                 if (v >= from && v < from + kClone)
                     write(to + o, v - from + to, 4);
             }
+        }
+        // The room's scenery objects (objScroll, by their class), for `map` specs.
+        std::vector<uint32_t> g_mapObjects;
+        void findMapObjects()
+        {
+            constexpr uint32_t kClass = 0x450CE8u, kClassAt = 0x214u, kInfoAt = 0x320u;
+            for (uint32_t at = 0x100000u; at + kClone <= kSelf; at += 16u)
+            {
+                uint32_t v, info;
+                std::memcpy(&v, g_ram + at + kClassAt, 4);
+                std::memcpy(&info, g_ram + at + kInfoAt, 4);
+                if (v == kClass && info >= 0x100000u && info < kSelf && (info & 3u) == 0u)
+                    g_mapObjects.push_back(at);
+            }
+            std::fprintf(g_report, "fuzz: %zu scenery objects to clone\n", g_mapObjects.size());
         }
         uint32_t counterAt() { return game::GameWork::address(game::GameWork::kFrameCount) & (kRam - 1u); }
 
@@ -575,6 +601,8 @@ namespace kamite::native_fuzz
             mash_assist::forgetPresses();
             if (g_options)
                 kamite::enemy_view::setForTests(true, rnd() % 4u != 0u, rndFloat(-3.2f, 3.2f));
+            if (spec.map && !g_mapObjects.empty())
+                clone(g_mapObjects[rnd() % g_mapObjects.size()], kSelf);
             for (const Field &f : spec.fields)
                 if (const uint32_t v = draw(f.values); rnd() % 8u != 0u || f.values.empty() || f.values[0].kind == Value::Pointer)
                     write(f.address, v, f.bytes);
@@ -680,7 +708,7 @@ namespace kamite::native_fuzz
             char t[400];
             if (!b.ran)
                 return "the native declined";
-            for (size_t i = 0; i < std::min(a.log.size(), b.log.size()); ++i)
+            for (size_t i = 0; !spec.leaf && i < std::min(a.log.size(), b.log.size()); ++i)
             {
                 const Log &x = a.log[i], &y = b.log[i];
                 if (x.target != y.target || x.ra != y.ra || x.sp != y.sp)
@@ -710,7 +738,7 @@ namespace kamite::native_fuzz
                     }
                 }
             }
-            if (a.log.size() != b.log.size())
+            if (!spec.leaf && a.log.size() != b.log.size())
             {
                 const Log &l = a.log.size() > b.log.size() ? a.log[b.log.size()] : b.log[a.log.size()];
                 std::snprintf(t, sizeof(t), "%zu calls / native %zu; the first of the rest: %06X (ra %06X)", a.log.size(), b.log.size(), l.target, l.ra);
@@ -796,6 +824,8 @@ namespace kamite::native_fuzz
             g_report = std::fopen(env("KAMITE_FUZZ_OUT"), "w");
         std::memcpy(&g_geneObj, rdram + (game::GameWork::address(game::GameWork::kPlayerObj) & (kRam - 1u)), 4);
         const std::vector<Spec> specs = parse(env("KAMITE_FUZZ"));
+        if (std::any_of(specs.begin(), specs.end(), [](const Spec &s) { return s.map; }))
+            findMapObjects();
         const int calls = env("KAMITE_FUZZ_CALLS") ? std::atoi(env("KAMITE_FUZZ_CALLS")) : 4000;
         const uint64_t seed = env("KAMITE_FUZZ_SEED") ? std::strtoull(env("KAMITE_FUZZ_SEED"), nullptr, 0) : 1u;
         const int show = env("KAMITE_FUZZ_SHOW") ? std::atoi(env("KAMITE_FUZZ_SHOW")) : 3;

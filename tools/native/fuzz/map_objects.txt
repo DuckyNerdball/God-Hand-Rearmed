@@ -1,0 +1,151 @@
+#native src/kamite/game/scenery/map_objects.cpp kamite::game::scenery::registerMapObjectNatives
+# The map's own objects (src/kamite/game/scenery/map_objects.cpp): a room's real scenery, its map file record replaced by the buffer's
+# (s+100) so that every flag comes up; the meshes and packets are the room's own. `leaf`: the native runs the callees in place.
+
+fn func_00318B58 0x318B58 map
+leaf
+f 320:4 @s+100
+# the record: any flags; a few at a time; none
+g s+134:4 0..FFFFFFFF 0 0 0 8000000 800000 20000 4000 80000 10000 10800 10400 200000 40000000 800 400 C00 40 80 C0 100 80C00 0..FFF
+g s+138:4 0..FFFFFFFF
+g s+13C:4 0..FFFFFFFF 0..FFFFFFFF 0
+g s+148:4 0..FFFFFFFF 0..FFFFFFFF 0
+g s+140:4 0..3FFF3FFF
+g s+144:4 f0..100
+g s+130:4 f-1..1
+# the object
+f 24C:4 f0..1 f0..1 f1 f0 f0..0.02
+f 2B1:1 0..6 1 1 1
+f 2F4:4 0
+f 310:4 f0..1.5
+f 314:4 f0..1.5
+f 318:4 f0..1.5
+f 31C:4 f0..1
+f 324:4 f-2..2 f-0.05..0.05 f0 f0..30 f-0
+f 328:4 f-2..2 f-0.05..0.05 f0 f0..30
+f 32C:1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0
+f 340:4 f-0.2..0.2
+f 344:4 f-0.2..0.2 f3..4
+f 348:4 f-0.2..0.2
+f 100:4 f-3.2..3.2 f-7..7
+f 104:4 f-3.2..3.2 f0 f-0
+f 108:4 f-3.2..3.2 f3.14159274
+f 250:4 0 200000 0..FFFFFFFF
+f 350:4 0..7FFFFFFF 0..FFFFFFFF 0 0 10000000 8000000 40000000 80000000
+f 26C:4 f0..40 f0..400
+f 270:4 f0..40 f0..400
+f 274:4 f0..40 f0..400
+# the lights, the map's own speed, the game's
+g 754C3C:1 0 0 1
+g 754C40:4 0 0 0 1..3C FFFFFFFF
+g 754C44:4 0..3C
+g 754C48:4 f1 f1 f0..2 f0
+g 747A14:4 f1 f1 f0..1
+g 747A78:4 0 0 0 0 0 0 8000000 0..FFFFFFFF
+g 747A2C:4 0 0 0 80 0..FFFFFFFF
+g 747A74:2 0 0..40 0..FFFF
+g 747AA8:4 0 1
+
+fn func_00319970 0x319970 map
+leaf
+f 320:4 @s+100
+g s+134:4 0 0 10000 800 400 C00 10C00 0..FFFFFFFF
+f 2B1:1 0..6 1 1 1
+f 324:4 f-2..2 f-0.05..0.05 f0 f0..30 f-0
+f 328:4 f-2..2 f-0.05..0.05 f0 f0..30
+g 754C48:4 f1 f1 f0..2 f0
+g 747A14:4 f1 f1 f0..1
+
+fn func_00318B58 0x318B58 map
+leaf
+f 320:4 @s+100
+# the record: any flags; a few at a time; none
+g s+134:4 0..FFFFFFFF 0 0 0 8000000 800000 20000 4000 80000 10000 10800 10400 200000 40000000 800 400 C00 40 80 C0 100 80C00 0..FFF
+g s+138:4 0..FFFFFFFF
+g s+13C:4 0..FFFFFFFF 0..FFFFFFFF 0
+g s+148:4 0..FFFFFFFF 0..FFFFFFFF 0
+g s+140:4 0..3FFF3FFF
+g s+144:4 f0..100
+g s+130:4 f-1..1
+# the object
+f 24C:4 f0..1 f0..1 f1 f0 f0..0.02
+f 2F4:4 0
+f 310:4 f0..1.5
+f 314:4 f0..1.5
+f 318:4 f0..1.5
+f 31C:4 f0..1
+f 324:4 f-2..2 f-0.05..0.05 f0 f0..30 f-0
+f 328:4 f-2..2 f-0.05..0.05 f0 f0..30
+f 32C:1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 0
+f 340:4 f-0.2..0.2
+f 344:4 f-0.2..0.2 f3..4
+f 348:4 f-0.2..0.2
+f 100:4 f-3.2..3.2 f-7..7
+f 104:4 f-3.2..3.2 f0 f-0
+f 108:4 f-3.2..3.2 f3.14159274
+f 250:4 0 200000 0..FFFFFFFF
+f 350:4 0..7FFFFFFF 0..FFFFFFFF 0 0 10000000 8000000 40000000 80000000
+f 26C:4 f0..40 f0..400
+f 270:4 f0..40 f0..400
+f 274:4 f0..40 f0..400
+# the lights, the map's own speed, the game's
+g 754C3C:1 0 0 1
+g 754C40:4 0 0 0 1..3C FFFFFFFF
+g 754C44:4 0..3C
+g 754C48:4 f1 f1 f0..2 f0
+g 747A14:4 f1 f1 f0..1
+g 747A78:4 0 0 0 0 0 0 8000000 0..FFFFFFFF
+g 747A2C:4 0 0 0 80 0..FFFFFFFF
+g 747A74:2 0 0..40 0..FFFF
+g 747AA8:4 0 1
+# four meshes of the buffer's: a list shorter than the object's count, as long, longer (+0x385 is never 0: the original counts it down; @s+n writes n, always)
+f 25C:4 @s+1000
+g s+1404:4 @s+2000 @s+2000 @s+2000 @s+2000 0
+g s+2404:4 @s+3000 @s+3000 @s+3000 0
+g s+3404:4 @s+4000 @s+4000 0
+g s+4404:4 0
+g s+1385:1 @s+1 @s+2 @s+3 @s+4
+g s+2385:1 @s+1 @s+2 @s+3 @s+4
+g s+3385:1 @s+1 @s+2 @s+3 @s+4
+g s+4385:1 @s+1 @s+2 @s+3 @s+4
+g s+138C:4 f-1.1..1.1 f-4..4
+g s+238C:4 f-1.1..1.1 f-4..4
+g s+338C:4 f-1.1..1.1 f-4..4
+g s+438C:4 f-1.1..1.1 f-4..4
+g s+1390:4 f-1.1..1.1 f-4..4
+g s+2390:4 f-1.1..1.1 f-4..4
+g s+3390:4 f-1.1..1.1 f-4..4
+g s+4390:4 f-1.1..1.1 f-4..4
+f 220:4 @s+5000
+f 224:4 @s+5100
+f 2B1:1 1..6
+
+fn func_00319970 0x319970 map
+leaf
+f 320:4 @s+100
+g s+134:4 0 0 10000 800 400 C00 10C00 0..FFFFFFFF
+f 324:4 f-2..2 f-0.05..0.05 f0 f0..30 f-0
+f 328:4 f-2..2 f-0.05..0.05 f0 f0..30
+g 754C48:4 f1 f1 f0..2 f0
+g 747A14:4 f1 f1 f0..1
+# four meshes of the buffer's: a list shorter than the object's count, as long, longer (+0x385 is never 0: the original counts it down; @s+n writes n, always)
+f 25C:4 @s+1000
+g s+1404:4 @s+2000 @s+2000 @s+2000 @s+2000 0
+g s+2404:4 @s+3000 @s+3000 @s+3000 0
+g s+3404:4 @s+4000 @s+4000 0
+g s+4404:4 0
+g s+1385:1 @s+1 @s+2 @s+3 @s+4
+g s+2385:1 @s+1 @s+2 @s+3 @s+4
+g s+3385:1 @s+1 @s+2 @s+3 @s+4
+g s+4385:1 @s+1 @s+2 @s+3 @s+4
+g s+138C:4 f-1.1..1.1 f-4..4
+g s+238C:4 f-1.1..1.1 f-4..4
+g s+338C:4 f-1.1..1.1 f-4..4
+g s+438C:4 f-1.1..1.1 f-4..4
+g s+1390:4 f-1.1..1.1 f-4..4
+g s+2390:4 f-1.1..1.1 f-4..4
+g s+3390:4 f-1.1..1.1 f-4..4
+g s+4390:4 f-1.1..1.1 f-4..4
+f 220:4 @s+5000
+f 224:4 @s+5100
+f 2B1:1 1..6

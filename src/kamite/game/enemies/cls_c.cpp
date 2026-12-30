@@ -238,7 +238,7 @@ namespace kamite::game::enemies
             }
         };
 
-        // cEm00_stepGrowlWhileActive (0x287268): holds one pose and growls at random intervals while any actor is active
+        // cEma2_stepGrowlWhileActive (0x287268): holds one pose and growls at random intervals while any actor is active
         template <class Env>
         struct F287268 : ClsC<Env, 0x20u>
         {
@@ -316,7 +316,7 @@ namespace kamite::game::enemies
         };
 
         // ================================================================================================================
-        // The death fades: cEm00_stepFadeOutAndRelease / ...B (the same code)
+        // The death fades: cEma2_stepFadeOutAndRelease / ...B (the same code)
         // ================================================================================================================
 
         struct FadeRa
@@ -734,7 +734,7 @@ namespace kamite::game::enemies
         };
 
         // ================================================================================================================
-        // The knocked-about enemies that drift home: func_00286AA8, cEm00_updateKnockDrift, func_00286D10
+        // The knocked-about enemies that drift home: func_00286AA8, cEma2_updateKnockDrift, func_00286D10
         // ================================================================================================================
 
         struct DriftPair
@@ -796,7 +796,7 @@ namespace kamite::game::enemies
             }
         };
 
-        // cEm00_updateKnockDrift (0x2866F8)
+        // cEma2_updateKnockDrift (0x2866F8)
         template <class Env>
         struct F2866F8 : Drift<Env, 0x50u>
         {
@@ -948,7 +948,7 @@ namespace kamite::game::enemies
         };
 
         // ================================================================================================================
-        // cEm00_stepPatrolAttackDrop (0x285F78): walks to Gene (steps 0 .. 5), one of three attacks (6, 7), the drop (8 .. 13)
+        // cEma2_stepPatrolAttackDrop (0x285F78): walks to Gene (steps 0 .. 5), one of three attacks (6, 7), the drop (8 .. 13)
         // ================================================================================================================
 
         template <class Env>
@@ -1248,9 +1248,9 @@ namespace kamite::game::enemies
     {
         add<F2880C8>("func_002880C8", 0x2880C8u, 0xB0u);
         add<F2884E0>("func_002884E0", 0x2884E0u, 0x90u);
-        add<F287268>("cEm00_stepGrowlWhileActive", 0x287268u, 0x150u);
+        add<F287268>("cEma2_stepGrowlWhileActive", 0x287268u, 0x150u);
         add<F287090>("func_00287090", 0x287090u, 0x1D8u);
-        add<F288C98>("cEm00_stepFadeOutAndRelease", 0x288C98u, 0xA8u);
+        add<F288C98>("cEma2_stepFadeOutAndRelease", 0x288C98u, 0xA8u);
         add<F28AB48>("cEm00_stepFadeOutAndReleaseB", 0x28AB48u, 0xA8u);
         add<F288A58>("func_00288A58", 0x288A58u, 0x120u);
         add<F288B78>("func_00288B78", 0x288B78u, 0x120u);
@@ -1264,9 +1264,9 @@ namespace kamite::game::enemies
         add<F28E420>("func_0028E420", 0x28E420u, 0x160u);
         add<F288350>("func_00288350", 0x288350u, 0x190u);
         add<F286AA8>("func_00286AA8", 0x286AA8u, 0x268u);
-        add<F2866F8>("cEm00_updateKnockDrift", 0x2866F8u, 0x3B0u);
+        add<F2866F8>("cEma2_updateKnockDrift", 0x2866F8u, 0x3B0u);
         add<F286D10>("func_00286D10", 0x286D10u, 0x380u);
-        add<F285F78>("cEm00_stepPatrolAttackDrop", 0x285F78u, 0x678u);
+        add<F285F78>("cEma2_stepPatrolAttackDrop", 0x285F78u, 0x678u);
         add<F28CB90>("func_0028CB90", 0x28CB90u, 0x240u);
         add<F28BEC8>("func_0028BEC8", 0x28BEC8u, 0x4D0u);
     }

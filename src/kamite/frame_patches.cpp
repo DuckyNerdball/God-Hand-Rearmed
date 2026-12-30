@@ -2240,13 +2240,13 @@ namespace kamite
         }
         // A per-frame phase step taken at half size (an oscillation, smooth at 60 where the parity form would hold
         // each value for two frames): Gene's coat wind in the roulette (cPartner_moveHover, phase 0x3BC740 += 0.8 a frame) and
-        // the cloth step's swing phase (func_00104010, work +0x48 += frand x 1.2, and x work +0x70 in the wind).
+        // the cloth step's swing phase (PenClothMove, work +0x48 += frand x 1.2, and x work +0x70 in the wind).
         template <int Dst, int A, int B>
         void floatAddHalf(uint8_t *, R5900Context *ctx, PS2Runtime *)
         {
             ctx->f[Dst] = ctx->f[A] + ctx->f[B] * perUpdate();
         }
-        // The cloth step func_00104010 (Gene's coat, the enemies' cloth) is a Verlet solver with no time factor: per node
+        // The cloth step PenClothMove (Gene's coat, the enemies' cloth) is a Verlet solver with no time factor: per node
         // vel.y -= gravity, pos += vel + the wind push, spring corrections x k, vel = (pos - old) x damp, every frame. At 60
         // it ran on a doubled clock (the coat swung out twice as fast and harder). The half step that keeps the same pose
         // and the same motion per second: accelerations (gravity, push) x 1/4, damp -> sqrt(damp), k -> 1 - sqrt(1 - k).
@@ -2313,7 +2313,7 @@ namespace kamite
             return top;
         }
 
-        // The entry observer of the cloth step func_00104010 (a0 the cloth object, a1 its work block, a2 its nodes; K2,
+        // The entry observer of the cloth step PenClothMove (a0 the cloth object, a1 its work block, a2 its nodes; K2,
         // Dec 2: was a hook before sqc2 vf0,0x70(sp) at 0x104064, where s4 = a1 and only the prologue's frame stores lie
         // between), so it runs once before the recompiled step or its native. Odd frame: keep the state. Even frame: put
         // back the state the last even step left (if the odd frame kept it), moved by the owner's odd-frame move.

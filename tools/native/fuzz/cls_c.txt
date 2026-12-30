@@ -16,7 +16,7 @@ F 304 @s
 r 157C18 0 1
 G s+D8:4 D80..D8F
 G s+DC:4 DC0..DCF
-fn cEm00_stepGrowlWhileActive 0x287268 em
+fn cEma2_stepGrowlWhileActive 0x287268 em
 kind
 F 2F6:1 0 1 2 3 2 FF
 f 15B0:4 0 1 2 100 80 FFFFFFFF
@@ -42,7 +42,7 @@ G s+110:4 1100..110F
 G s+114:4 1140..114F
 G s+118:4 1180..118F
 G s+11C:4 11C0..11CF
-fn cEm00_stepFadeOutAndRelease 0x288C98 em
+fn cEma2_stepFadeOutAndRelease 0x288C98 em
 kind
 F 2F6:1 0 1 2 3 2 FF
 f 24C f-1..1 f0 f0.05 f0.1 f0.15 f0.0499 f0.0501 f-0.0
@@ -247,7 +247,7 @@ G s+D8:4 D80..D8F
 G s+DC:4 DC0..DCF
 G s+148:4 1480..148F
 G s+14C:4 14C0..14CF
-fn cEm00_updateKnockDrift 0x2866F8 em
+fn cEma2_updateKnockDrift 0x2866F8 em
 kind
 F 2F6:1 0 1 2 3 4 FF
 f 15B0:4 0 1 2 8 9 40 41 FFFFFFFF
@@ -304,7 +304,7 @@ G s+B8:4 B80..B8F
 G s+BC:4 BC0..BCF
 G s+178:4 1780..178F
 G s+17C:4 17C0..17CF
-fn cEm00_stepPatrolAttackDrop 0x285F78 em
+fn cEma2_stepPatrolAttackDrop 0x285F78 em
 kind
 F 2F6:1 0 1 2 3 4 5 6 7 8 9 A B C D E FF
 f 15B0:4 0 1 4 5 40 41 44 100 FFFFFFFF

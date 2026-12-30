@@ -6,7 +6,6 @@
 //   pnach (16:9)                                   here (A = width / height; 4:3 = 1.3333)
 //   30B8F0/4 lui/ori at = 1.2444 (was 0.9333)      camera horizontal view: 0.93333 * A / (4/3)    (hook on the ori)
 //   2AF4F8/C lui/ori at = 0.675  (was 0.9)         font width:             0.9     * (4/3) / A    (hook on the ori)
-//   14300C   lui at = 0.75       (was 1.0)         health gauge width:     1.0     * (4/3) / A    (hook on the lui)
 //   gsaspectratio=16:9                             KAMITE_DISPLAY_ASPECT = A (PCSX2's custom aspect ratio)
 //
 // recomp/kamite.toml has the three hooks (flag "widescreen"); they replace the instruction and set $at to the
@@ -18,7 +17,7 @@
 // the PS2 too). It decides only whether a model is drawn and animated: the enemies' decisions to attack never look at
 // the camera (they go by Gene's facing, docs/enemy-ai.md); camera.cpp widens their facing cones with what the picture
 // shows. The rest of the 2D (HUD widgets, menus, button prompts) is narrowed by hud_layout.cpp, which
-// also decides whether the font and gauge hooks still narrow (HudLayout=off: only they do, as in the pnach).
+// also decides whether the font hook still narrows (HudLayout=off: only it does, as in the pnach).
 #include "ps2_host.h"
 #include "kamite/widescreen.h"
 #include "kamite/camera.h"
@@ -69,7 +68,7 @@ namespace kamite
         constexpr uint32_t kCameraWidth = 0x3F6EEEEFu; // 0.93333 (0x30B8F0)
         constexpr uint32_t kFontWidth = 0x3F666666u;   // 0.9 (0x2AF4F8)
         float g_aspect = kNative;
-        uint32_t g_camera = kCameraWidth, g_font = kFontWidth, g_gauge = 0x3F800000u;
+        uint32_t g_camera = kCameraWidth, g_font = kFontWidth;
 
         float asFloat(uint32_t bits)
         {
@@ -166,7 +165,6 @@ namespace kamite
         void fadeScale(uint8_t *, R5900Context *ctx, PS2Runtime *) { ctx->f[4] = asFloat(kCameraWidth); }
 
         void fontWidth(uint8_t *, R5900Context *ctx, PS2Runtime *) { setAt(ctx, hud::narrowFont() ? g_font : kFontWidth); }
-        void gaugeWidth(uint8_t *, R5900Context *ctx, PS2Runtime *) { setAt(ctx, hud::narrowGauge() ? g_gauge : 0x3F800000u); }
 
         // The aspect's values for the hooks; true when it is wider than 4:3.
         bool setValues(float aspect)
@@ -175,7 +173,6 @@ namespace kamite
             const float wider = aspect / kNative;
             g_camera = asBits(asFloat(kCameraWidth) * wider);
             g_font = asBits(asFloat(kFontWidth) / wider);
-            g_gauge = asBits(1.0f / wider);
             return std::fabs(aspect - kNative) > 0.001f;
         }
 
@@ -209,7 +206,6 @@ namespace kamite
         ps2xRegisterHostHook("km_ws_fade_scale", &fadeScale);
         installCamera(aspect); // the field of view and framing (camera.cpp): the enemies' cones use the aspect
         ps2xRegisterHostHook("km_ws_font_width", &fontWidth);
-        ps2xRegisterHostHook("km_ws_gauge_width", &gaugeWidth);
         ps2xSetPatchFlag("widescreen", wide);
         hud::install(wide, 1.0f / wider);
         ps2_host_display::setAspect(aspect);
@@ -220,7 +216,7 @@ namespace kamite
             char text[32];
             setPcsx2AspectVariable(wide, aspect, text);
         }
-        KM_INFO(Game, "aspect ratio " << aspect << (wide ? " (widescreen: camera, font and gauge widths adjusted)" : " (the PS2's 4:3)"));
+        KM_INFO(Game, "aspect ratio " << aspect << (wide ? " (widescreen: camera and font widths adjusted)" : " (the PS2's 4:3)"));
     }
 
     float parseAspectSetting(const char *value)

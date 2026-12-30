@@ -4,8 +4,11 @@ Newest first, one line per change; the code comments say how.
 
 ## December 30, 2026
 
+- Faster: updating a room's scenery objects takes about a fifth of the processor work it did.
 - Voices volume: Gene's line comes at the first step and is no longer cut off by the next.
 - F2 > Debug > Freeze: the game's own stop switches (Gene, enemies, objects, effects, stage, HUD and more).
+- Internal: 15 more of the game's functions are native code with their own 60 FPS rules: those scenery objects, the life, tension, boss and enemy bars, the money and points, the coliseum's panel, the area cameras.
+- Internal: 28 function names from the matching decomp (7 new, 21 better ones).
 - Internal: in the new main menu Gene and Olivia no longer lose their bodies after a cancelled Load Game at 60 FPS.
 
 ## December 27, 2026

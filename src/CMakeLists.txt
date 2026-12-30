@@ -68,6 +68,13 @@ set(KAMITE_HOST_SOURCES
     kamite/game/objects/om_fly_c.cpp
     kamite/game/objects/gimmick_states.cpp
     kamite/game/objects/weapon_states.cpp
+    kamite/game/hud/arena_panel.cpp
+    kamite/game/hud/cockpit_parts.cpp
+    kamite/game/hud/enemy_bars.cpp
+    kamite/game/hud/mid_boss_bars.cpp
+    kamite/game/hud/player_bar.cpp
+    kamite/game/scenery/map_objects.cpp
+    kamite/game/camera/area_camera.cpp
     kamite/game/motion_step.cpp
     kamite/game/events/cockpit.cpp
     kamite/game/gene/states_c.cpp
@@ -469,6 +476,13 @@ if(NOT MSVC)
                                 kamite/game/objects/om_fly_c.cpp
                                 kamite/game/objects/gimmick_states.cpp
                                 kamite/game/objects/weapon_states.cpp
+                                kamite/game/hud/arena_panel.cpp
+                                kamite/game/hud/cockpit_parts.cpp
+                                kamite/game/hud/enemy_bars.cpp
+                                kamite/game/hud/mid_boss_bars.cpp
+                                kamite/game/hud/player_bar.cpp
+                                kamite/game/scenery/map_objects.cpp
+                                kamite/game/camera/area_camera.cpp
                                 kamite/game/motion_step.cpp
                                 kamite/game/events/cockpit.cpp
                                 kamite/game/gene/states_c.cpp

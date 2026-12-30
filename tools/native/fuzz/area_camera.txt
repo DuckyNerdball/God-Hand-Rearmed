@@ -1,0 +1,55 @@
+#native src/kamite/game/camera/area_camera.cpp kamite::game::cameras::registerAreaCameraNatives
+# The camera's smaller parts (src/kamite/game/camera/area_camera.cpp)
+
+fn cAreaCamManager_easeCamera 0x137F38 em
+a 1 @s+1000
+r 2DB6B0 @a
+g a+F0 @s+100
+f 10 f1..8
+f 14 f-1..1
+f 18 f0..1 f0 f1 f0.1 f0.02
+f 1C f0..3
+f 30 @s+400 0 @s+400 @s+500
+g s+100 f-5..5
+g s+104 f-5..5
+g s+108 f-5..5
+g s+10C f1
+g a+100 f-3..3
+g a+104 f-3..3
+g a+108 f-3..3
+g a+10C f1 f0
+g s+434 f0..1 f0 f1 f0.1 f0.02
+g s+438 f1..8
+g s+43F:1 0 1 1 2 3 FF
+g s+45C f0..3
+g s+460 f-1..1
+g s+534 f0..1 f0 f1 f0.05
+g s+538 f1..8
+g s+53F:1 0 1 1 2
+g s+55C f0..3
+g s+560 f-1..1
+g s+1444 f0..3
+g s+1450 f-1..1
+g s+1460 f1..8
+w 137CB8 1 4
+w 137CB8 2 4
+i 137CB8 3 16
+i 137CB8 4 16
+
+fn func_002F3F30 0x2F3F30 em
+F 110 @s+100
+g 5CAFF0 @s+1000 @s+2000
+f 2B0:2 0 1 2 3 FFFF 80 7F
+f 2B2:2 0 1 2 3 FFFF 80 7F
+r 2F3E68 0 1 1 1
+g s+28C:1 0 1 2 3 1E 7F FF FF FE 80
+g s+28D:1 0 1 2 3 1E 7F FF FF FE 80
+g s+25C f0..50
+g s+23C f-1..1
+g s+240 f-1..1
+g s+244 f-1..1
+g s+248 f-1..1
+g s+24C f-1..1
+g s+250 f-1..1
+g s+254 f-1..1
+g s+258 f-1..1

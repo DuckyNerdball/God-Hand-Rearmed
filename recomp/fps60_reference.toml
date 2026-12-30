@@ -538,7 +538,7 @@ flag = "fps60"
 address = "0x00279878"
 value = "0x3C013D4C"
 flag = "fps60"
-[[patches.conditional]] # cEm00_stepFadeOutAndRelease (the death fade in case enemy_fade: 0.30 s at 30, 0.15 at 60)
+[[patches.conditional]] # cEma2_stepFadeOutAndRelease (the death fade in case enemy_fade: 0.30 s at 30, 0.15 at 60)
 address = "0x00288CE8"
 value = "0x3C013D4C"
 flag = "fps60"
@@ -10137,11 +10137,11 @@ flag = "fps60"
 address = "0x001C838C"
 hook = "km_fps60_step_ft_s0_v0"
 flag = "fps60"
-[[patches.hooks]] # func_001CCA08 -> step 1
+[[patches.hooks]] # cOmWeapon_moveCircleTarget -> step 1
 address = "0x001CCAAC"
 hook = "km_fps60_step_ft_s1_v0"
 flag = "fps60"
-[[patches.hooks]] # func_001CCA08 -> step 3
+[[patches.hooks]] # cOmWeapon_moveCircleTarget -> step 3
 address = "0x001CCC68"
 hook = "km_fps60_step_ft_s1_v0"
 flag = "fps60"
@@ -10390,3 +10390,299 @@ flag = "fps60"
 address = "0x0011FB44"
 hook = "km_fps60_step_ft_s1_v0"
 flag = "fps60"
+
+# The HUD's tension bar (func_00142060) eases its shown value toward the gauge by 0.1 of the gap a frame (0x1426BC
+# lui / 0x1426C0 ori = 0.1): 1 - 0.9^0.5 = 0.0513 at 60 (0x3D523176), the same easing in real time.
+[[patches.conditional]]
+address = "0x001426BC"
+value = "0x3C013D52"
+flag = "fps60"
+[[patches.conditional]]
+address = "0x001426C0"
+value = "0x34213176"
+flag = "fps60"
+k = ["0x3D0D5B01", "0x3CD4F619", "0x3CAAD10E", "0x3C8E98B8", "0x3C74C1D9", "0x3C565D18"]  # k = 3..8: 1-(1-c)^(1/k) (constant from 0x1426BC)
+# Its glow (alpha +0x26E, 0 -> 76 -> 0 by 3 a frame while the bar fills; +0x26F = rising) pulsed twice as fast at 60:
+# 2 on the tick, 1 on the second half (immSplit), the PS2's 52-frame cycle.
+[[patches.hooks]] # lbu v0,0x26E(s2); addiu v0,v0,3
+address = "0x001425D4"
+hook = "km_fps60_tension_flash_up"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # lbu v0,0x26E(s2); addiu v0,v0,-3
+address = "0x00142608"
+hook = "km_fps60_tension_flash_down"
+flag = "fps60"
+replace = true
+# Mid-boss bars (cCockMiddleBoss, func_0013F5D0): each bar's row +0x274 eases 0.5 of the gap a frame (1 - 0.5^0.5:
+# 0x3E96, lui only), the panel slides in / out 10 a frame -> 5.0, and the 10-frame lock on switching the lit bar
+# (+0x384, set by func_00140718) counts every other frame.
+[[patches.conditional]]
+address = "0x00140320"
+value = "0x3C013E96"
+flag = "fps60"
+k = ["0x3E53402B", "0x3E22EC0D", "0x3E048E65", "0x3DDF707E", "0x3DC113F4", "0x3DA9F9C9"]  # k = 3..8: 1-(1-c)^(1/k) (constant from 0x140320)
+[[patches.conditional]]
+address = "0x0014049C"
+value = "0x3C0140A0"
+flag = "fps60"
+k = ["0x40555555", "0x40200000", "0x40000000", "0x3FD55555", "0x3FB6DB6E", "0x3FA00000"]  # k = 3..8: c/k (constant from 0x14049C)
+[[patches.conditional]]
+address = "0x00140524"
+value = "0x3C0140A0"
+flag = "fps60"
+k = ["0x40555555", "0x40200000", "0x40000000", "0x3FD55555", "0x3FB6DB6E", "0x3FA00000"]  # k = 3..8: c/k (constant from 0x140524)
+[[patches.hooks]] # lbu v0,0x384(s1); addiu v0,v0,-1
+address = "0x001405E0"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+# Point pop-ups (cCockGetPoint, func_0013E0B0): each rises along a keyed path by its frame +0x33C[i] (counted every
+# move, gone at 36 in the trans func_0013E260). At 60 the byte counts vblanks: the path lookups read it halved, the
+# rise per frame is added in halves and it is gone at 71 (the PS2's 35 drawn frames = 70 vblanks, from any half).
+[[patches.hooks]] # lb v0,0(a0): the frame for the key lookup
+address = "0x0013E148"
+hook = "km_fps60_point_frame"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # lb v0,0(a0): the frame for the key lookup
+address = "0x0013E180"
+hook = "km_fps60_point_frame"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # add.s f1,f1,f0
+address = "0x0013E204"
+hook = "km_fps60_add_half_f1f1f0"
+flag = "fps60"
+replace = true
+# Money (cCockPrintData, func_00143670): the shown number +0x84 rolls toward the gold by 1000 / 100 / 10 / 1 a frame
+# (held on second halves); each "+gold" line holds 20 frames (+0x180[i]), then its offset +0x100[i] x0.5 and alpha
+# +0x1A0[i] x0.8 a frame -> square roots (0.5: 0x3F35, lui only).
+[[patches.hooks]] # lw v1,0x84(a2)
+address = "0x001436BC"
+hook = "km_fps60_money_roll"
+flag = "fps60"
+replace = true
+[[patches.conditional]]
+address = "0x00143810"
+value = "0x3C013F35"
+flag = "fps60"
+k = ["0x3F4B2FF5", "0x3F5744FD", "0x3F5EDC67", "0x3F6411F0", "0x3F67DD82", "0x3F6AC0C7"]  # k = 3..8: c^(1/k) (constant from 0x143810)
+[[patches.conditional]]
+address = "0x0014382C"
+value = "0x3C013F64"
+flag = "fps60"
+[[patches.conditional]]
+address = "0x00143830"
+value = "0x3421F92E"
+flag = "fps60"
+k = ["0x3F6DA63C", "0x3F721C1F", "0x3F74D385", "0x3F76A772", "0x3F77F7D0", "0x3F78F544"]  # k = 3..8: c^(1/k) (constant from 0x14382C)
+[[patches.hooks]] # lhu v0,0(v1); addiu v0,v0,-1
+address = "0x00143870"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+# Level meter (cCockPlBar's move func_00142060): after a level change, the follow-up animation waits until 0x3BD6F0
+# counts to 15 (its ++ in a delay slot): the load reads one less on second halves, so it counts every other frame.
+[[patches.hooks]] # lbu v0,-0x2910(fp)
+address = "0x00142CCC"
+hook = "km_fps60_level_flash_wait"
+flag = "fps60"
+replace = true
+# Game over (the cockpit's func_001410A8, from Trans): the waits +0x23BE (150 frames from the death to the continue
+# screen; 30 before an arena / extra game ends) count every other frame, the guards with the 1 -> 0 step.
+[[patches.hooks]] # state 1: lh v0,0x23BE(s1)
+address = "0x001411D8"
+hook = "km_fps60_cd_guard_s1_23be"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # addiu v0,v1,-1
+address = "0x001411E4"
+hook = "km_fps60_countdown"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # state 10: lh v0,0x23BE(s1)
+address = "0x001413B8"
+hook = "km_fps60_cd_guard_s1_23be"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # state 20: lh v0,0x23BE(s1)
+address = "0x00141468"
+hook = "km_fps60_cd_guard_s1_23be"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # addiu v0,v1,-1
+address = "0x00141474"
+hook = "km_fps60_countdown"
+flag = "fps60"
+replace = true
+
+# The health bars (Nov 9, decomp cIDLifeBar.h): the mid-boss bars (cCockMiddleBoss, func_0013F5D0), the boss bar
+# (cCockBossBar, func_0013C950), the last boss's two-segment bar (cIDLifeBar, func_0013E970) and the enemies'
+# (func_0028F108 / func_0028F5B0, the lag +0x630) ease the drawn value 0.07 of the gap a frame (lui / ori at 0x3D8F5C29): 1 - 0.93^0.5 = 0.0356 at 60
+# (0x3D11F5ED). The first three hold the old value 40 frames first (+0xB4 / +0xBE / the entry's u16): every other frame.
+[[patches.conditional]]
+address = "0x0013EA80"
+value = "0x3C013D11"
+flag = "fps60"
+[[patches.conditional]]
+address = "0x0013EA84"
+value = "0x3421F5ED"
+flag = "fps60"
+k = ["0x3CC3C9EB", "0x3C9348E0", "0x3C6C150E", "0x3C44F907", "0x3C28FABD", "0x3C13F3E4"]  # k = 3..8: 1-(1-c)^(1/k) (constant from 0x13EA80)
+[[patches.conditional]]
+address = "0x001402BC"
+value = "0x3C013D11"
+flag = "fps60"
+[[patches.conditional]]
+address = "0x001402C0"
+value = "0x3421F5ED"
+flag = "fps60"
+k = ["0x3CC3C9EB", "0x3C9348E0", "0x3C6C150E", "0x3C44F907", "0x3C28FABD", "0x3C13F3E4"]  # k = 3..8: 1-(1-c)^(1/k) (constant from 0x1402BC)
+[[patches.conditional]]
+address = "0x0028F44C"
+value = "0x3C013D11"
+flag = "fps60"
+[[patches.conditional]]
+address = "0x0028F450"
+value = "0x3421F5ED"
+flag = "fps60"
+k = ["0x3CC3C9EB", "0x3C9348E0", "0x3C6C150E", "0x3C44F907", "0x3C28FABD", "0x3C13F3E4"]  # k = 3..8: 1-(1-c)^(1/k) (constant from 0x28F44C)
+[[patches.conditional]]
+address = "0x0028F944"
+value = "0x3C013D11"
+flag = "fps60"
+[[patches.conditional]]
+address = "0x0028F948"
+value = "0x3421F5ED"
+flag = "fps60"
+k = ["0x3CC3C9EB", "0x3C9348E0", "0x3C6C150E", "0x3C44F907", "0x3C28FABD", "0x3C13F3E4"]  # k = 3..8: 1-(1-c)^(1/k) (constant from 0x28F944)
+[[patches.hooks]] # cIDLifeBar +0xBE
+address = "0x0013EAA4"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # the mid-boss bars, the entry's hold (the bnez's delay slot)
+address = "0x001402B4"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+# The map's scroll objects (sky domes; vtable 0x450CE8) at the PS2's speed (frame_patches.cpp mapScroll*; Nov 2).
+[[patches.hooks]] # func_00319970: mul.s f1,f0,f20 (+0x38C step)
+address = "0x00319A80"
+hook = "km_fps60_map_scroll_step"
+replace = true
+flag = "fps60"
+[[patches.hooks]] # func_00319970: mul.s f1,f0,f20 (+0x390 step)
+address = "0x00319B54"
+hook = "km_fps60_map_scroll_step"
+replace = true
+flag = "fps60"
+[[patches.hooks]] # func_00318B58: mul.s f23,f0,f1 (bnez delay slot)
+address = "0x00318BB4"
+hook = "km_fps60_map_scroll_step23"
+replace = true
+flag = "fps60"
+[[patches.hooks]] # func_00318B58: mul.s f0,f2,f0 ((counter & 0xFF) / 256)
+address = "0x00319088"
+hook = "km_fps60_map_scroll_counter"
+replace = true
+flag = "fps60"
+[[patches.hooks]] # func_00318B58: before lui at,0x3B80 (f3 = the counter on both paths)
+address = "0x003191A0"
+hook = "km_fps60_map_scroll_phase"
+flag = "fps60"
+# The health bars over enemies (func_0028EDD0, every draw): the bar follows by 0.3 of the gap, fades x 0.8 on a death,
+# its hit flash x 0.7.
+[[patches.hooks]]
+address = "0x0028F2A0"
+hook = "km_rate_em_root_f0f1f0"
+flag = "fps60"
+replace = true
+[[patches.hooks]]
+address = "0x0028F6F4"
+hook = "km_rate_em_root_f0f1f0"
+flag = "fps60"
+replace = true
+[[patches.hooks]]
+address = "0x0028F8B8"
+hook = "km_rate_em_root_f2f1f2"
+flag = "fps60"
+replace = true
+# The player camera at 60 (Dec 7, claude/camera-60.md; src/kamite/camera.cpp): its eases, shakes and framing ran twice as fast.
+[[patches.hooks]]
+address = "0x00137FC0"
+hook = "km_cam60_area_pull_f1"
+flag = "fps60"
+[[patches.hooks]]
+address = "0x0013802C"
+hook = "km_cam60_area_pull_f1"
+flag = "fps60"
+[[patches.hooks]]
+address = "0x00138064"
+hook = "km_cam60_area_pull_f2"
+flag = "fps60"
+[[patches.hooks]]
+address = "0x002F4074"
+hook = "km_cam60_shake_length_x"
+flag = "fps60"
+replace = true
+[[patches.hooks]]
+address = "0x002F4098"
+hook = "km_cam60_shake_length_y"
+flag = "fps60"
+replace = true
+
+# 60 FPS: the fighting ring (ColiseumBattle, T1 Nov 13: the round's start and end ran fast). Every frame counter of
+# the battle object (+0x10 waits, the directors' +0xBA0 wave waits) and of its banner UI (+0x91C / +0x924 / +0x92C)
+# counts every other frame. The decrements sit in the bnez / beqz delay slots (v0). The round end's sub-steps and
+# the UI animator CustomIDWork_Main are replacements (frame_patches.cpp ringResult / customIdMain).
+[[patches.hooks]] # ring UI (0x1F2D60, from the UI move 0x1F28F0) +0x91C: banner step timer
+address = "0x001F2EE0"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # ring UI (0x1F2D60) +0x91C: banner step timer
+address = "0x001F2F78"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # ring UI (0x1F2D60) +0x91C: banner step timer
+address = "0x001F3034"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # ring UI (0x1F3118) +0x924: banner step timer
+address = "0x001F31C0"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # ring UI (0x1F32A0) +0x92C: banner step timer
+address = "0x001F335C"
+hook = "km_fps60_countdown_self"
+flag = "fps60"
+replace = true
+
+# Map textures scrolling under flag 0x10000.
+[[patches.hooks]] # mul.s f0,f0,f20
+address = "0x00319C5C"
+hook = "km_fps60_map_scroll_plain"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # mul.s f0,f0,f20
+address = "0x00319C70"
+hook = "km_fps60_map_scroll_plain"
+flag = "fps60"
+replace = true
+
+# Map textures swaying on a sine (flags 0x800 / 0x400; Dec 8).
+[[patches.hooks]] # cvt.s.w f12,f12
+address = "0x00319AF4"
+hook = "km_fps60_map_sway_u"
+flag = "fps60"
+replace = true
+[[patches.hooks]] # cvt.s.w f12,f12
+address = "0x00319BCC"
+hook = "km_fps60_map_sway_v"
+flag = "fps60"
+replace = true

@@ -1375,7 +1375,7 @@ namespace kamite::native::cloth
         // DLLs): 7 ELF sites, none reads a scratch register after it; void. Its footprint: the nodes, the objects, the
         // twister's state, the volume list and ChkLine's grid on the floor path.
         {
-            NativeFunction fn{"func_00104010", kStep, "cloth", true, &stepNative<RealEnv>, &stepNative<ShadowEnv>, nullptr};
+            NativeFunction fn{"PenClothMove", kStep, "cloth", true, &stepNative<RealEnv>, &stepNative<ShadowEnv>, nullptr};
             fn.flags = NativeFunction::kRenderPath | NativeFunction::kChargeAtEnd;
             fn.returns = 0u;
             fn.maxBytes = 1u << 20;

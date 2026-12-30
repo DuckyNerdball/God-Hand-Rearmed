@@ -517,7 +517,7 @@ namespace kamite::test_mode
                 std::fprintf(log.csv, ",%u,%.3f,%04X,%u,%u,%u,%u,%u,%u,%s", rd16(rdram, pl + 0x648u), rdf(rdram, pl + 0x15D0u),
                              rd16(rdram, pl + 0x15F4u), rd8(rdram, pl + 0x1600u), rd8(rdram, pl + 0x1601u), rd8(rdram, pl + 0x1602u),
                              rd8(rdram, pl + 0x1603u), rd16(rdram, pl + 0x1616u), rd16(rdram, pl + 0x1618u), plHurt.c_str());
-                // pl_cloth: how far Gene's coat moved this frame, summed over its chain nodes (the cloth step func_00104010:
+                // pl_cloth: how far Gene's coat moved this frame, summed over its chain nodes (the cloth step PenClothMove:
                 // nodes at coat +0x4D0, 0xA0 each, count at its work block coat +0x2050; position +0x40, the position
                 // before the step +0x50). The same motion per second gives half the sum per frame at 60.
                 float cloth = 0.0f;

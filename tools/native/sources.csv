@@ -3,17 +3,17 @@
 # or asm (from the disassembly: the decomp had no C, or the native predates the decomp feed). decomp_watch.py lists
 # asm natives whose function is now matched C and decomp natives whose C changed.
 name,address,source,decomp_name,decomp_file,decomp_commit,decomp_hash,note
-Tramp_001F7DF8_00101E28,0x00101E28,decomp,Tramp_001F7DF8_00101E28,src/cod/000000.c,f557a59,479e9dedb4f5,
-MtxCopy,0x00147528,decomp,MtxCopy,src/cod/001b5160.c,4607c68,6bb432246475,record only (Nov 23): the C is the VU0 op sequence the native already follows; exact bar kept (gameplay callers)
-MtxMultiply,0x00147548,decomp,MtxMultiply,src/cod/001b5160.c,4607c68,2b489fba4ea8,record only (Nov 23): the C is the VU0 op sequence the native already follows; exact bar kept (gameplay callers)
+Tramp_001F7DF8_00101E28,0x00101E28,decomp,Tramp_001F7DF8_00101E28,src/cod/00100280.c,a971489,941fa1060262,
+MtxCopy,0x00147528,decomp,MtxCopy,src/cod/001b5160.c,a971489,cc9aaeab8f80,record only (Nov 23): the C is the VU0 op sequence the native already follows; exact bar kept (gameplay callers)
+MtxMultiply,0x00147548,decomp,MtxMultiply,src/cod/001b5160.c,a971489,d4c4f84b4351,record only (Nov 23): the C is the VU0 op sequence the native already follows; exact bar kept (gameplay callers)
 func_00148BD8,0x00148BD8,decomp,func_00148BD8,src/cod/00148bd8.c,75cb123,ababfb683163,batch 3 readable; 0x151398 inline (hits; a miss: insert + builder on a Txn) + 0x151368 inline; kRenderPath|kChargeAtEnd
 cModel_getMeshPtr,0x0014B6F8,decomp,cModel_getMeshPtr,src/cod/gfx/cModel.c,4607c68,b2166e19d086,REWRITE R1 (Nov 23): readable; kRenderPath|kChargeAtEnd
-func_0014B9A0,0x0014B9A0,decomp,func_0014B9A0,src/cod/0014b9a0.c,75cb123,03d8a0f79c6a,batch 3 readable; 0x155BE8 / PostInc / CopyMatrix / UnitMatrix / 0x155C68 / queue inline; kRenderPath|kChargeAtEnd
+func_0014B9A0,0x0014B9A0,decomp,func_0014B9A0,src/cod/0014b9a0.c,a971489,042735de9054,batch 3 readable; 0x155BE8 / PostInc / CopyMatrix / UnitMatrix / 0x155C68 / queue inline; kRenderPath|kChargeAtEnd
 cModel_nodeLayerScreen,0x0014BE38,decomp,cModel_nodeLayerScreen,src/cod/0014b4d0.c,4607c68,44f7ceb3247a,REWRITE R2 (Nov 23): readable on a Txn; kRenderPath|kChargeAtEnd
 func_0014C5A0,0x0014C5A0,decomp,func_0014C5A0,src/cod/0012cc70.c,75cb123,f0f99a1b59cb,batch 3 readable; kRenderPath|kChargeAtEnd
 ForwardNodeUpdate_14D768,0x0014D768,decomp,ForwardNodeUpdate_14D768,src/cod/0014d700.c,4607c68,e0e598a4e973,REWRITE R1 (Nov 23): readable; kRenderPath|kChargeAtEnd
-func_0014FF00,0x0014FF00,decomp,func_0014FF00,src/cod/0014ff00.c,4607c68,75474d612af1,REWRITE R1 (Nov 23): readable; kRenderPath|kChargeAtEnd
-func_001503B8,0x001503B8,decomp,func_001503B8,src/cod/001503b8.c,4607c68,b859938ef79b,REWRITE R3 (Nov 23): readable; kRenderPath|kChargeAtEnd
+func_0014FF00,0x0014FF00,decomp,func_0014FF00,src/cod/0014ff00.c,a971489,0fa9bca346f2,REWRITE R1 (Nov 23): readable; kRenderPath|kChargeAtEnd
+func_001503B8,0x001503B8,decomp,func_001503B8,src/cod/001503b8.c,a971489,ab52fe921f7e,REWRITE R3 (Nov 23): readable; kRenderPath|kChargeAtEnd
 func_00150DC8,0x00150DC8,asm,,,,,
 func_00150F68,0x00150F68,asm,,,,,
 func_00151168,0x00151168,decomp,func_00151168,src/cod/00151168.c,4607c68,a50f86f3ed9f,REWRITE R2 (Nov 23): readable on a Txn; kRenderPath|kChargeAtEnd
@@ -21,11 +21,11 @@ func_00151398,0x00151398,decomp,func_00151398,src/cod/00151398.c,75cb123,9023711
 func_00155AE8,0x00155AE8,decomp,func_00155AE8,src/cod/00155ae8.c,4607c68,f036f6eb43c3,REWRITE R2 (Nov 23): readable on a Txn; kRenderPath|kChargeAtEnd
 func_00155BE8,0x00155BE8,decomp,func_00155BE8,src/cod/00155be8.c,4607c68,bfea6a5ecee0,REWRITE R2 (Nov 23): readable on a Txn; kRenderPath|kChargeAtEnd
 func_00155C68,0x00155C68,decomp,func_00155C68,src/cod/00155c68.c,4607c68,d0ab8f598d79,REWRITE R2 (Nov 23): readable on a Txn; kRenderPath|kChargeAtEnd
-func_00155D60,0x00155D60,decomp,func_00155D60,src/cod/00155d60.c,4607c68,891661efffe8,REWRITE R1 (Nov 23): readable; kRenderPath|kChargeAtEnd
-SetMotionStep,0x00158288,decomp,SetMotionStep,src/cod/00147c40.c,21cec1d,3d27b20d9fe2,item 2 (Dec 14): SetMotion's share kept; motion_step.cpp
-PostInc_D_00566E10_0015B0F0_15B0F0,0x0015B0F0,decomp,PostInc_D_00566E10_0015B0F0_15B0F0,src/cod/001004c8.c,4607c68,5adab02e7e68,REWRITE R2 (Nov 23): readable on a Txn; kRenderPath|kChargeAtEnd
+func_00155D60,0x00155D60,decomp,func_00155D60,src/cod/00155d60.c,a971489,3ab48ebf3c1f,REWRITE R1 (Nov 23): readable; kRenderPath|kChargeAtEnd
+SetMotionStep,0x00158288,decomp,SetMotionStep,src/cod/00147c40.c,a971489,2711506d7ff6,item 2 (Dec 14): SetMotion's share kept; motion_step.cpp
+PostInc_D_00566E10_0015B0F0_15B0F0,0x0015B0F0,decomp,PostInc_D_00566E10_0015B0F0_15B0F0,src/cod/001004c8.c,a971489,41a9bcd9b9fe,REWRITE R2 (Nov 23): readable on a Txn; kRenderPath|kChargeAtEnd
 func_001B48E0,0x001B48E0,decomp,func_001B48E0,src/cod/001b48e0.c,21cec1d,75516f0e7b1d,item 1's heading ramps (Dec 14): the spin's arc; om_more.cpp
-capVu0Length,0x001F7DF8,decomp,capVu0Length,src/cod/001f7df8.c,4607c68,aff7ec15eff3,record only (Nov 23): the C is the VU0 op sequence the native already follows; exact bar kept (gameplay callers)
+capVu0Length,0x001F7DF8,decomp,capVu0Length,src/cod/001f7df8.c,a971489,311bc55bce98,record only (Nov 23): the C is the VU0 op sequence the native already follows; exact bar kept (gameplay callers)
 func_001F8DF8,0x001F8DF8,asm,,,,,
 func_002D7E50,0x002D7E50,asm,,,,,
 func_002D8008,0x002D8008,decomp,func_002D8008,src/cod/00156488.c,4607c68,06c5ba6e81e6,REWRITE R3 (Nov 23): readable; kRenderPath|kChargeAtEnd
@@ -47,8 +47,8 @@ sceVu0RotMatrixX,0x0030A700,asm,,,,,Sony libvu0 (SDK); rung 2
 sceVu0RotMatrixY,0x0030A7B8,asm,,,,,Sony libvu0 (SDK); rung 2
 sceVu0CameraMatrix,0x0030A8C8,decomp,sceVu0CameraMatrix,src/cod/0030a8c8.c,4607c68,040b72d49ef6,record only (Nov 23): the C is the VU0 op sequence the native already follows; exact bar kept (gameplay callers)
 sceVu0NormalLightMatrix,0x0030A978,decomp,sceVu0NormalLightMatrix,src/cod/0030a978.c,4607c68,71d46ab00286,record only (Nov 23): the C is the VU0 op sequence the native already follows; exact bar kept (gameplay callers)
-func_0031A600,0x0031A600,decomp,func_0031A600,src/cod/001c8f30.c,4607c68,04f67d41c802,REWRITE R1 (Nov 23): readable; kRenderPath|kChargeAtEnd
-func_0031A650,0x0031A650,decomp,func_0031A650,src/cod/0031a650.c,4607c68,42402625e0d9,REWRITE R1 (Nov 23): readable; kRenderPath|kChargeAtEnd
+func_0031A600,0x0031A600,decomp,func_0031A600,src/cod/001c8f30.c,a971489,61fae67c6179,REWRITE R1 (Nov 23): readable; kRenderPath|kChargeAtEnd
+func_0031A650,0x0031A650,decomp,func_0031A650,src/cod/0031a650.c,a971489,e0d4d916a110,REWRITE R1 (Nov 23): readable; kRenderPath|kChargeAtEnd
 func_00151630,0x00151630,decomp,func_00151630,src/cod/00151630.c,75cb123,faa11a504248,batch 3-4b readable: the texture file's class; kRenderPath|kChargeAtEnd
 func_00151688,0x00151688,asm,,,,,batch 3-4b: the game's own texture pack (unmatched at 75cb123; decomp names); on a Txn; 0x150DC8 / __muldi3 inline
 func_00151990,0x00151990,asm,,,,,batch 3-4b: the TIM2 loader (unmatched at 75cb123); on a Txn; 0x309C30 / 0x150F68 / queue inline; texture_slots' fix (fittedSize) at its hook's place
@@ -69,16 +69,16 @@ func_002D81A0,0x002D81A0,asm,,,,,b3 B: the light set's fog colour and range (unm
 cModel_nodeLayer,0x0014BEF8,decomp,cModel_nodeLayer,src/cod/0014b4d0.c,59fb572,39544284dd30,b3 B readable; kRenderPath|kChargeAtEnd
 cModel_queuePacket,0x0014C6B8,decomp,cModel_queuePacket,src/cod/00149be8.c,59fb572,7a5c4e36fbcc,b3 B readable; kRenderPath|kChargeAtEnd
 func_0014B810,0x0014B810,asm,,,,,b3 B: queue a scenery node's packet (unmatched at 59fb572; = cModel_Tag_set_rate's inline node queue); kRenderPath|kChargeAtEnd
-cModel_Tag_set_scr,0x0014AAB8,decomp,cModel_Tag_set_scr,src/cod/0014aab8.c,59fb572,3cc1a199a9b2,b3 B fused (line added Nov 25 by the rung 4 chat; the C unchanged to eed8dc0): its whole subtree inline on one Journal (0x14D0E8; 0x153B00 per mesh; 0x155BE8 / 0x155AE8; setNodeMaterial; ForwardAttackByMode; nodeLayer; 0x14B810; queuePacket); kRenderPath|kChargeAtEnd
+cModel_Tag_set_scr,0x0014AAB8,decomp,cModel_Tag_set_scr,src/cod/0014aab8.c,a971489,d5291d9263aa,b3 B fused (line added Nov 25 by the rung 4 chat; the C unchanged to eed8dc0): its whole subtree inline on one Journal (0x14D0E8; 0x153B00 per mesh; 0x155BE8 / 0x155AE8; setNodeMaterial; ForwardAttackByMode; nodeLayer; 0x14B810; queuePacket); kRenderPath|kChargeAtEnd
 Adjust_theta_vec,0x001F7DA0,asm,,,,,rung 4 M1 batch 1: the angle wrap (vftoi0 / pcgtw / paddw / pand / vitof0; unmatched at eed8dc0); kRenderPath|kChargeAtEnd
-MtxInitTransVec,0x001476D0,decomp,MtxInitTransVec,src/cod/0013c930.c,eed8dc0,f6e988c88c89,rung 4 M1 batch 1: readable; word by word in the original's order; kRenderPath|kChargeAtEnd
-MtxInitRotVec,0x00147728,decomp,MtxInitRotVec,src/cod/00147728.c,91ec875,866958aeee5c,rung 4 M1 batch 1: unit + RotMatrixX / Y / Z (order 5 sceVu0RotMatrix) inline on motion_core.h; kRenderPath|kChargeAtEnd
-MtxInitScaleVec,0x00147A08,decomp,MtxInitScaleVec,src/cod/00147a08.c,eed8dc0,e37dd1a07c40,rung 4 M1 batch 1: readable; kRenderPath|kChargeAtEnd
-MtxMulRotVec,0x00147B60,decomp,MtxMulRotVec,src/cod/00134880.c,91ec875,1b3d16203c7e,rung 4 M1 batch 1: MtxInitRotVec + MtxMultiply inline (buf in registers); kRenderPath|kChargeAtEnd
-MtxMulScaleVec,0x00147BF8,decomp,MtxMulScaleVec,src/cod/00147bb0.c,eed8dc0,3d3a8e1053ed,rung 4 M1 batch 1: MtxInitScaleVec + MtxMultiply inline (buf in registers); kRenderPath|kChargeAtEnd
-MtxMulTransVec,0x00147B18,decomp,MtxMulTransVec,src/cod/00137aa0.c,eed8dc0,d8c991a8752a,rung 4 M1 batch 2: MtxInitTransVec + MtxMultiply inline (buf in registers); kRenderPath|kChargeAtEnd
+MtxInitTransVec,0x001476D0,decomp,MtxInitTransVec,src/cod/0013c930.c,a971489,8c44495ad3ac,rung 4 M1 batch 1: readable; word by word in the original's order; kRenderPath|kChargeAtEnd
+MtxInitRotVec,0x00147728,decomp,MtxInitRotVec,src/cod/00147728.c,a971489,3fc46b2422dd,rung 4 M1 batch 1: unit + RotMatrixX / Y / Z (order 5 sceVu0RotMatrix) inline on motion_core.h; kRenderPath|kChargeAtEnd
+MtxInitScaleVec,0x00147A08,decomp,MtxInitScaleVec,src/cod/00147a08.c,a971489,60dcb93f9d99,rung 4 M1 batch 1: readable; kRenderPath|kChargeAtEnd
+MtxMulRotVec,0x00147B60,decomp,MtxMulRotVec,src/cod/00134880.c,a971489,5f369b92c182,rung 4 M1 batch 1: MtxInitRotVec + MtxMultiply inline (buf in registers); kRenderPath|kChargeAtEnd
+MtxMulScaleVec,0x00147BF8,decomp,MtxMulScaleVec,src/cod/00147bb0.c,a971489,780530bada52,rung 4 M1 batch 1: MtxInitScaleVec + MtxMultiply inline (buf in registers); kRenderPath|kChargeAtEnd
+MtxMulTransVec,0x00147B18,decomp,MtxMulTransVec,src/cod/00137aa0.c,a971489,407fae40e97a,rung 4 M1 batch 2: MtxInitTransVec + MtxMultiply inline (buf in registers); kRenderPath|kChargeAtEnd
 MtxInitCoord,0x00147A48,decomp,MtxInitCoord,src/cod/0012cc00.c,eed8dc0,791421494e24,rung 4 M1 batch 2: T x R(order) x S chained in registers on batch 1's bodies; kRenderPath|kChargeAtEnd
-cParts_calcLocal,0x00150138,decomp,cParts_calcLocal,src/cod/00150138.c,722a0cf,bb6dd49c1216,rung 4 M1 batch 2: rot + rotAdd (add.s) wrapped, T(anchor) x R x S in registers; kRenderPath|kChargeAtEnd
+cParts_calcLocal,0x00150138,decomp,cParts_calcLocal,src/cod/00150138.c,a971489,68ccd60618cb,rung 4 M1 batch 2: rot + rotAdd (add.s) wrapped, T(anchor) x R x S in registers; kRenderPath|kChargeAtEnd
 MtxInverse,0x00147568,asm,,,,,rung 4 M1 batch 2: FPU det + VU0 cofactors / Q / transposition (unmatched at eed8dc0); kRenderPath|kChargeAtEnd
 func_001501D0,0x001501D0,asm,,,,,rung 4 M1 batch 2: a part's world matrix from its parent's, both paths (unmatched at eed8dc0); the +0x154 & 0x800 twist since Nov 26: its callees inline in their matched C's order (Quaternion_SetRotationAxis 4fbe958f1a66; 0x147C40 / 0x147C60 / 0x150710), capVu0Cos from asm; kRenderPath|kChargeAtEnd
 func_00156D70,0x00156D70,asm,,,,,rung 4 M1 blend batch: fused (translation lerp; row lengths via capVu0LengthSq + sqrt.s; 0x15A190 x2; slerp; MtxInitRotQuaternion; scale lerp) (unmatched at eed8dc0); kRenderPath|kChargeAtEnd
@@ -90,8 +90,8 @@ cModel_calcWorldParts,0x0014A038,decomp,cModel_calcWorldParts,src/cod/0014a038.c
 func_00156508,0x00156508,asm,,,,,rung 4 M3 batch 1: a 16-bit PlatinumGames float to f32 bits (integer ops); returns f0; kRenderPath|kChargeAtEnd
 func_00156550,0x00156550,asm,,,,,rung 4 M3 batch 1: four of them by the 0x41EDF0 table's lanes (MMI); kRenderPath|kChargeAtEnd
 func_00158CD0,0x00158CD0,asm,,,,,rung 4 M3 batch 1: the pose's kind-1 (Hermite) track: both key loops and the Hermite in the asm's order; 0x156508 / 0x156550 inline; returns f0; kRenderPath|kChargeAtEnd
-QuantBox_decodeBounds,0x00159DA0,decomp,QuantBox_decodeBounds,src/cod/00159da0.c,f557a59,37d68198af2e,rung 4 M3 batch 2: a cursor's bracketing keys' values / tangents (kinds 1 / 3 / 5); 0x156508 / 0x156550 inline; motion_core RecDecoder::keys; kRenderPath|kChargeAtEnd
-RecDecode_readHeader,0x001599B0,decomp,RecDecode_readHeader,src/cod/001599b0.c,f557a59,8f4909c9bab9,rung 4 M3 batch 2: a cursor from a record; 0x159DA0 inline; motion_core RecDecoder::header; kRenderPath|kChargeAtEnd
+QuantBox_decodeBounds,0x00159DA0,decomp,QuantBox_decodeBounds,src/cod/00159da0.c,a971489,f3cc148ac756,rung 4 M3 batch 2: a cursor's bracketing keys' values / tangents (kinds 1 / 3 / 5); 0x156508 / 0x156550 inline; motion_core RecDecoder::keys; kRenderPath|kChargeAtEnd
+RecDecode_readHeader,0x001599B0,decomp,RecDecode_readHeader,src/cod/001599b0.c,a971489,d40ff2eaf24c,rung 4 M3 batch 2: a cursor from a record; 0x159DA0 inline; motion_core RecDecoder::header; kRenderPath|kChargeAtEnd
 func_00159AD0,0x00159AD0,asm,,,,,rung 4 M3 batch 2: the root channels' value at t: reset / key walk / Hermite in the asm's order; readHeader / 0x159DA0 inline; returns f0; kRenderPath|kChargeAtEnd
 func_00158FC8,0x00158FC8,asm,,,,,rung 4 M4: the pose's kind-3 track (u16 keys, two key loops, the Hermite in the asm's order); a leaf; returns f0; kRenderPath|kChargeAtEnd
 func_00158328,0x00158328,asm,,,,,rung 4 M4: the pose fused: root and part channels in the asm's order on a JournalEnv; the decode / Hermite / kind 3 / kinds 0 2 6 / Adjust_theta_vec inline; under its three wrappers (native.cpp kUnderHooks); kRenderPath|kChargeAtEnd
@@ -107,15 +107,15 @@ cModel_aimIkPart,0x00153808,decomp,cModel_aimIkPart,src/cod/00153808.c,a6c87fd,e
 func_00153158,0x00153158,asm,,,,,rung 4 M5 batch 3: IK's two-bone solve fused (law of cosines + capVu0Acos x2; the axis by Quat_rotatePoint / ApplyMatrixXYZ / capVu0Length; 0x15ABA0; two quaternion products + SetRotationAxis; MtxInitRotQuaternion x2; sceVu0ApplyMatrix); kRenderPath|kChargeAtEnd
 sceVu0InnerProduct,0x0030A348,decomp,sceVu0InnerProduct,src/cod/0030a348.c,9979f74,f98988c91958,rung 4 collision C1: vmul.xyz / vaddy.x / vaddz.x into f0 and v0; libvu0's whole-context bar (a caller reads f6 after it)
 func_00133948,0x00133948,decomp,func_00133948,src/cod/00133948.c,9979f74,a658c306c285,rung 4 collision C1: vmini / vmax xyzw of two quadwords in place; kRenderPath|kChargeAtEnd
-func_00133408,0x00133408,decomp,func_00133408,src/cod/00133408.c,9979f74,61aeb069a835,rung 4 collision C1: box overlap x / z / y (c.lt.s; the z / y exits a backward branch); kRenderPath|kChargeAtEnd
+func_00133408,0x00133408,decomp,func_00133408,src/cod/00133408.c,a971489,e27737ec9122,rung 4 collision C1: box overlap x / z / y (c.lt.s; the z / y exits a backward branch); kRenderPath|kChargeAtEnd
 func_00135EC8,0x00135EC8,decomp,func_00135EC8,src/cod/00135ec8.c,9979f74,06a2633d15bd,rung 4 collision C1: the segment against a plane (Normalize + InnerProduct x3 inline); kRenderPath|kChargeAtEnd
 func_001361A0,0x001361A0,asm,,,,,rung 4 collision C1: a point inside a quad (Normalize x6 / OuterProduct x5 / InnerProduct x4 inline; the 1e-6 tolerance); kRenderPath|kChargeAtEnd
 HitProbe_probeHitPoint,0x001365B8,decomp,HitProbe_probeHitPoint,src/cod/001365b8.c,9979f74,d19a0760038c,rung 4 collision C1: 0x135EC8 then 0x1361A0 inline; kRenderPath|kChargeAtEnd
 func_00136030,0x00136030,asm,,,,,rung 4 collision C2: a point inside a triangle (Normalize x3 / OuterProduct x2-3 / InnerProduct x1-2 inline; the 1e-6 tolerance); kRenderPath|kChargeAtEnd
 func_00136458,0x00136458,asm,,,,,rung 4 collision C2: a segment against a triangle (OuterProduct / InnerProduct facing test, 0x135EC8 and 0x136030 inline); kRenderPath|kChargeAtEnd
-func_0012F288,0x0012F288,decomp,func_0012F288,src/cod/0012f288.c,9979f74,00a2434dd6d4,rung 4 collision C2: the query box and its cell range (0x133948 / 0x133408 inline; ExactOps divides; the runtime's cvt.w.s); kRenderPath|kChargeAtEnd
-func_0012F600,0x0012F600,decomp,func_0012F600,src/cod/0012f600.c,9979f74,ddd5de876819,rung 4 collision C2: one cell's polygons' seen bit cleared per class; on a journal; kRenderPath|kChargeAtEnd
-func_0012F4C8,0x0012F4C8,decomp,func_0012F4C8,src/cod/0012f4c8.c,9979f74,34bba730827d,rung 4 collision C2: the seen bits over a cell range (0x12F600 inline; the asm's axes; walks past 65,536 cells declined); on a journal; kRenderPath|kChargeAtEnd
+func_0012F288,0x0012F288,decomp,func_0012F288,src/cod/0012f288.c,a971489,0a2ea489def3,rung 4 collision C2: the query box and its cell range (0x133948 / 0x133408 inline; ExactOps divides; the runtime's cvt.w.s); kRenderPath|kChargeAtEnd
+func_0012F600,0x0012F600,decomp,func_0012F600,src/cod/0012f600.c,a971489,4096a8da8117,rung 4 collision C2: one cell's polygons' seen bit cleared per class; on a journal; kRenderPath|kChargeAtEnd
+func_0012F4C8,0x0012F4C8,decomp,func_0012F4C8,src/cod/0012f4c8.c,a971489,d8b4fb316eb8,rung 4 collision C2: the seen bits over a cell range (0x12F600 inline; the asm's axes; walks past 65,536 cells declined); on a journal; kRenderPath|kChargeAtEnd
 func_0012F750,0x0012F750,asm,,,,,rung 4 collision C2: one polygon of a ChkLine query (InnerProduct / 0x133948 / 0x133408 / 0x136458 or HitProbe inline); on a journal; kRenderPath|kChargeAtEnd
 func_00130700,0x00130700,asm,,,,,rung 4 collision C3: the solids of a ChkLine query (boards and boxes; Normalize / OuterProduct / InnerProduct / 0x133408 / HitProbe inline); on a journal; kRenderPath|kChargeAtEnd
 func_0012ED60,0x0012ED60,asm,,,,,rung 4 collision C3: a line query fused (the thunk + capVu0Length, 0x12F288, 0x12F4C8, 0x12F750 per listed polygon, 0x130700 inline); on a journal; kRenderPath|kChargeAtEnd
@@ -138,9 +138,9 @@ func_0015AF30,0x0015AF30,decomp,func_0015AF30,src/cod/0015af30.c,3a183ef,06bfd7f
 func_00107C68,0x00107C68,asm,,,,,rung 4 cloth K1: every node's position from its part's pose; ApplyMatrix inline
 penClothAtCkParallel,0x00107360,asm,,,,,rung 4 cloth K1: fused on a frame image (the thunk + capVu0Length and ApplyMatrix inline)
 penClothAtMake,0x00106218,asm,,,,,rung 4 cloth K1: fused on frame / record images (ApplyMatrix, capVu0LengthSq, OuterProduct, the thunk, MtxInverse)
-penClothAtCk,0x001067B8,decomp,penClothAtCk,src/cod/001067b8.c,91ec875,b03878f1eb74,rung 4 cloth K1: fused (capVu0Acos / Atan2 exact, OuterProduct, 0x15AF30 with its dead frame, the thunk, ApplyMatrix)
+penClothAtCk,0x001067B8,decomp,penClothAtCk,src/cod/001067b8.c,a971489,3b16d2ab02e9,rung 4 cloth K1: fused (capVu0Acos / Atan2 exact, OuterProduct, 0x15AF30 with its dead frame, the thunk, ApplyMatrix)
 penClothAtCkBorder,0x00106BF8,asm,,,,,rung 4 cloth K1: as 0x1067B8; the tangent case (libm asinf) declined up front (K, Dec 1: option 1)
-func_00104010,0x00104010,asm,,,,,rung 4 cloth K2: the step and its inline callees generated from the recompiled code (step_gen.py) in place on guest RAM; everything checked before the first write; ChkLine run ahead on an overlay and replayed (the floor path: shadow-only; 0x80 declined)
+PenClothMove,0x00104010,asm,,,,,rung 4 cloth K2: the step and its inline callees generated from the recompiled code (step_gen.py) in place on guest RAM; everything checked before the first write; ChkLine run ahead on an overlay and replayed (the floor path: shadow-only; 0x80 declined)
 func_00173E60,0x00173E60,decomp,func_00173E60,src/cod/00173e60.c,339845a,a976e6f42296,Native 60 FPS pilot: om_modes hit recoil (game/objects/om_modes.cpp); readable from the C
 func_00174C28,0x00174C28,decomp,func_00174C28,src/cod/00173e60.c,339845a,b7e9f39c7e18,Native 60 FPS pilot: om_modes hit recoil (game/objects/om_modes.cpp); readable from the C
 func_0017A180,0x0017A180,decomp,func_0017A180,src/cod/00173e60.c,339845a,8be66bb9bab6,Native 60 FPS pilot: om_modes hit recoil (game/objects/om_modes.cpp); readable from the C
@@ -155,41 +155,41 @@ func_00199440,0x00199440,decomp,func_00199440,src/cod/00173e60.c,339845a,61ca42c
 func_0019C9F8,0x0019C9F8,decomp,func_0019C9F8,src/cod/00173e60.c,339845a,302c3846ff01,Native 60 FPS pilot: om_modes hit recoil (game/objects/om_modes.cpp); readable from the C
 func_0019F528,0x0019F528,decomp,func_0019F528,src/cod/00173e60.c,339845a,37d65d6b7663,Native 60 FPS pilot: om_modes hit recoil (game/objects/om_modes.cpp); readable from the C
 func_001793D0,0x001793D0,decomp,func_001793D0,src/cod/001793d0.c,988d3dd,7c5d2095b5c0,Native 60 FPS batch 2: cOl18's hit recoil + its sound; on a fiber (guest calls; game/objects/om_modes.cpp standRecoil); readable from the C
-func_00173EC0,0x00173EC0,decomp,func_00173EC0,src/cod/00173ec0.c,91ec875,322e8d6db78e,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
-func_00174C88,0x00174C88,decomp,func_00174C88,src/cod/00174c88.c,91ec875,21aeec3162d4,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
-func_00179470,0x00179470,decomp,func_00179470,src/cod/00179470.c,91ec875,454ac15085a8,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
-func_0017A1E0,0x0017A1E0,decomp,func_0017A1E0,src/cod/0017a1e0.c,91ec875,6a637027c755,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
-func_0017CAF0,0x0017CAF0,decomp,func_0017CAF0,src/cod/0017caf0.c,91ec875,4cc4c46161d7,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
-func_00181CF8,0x00181CF8,decomp,func_00181CF8,src/cod/00181cf8.c,91ec875,67ab5196b669,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
-func_00186E68,0x00186E68,decomp,func_00186E68,src/cod/00186e68.c,91ec875,334dd412f891,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
-func_0018B778,0x0018B778,decomp,func_0018B778,src/cod/0018b778.c,91ec875,86ed1677cac3,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
-func_0018C580,0x0018C580,decomp,func_0018C580,src/cod/0018c580.c,91ec875,015e6dd1e66a,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
-func_0018D370,0x0018D370,decomp,func_0018D370,src/cod/0018d370.c,91ec875,ad0f35043625,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
-func_0018E128,0x0018E128,decomp,func_0018E128,src/cod/0018e128.c,91ec875,3e2e221d8609,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
-func_001994A0,0x001994A0,decomp,func_001994A0,src/cod/001994a0.c,91ec875,9f44f41ea1da,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
-func_0019CA58,0x0019CA58,decomp,func_0019CA58,src/cod/0019ca58.c,91ec875,891b96d6f457,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
-func_0019F588,0x0019F588,decomp,func_0019F588,src/cod/0019f588.c,91ec875,96bbdc3f3b60,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
+func_00173EC0,0x00173EC0,decomp,func_00173EC0,src/cod/00173ec0.c,a971489,80b2d4dd79f2,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
+func_00174C88,0x00174C88,decomp,func_00174C88,src/cod/00174c88.c,a971489,ac040ca7d704,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
+func_00179470,0x00179470,decomp,func_00179470,src/cod/00179470.c,a971489,f889ec31da07,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
+func_0017A1E0,0x0017A1E0,decomp,func_0017A1E0,src/cod/0017a1e0.c,a971489,e5728b5edcc6,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
+func_0017CAF0,0x0017CAF0,decomp,func_0017CAF0,src/cod/0017caf0.c,a971489,57f3e9d8e890,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
+func_00181CF8,0x00181CF8,decomp,func_00181CF8,src/cod/00181cf8.c,a971489,e68b643bd841,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
+func_00186E68,0x00186E68,decomp,func_00186E68,src/cod/00186e68.c,a971489,46a9d4ef3766,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
+func_0018B778,0x0018B778,decomp,func_0018B778,src/cod/0018b778.c,a971489,f181dd00f9d1,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
+func_0018C580,0x0018C580,decomp,func_0018C580,src/cod/0018c580.c,a971489,a1ae7a3c6183,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
+func_0018D370,0x0018D370,decomp,func_0018D370,src/cod/0018d370.c,a971489,69a39c75e14a,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
+func_0018E128,0x0018E128,decomp,func_0018E128,src/cod/0018e128.c,a971489,59ef913769a7,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
+func_001994A0,0x001994A0,decomp,func_001994A0,src/cod/001994a0.c,a971489,3ad9f85e9e26,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
+func_0019CA58,0x0019CA58,decomp,func_0019CA58,src/cod/0019ca58.c,a971489,dd383e41bb79,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
+func_0019F588,0x0019F588,decomp,func_0019F588,src/cod/0019f588.c,a971489,a8ed8c2975c5,Native 60 FPS batch 2: om_modes break (mode 2); on a fiber (guest calls; game/objects/om_modes.cpp breakMode); readable from the C
 cGameObjTurnB_stepTurn,0x001BC538,decomp,cGameObjTurnB_stepTurn,src/cod/001895d8.c,988d3dd,e6d1604f17be,Native 60 FPS: the doors' swing; on a fiber (guest calls) + the 60 FPS turn fix (kRateFix: compared at 30); game/objects/cOmDoor.cpp
 cGameObjTurn_stepTurn,0x001BC610,decomp,cGameObjTurn_stepTurn,src/cod/0011a820.c,988d3dd,3e26e8cb4dab,Native 60 FPS: the doors' swing; on a fiber (guest calls) + the 60 FPS turn fix (kRateFix: compared at 30); game/objects/cOmDoor.cpp
 func_002FEC38,0x002FEC38,asm,,,,,effects rung: the billboard writer; inline on one Journal: the projections 0x2FE0D8 / 0x2FE8A0 / 0x2FDE60 / 0x2FDDA8 (src/cod/002fdda8.c) and the queue pick 0x2FF748 (src/cod/002ff748.c); the cNode matrix calls (0x2B6160-0x2B6510); 0x151398; PostInc; 0x31A650; kRenderPath|kChargeAtEnd
 func_002EC398,0x002EC398,asm,,,,,effects rung: the trail writer; its curved variant 0x2EDF70 the same body; inline on one Journal: the curve's point 0x2EDEA0 (cSpline_setBasePoint 0x2D4DC8 / cSpline_getPoint 0x2D4EF8); the blend 0x3002B0; 0x151398; 0x2D5080; the queue pick 0x2FF748; 0x31A650; kRenderPath|kChargeAtEnd
 Gp_draw_polyFT4,0x0015BCF0,asm,,,,,2D / HUD rung: the 2D's quad writer (native/hud_quad.inc); inline: PostInc; 0x151630; the upload builders 0x15E0A0 / 0x15E2E0 (src/cod/0015e0a0.c) / 0x15DDF8 (src/cod/0015ddf8.c) with 0x15E510 / 0x15E708 (src/cod/0015e708.c) / 0x15E8B8 and Tim2CalcBufWidth; sceVu0FTOI4Vector / RotTransPers; 0x31A650; the km_hud_polyft4 hook by hud::quadVertices; kRenderPath|kChargeAtEnd
 func_002FBED0,0x002FBED0,decomp,func_002FBED0,src/cod/002cba48.c,4ebeaf0,87fdafed6795,Native 60 FPS: the effects' particle step fused (game/effects/EspAnim.cpp); its matched callees from their C (2FBFB0 / 2FCAC8 / 2FC9A8 / 2FCB88 / 2FCF88 / 2FDD10 and cNode's); 2FC1A0 / 2FD078 / 2FD530 / 2FD610 / 2FA350 from the disassembly (unmatched at 4ebeaf0); kRenderPath|kChargeAtEnd
-cEmManage_Main,0x00290250,decomp,cEmManage_Main,src/cod/00102150.c,4ebeaf0,a57257c81c3d,Native 60 FPS batch A (game/enemies/cEmManage.cpp; written at bf37f41); on a fiber (guest calls); readable from the C (line added Dec 6)
+cEmManage_Main,0x00290250,decomp,cEmManage_Main,src/cod/00102150.c,a971489,742bbffb34d0,Native 60 FPS batch A (game/enemies/cEmManage.cpp; written at bf37f41); on a fiber (guest calls); readable from the C (line added Dec 6)
 func_0024C0F0,0x0024C0F0,decomp,func_0024C0F0,src/cod/0024c0f0.c,4ebeaf0,aa125a43cafa,Native 60 FPS batch B (game/enemies/cEm00_dispatch.cpp); on a fiber (guest calls; the step hold); readable from the C (line added Dec 6)
 func_0025E600,0x0025E600,decomp,func_0025E600,src/cod/0025e600.c,4ebeaf0,74d88451dfac,Native 60 FPS batch B (game/enemies/cEm00_dispatch.cpp); on a fiber (guest calls; the step hold); readable from the C (line added Dec 6)
-cEm00_hitReaction,0x00254450,decomp,cEm00_hitReaction,src/cod/00254450.c,722a0cf,deb58e5cb0bc,Native 60 FPS batch C (game/enemies/cEm00_hitReaction.cpp); on a fiber (guest calls); readable from the C (line added Dec 6)
-func_003029C0,0x003029C0,decomp,func_003029C0,src/cod/003029c0.c,91ec875,4296dba65158,Native 60 FPS: an emitter's update on a fiber (game/effects/espEmitter.cpp); its matrices inline (esp_node.h); the emission test 3035D0 from the disassembly (unmatched at 4ebeaf0); creating a particle stays guest calls; kRenderPath|kGuestCalls
+cEm00_hitReaction,0x00254450,decomp,cEm00_hitReaction,src/cod/00254450.c,a971489,71fb0c7f5c72,Native 60 FPS batch C (game/enemies/cEm00_hitReaction.cpp); on a fiber (guest calls); readable from the C (line added Dec 6)
+func_003029C0,0x003029C0,decomp,func_003029C0,src/cod/003029c0.c,a971489,fc35c71830e2,Native 60 FPS: an emitter's update on a fiber (game/effects/espEmitter.cpp); its matrices inline (esp_node.h); the emission test 3035D0 from the disassembly (unmatched at 4ebeaf0); creating a particle stays guest calls; kRenderPath|kGuestCalls
 func_003041B8,0x003041B8,asm,,,,,Native 60 FPS: the ring emitter's update on a fiber (game/effects/espEmitter.cpp); with the emission test 3035D0; its matrix helpers stay guest calls; kRenderPath|kGuestCalls
-func_002E7E10,0x002E7E10,decomp,func_002E7E10,src/cod/002e7e10.c,91ec875,0c515902e627,Native 60 FPS: on a fiber (game/effects/esp_steps.cpp); its callees guest calls; kRenderPath|kGuestCalls
+func_002E7E10,0x002E7E10,decomp,func_002E7E10,src/cod/002e7e10.c,a971489,0ce5b58ffa9a,Native 60 FPS: on a fiber (game/effects/esp_steps.cpp); its callees guest calls; kRenderPath|kGuestCalls
 UvScroll_step,0x002EA9F0,decomp,UvScroll_step,src/cod/001169d8.c,3a183ef,1623b60245b2,Native 60 FPS: on a fiber (game/effects/esp_steps.cpp); its callees guest calls; kRenderPath|kGuestCalls
 ScrollObj_advanceScroll,0x002EC310,decomp,ScrollObj_advanceScroll,src/cod/00149378.c,3a183ef,1c75aa506d15,Native 60 FPS: on a fiber (game/effects/esp_steps.cpp); its callees guest calls; kRenderPath|kGuestCalls
 func_002F5BF8,0x002F5BF8,asm,,,,,Native 60 FPS: on a fiber (game/effects/esp_steps.cpp); its callees guest calls; kRenderPath|kGuestCalls|kRateFix (esp31's chain)
-func_00118158,0x00118158,decomp,func_00118158,src/cod/00118158.c,3a183ef,c006ba4d6e36,gene/mash_moves.cpp
-func_00118B68,0x00118B68,decomp,func_00118B68,src/cod/00118b68.c,3a183ef,9b2e96e0d1b0,gene/mash_moves.cpp
+func_00118158,0x00118158,decomp,func_00118158,src/cod/00118158.c,a971489,423fa2ecdb85,gene/mash_moves.cpp
+func_00118B68,0x00118B68,decomp,func_00118B68,src/cod/00118b68.c,a971489,46c03c068a51,gene/mash_moves.cpp
 func_001191A0,0x001191A0,decomp,func_001191A0,src/cod/001191a0.c,722a0cf,49a18e2c2b0a,gene/mash_moves.cpp
-func_00119750,0x00119750,decomp,func_00119750,src/cod/00119750.c,3a183ef,1db4d6f1a515,gene/mash_moves.cpp
-func_00119BF0,0x00119BF0,decomp,func_00119BF0,src/cod/00119bf0.c,3a183ef,10c02987fdec,gene/mash_moves.cpp
+func_00119750,0x00119750,decomp,func_00119750,src/cod/00119750.c,a971489,0f1594c86faa,gene/mash_moves.cpp
+func_00119BF0,0x00119BF0,decomp,func_00119BF0,src/cod/00119bf0.c,a971489,7c4a28a07a0e,gene/mash_moves.cpp
 func_00175ED8,0x00175ED8,decomp,func_00175ED8,src/cod/00173e60.c,3a183ef,b9588ad672f8,om_ticks.cpp
 func_00177560,0x00177560,decomp,func_00177560,src/cod/00173e60.c,3a183ef,80e826f3aff1,om_ticks.cpp
 func_00188190,0x00188190,decomp,func_00188190,src/cod/00173e60.c,3a183ef,42e3fcc0fa8f,om_ticks.cpp
@@ -210,48 +210,48 @@ func_00173258,0x00173258,decomp,func_00173258,src/cod/00173258.c,3a183ef,8322813
 func_001AEF40,0x001AEF40,decomp,func_001AEF40,src/cod/001aef40.c,3a183ef,bc084ec274ef,om_ticks.cpp
 func_0017AEB0,0x0017AEB0,decomp,func_0017AEB0,src/cod/0017aeb0.c,3a183ef,4e9bea9a9005,om_ticks.cpp
 cOmBase_shakeHeight,0x001810A0,decomp,cOmBase_shakeHeight,src/cod/001810a0.c,3a183ef,a236338d677d,om_ticks.cpp
-func_001881F0,0x001881F0,decomp,func_001881F0,src/cod/001881f0.c,91ec875,e883f70d557a,om_breaks.cpp
-func_0018AA60,0x0018AA60,decomp,func_0018AA60,src/cod/0018aa60.c,91ec875,35e6cf0bc963,om_breaks.cpp
+func_001881F0,0x001881F0,decomp,func_001881F0,src/cod/001881f0.c,a971489,947128e8214e,om_breaks.cpp
+func_0018AA60,0x0018AA60,decomp,func_0018AA60,src/cod/0018aa60.c,a971489,358e7dfc6206,om_breaks.cpp
 func_0018F858,0x0018F858,decomp,func_0018F858,src/cod/0018f858.c,3a183ef,ff126e168b8c,om_breaks.cpp
-func_001A57A8,0x001A57A8,decomp,func_001A57A8,src/cod/001a57a8.c,91ec875,099b582f26ab,om_breaks.cpp
-func_001AF870,0x001AF870,decomp,func_001AF870,src/cod/001af870.c,91ec875,48ca52dc9527,om_breaks.cpp
+func_001A57A8,0x001A57A8,decomp,func_001A57A8,src/cod/001a57a8.c,a971489,5c9c11ef6042,om_breaks.cpp
+func_001AF870,0x001AF870,decomp,func_001AF870,src/cod/001af870.c,a971489,8967ac347ba6,om_breaks.cpp
 func_001B4A18,0x001B4A18,decomp,func_001B4A18,src/cod/001b4a18.c,3a183ef,5ee0d327f764,om_breaks.cpp
-func_001B5EA0,0x001B5EA0,decomp,func_001B5EA0,src/cod/001b5ea0.c,91ec875,d8d6b299ed2d,om_breaks.cpp
-func_0019B580,0x0019B580,decomp,func_0019B580,src/cod/0016acd0.c,3a183ef,55e90a38f20c,om_breaks.cpp
+func_001B5EA0,0x001B5EA0,decomp,func_001B5EA0,src/cod/001b5ea0.c,a971489,61b7f8dfd815,om_breaks.cpp
+func_0019B580,0x0019B580,decomp,func_0019B580,src/cod/0016acd0.c,a971489,8280dc98ea92,om_breaks.cpp
 func_001BFD28,0x001BFD28,decomp,func_001BFD28,src/cod/0016acd0.c,3a183ef,60819acb9fe4,om_breaks.cpp
-func_001C2DA0,0x001C2DA0,decomp,func_001C2DA0,src/cod/001c2da0.c,3a183ef,3315c72ca7b8,om_breaks.cpp
+func_001C2DA0,0x001C2DA0,decomp,func_001C2DA0,src/cod/001c2da0.c,a971489,c778bcd597f9,om_breaks.cpp
 func_001BE198,0x001BE198,decomp,func_001BE198,src/cod/001be198.c,3a183ef,d4841534c187,om_breaks.cpp
-cOmBreakable_stepBreak,0x00195068,decomp,cOmBreakable_stepBreak,src/cod/00195068.c,91ec875,5a456b50eae2,om_breaks.cpp
-func_00194D10,0x00194D10,decomp,func_00194D10,src/cod/00194d10.c,3a183ef,d82d69a37b12,om_breaks.cpp
-func_00172850,0x00172850,decomp,func_00172850,src/cod/00172850.cc,3a183ef,d14e1221dd77,om_big_breaks.cpp
-func_00175F38,0x00175F38,decomp,func_00175F38,src/cod/00175f38.cc,3a183ef,76c26e5c7120,om_big_breaks.cpp
-func_001775C0,0x001775C0,decomp,func_001775C0,src/cod/001775c0.cc,3a183ef,fe0c7b75a1a1,om_big_breaks.cpp
-func_00190D28,0x00190D28,decomp,func_00190D28,src/cod/00190d28.cc,3a183ef,b3188e3248b0,om_big_breaks.cpp
-func_001969D8,0x001969D8,decomp,func_001969D8,src/cod/001969d8.cc,3a183ef,be47f2c2045d,om_big_breaks.cpp
-func_00198000,0x00198000,decomp,func_00198000,src/cod/00198000.cc,3a183ef,6409d38a0b68,om_big_breaks.cpp
-func_001A17C8,0x001A17C8,decomp,func_001A17C8,src/cod/001a17c8.cc,3a183ef,ae92f76c0e70,om_big_breaks.cpp
-func_001A2E88,0x001A2E88,decomp,func_001A2E88,src/cod/001a2e88.cc,3a183ef,46d79bb5d79f,om_big_breaks.cpp
-func_00189818,0x00189818,decomp,func_00189818,src/cod/00189818.cc,3a183ef,6a8fae8298b2,om_big_breaks.cpp
+cOmBreakable_stepBreak,0x00195068,decomp,cOmBreakable_stepBreak,src/cod/00195068.c,a971489,11654561318a,om_breaks.cpp
+func_00194D10,0x00194D10,decomp,func_00194D10,src/cod/00194d10.c,a971489,47d8603ba85e,om_breaks.cpp
+func_00172850,0x00172850,decomp,func_00172850,src/cod/00172850.cc,a971489,6d611559dc7d,om_big_breaks.cpp
+func_00175F38,0x00175F38,decomp,func_00175F38,src/cod/00175f38.cc,a971489,466440853a7e,om_big_breaks.cpp
+func_001775C0,0x001775C0,decomp,func_001775C0,src/cod/001775c0.cc,a971489,012745865bc3,om_big_breaks.cpp
+func_00190D28,0x00190D28,decomp,func_00190D28,src/cod/00190d28.cc,a971489,2eaab124271b,om_big_breaks.cpp
+func_001969D8,0x001969D8,decomp,func_001969D8,src/cod/001969d8.cc,a971489,2c9e52e9c6d6,om_big_breaks.cpp
+func_00198000,0x00198000,decomp,func_00198000,src/cod/00198000.cc,a971489,ea1d44ee8abe,om_big_breaks.cpp
+func_001A17C8,0x001A17C8,decomp,func_001A17C8,src/cod/001a17c8.cc,a971489,7db81c79e6fb,om_big_breaks.cpp
+func_001A2E88,0x001A2E88,decomp,func_001A2E88,src/cod/001a2e88.cc,a971489,cfa716f21bf5,om_big_breaks.cpp
+func_00189818,0x00189818,decomp,func_00189818,src/cod/00189818.cc,a971489,e6cd5fe4ed66,om_big_breaks.cpp
 func_001BC748,0x001BC748,decomp,func_001BC748,src/cod/001bc748.cc,3a183ef,1d4ebf40258c,om_big_breaks.cpp
-func_0017B0D8,0x0017B0D8,decomp,func_0017B0D8,src/cod/0017b0d8.c,3a183ef,2471ccb8d937,om_states.cpp
-func_0017B2E0,0x0017B2E0,decomp,func_0017B2E0,src/cod/0017b2e0.c,3a183ef,13dba1091cfe,om_states.cpp
-func_0017E2F8,0x0017E2F8,decomp,func_0017E2F8,src/cod/0017e2f8.c,3a183ef,204fa5cd290a,om_states.cpp
-func_0017E4C8,0x0017E4C8,decomp,func_0017E4C8,src/cod/0017e4c8.c,3a183ef,502137f82529,om_states.cpp
-func_001A47F8,0x001A47F8,decomp,func_001A47F8,src/cod/001a47f8.c,3a183ef,3d794a3f02fc,om_states.cpp
-func_001A49A8,0x001A49A8,decomp,func_001A49A8,src/cod/001a49a8.c,3a183ef,87f5ce7b35fe,om_states.cpp
+func_0017B0D8,0x0017B0D8,decomp,func_0017B0D8,src/cod/0017b0d8.c,a971489,912c01b03eaa,om_states.cpp
+func_0017B2E0,0x0017B2E0,decomp,func_0017B2E0,src/cod/0017b2e0.c,a971489,49a021f06f52,om_states.cpp
+func_0017E2F8,0x0017E2F8,decomp,func_0017E2F8,src/cod/0017e2f8.c,a971489,f95062c29b25,om_states.cpp
+func_0017E4C8,0x0017E4C8,decomp,func_0017E4C8,src/cod/0017e4c8.c,a971489,3449273e8de4,om_states.cpp
+func_001A47F8,0x001A47F8,decomp,func_001A47F8,src/cod/001a47f8.c,a971489,8f3aaa801947,om_states.cpp
+func_001A49A8,0x001A49A8,decomp,func_001A49A8,src/cod/001a49a8.c,a971489,8f57ad6a378a,om_states.cpp
 func_00181118,0x00181118,decomp,func_00181118,src/cod/00181118.c,3a183ef,3cd81cf09b55,om_states.cpp
-func_001812B8,0x001812B8,decomp,func_001812B8,src/cod/001812b8.c,3a183ef,1f29b601a4a7,om_states.cpp
+func_001812B8,0x001812B8,decomp,func_001812B8,src/cod/001812b8.c,a971489,97f945ebfa94,om_states.cpp
 func_00194558,0x00194558,decomp,func_00194558,src/cod/00194558.c,3a183ef,767f18a73143,om_states.cpp
-cOmTimed_tick,0x0019B4D0,decomp,cOmTimed_tick,src/cod/0019b4d0.c,3a183ef,bde499303947,om_states.cpp
+cOmTimed_tick,0x0019B4D0,decomp,cOmTimed_tick,src/cod/0019b4d0.c,a971489,776f0e4a932f,om_states.cpp
 func_001A5540,0x001A5540,decomp,func_001A5540,src/cod/001a5540.c,722a0cf,a600b2369c86,om_states.cpp
 cOmBase_blinkTick,0x001AA478,decomp,cOmBase_blinkTick,src/cod/001aa478.c,3a183ef,07b38473c481,om_states.cpp
 func_001AA6C0,0x001AA6C0,decomp,func_001AA6C0,src/cod/00114e28.c,3a183ef,ffd035d0ed6e,om_states.cpp
-func_001AAFC8,0x001AAFC8,decomp,func_001AAFC8,src/cod/001aafc8.c,3a183ef,1e5445d062f3,om_states.cpp
-func_001ABA20,0x001ABA20,decomp,func_001ABA20,src/cod/0014ec88.c,3a183ef,7983d11ea8e6,om_states.cpp
+func_001AAFC8,0x001AAFC8,decomp,func_001AAFC8,src/cod/001aafc8.c,a971489,6b9c587b4984,om_states.cpp
+func_001ABA20,0x001ABA20,decomp,func_001ABA20,src/cod/0014ec88.c,a971489,aebb2da3ffc7,om_states.cpp
 cEm00_stepMotionCounter,0x001AF630,decomp,cEm00_stepMotionCounter,src/cod/0012bfb8.c,3a183ef,7c96395143a7,om_states.cpp
 func_001B4460,0x001B4460,decomp,func_001B4460,src/cod/001b4460.c,3a183ef,1278cac053d2,om_states.cpp
 func_001B54E8,0x001B54E8,decomp,func_001B54E8,src/cod/001ad818.c,3a183ef,b1f1e3da13b5,om_states.cpp
-ColiseumBattle_Update,0x001EED00,decomp,ColiseumBattle_Update,src/cod/001eed00.c,3a183ef,840e677cee3a,arena.cpp
+ColiseumBattle_Update,0x001EED00,decomp,ColiseumBattle_Update,src/cod/001eed00.c,a971489,fe4cefd82639,arena.cpp
 ColiseumBattle_StepUiIntro,0x001EF748,decomp,ColiseumBattle_StepUiIntro,src/cod/0017df88.c,3a183ef,ce9b9ed66045,arena.cpp
 ArenaEm_stepWave,0x001F0538,decomp,ArenaEm_stepWave,src/cod/0010a2c8.c,3a183ef,472ebf783bbd,arena.cpp
 ArenaEm_stepFirstWave,0x001F07C0,decomp,ArenaEm_stepFirstWave,src/cod/001895d8.c,3a183ef,169b087fa2e7,arena.cpp
@@ -263,103 +263,103 @@ ArenaEm_stepSecondWave,0x001F1C50,decomp,ArenaEm_stepSecondWave,src/cod/001b2708
 func_001F1EE0,0x001F1EE0,decomp,func_001F1EE0,src/cod/001f1ee0.c,3a183ef,e1e0e13b8111,arena.cpp
 func_001F20F8,0x001F20F8,decomp,func_001F20F8,src/cod/001f20f8.c,3a183ef,83ad04ee00fa,arena.cpp
 ArenaEm_stepBossIntro,0x001F2540,decomp,ArenaEm_stepBossIntro,src/cod/001b0d30.c,3a183ef,051f2d1778c4,arena.cpp
-func_001EB030,0x001EB030,decomp,func_001EB030,src/cod/001eb030.c,722a0cf,44f74e2deb45,arena.cpp
+func_001EB030,0x001EB030,decomp,func_001EB030,src/cod/001eb030.c,a971489,f960e6c9795e,arena.cpp
 DogRace_startDogs,0x001EBB78,decomp,DogRace_startDogs,src/cod/001ebb78.c,3a183ef,9a0cbbd1ecab,arena.cpp
-func_001ED848,0x001ED848,decomp,func_001ED848,src/cod/001ed848.c,21cec1d,ce414427cbd7,arena.cpp
+func_001ED848,0x001ED848,decomp,func_001ED848,src/cod/001ed848.c,a971489,a9d2164466ce,arena.cpp
 cEm00_stepCountedPause,0x001BE068,decomp,cEm00_stepCountedPause,src/cod/001be068.c,3a183ef,750d310c0262,arena.cpp
 cEm00_stepHitStun,0x001C2C40,decomp,cEm00_stepHitStun,src/cod/001c2c40.c,3a183ef,a9f7af1dfa95,arena.cpp
 func_001FDFD8,0x001FDFD8,decomp,func_001FDFD8,src/cod/001fdfd8.c,3a183ef,115be434c8a5,arena.cpp
-func_0024F050,0x0024F050,decomp,func_0024F050,src/cod/0024f050.c,3a183ef,6077dc399dc5,hit_a.cpp
-func_00257E90,0x00257E90,decomp,func_00257E90,src/cod/00257e90.c,3a183ef,16c6c128bfa3,hit_b.cpp
-func_00257560,0x00257560,decomp,func_00257560,src/cod/00257560.c,3a183ef,fc1ed986527c,hit_b.cpp
-func_00258C40,0x00258C40,decomp,func_00258C40,src/cod/00102a80.c,3a183ef,e3dd661bb475,hit_c.cpp
-func_0025A920,0x0025A920,decomp,func_0025A920,src/cod/0025a920.c,3a183ef,464c151207ab,hit_c.cpp
-cEm00_stepMotionThenTimedEnd,0x0025AB70,decomp,cEm00_stepMotionThenTimedEnd,src/cod/0025ab70.c,3a183ef,a168f20fcb6f,hit_c.cpp
-func_002591F8,0x002591F8,decomp,func_002591F8,src/cod/002591f8.c,3a183ef,d5a01cd04f6a,hit_c.cpp
-func_0025ADC0,0x0025ADC0,decomp,func_0025ADC0,src/cod/0025adc0.c,722a0cf,79167f6acbb7,hit_c.cpp
-func_00258D80,0x00258D80,decomp,func_00258D80,src/cod/00258d80.c,3a183ef,ced04391f43f,hit_c.cpp
-func_0025A3E8,0x0025A3E8,decomp,func_0025A3E8,src/cod/0025a3e8.c,3a183ef,f4fad46d73aa,hit_c.cpp
-func_00259A88,0x00259A88,decomp,func_00259A88,src/cod/00259a88.c,3a183ef,358beb442dc6,hit_c.cpp
-func_002580B8,0x002580B8,decomp,func_002580B8,src/cod/002580b8.c,3a183ef,46de1e97fbeb,hit_c.cpp
+func_0024F050,0x0024F050,decomp,func_0024F050,src/cod/0024f050.c,a971489,6393d899bbce,hit_a.cpp
+func_00257E90,0x00257E90,decomp,func_00257E90,src/cod/00257e90.c,a971489,591d1f8e6753,hit_b.cpp
+func_00257560,0x00257560,decomp,func_00257560,src/cod/00257560.c,a971489,24e30a2058a5,hit_b.cpp
+func_00258C40,0x00258C40,decomp,func_00258C40,src/cod/00102a80.c,a971489,c7c5b9c0ec0f,hit_c.cpp
+func_0025A920,0x0025A920,decomp,func_0025A920,src/cod/0025a920.c,a971489,7f940dbd4377,hit_c.cpp
+cEm00_stepMotionThenTimedEnd,0x0025AB70,decomp,cEm00_stepMotionThenTimedEnd,src/cod/0025ab70.c,a971489,97972cf87af4,hit_c.cpp
+func_002591F8,0x002591F8,decomp,func_002591F8,src/cod/002591f8.c,a971489,8b449c0f5d0f,hit_c.cpp
+func_0025ADC0,0x0025ADC0,decomp,func_0025ADC0,src/cod/0025adc0.c,a971489,7f5f62da8040,hit_c.cpp
+func_00258D80,0x00258D80,decomp,func_00258D80,src/cod/00258d80.c,a971489,c0546fbcd8bb,hit_c.cpp
+func_0025A3E8,0x0025A3E8,decomp,func_0025A3E8,src/cod/0025a3e8.c,a971489,263dae0df7ba,hit_c.cpp
+func_00259A88,0x00259A88,decomp,func_00259A88,src/cod/00259a88.c,a971489,856e84805aa5,hit_c.cpp
+func_002580B8,0x002580B8,decomp,func_002580B8,src/cod/002580b8.c,a971489,3cd3bfdf47ea,hit_c.cpp
 func_0025B5A8,0x0025B5A8,decomp,func_0025B5A8,src/cod/0010f4b8.c,3a183ef,1828ee0eb27e,hit_d.cpp
 func_0025B6E8,0x0025B6E8,decomp,func_0025B6E8,src/cod/0025b6e8.c,3a183ef,bec240c7921b,hit_d.cpp
-func_0025C010,0x0025C010,decomp,func_0025C010,src/cod/0011cee8.c,3a183ef,4d4abd9d2cce,hit_d.cpp
-func_0025C5D8,0x0025C5D8,decomp,func_0025C5D8,src/cod/00111750.c,722a0cf,cdfb8091b3f0,hit_d.cpp
-func_0025BCC0,0x0025BCC0,decomp,func_0025BCC0,src/cod/0011c348.c,722a0cf,ed6fa9107109,hit_d.cpp
+func_0025C010,0x0025C010,decomp,func_0025C010,src/cod/0011cee8.c,a971489,9911177ca111,hit_d.cpp
+func_0025C5D8,0x0025C5D8,decomp,func_0025C5D8,src/cod/00111750.c,a971489,339454e8a462,hit_d.cpp
+func_0025BCC0,0x0025BCC0,decomp,func_0025BCC0,src/cod/0011c348.c,a971489,4041a88d9ad0,hit_d.cpp
 cEm00_stepGetUp,0x0025B9F0,decomp,cEm00_stepGetUp,src/cod/0025b9f0.c,3a183ef,ed52a5bcd856,hit_d.cpp
-func_0025C1D0,0x0025C1D0,decomp,func_0025C1D0,src/cod/0025c1d0.c,3a183ef,eaa21c297be5,hit_d.cpp
-func_0025CCC0,0x0025CCC0,decomp,func_0025CCC0,src/cod/0025ccc0.c,3a183ef,804a4f3274eb,hit_d.cpp
-func_0025C830,0x0025C830,decomp,func_0025C830,src/cod/0025c830.c,3a183ef,eb6eed711800,hit_d.cpp
+func_0025C1D0,0x0025C1D0,decomp,func_0025C1D0,src/cod/0025c1d0.c,a971489,bba4363a1473,hit_d.cpp
+func_0025CCC0,0x0025CCC0,decomp,func_0025CCC0,src/cod/0025ccc0.c,a971489,41d8424ff100,hit_d.cpp
+func_0025C830,0x0025C830,decomp,func_0025C830,src/cod/0025c830.c,a971489,c0cbdbfbac21,hit_d.cpp
 func_0025B158,0x0025B158,decomp,func_0025B158,src/cod/0025b158.c,3a183ef,8d1f849d726b,hit_d.cpp
-func_0025FCF8,0x0025FCF8,decomp,func_0025FCF8,src/cod/0024b218.c,3a183ef,f52ab07e1bbb,hit_e.cpp
-func_0025FA18,0x0025FA18,decomp,func_0025FA18,src/cod/0025fa18.c,3a183ef,fb3c4fce25ba,hit_e.cpp
-func_0025DB70,0x0025DB70,decomp,func_0025DB70,src/cod/0025db70.c,3a183ef,b3457a77a6dc,hit_e.cpp
-cEm_heldByPlayerPhase,0x0025DE58,decomp,cEm_heldByPlayerPhase,src/cod/0025de58.c,3a183ef,e028ff40ed07,hit_e.cpp
-func_0025E248,0x0025E248,decomp,func_0025E248,src/cod/0025e248.c,3a183ef,7bea92c846c7,hit_e.cpp
-func_0025D678,0x0025D678,decomp,func_0025D678,src/cod/0025d678.c,3a183ef,f5730c7c201d,hit_e.cpp
-func_0025D0B8,0x0025D0B8,decomp,func_0025D0B8,src/cod/0025d0b8.c,722a0cf,2d72cb86dfbb,hit_e.cpp
-func_0025ED00,0x0025ED00,decomp,func_0025ED00,src/cod/0025ed00.c,3a183ef,948e342e6d9f,hit_e.cpp
-func_0025E790,0x0025E790,decomp,func_0025E790,src/cod/0025e790.c,3a183ef,53af455d5956,hit_e.cpp
-func_0025F1F0,0x0025F1F0,decomp,func_0025F1F0,src/cod/0025f1f0.c,3a183ef,84a76f6391b0,hit_e.cpp
-func_00257948,0x00257948,decomp,func_00257948,src/cod/00257948.c,3a183ef,3cf7d10d28b3,hit_b.cpp
+func_0025FCF8,0x0025FCF8,decomp,func_0025FCF8,src/cod/0024b218.c,a971489,f30cd27226f9,hit_e.cpp
+func_0025FA18,0x0025FA18,decomp,func_0025FA18,src/cod/0025fa18.c,a971489,607b94cee571,hit_e.cpp
+func_0025DB70,0x0025DB70,decomp,func_0025DB70,src/cod/0025db70.c,a971489,2774a8fe3c48,hit_e.cpp
+cEm_heldByPlayerPhase,0x0025DE58,decomp,cEm_heldByPlayerPhase,src/cod/0025de58.c,a971489,d80952145761,hit_e.cpp
+func_0025E248,0x0025E248,decomp,func_0025E248,src/cod/0025e248.c,a971489,2f71bc94f40f,hit_e.cpp
+func_0025D678,0x0025D678,decomp,func_0025D678,src/cod/0025d678.c,a971489,1e5058f193f4,hit_e.cpp
+func_0025D0B8,0x0025D0B8,decomp,func_0025D0B8,src/cod/0025d0b8.c,a971489,cf49eed7645f,hit_e.cpp
+func_0025ED00,0x0025ED00,decomp,func_0025ED00,src/cod/0025ed00.c,a971489,f1c33f123474,hit_e.cpp
+func_0025E790,0x0025E790,decomp,func_0025E790,src/cod/0025e790.c,a971489,3de258cecae8,hit_e.cpp
+func_0025F1F0,0x0025F1F0,decomp,func_0025F1F0,src/cod/0025f1f0.c,a971489,d49a0994243f,hit_e.cpp
+func_00257948,0x00257948,decomp,func_00257948,src/cod/00257948.c,a971489,572d2376ccf8,hit_b.cpp
 func_00253DE8,0x00253DE8,decomp,func_00253DE8,src/cod/00253de8.c,722a0cf,6ec5c27be727,hit_b.cpp
-func_002557F8,0x002557F8,decomp,func_002557F8,src/cod/002557f8.c,722a0cf,46971b44c109,hit_b.cpp
-cEm00_stepLeapAndLand,0x00255EB0,decomp,cEm00_stepLeapAndLand,src/cod/00255eb0.c,722a0cf,c521a8c44ba7,hit_b.cpp
-func_00252070,0x00252070,decomp,func_00252070,src/cod/00252070.c,722a0cf,95ac3a526d87,hit_b.cpp
-func_00236C60,0x00236C60,decomp,func_00236C60,src/cod/00236c60.c,3a183ef,63ce7452e8d0,act_a.cpp
-func_00236D98,0x00236D98,decomp,func_00236D98,src/cod/00236d98.c,3a183ef,f15d5d7eb4d8,act_a.cpp
-func_00239570,0x00239570,decomp,func_00239570,src/cod/0011ac80.c,3a183ef,28be3c58135b,act_a.cpp
-func_00239698,0x00239698,decomp,func_00239698,src/cod/00236c60.c,3a183ef,b9ee4676d446,act_a.cpp
-func_0023A010,0x0023A010,decomp,func_0023A010,src/cod/00236d98.c,3a183ef,d5bb81420cb2,act_a.cpp
-func_002376D0,0x002376D0,decomp,func_002376D0,src/cod/002376d0.c,3a183ef,7378da549999,act_a.cpp
-func_00237AB0,0x00237AB0,decomp,func_00237AB0,src/cod/00237ab0.c,3a183ef,87998ef09df5,act_a.cpp
-func_00236ED0,0x00236ED0,decomp,func_00236ED0,src/cod/00102de8.c,3a183ef,954303904fe0,act_a.cpp
-func_00237E90,0x00237E90,decomp,func_00237E90,src/cod/0014ec88.c,3a183ef,35e599b3a795,act_a.cpp
-func_00237F98,0x00237F98,decomp,func_00237F98,src/cod/00102de8.c,3a183ef,b061b1b51fa7,act_a.cpp
-func_002387B8,0x002387B8,decomp,func_002387B8,src/cod/002387b8.c,3a183ef,adf5c370f852,act_a.cpp
-func_0023A138,0x0023A138,decomp,func_0023A138,src/cod/0023a138.c,3a183ef,e7858708e17e,act_a.cpp
-func_00235DB8,0x00235DB8,decomp,func_00235DB8,src/cod/00235db8.c,3a183ef,f883635f366d,act_a.cpp
-func_00236190,0x00236190,decomp,func_00236190,src/cod/00236190.c,3a183ef,981e27f6f5a1,act_a.cpp
-func_002363E8,0x002363E8,decomp,func_002363E8,src/cod/002363e8.c,3a183ef,3d7032704e6c,act_a.cpp
-func_002367C0,0x002367C0,decomp,func_002367C0,src/cod/002367c0.c,3a183ef,2c024a11bf83,act_a.cpp
-func_00237078,0x00237078,decomp,func_00237078,src/cod/00237078.c,3a183ef,2a2b85becb32,act_a.cpp
-func_002373B0,0x002373B0,decomp,func_002373B0,src/cod/002373b0.c,3a183ef,d3ba04e22012,act_a.cpp
-func_002380D0,0x002380D0,decomp,func_002380D0,src/cod/002380d0.c,3a183ef,e6cd9685d4ec,act_a.cpp
-func_00238F10,0x00238F10,decomp,func_00238F10,src/cod/00238f10.c,3a183ef,28c01ce128a0,act_a.cpp
-func_00239240,0x00239240,decomp,func_00239240,src/cod/00239240.c,3a183ef,3e45cdec8c58,act_a.cpp
-func_00238898,0x00238898,decomp,func_00238898,src/cod/00238898.c,3a183ef,1afb3138e40a,act_a.cpp
-func_00238C50,0x00238C50,decomp,func_00238C50,src/cod/00238c50.c,3a183ef,544859ba5e00,act_a.cpp
-func_002397C0,0x002397C0,decomp,func_002397C0,src/cod/002397c0.c,3a183ef,209550295861,act_a.cpp
-func_002383D0,0x002383D0,decomp,func_002383D0,src/cod/002383d0.c,3a183ef,6bd33187dec3,act_a.cpp
-cEm00_stepChargePlayer,0x00239B88,decomp,cEm00_stepChargePlayer,src/cod/00239b88.c,3a183ef,d2fc0c978c0a,act_a.cpp
-func_001162C0,0x001162C0,decomp,func_001162C0,src/cod/001162c0.c,722a0cf,b10fe52ee3d5,mash_more.cpp
-func_0010F720,0x0010F720,decomp,func_0010F720,src/cod/0010f720.c,722a0cf,824f59535f56,mash_more.cpp
-func_00118690,0x00118690,decomp,func_00118690,src/cod/00118690.c,3a183ef,072301feacc3,gene/mash_moves.cpp
-func_001179C8,0x001179C8,decomp,func_001179C8,src/cod/001179c8.c,3a183ef,5f86d918f87c,gene/mash_moves.cpp
-func_0027C620,0x0027C620,decomp,func_0027C620,src/cod/0027c620.c,3a183ef,fe0a65b1af09,cls_a.cpp
+func_002557F8,0x002557F8,decomp,func_002557F8,src/cod/002557f8.c,a971489,92771aca339f,hit_b.cpp
+cEm00_stepLeapAndLand,0x00255EB0,decomp,cEm00_stepLeapAndLand,src/cod/00255eb0.c,a971489,ff0c24fcaec4,hit_b.cpp
+func_00252070,0x00252070,decomp,func_00252070,src/cod/00252070.c,a971489,1d9d89d73d37,hit_b.cpp
+func_00236C60,0x00236C60,decomp,func_00236C60,src/cod/00236c60.c,a971489,2a81ee97c22d,act_a.cpp
+func_00236D98,0x00236D98,decomp,func_00236D98,src/cod/00236d98.c,a971489,aea438d8c942,act_a.cpp
+func_00239570,0x00239570,decomp,func_00239570,src/cod/0011ac80.c,a971489,20ccb9844f52,act_a.cpp
+func_00239698,0x00239698,decomp,func_00239698,src/cod/00236c60.c,a971489,042f4838b194,act_a.cpp
+func_0023A010,0x0023A010,decomp,func_0023A010,src/cod/00236d98.c,a971489,d3ce5c501651,act_a.cpp
+func_002376D0,0x002376D0,decomp,func_002376D0,src/cod/002376d0.c,a971489,5ea313d9346e,act_a.cpp
+func_00237AB0,0x00237AB0,decomp,func_00237AB0,src/cod/00237ab0.c,a971489,6537a9e1891b,act_a.cpp
+func_00236ED0,0x00236ED0,decomp,func_00236ED0,src/cod/00102de8.c,a971489,8adcdff2aaea,act_a.cpp
+func_00237E90,0x00237E90,decomp,func_00237E90,src/cod/0014ec88.c,a971489,01a2c5223f0d,act_a.cpp
+func_00237F98,0x00237F98,decomp,func_00237F98,src/cod/00102de8.c,a971489,7b3c7f88eb17,act_a.cpp
+func_002387B8,0x002387B8,decomp,func_002387B8,src/cod/002387b8.c,a971489,131b53181c03,act_a.cpp
+func_0023A138,0x0023A138,decomp,func_0023A138,src/cod/0023a138.c,a971489,6f5bc58ce890,act_a.cpp
+func_00235DB8,0x00235DB8,decomp,func_00235DB8,src/cod/00235db8.c,a971489,7505cfc521e3,act_a.cpp
+func_00236190,0x00236190,decomp,func_00236190,src/cod/00236190.c,a971489,6979358bbe7d,act_a.cpp
+func_002363E8,0x002363E8,decomp,func_002363E8,src/cod/002363e8.c,a971489,248d40fb8889,act_a.cpp
+func_002367C0,0x002367C0,decomp,func_002367C0,src/cod/002367c0.c,a971489,d5c2ddb45435,act_a.cpp
+func_00237078,0x00237078,decomp,func_00237078,src/cod/00237078.c,a971489,d47221252bcd,act_a.cpp
+func_002373B0,0x002373B0,decomp,func_002373B0,src/cod/002373b0.c,a971489,fb27c36e634e,act_a.cpp
+func_002380D0,0x002380D0,decomp,func_002380D0,src/cod/002380d0.c,a971489,8fdd14b9dc97,act_a.cpp
+func_00238F10,0x00238F10,decomp,func_00238F10,src/cod/00238f10.c,a971489,d8346f25ea55,act_a.cpp
+func_00239240,0x00239240,decomp,func_00239240,src/cod/00239240.c,a971489,ebbf96d1cc41,act_a.cpp
+func_00238898,0x00238898,decomp,func_00238898,src/cod/00238898.c,a971489,7e8e29afb089,act_a.cpp
+func_00238C50,0x00238C50,decomp,func_00238C50,src/cod/00238c50.c,a971489,61d258553026,act_a.cpp
+func_002397C0,0x002397C0,decomp,func_002397C0,src/cod/002397c0.c,a971489,6bf50fca38d1,act_a.cpp
+func_002383D0,0x002383D0,decomp,func_002383D0,src/cod/002383d0.c,a971489,dd2e746540ec,act_a.cpp
+cEm00_stepChargePlayer,0x00239B88,decomp,cEm00_stepChargePlayer,src/cod/00239b88.c,a971489,5c5e3720f7e9,act_a.cpp
+func_001162C0,0x001162C0,decomp,func_001162C0,src/cod/001162c0.c,a971489,308cac41b28e,mash_more.cpp
+func_0010F720,0x0010F720,decomp,func_0010F720,src/cod/0010f720.c,a971489,1be145dfb72a,mash_more.cpp
+func_00118690,0x00118690,decomp,func_00118690,src/cod/00118690.c,a971489,c005a9eccb10,gene/mash_moves.cpp
+func_001179C8,0x001179C8,decomp,func_001179C8,src/cod/001179c8.c,a971489,0e07d1005e90,gene/mash_moves.cpp
+func_0027C620,0x0027C620,decomp,func_0027C620,src/cod/0027c620.c,a971489,c4f1132cb907,cls_a.cpp
 func_0027C6D0,0x0027C6D0,decomp,func_0027C6D0,src/cod/0027c6d0.c,3a183ef,56fcbe86f522,cls_a.cpp
 func_0027C790,0x0027C790,decomp,func_0027C790,src/cod/0027c790.c,3a183ef,c51d0a6ae8c3,cls_a.cpp
 func_0027CF40,0x0027CF40,decomp,func_0027CF40,src/cod/0027cf40.c,3a183ef,525ba58fff95,cls_a.cpp
 func_0027CE70,0x0027CE70,decomp,func_0027CE70,src/cod/0027ce70.c,3a183ef,7566774fa3e9,cls_a.cpp
 func_0027CA50,0x0027CA50,decomp,func_0027CA50,src/cod/0027ca50.c,3a183ef,f1380fcaef28,cls_a.cpp
 func_0027C888,0x0027C888,decomp,func_0027C888,src/cod/0027c888.c,3a183ef,ebbb0d2e06e5,cls_a.cpp
-func_00278878,0x00278878,decomp,func_00278878,src/cod/00278878.c,3a183ef,16a746514b15,cls_a.cpp
-func_00279750,0x00279750,decomp,func_00279750,src/cod/001aafc8.c,3a183ef,f80c2e7972ea,cls_a.cpp
+func_00278878,0x00278878,decomp,func_00278878,src/cod/00278878.c,a971489,f6eb91a24ead,cls_a.cpp
+func_00279750,0x00279750,decomp,func_00279750,src/cod/001aafc8.c,a971489,514f6c1ec5e1,cls_a.cpp
 cEm00_stepFadeOutAndReleaseNoStart,0x00279838,decomp,cEm00_stepFadeOutAndReleaseNoStart,src/cod/001867e8.c,3a183ef,a9d44b3a7f2c,cls_a.cpp
-func_00277A48,0x00277A48,decomp,func_00277A48,src/cod/00277a48.c,3a183ef,1ddbfabc9f93,cls_a.cpp
-func_00277858,0x00277858,decomp,func_00277858,src/cod/001aafc8.c,3a183ef,c48fc609bddf,cls_a.cpp
+func_00277A48,0x00277A48,decomp,func_00277A48,src/cod/00277a48.c,a971489,94bb3dd452ef,cls_a.cpp
+func_00277858,0x00277858,decomp,func_00277858,src/cod/001aafc8.c,a971489,3ade1b865ddb,cls_a.cpp
 func_00277B18,0x00277B18,decomp,func_00277B18,src/cod/001027d8.c,3a183ef,fefa6f7c258f,cls_a.cpp
-func_00277C48,0x00277C48,decomp,func_00277C48,src/cod/00102a80.c,3a183ef,e8e9cccf41d3,cls_a.cpp
-func_00277D38,0x00277D38,decomp,func_00277D38,src/cod/0022a258.c,3a183ef,5e2b12940d90,cls_a.cpp
-func_00278690,0x00278690,decomp,func_00278690,src/cod/0011a060.c,3a183ef,5e8cfe79363c,cls_a.cpp
-func_00278C30,0x00278C30,decomp,func_00278C30,src/cod/001881f0.c,3a183ef,ae3c6a68e8e0,cls_a.cpp
+func_00277C48,0x00277C48,decomp,func_00277C48,src/cod/00102a80.c,a971489,8636564fb4ec,cls_a.cpp
+func_00277D38,0x00277D38,decomp,func_00277D38,src/cod/0022a258.c,a971489,a0ba43a3005f,cls_a.cpp
+func_00278690,0x00278690,decomp,func_00278690,src/cod/0011a060.c,a971489,48c01b3a51c9,cls_a.cpp
+func_00278C30,0x00278C30,decomp,func_00278C30,src/cod/001881f0.c,a971489,ce7553ef5b94,cls_a.cpp
 func_0027C460,0x0027C460,decomp,func_0027C460,src/cod/0027c460.c,3a183ef,a31b2b24d1d8,cls_a.cpp
-func_0027C2B8,0x0027C2B8,decomp,func_0027C2B8,src/cod/0010f4b8.c,3a183ef,551d079c6f52,cls_a.cpp
-func_00278940,0x00278940,decomp,func_00278940,src/cod/00278940.c,3a183ef,05b087ccaf44,cls_a.cpp
+func_0027C2B8,0x0027C2B8,decomp,func_0027C2B8,src/cod/0010f4b8.c,a971489,11eef7be2db8,cls_a.cpp
+func_00278940,0x00278940,decomp,func_00278940,src/cod/00278940.c,a971489,ce60805eafcf,cls_a.cpp
 func_0027CB58,0x0027CB58,decomp,func_0027CB58,src/cod/0027cb58.c,3a183ef,b9ad149c2e9d,cls_a.cpp
 func_00277568,0x00277568,decomp,func_00277568,src/cod/00277568.c,722a0cf,c0cef519f62b,cls_a.cpp
 cEm00_stepWatchTargetAttack,0x0027BFA8,decomp,cEm00_stepWatchTargetAttack,src/cod/0014b640.c,3a183ef,a2755b3ff3df,cls_a.cpp
-cEm00_stepCirclePlayer,0x00278E18,decomp,cEm00_stepCirclePlayer,src/cod/00278e18.c,3a183ef,63410f18d8e7,cls_a.cpp
+cEm00_stepCirclePlayer,0x00278E18,decomp,cEm00_stepCirclePlayer,src/cod/00278e18.c,a971489,188d3c4ce4d2,cls_a.cpp
 func_0027F570,0x0027F570,decomp,func_0027F570,src/cod/0027f570.c,3a183ef,c687d89912fb,cls_b.cpp
 func_0027F5F0,0x0027F5F0,decomp,func_0027F5F0,src/cod/0027ce70.c,3a183ef,afceb2e2814e,cls_b.cpp
 func_0027F6B0,0x0027F6B0,decomp,func_0027F6B0,src/cod/0027c790.c,3a183ef,d904d7a477a9,cls_b.cpp
@@ -391,196 +391,196 @@ func_00282928,0x00282928,decomp,func_00282928,src/cod/0027ce70.c,3a183ef,f2b0dbb
 func_00282A18,0x00282A18,decomp,func_00282A18,src/cod/00282a18.c,3a183ef,956335797823,cls_b.cpp
 func_00282BB0,0x00282BB0,decomp,func_00282BB0,src/cod/00282bb0.c,3a183ef,e69fe4471209,cls_b.cpp
 func_0027E3F8,0x0027E3F8,decomp,func_0027E3F8,src/cod/0027e3f8.c,3a183ef,116ebe48d77b,cls_b.cpp
-func_0027E438,0x0027E438,decomp,func_0027E438,src/cod/0027e438.c,3a183ef,f505ba24c8e3,cls_b.cpp
+func_0027E438,0x0027E438,decomp,func_0027E438,src/cod/0027e438.c,a971489,bbabc0825e2c,cls_b.cpp
 func_00280000,0x00280000,decomp,func_00280000,src/cod/00280000.c,3a183ef,ec2e510488ec,cls_b.cpp
 func_002801F8,0x002801F8,decomp,func_002801F8,src/cod/002801f8.c,3a183ef,cf59706f3b84,cls_b.cpp
 func_0027F970,0x0027F970,decomp,func_0027F970,src/cod/00124c30.c,3a183ef,d4767cc47296,cls_b.cpp
-func_00227BB0,0x00227BB0,decomp,func_00227BB0,src/cod/00227bb0.c,3a183ef,7cadae253e03,act_b.cpp
-func_002274A0,0x002274A0,decomp,func_002274A0,src/cod/002274a0.c,3a183ef,6c0d0806491a,act_b.cpp
-func_002256C8,0x002256C8,decomp,func_002256C8,src/cod/001114b0.c,722a0cf,2d08a27569d5,act_b.cpp
-func_00223470,0x00223470,decomp,func_00223470,src/cod/00223470.c,3a183ef,6aede57b6cd8,act_b.cpp
-func_002261C8,0x002261C8,decomp,func_002261C8,src/cod/002261c8.c,3a183ef,96551e8a414e,act_b.cpp
-func_00226450,0x00226450,decomp,func_00226450,src/cod/00226450.c,3a183ef,e291bc5ea3f3,act_b.cpp
-func_002266F0,0x002266F0,decomp,func_002266F0,src/cod/002266f0.c,3a183ef,c4d4cdd06f1e,act_b.cpp
-func_00227FE8,0x00227FE8,decomp,func_00227FE8,src/cod/00111750.c,3a183ef,1039e699e5d7,act_b.cpp
-func_00227CA8,0x00227CA8,decomp,func_00227CA8,src/cod/00227ca8.c,3a183ef,8f52455c5226,act_b.cpp
-func_00225E30,0x00225E30,decomp,func_00225E30,src/cod/00225e30.c,3a183ef,2e5e433aee01,act_b.cpp
-func_002276B0,0x002276B0,decomp,func_002276B0,src/cod/002276b0.c,3a183ef,e81fd27fa366,act_b.cpp
-func_002258C0,0x002258C0,decomp,func_002258C0,src/cod/002258c0.c,722a0cf,ac4caf63bf32,act_b.cpp
-func_00225110,0x00225110,decomp,func_00225110,src/cod/00225110.c,722a0cf,d6db6ea759ae,act_b.cpp
+func_00227BB0,0x00227BB0,decomp,func_00227BB0,src/cod/00227bb0.c,a971489,726ce75264a2,act_b.cpp
+func_002274A0,0x002274A0,decomp,func_002274A0,src/cod/002274a0.c,a971489,a578f97bb5ab,act_b.cpp
+func_002256C8,0x002256C8,decomp,func_002256C8,src/cod/001114b0.c,a971489,e9a832e4a323,act_b.cpp
+func_00223470,0x00223470,decomp,func_00223470,src/cod/00223470.c,a971489,b6a31d871f1b,act_b.cpp
+func_002261C8,0x002261C8,decomp,func_002261C8,src/cod/002261c8.c,a971489,68c49aba0d98,act_b.cpp
+func_00226450,0x00226450,decomp,func_00226450,src/cod/00226450.c,a971489,f8e671764579,act_b.cpp
+func_002266F0,0x002266F0,decomp,func_002266F0,src/cod/002266f0.c,a971489,3f00a04ec983,act_b.cpp
+func_00227FE8,0x00227FE8,decomp,func_00227FE8,src/cod/00111750.c,a971489,fe60c8ccb782,act_b.cpp
+func_00227CA8,0x00227CA8,decomp,func_00227CA8,src/cod/00227ca8.c,a971489,4ff1e1eda470,act_b.cpp
+func_00225E30,0x00225E30,decomp,func_00225E30,src/cod/00225e30.c,a971489,44b7f7d0c952,act_b.cpp
+func_002276B0,0x002276B0,decomp,func_002276B0,src/cod/002276b0.c,a971489,c6236038334f,act_b.cpp
+func_002258C0,0x002258C0,decomp,func_002258C0,src/cod/002258c0.c,a971489,03cccc71220e,act_b.cpp
+func_00225110,0x00225110,decomp,func_00225110,src/cod/00225110.c,a971489,9a4ed2a202d6,act_b.cpp
 func_00224A28,0x00224A28,decomp,func_00224A28,src/cod/00224a28.c,722a0cf,7b0caa45814d,act_b.cpp
 func_002269F0,0x002269F0,decomp,func_002269F0,src/cod/002269f0.c,3a183ef,c0ed37dea6da,act_b.cpp
-func_002236E8,0x002236E8,decomp,func_002236E8,src/cod/002236e8.c,722a0cf,15af3048acfa,act_b.cpp
-func_002880C8,0x002880C8,decomp,func_002880C8,src/cod/002880c8.c,3a183ef,57b28739ecef,cls_c.cpp
-func_002884E0,0x002884E0,decomp,func_002884E0,src/cod/002884e0.c,3a183ef,c5bf435f3ffc,cls_c.cpp
-cEm00_stepGrowlWhileActive,0x00287268,decomp,cEm00_stepGrowlWhileActive,src/cod/00287268.c,3a183ef,3bae10efa194,cls_c.cpp
-func_00287090,0x00287090,decomp,func_00287090,src/cod/00287090.c,3a183ef,b0315521f841,cls_c.cpp
-cEm00_stepFadeOutAndRelease,0x00288C98,decomp,cEm00_stepFadeOutAndRelease,src/cod/001632e8.c,3a183ef,07d65fa10252,cls_c.cpp
+func_002236E8,0x002236E8,decomp,func_002236E8,src/cod/002236e8.c,a971489,3743d29534aa,act_b.cpp
+func_002880C8,0x002880C8,decomp,func_002880C8,src/cod/002880c8.c,a971489,ba0e36a6b978,cls_c.cpp
+func_002884E0,0x002884E0,decomp,func_002884E0,src/cod/002884e0.c,a971489,3a8a78a0478d,cls_c.cpp
+cEma2_stepGrowlWhileActive,0x00287268,decomp,cEma2_stepGrowlWhileActive,src/cod/00287268.c,a971489,d2951ea9d4f3,cls_c.cpp
+func_00287090,0x00287090,decomp,func_00287090,src/cod/00287090.c,a971489,59590207c876,cls_c.cpp
+cEma2_stepFadeOutAndRelease,0x00288C98,decomp,cEma2_stepFadeOutAndRelease,src/cod/001632e8.c,a971489,9af03f721e2c,cls_c.cpp
 cEm00_stepFadeOutAndReleaseB,0x0028AB48,decomp,cEm00_stepFadeOutAndReleaseB,src/cod/001b2708.c,3a183ef,5a504af4796d,cls_c.cpp
-func_00288A58,0x00288A58,decomp,func_00288A58,src/cod/00102938.c,3a183ef,39afd4e4209c,cls_c.cpp
+func_00288A58,0x00288A58,decomp,func_00288A58,src/cod/00102938.c,a971489,5db73e1e4fd6,cls_c.cpp
 func_00288B78,0x00288B78,decomp,func_00288B78,src/cod/001027d8.c,3a183ef,2453822f8f54,cls_c.cpp
-func_0028A9E8,0x0028A9E8,decomp,func_0028A9E8,src/cod/00114cb8.c,3a183ef,ba8c621a19d2,cls_c.cpp
-func_00288178,0x00288178,decomp,func_00288178,src/cod/002801f8.c,3a183ef,76fb0b13eae2,cls_c.cpp
+func_0028A9E8,0x0028A9E8,decomp,func_0028A9E8,src/cod/00114cb8.c,a971489,b9afb2f79ebb,cls_c.cpp
+func_00288178,0x00288178,decomp,func_00288178,src/cod/002801f8.c,a971489,0189f622d519,cls_c.cpp
 func_00287E50,0x00287E50,decomp,func_00287E50,src/cod/0010f4b8.c,3a183ef,7ef19106e119,cls_c.cpp
-func_00288660,0x00288660,decomp,func_00288660,src/cod/00280000.c,3a183ef,0965b84a5c4a,cls_c.cpp
+func_00288660,0x00288660,decomp,func_00288660,src/cod/00280000.c,a971489,1f11b31117a2,cls_c.cpp
 func_002887D0,0x002887D0,decomp,func_002887D0,src/cod/00280000.c,3a183ef,0cf1805a4add,cls_c.cpp
-func_002865F0,0x002865F0,decomp,func_002865F0,src/cod/00101eb8.c,3a183ef,d446f66e39cb,cls_c.cpp
-func_0028A560,0x0028A560,decomp,func_0028A560,src/cod/00101eb8.c,3a183ef,ca20162fcedd,cls_c.cpp
-func_0028E420,0x0028E420,decomp,func_0028E420,src/cod/00101eb8.c,3a183ef,f95cdd6209da,cls_c.cpp
-func_00288350,0x00288350,decomp,func_00288350,src/cod/00101eb8.c,3a183ef,16268cdcb7c9,cls_c.cpp
-func_00286AA8,0x00286AA8,decomp,func_00286AA8,src/cod/00286aa8.c,3a183ef,43ea38dce8e1,cls_c.cpp
-cEm00_updateKnockDrift,0x002866F8,decomp,cEm00_updateKnockDrift,src/cod/0014b640.c,722a0cf,927e1f1424ec,cls_c.cpp
-func_00286D10,0x00286D10,decomp,func_00286D10,src/cod/00286d10.c,722a0cf,3c775f0f6668,cls_c.cpp
-cEm00_stepPatrolAttackDrop,0x00285F78,decomp,cEm00_stepPatrolAttackDrop,src/cod/00285f78.c,3a183ef,acd249259564,cls_c.cpp
+func_002865F0,0x002865F0,decomp,func_002865F0,src/cod/00101eb8.c,a971489,40c0a2a5dd94,cls_c.cpp
+func_0028A560,0x0028A560,decomp,func_0028A560,src/cod/00101eb8.c,a971489,973a27a20c04,cls_c.cpp
+func_0028E420,0x0028E420,decomp,func_0028E420,src/cod/00101eb8.c,a971489,b4b308ccb496,cls_c.cpp
+func_00288350,0x00288350,decomp,func_00288350,src/cod/00101eb8.c,a971489,658901188013,cls_c.cpp
+func_00286AA8,0x00286AA8,decomp,func_00286AA8,src/cod/00286aa8.c,a971489,2577a6a70968,cls_c.cpp
+cEma2_updateKnockDrift,0x002866F8,decomp,cEma2_updateKnockDrift,src/cod/0014b640.c,a971489,4fabfa470475,cls_c.cpp
+func_00286D10,0x00286D10,decomp,func_00286D10,src/cod/00286d10.c,a971489,8cb59a16aa41,cls_c.cpp
+cEma2_stepPatrolAttackDrop,0x00285F78,decomp,cEma2_stepPatrolAttackDrop,src/cod/00285f78.c,a971489,a7357b922b38,cls_c.cpp
 func_0028CB90,0x0028CB90,decomp,func_0028CB90,src/cod/0028cb90.c,3a183ef,373f8036ac77,cls_c.cpp
-func_0028BEC8,0x0028BEC8,decomp,func_0028BEC8,src/cod/0028bec8.c,3a183ef,41dbb5d68ef9,cls_c.cpp
-func_0022A258,0x0022A258,decomp,func_0022A258,src/cod/0022a258.c,3a183ef,dc0e1a90b49c,act_c.cpp
-func_002282B8,0x002282B8,decomp,func_002282B8,src/cod/002282b8.c,3a183ef,7c9e6daf2787,act_c.cpp
-func_002284C8,0x002284C8,decomp,func_002284C8,src/cod/002284c8.c,3a183ef,718446570dbb,act_c.cpp
-func_002289B8,0x002289B8,decomp,func_002289B8,src/cod/002289b8.c,3a183ef,6dc8ae258790,act_c.cpp
-func_00228E18,0x00228E18,decomp,func_00228E18,src/cod/00228e18.c,3a183ef,e664ea4777ca,act_c.cpp
-func_00229268,0x00229268,decomp,func_00229268,src/cod/00229268.c,3a183ef,24d5ecb86e7b,act_c.cpp
-func_0022B790,0x0022B790,decomp,func_0022B790,src/cod/0022b790.c,3a183ef,a51289d1c296,act_c.cpp
+func_0028BEC8,0x0028BEC8,decomp,func_0028BEC8,src/cod/0028bec8.c,a971489,927b0b5b0fd3,cls_c.cpp
+func_0022A258,0x0022A258,decomp,func_0022A258,src/cod/0022a258.c,a971489,0f63e72427f5,act_c.cpp
+func_002282B8,0x002282B8,decomp,func_002282B8,src/cod/002282b8.c,a971489,acccb51671c2,act_c.cpp
+func_002284C8,0x002284C8,decomp,func_002284C8,src/cod/002284c8.c,a971489,086c0c5d43d6,act_c.cpp
+func_002289B8,0x002289B8,decomp,func_002289B8,src/cod/002289b8.c,a971489,a9c259a04377,act_c.cpp
+func_00228E18,0x00228E18,decomp,func_00228E18,src/cod/00228e18.c,a971489,263461db67c2,act_c.cpp
+func_00229268,0x00229268,decomp,func_00229268,src/cod/00229268.c,a971489,5d806f5e6686,act_c.cpp
+func_0022B790,0x0022B790,decomp,func_0022B790,src/cod/0022b790.c,a971489,3ad1820eeadb,act_c.cpp
 func_00229D08,0x00229D08,decomp,func_00229D08,src/cod/00229d08.c,3a183ef,4fb7be038361,act_c.cpp
-func_0022A3F8,0x0022A3F8,decomp,func_0022A3F8,src/cod/0022a3f8.c,3a183ef,b48c40f535af,act_c.cpp
-func_0022A8D0,0x0022A8D0,decomp,func_0022A8D0,src/cod/0022a8d0.c,3a183ef,c8527b670c5c,act_c.cpp
-func_0022ACE0,0x0022ACE0,decomp,func_0022ACE0,src/cod/0022ace0.c,3a183ef,02139aa3a590,act_c.cpp
-func_0022AF90,0x0022AF90,decomp,func_0022AF90,src/cod/0022af90.c,3a183ef,eb0ae0bb18d7,act_c.cpp
-func_0022B358,0x0022B358,decomp,func_0022B358,src/cod/0022b358.c,3a183ef,ce97714086a0,act_c.cpp
-func_0022B9E0,0x0022B9E0,decomp,func_0022B9E0,src/cod/0022b9e0.c,3a183ef,024af7283357,act_c.cpp
-func_0022BD10,0x0022BD10,decomp,func_0022BD10,src/cod/0022bd10.c,3a183ef,72842ca998f2,act_c.cpp
-func_0022C1A8,0x0022C1A8,decomp,func_0022C1A8,src/cod/0022c1a8.c,3a183ef,775e19f9591f,act_c.cpp
-func_0022C3F8,0x0022C3F8,decomp,func_0022C3F8,src/cod/0022c3f8.c,722a0cf,7a1a4bdf66cc,act_c.cpp
-func_00247708,0x00247708,decomp,func_00247708,src/cod/00247708.c,3a183ef,41462a611c6f,act_d.cpp
-func_002477F0,0x002477F0,decomp,func_002477F0,src/cod/002477f0.c,3a183ef,002bd22e6fd7,act_d.cpp
-func_00246088,0x00246088,decomp,func_00246088,src/cod/00102a80.c,3a183ef,aae1a9fd7cbc,act_d.cpp
+func_0022A3F8,0x0022A3F8,decomp,func_0022A3F8,src/cod/0022a3f8.c,a971489,5c0ef672bc1d,act_c.cpp
+func_0022A8D0,0x0022A8D0,decomp,func_0022A8D0,src/cod/0022a8d0.c,a971489,0a00880e6654,act_c.cpp
+func_0022ACE0,0x0022ACE0,decomp,func_0022ACE0,src/cod/0022ace0.c,a971489,0d37231b2aa3,act_c.cpp
+func_0022AF90,0x0022AF90,decomp,func_0022AF90,src/cod/0022af90.c,a971489,22559735d99d,act_c.cpp
+func_0022B358,0x0022B358,decomp,func_0022B358,src/cod/0022b358.c,a971489,764252bab882,act_c.cpp
+func_0022B9E0,0x0022B9E0,decomp,func_0022B9E0,src/cod/0022b9e0.c,a971489,27b246ee3429,act_c.cpp
+func_0022BD10,0x0022BD10,decomp,func_0022BD10,src/cod/0022bd10.c,a971489,aaf8b2299338,act_c.cpp
+func_0022C1A8,0x0022C1A8,decomp,func_0022C1A8,src/cod/0022c1a8.c,a971489,854ee4e9083f,act_c.cpp
+func_0022C3F8,0x0022C3F8,decomp,func_0022C3F8,src/cod/0022c3f8.c,a971489,61d4eeb342e7,act_c.cpp
+func_00247708,0x00247708,decomp,func_00247708,src/cod/00247708.c,a971489,403e4b88ae6d,act_d.cpp
+func_002477F0,0x002477F0,decomp,func_002477F0,src/cod/002477f0.c,a971489,7bb3bb7809e2,act_d.cpp
+func_00246088,0x00246088,decomp,func_00246088,src/cod/00102a80.c,a971489,589a01e87d46,act_d.cpp
 func_002461F0,0x002461F0,decomp,func_002461F0,src/cod/001027d8.c,3a183ef,525d75e44409,act_d.cpp
 func_00246370,0x00246370,decomp,func_00246370,src/cod/001027d8.c,3a183ef,c967d427312f,act_d.cpp
-func_00246F40,0x00246F40,decomp,func_00246F40,src/cod/00102a80.c,3a183ef,f18109d8da64,act_d.cpp
-func_00247218,0x00247218,decomp,func_00247218,src/cod/001aafc8.c,3a183ef,c9fe22c924f4,act_d.cpp
-func_002464E0,0x002464E0,decomp,func_002464E0,src/cod/0012e670.c,3a183ef,26e46c9fe042,act_d.cpp
+func_00246F40,0x00246F40,decomp,func_00246F40,src/cod/00102a80.c,a971489,274388bd42d5,act_d.cpp
+func_00247218,0x00247218,decomp,func_00247218,src/cod/001aafc8.c,a971489,cee5ceaa14aa,act_d.cpp
+func_002464E0,0x002464E0,decomp,func_002464E0,src/cod/0012e670.c,a971489,d37365e73761,act_d.cpp
 func_00246D18,0x00246D18,decomp,func_00246D18,src/cod/00246d18.c,3a183ef,0cecf306cf5c,act_d.cpp
-func_00247320,0x00247320,decomp,func_00247320,src/cod/00247320.c,3a183ef,bef3f2e1df1a,act_d.cpp
-func_002457D0,0x002457D0,decomp,func_002457D0,src/cod/002457d0.c,3a183ef,6c15d4a3aa36,act_d.cpp
-func_00245538,0x00245538,decomp,func_00245538,src/cod/00245538.c,722a0cf,2bbf0645bf37,act_d.cpp
-func_00247050,0x00247050,decomp,func_00247050,src/cod/0012e670.c,3a183ef,e50d7b44a4a2,act_d.cpp
-func_00247588,0x00247588,decomp,func_00247588,src/cod/0017aeb0.c,3a183ef,64f55002b779,act_d.cpp
-cEm00_stepSetGrabPrompt,0x002478D8,decomp,cEm00_stepSetGrabPrompt,src/cod/002478d8.c,3a183ef,90b17859165d,act_d.cpp
-func_00247B18,0x00247B18,decomp,func_00247B18,src/cod/00247b18.c,3a183ef,b594320f7429,act_d.cpp
-func_00247E60,0x00247E60,decomp,func_00247E60,src/cod/00247e60.c,3a183ef,eb5e3284ccc0,act_d.cpp
-func_00248D00,0x00248D00,decomp,func_00248D00,src/cod/00248d00.c,3a183ef,0569459603c2,act_d.cpp
-func_00248FE0,0x00248FE0,decomp,func_00248FE0,src/cod/0011a060.c,3a183ef,3d158ffd663d,act_d.cpp
-cEm00_stepHopAway,0x00249250,decomp,cEm00_stepHopAway,src/cod/00168080.c,3a183ef,391836f21ba1,act_d.cpp
-func_00249960,0x00249960,decomp,func_00249960,src/cod/002426a0.c,722a0cf,367e39dd0fe3,act_d.cpp
-func_00249AB0,0x00249AB0,decomp,func_00249AB0,src/cod/00249ab0.c,722a0cf,960a49917759,act_d.cpp
-func_00249EF8,0x00249EF8,decomp,func_00249EF8,src/cod/00249ef8.c,3a183ef,66b300f15532,act_d.cpp
-func_0024B218,0x0024B218,decomp,func_0024B218,src/cod/0024b218.c,3a183ef,10ef9221d7dc,act_d.cpp
-func_0024B3D0,0x0024B3D0,decomp,func_0024B3D0,src/cod/0024b3d0.c,3a183ef,e2faa500eb3e,act_d.cpp
-func_0024A518,0x0024A518,decomp,func_0024A518,src/cod/0022af90.c,3a183ef,d39b2aab5ea2,act_d.cpp
-func_0024A768,0x0024A768,decomp,func_0024A768,src/cod/0024a768.c,3a183ef,7331bc32e6f8,act_d.cpp
-func_0024AA68,0x0024AA68,decomp,func_0024AA68,src/cod/00102938.c,3a183ef,759a899c576c,act_d.cpp
-func_0024ABC0,0x0024ABC0,decomp,func_0024ABC0,src/cod/0024abc0.c,3a183ef,660a52b44429,act_d.cpp
-func_0024AE50,0x0024AE50,decomp,func_0024AE50,src/cod/0024ae50.c,3a183ef,619276da51a2,act_d.cpp
-func_0024B660,0x0024B660,decomp,func_0024B660,src/cod/0024b660.c,3a183ef,c439f1bf2edc,act_d.cpp
-func_00246698,0x00246698,decomp,func_00246698,src/cod/00246698.c,3a183ef,716b317c851f,act_d.cpp
-func_00244610,0x00244610,decomp,func_00244610,src/cod/00244610.c,3a183ef,acbb961cf5eb,act_e.cpp
-func_0023F970,0x0023F970,decomp,func_0023F970,src/cod/00102de8.c,3a183ef,1aece439293e,act_e.cpp
-func_0023D410,0x0023D410,decomp,func_0023D410,src/cod/001aafc8.c,3a183ef,8dc1ddf230dd,act_e.cpp
-func_0023D568,0x0023D568,decomp,func_0023D568,src/cod/001aafc8.c,3a183ef,2201bcb767b0,act_e.cpp
+func_00247320,0x00247320,decomp,func_00247320,src/cod/00247320.c,a971489,6f692d60fbdc,act_d.cpp
+func_002457D0,0x002457D0,decomp,func_002457D0,src/cod/002457d0.c,a971489,8eb6e9e04347,act_d.cpp
+func_00245538,0x00245538,decomp,func_00245538,src/cod/00245538.c,a971489,6f7762bec7ef,act_d.cpp
+func_00247050,0x00247050,decomp,func_00247050,src/cod/0012e670.c,a971489,36f13c2c85ac,act_d.cpp
+func_00247588,0x00247588,decomp,func_00247588,src/cod/0017aeb0.c,a971489,4ad240703e19,act_d.cpp
+cEm00_stepSetGrabPrompt,0x002478D8,decomp,cEm00_stepSetGrabPrompt,src/cod/002478d8.c,a971489,fb602996a406,act_d.cpp
+func_00247B18,0x00247B18,decomp,func_00247B18,src/cod/00247b18.c,a971489,0fa75a4abf3b,act_d.cpp
+func_00247E60,0x00247E60,decomp,func_00247E60,src/cod/00247e60.c,a971489,9326e8fa67fc,act_d.cpp
+func_00248D00,0x00248D00,decomp,func_00248D00,src/cod/00248d00.c,a971489,4a653025761a,act_d.cpp
+func_00248FE0,0x00248FE0,decomp,func_00248FE0,src/cod/0011a060.c,a971489,82b3963e9896,act_d.cpp
+cEm00_stepHopAway,0x00249250,decomp,cEm00_stepHopAway,src/cod/00168080.c,a971489,645784d641d6,act_d.cpp
+func_00249960,0x00249960,decomp,func_00249960,src/cod/002426a0.c,a971489,e8aca83bffa8,act_d.cpp
+func_00249AB0,0x00249AB0,decomp,func_00249AB0,src/cod/00249ab0.c,a971489,bc52e0852a30,act_d.cpp
+func_00249EF8,0x00249EF8,decomp,func_00249EF8,src/cod/00249ef8.c,a971489,92367e066b27,act_d.cpp
+func_0024B218,0x0024B218,decomp,func_0024B218,src/cod/0024b218.c,a971489,bfe9aa37f0a7,act_d.cpp
+func_0024B3D0,0x0024B3D0,decomp,func_0024B3D0,src/cod/0024b3d0.c,a971489,acae4f1cec02,act_d.cpp
+func_0024A518,0x0024A518,decomp,func_0024A518,src/cod/0022af90.c,a971489,264186b17604,act_d.cpp
+func_0024A768,0x0024A768,decomp,func_0024A768,src/cod/0024a768.c,a971489,9d09fdbbd7a5,act_d.cpp
+func_0024AA68,0x0024AA68,decomp,func_0024AA68,src/cod/00102938.c,a971489,23848b5baf56,act_d.cpp
+func_0024ABC0,0x0024ABC0,decomp,func_0024ABC0,src/cod/0024abc0.c,a971489,2eb27ceed000,act_d.cpp
+func_0024AE50,0x0024AE50,decomp,func_0024AE50,src/cod/0024ae50.c,a971489,5500c4787de2,act_d.cpp
+func_0024B660,0x0024B660,decomp,func_0024B660,src/cod/0024b660.c,a971489,56777c66aa5f,act_d.cpp
+func_00246698,0x00246698,decomp,func_00246698,src/cod/00246698.c,a971489,7f79a92a6173,act_d.cpp
+func_00244610,0x00244610,decomp,func_00244610,src/cod/00244610.c,a971489,5ecaa6c3008f,act_e.cpp
+func_0023F970,0x0023F970,decomp,func_0023F970,src/cod/00102de8.c,a971489,b8395b70cfd1,act_e.cpp
+func_0023D410,0x0023D410,decomp,func_0023D410,src/cod/001aafc8.c,a971489,5ed559530849,act_e.cpp
+func_0023D568,0x0023D568,decomp,func_0023D568,src/cod/001aafc8.c,a971489,aa725483c701,act_e.cpp
 func_0023A950,0x0023A950,decomp,func_0023A950,src/cod/0011ac80.c,722a0cf,d44d623efccf,act_e.cpp
-func_0023ADB8,0x0023ADB8,decomp,func_0023ADB8,src/cod/0023adb8.c,3a183ef,a10d5e01f505,act_e.cpp
-func_0023AAD0,0x0023AAD0,decomp,func_0023AAD0,src/cod/0023aad0.c,3a183ef,b55effb0b84c,act_e.cpp
-func_00241500,0x00241500,decomp,func_00241500,src/cod/00241500.c,3a183ef,0500574e02e4,act_e.cpp
-func_002412A8,0x002412A8,decomp,func_002412A8,src/cod/002412a8.c,3a183ef,dfe7666131ef,act_e.cpp
-func_0023F5C8,0x0023F5C8,decomp,func_0023F5C8,src/cod/0023f5c8.c,3a183ef,59ffedee3dcf,act_e.cpp
-cEm00_stepDropToFloor,0x00240FA0,decomp,cEm00_stepDropToFloor,src/cod/00150138.c,722a0cf,e3860e6d5074,act_e.cpp
-func_00241EB0,0x00241EB0,decomp,func_00241EB0,src/cod/00241eb0.c,722a0cf,8a6cc2f063f1,act_e.cpp
-cEm00_stepCircleTargetTurn,0x00242388,decomp,cEm00_stepCircleTargetTurn,src/cod/0014a038.c,3a183ef,f05570c626ca,act_e.cpp
-func_002426A0,0x002426A0,decomp,func_002426A0,src/cod/002426a0.c,3a183ef,945eb00d53ca,act_e.cpp
-func_00242880,0x00242880,decomp,func_00242880,src/cod/00242880.c,3a183ef,1ac4a0e992e1,act_e.cpp
+func_0023ADB8,0x0023ADB8,decomp,func_0023ADB8,src/cod/0023adb8.c,a971489,77ddc7f75c2d,act_e.cpp
+func_0023AAD0,0x0023AAD0,decomp,func_0023AAD0,src/cod/0023aad0.c,a971489,4078fd0b8ce0,act_e.cpp
+func_00241500,0x00241500,decomp,func_00241500,src/cod/00241500.c,a971489,b14fe72ca3b6,act_e.cpp
+func_002412A8,0x002412A8,decomp,func_002412A8,src/cod/002412a8.c,a971489,8fb8f45013b3,act_e.cpp
+func_0023F5C8,0x0023F5C8,decomp,func_0023F5C8,src/cod/0023f5c8.c,a971489,4db86f125830,act_e.cpp
+cEm00_stepDropToFloor,0x00240FA0,decomp,cEm00_stepDropToFloor,src/cod/00150138.c,a971489,343cdd6a663c,act_e.cpp
+func_00241EB0,0x00241EB0,decomp,func_00241EB0,src/cod/00241eb0.c,a971489,baf2ff582f3c,act_e.cpp
+cEm00_stepCircleTargetTurn,0x00242388,decomp,cEm00_stepCircleTargetTurn,src/cod/0014a038.c,a971489,e35f9648fb03,act_e.cpp
+func_002426A0,0x002426A0,decomp,func_002426A0,src/cod/002426a0.c,a971489,a4fb69f7778b,act_e.cpp
+func_00242880,0x00242880,decomp,func_00242880,src/cod/00242880.c,a971489,a6d62366f0e1,act_e.cpp
 func_00243408,0x00243408,decomp,func_00243408,src/cod/00243408.c,3a183ef,f47f333cf61b,act_e.cpp
-func_002439A0,0x002439A0,decomp,func_002439A0,src/cod/002439a0.c,3a183ef,e993d7c3ad56,act_e.cpp
-func_00243FA0,0x00243FA0,decomp,func_00243FA0,src/cod/00243fa0.c,3a183ef,2b0e32504013,act_e.cpp
-func_00244398,0x00244398,decomp,func_00244398,src/cod/00244398.c,722a0cf,7736b58ff273,act_e.cpp
-func_00244708,0x00244708,decomp,func_00244708,src/cod/001cef28.c,3a183ef,9c6cfba42a6c,act_e.cpp
-func_002448E0,0x002448E0,decomp,func_002448E0,src/cod/002448e0.c,3a183ef,c52f7739b8ae,act_e.cpp
-func_00244CF8,0x00244CF8,decomp,func_00244CF8,src/cod/00244cf8.c,3a183ef,8502b7b46a6b,act_e.cpp
-func_00244FC8,0x00244FC8,decomp,func_00244FC8,src/cod/00244fc8.c,722a0cf,e045b9e22b74,act_e.cpp
-func_00241C18,0x00241C18,decomp,func_00241C18,src/cod/0010ebf8.c,3a183ef,1b8e599a6812,act_e.cpp
-func_0023B678,0x0023B678,decomp,func_0023B678,src/cod/0023b678.c,3a183ef,757c94d77917,act_e.cpp
-func_0023F028,0x0023F028,decomp,func_0023F028,src/cod/0023f028.c,3a183ef,999ebccdb775,act_e.cpp
-func_0023AFD8,0x0023AFD8,decomp,func_0023AFD8,src/cod/0023afd8.c,3a183ef,107841003cb0,act_e.cpp
-func_0023B968,0x0023B968,decomp,func_0023B968,src/cod/0023b968.c,3a183ef,306000e046cf,act_e.cpp
-func_0023C620,0x0023C620,decomp,func_0023C620,src/cod/0023c620.c,3a183ef,29071e49a881,act_e.cpp
-cEm00_idleChooseNext,0x0023D7D0,decomp,cEm00_idleChooseNext,src/cod/0023d7d0.c,3a183ef,4eeac9c4daf0,act_e.cpp
+func_002439A0,0x002439A0,decomp,func_002439A0,src/cod/002439a0.c,a971489,ebf1ca48679b,act_e.cpp
+func_00243FA0,0x00243FA0,decomp,func_00243FA0,src/cod/00243fa0.c,a971489,618d05986f34,act_e.cpp
+func_00244398,0x00244398,decomp,func_00244398,src/cod/00244398.c,a971489,321441c1bd51,act_e.cpp
+func_00244708,0x00244708,decomp,func_00244708,src/cod/001cef28.c,a971489,12ccef4252a2,act_e.cpp
+func_002448E0,0x002448E0,decomp,func_002448E0,src/cod/002448e0.c,a971489,60980263110e,act_e.cpp
+func_00244CF8,0x00244CF8,decomp,func_00244CF8,src/cod/00244cf8.c,a971489,7fdafbed6c09,act_e.cpp
+func_00244FC8,0x00244FC8,decomp,func_00244FC8,src/cod/00244fc8.c,a971489,f21c6ddd1b47,act_e.cpp
+func_00241C18,0x00241C18,decomp,func_00241C18,src/cod/0010ebf8.c,a971489,23fa6a179b86,act_e.cpp
+func_0023B678,0x0023B678,decomp,func_0023B678,src/cod/0023b678.c,a971489,ebfaf03a3c9b,act_e.cpp
+func_0023F028,0x0023F028,decomp,func_0023F028,src/cod/0023f028.c,a971489,da1fadc4e541,act_e.cpp
+func_0023AFD8,0x0023AFD8,decomp,func_0023AFD8,src/cod/0023afd8.c,a971489,8afef6989f15,act_e.cpp
+func_0023B968,0x0023B968,decomp,func_0023B968,src/cod/0023b968.c,a971489,3c0b10e46bb2,act_e.cpp
+func_0023C620,0x0023C620,decomp,func_0023C620,src/cod/0023c620.c,a971489,c1f8415d97a1,act_e.cpp
+cEm00_idleChooseNext,0x0023D7D0,decomp,cEm00_idleChooseNext,src/cod/0023d7d0.c,a971489,a2d8b0c228e2,act_e.cpp
 func_0020CAC8,0x0020CAC8,decomp,func_0020CAC8,src/cod/0020cac8.c,3a183ef,3e5dfeaebcaa,act_f.cpp
 func_0020CD00,0x0020CD00,decomp,func_0020CD00,src/cod/0020cd00.c,722a0cf,84e3942c9034,act_f.cpp
-func_00210EE8,0x00210EE8,decomp,func_00210EE8,src/cod/00210ee8.c,3a183ef,b8656e8525b0,act_f.cpp
-func_002112F0,0x002112F0,decomp,func_002112F0,src/cod/002112f0.c,3a183ef,5e770dbbc6a9,act_f.cpp
-func_00212C08,0x00212C08,decomp,func_00212C08,src/cod/00212c08.c,3a183ef,ba1ce340fe3d,act_f.cpp
-func_002130C8,0x002130C8,decomp,func_002130C8,src/cod/002130c8.c,3a183ef,d0e95e849b73,act_f.cpp
-func_00213710,0x00213710,decomp,func_00213710,src/cod/00213710.c,3a183ef,c6a916a0596f,act_f.cpp
-func_00213EA8,0x00213EA8,decomp,func_00213EA8,src/cod/00213ea8.c,3a183ef,cf8c529f43e2,act_f.cpp
-cEm00_stepMotionByEmNo,0x00214298,decomp,cEm00_stepMotionByEmNo,src/cod/00214298.c,3a183ef,586acba3c455,act_f.cpp
-func_002147D0,0x002147D0,decomp,func_002147D0,src/cod/002147d0.c,3a183ef,f4e1d0e61a18,act_f.cpp
-func_00215D40,0x00215D40,decomp,func_00215D40,src/cod/00215d40.c,3a183ef,7fbef56e8b66,act_f.cpp
-func_00216B58,0x00216B58,decomp,func_00216B58,src/cod/00216b58.c,3a183ef,7baf8ccb0410,act_f.cpp
-func_002170B8,0x002170B8,decomp,func_002170B8,src/cod/002170b8.c,3a183ef,76ad142b8566,act_f.cpp
-func_00217310,0x00217310,decomp,func_00217310,src/cod/00217310.c,3a183ef,e324cd2b48f0,act_f.cpp
-func_0021A218,0x0021A218,decomp,func_0021A218,src/cod/0021a218.c,3a183ef,9ec877f50560,act_f.cpp
-cEm00_stepTurnToLinkedObject,0x00230F20,decomp,cEm00_stepTurnToLinkedObject,src/cod/00138240.c,3a183ef,5ad5e518af83,act_f.cpp
-func_002311A8,0x002311A8,decomp,func_002311A8,src/cod/002311a8.c,3a183ef,5ce4d7caf78f,act_f.cpp
+func_00210EE8,0x00210EE8,decomp,func_00210EE8,src/cod/00210ee8.c,a971489,866a8f8cdf56,act_f.cpp
+func_002112F0,0x002112F0,decomp,func_002112F0,src/cod/002112f0.c,a971489,afddf88ef1b9,act_f.cpp
+func_00212C08,0x00212C08,decomp,func_00212C08,src/cod/00212c08.c,a971489,29174992388d,act_f.cpp
+func_002130C8,0x002130C8,decomp,func_002130C8,src/cod/002130c8.c,a971489,88d1c0137610,act_f.cpp
+func_00213710,0x00213710,decomp,func_00213710,src/cod/00213710.c,a971489,d27e5906cce0,act_f.cpp
+func_00213EA8,0x00213EA8,decomp,func_00213EA8,src/cod/00213ea8.c,a971489,cac329e9f79d,act_f.cpp
+cEm00_stepMotionByEmNo,0x00214298,decomp,cEm00_stepMotionByEmNo,src/cod/00214298.c,a971489,93ab014c22f9,act_f.cpp
+func_002147D0,0x002147D0,decomp,func_002147D0,src/cod/002147d0.c,a971489,d376ca5b0a81,act_f.cpp
+func_00215D40,0x00215D40,decomp,func_00215D40,src/cod/00215d40.c,a971489,a97101a7d7f8,act_f.cpp
+func_00216B58,0x00216B58,decomp,func_00216B58,src/cod/00216b58.c,a971489,1a7befe9d7b6,act_f.cpp
+func_002170B8,0x002170B8,decomp,func_002170B8,src/cod/002170b8.c,a971489,370de3792a46,act_f.cpp
+func_00217310,0x00217310,decomp,func_00217310,src/cod/00217310.c,a971489,57f9e8d08b69,act_f.cpp
+func_0021A218,0x0021A218,decomp,func_0021A218,src/cod/0021a218.c,a971489,4c2e0a36e20a,act_f.cpp
+cEm00_stepTurnToLinkedObject,0x00230F20,decomp,cEm00_stepTurnToLinkedObject,src/cod/00138240.c,a971489,1bd872a27041,act_f.cpp
+func_002311A8,0x002311A8,decomp,func_002311A8,src/cod/002311a8.c,a971489,75702e79dc6f,act_f.cpp
 func_00231AC0,0x00231AC0,decomp,func_00231AC0,src/cod/00231ac0.c,3a183ef,12e5df92bd67,act_f.cpp
-func_00233248,0x00233248,decomp,func_00233248,src/cod/00233248.c,3a183ef,8dfe507d0153,act_f.cpp
-func_00233738,0x00233738,decomp,func_00233738,src/cod/00233738.c,3a183ef,3c1f6474b7af,act_f.cpp
+func_00233248,0x00233248,decomp,func_00233248,src/cod/00233248.c,a971489,0aba2806ebc3,act_f.cpp
+func_00233738,0x00233738,decomp,func_00233738,src/cod/00233738.c,a971489,ae02c8678bfa,act_f.cpp
 func_00233DD8,0x00233DD8,decomp,func_00233DD8,src/cod/00233dd8.c,3a183ef,eddb69fff4e8,act_f.cpp
-func_00234368,0x00234368,decomp,func_00234368,src/cod/00234368.c,3a183ef,a777c17c3cb3,act_f.cpp
-func_002349F8,0x002349F8,decomp,func_002349F8,src/cod/002349f8.c,3a183ef,86f1d174242b,act_f.cpp
-func_001160A0,0x001160A0,decomp,func_001160A0,src/cod/0010fe18.c,3a183ef,b754e98ec448,states_a.cpp
-UpdateAttackState2F6_1161E0,0x001161E0,decomp,UpdateAttackState2F6_1161E0,src/cod/001161e0.c,3a183ef,7d5a84d240b8,states_a.cpp
-func_00117600,0x00117600,decomp,func_00117600,src/cod/00117600.c,3a183ef,f5f2304c050f,states_a.cpp
-func_001177F8,0x001177F8,decomp,func_001177F8,src/cod/001177f8.c,3a183ef,035f62385892,states_a.cpp
-func_00117F78,0x00117F78,decomp,func_00117F78,src/cod/0010c930.c,3a183ef,9a5d35f2e088,states_a.cpp
-func_0011A060,0x0011A060,decomp,func_0011A060,src/cod/0011a060.c,3a183ef,05872564f3ea,states_a.cpp
-func_0011A2C0,0x0011A2C0,decomp,func_0011A2C0,src/cod/0011a2c0.c,3a183ef,7155631f050c,states_a.cpp
-func_0011A530,0x0011A530,decomp,func_0011A530,src/cod/00102938.c,3a183ef,ac806dc1010a,states_a.cpp
+func_00234368,0x00234368,decomp,func_00234368,src/cod/00234368.c,a971489,80c1f18cb67d,act_f.cpp
+func_002349F8,0x002349F8,decomp,func_002349F8,src/cod/002349f8.c,a971489,1a230d2ac2cf,act_f.cpp
+func_001160A0,0x001160A0,decomp,func_001160A0,src/cod/0010fe18.c,a971489,35b1b620bc34,states_a.cpp
+UpdateAttackState2F6_1161E0,0x001161E0,decomp,UpdateAttackState2F6_1161E0,src/cod/001161e0.c,a971489,7edcbf266cb0,states_a.cpp
+func_00117600,0x00117600,decomp,func_00117600,src/cod/00117600.c,a971489,84e487aa16ff,states_a.cpp
+func_001177F8,0x001177F8,decomp,func_001177F8,src/cod/001177f8.c,a971489,48970bd775d5,states_a.cpp
+func_00117F78,0x00117F78,decomp,func_00117F78,src/cod/0010c930.c,a971489,477be21c5f3f,states_a.cpp
+func_0011A060,0x0011A060,decomp,func_0011A060,src/cod/0011a060.c,a971489,eb00680cf802,states_a.cpp
+func_0011A2C0,0x0011A2C0,decomp,func_0011A2C0,src/cod/0011a2c0.c,a971489,2d283eda7cc4,states_a.cpp
+func_0011A530,0x0011A530,decomp,func_0011A530,src/cod/00102938.c,a971489,43393281fea8,states_a.cpp
 func_0011A660,0x0011A660,decomp,func_0011A660,src/cod/0011a660.c,3a183ef,325d822f3a8a,states_a.cpp
-func_0011A8F8,0x0011A8F8,decomp,func_0011A8F8,src/cod/0011a8f8.c,3a183ef,c2911ffce75c,states_a.cpp
-func_0011AAA0,0x0011AAA0,decomp,func_0011AAA0,src/cod/00111210.c,3a183ef,4d2fdf61961a,states_a.cpp
-func_0011B900,0x0011B900,decomp,func_0011B900,src/cod/00111a20.c,3a183ef,be30112bfc66,states_a.cpp
-func_0011AC80,0x0011AC80,decomp,func_0011AC80,src/cod/0011ac80.c,3a183ef,51c7ec75239a,states_a.cpp
-func_0011B280,0x0011B280,decomp,func_0011B280,src/cod/0011b280.c,3a183ef,57d4fe12117a,states_a.cpp
-func_0011ADD8,0x0011ADD8,decomp,func_0011ADD8,src/cod/0011add8.c,3a183ef,59a238e86dcb,states_a.cpp
-cEm00_stepFaceLinkTarget,0x0011B3E8,decomp,cEm00_stepFaceLinkTarget,src/cod/0011b3e8.c,722a0cf,afd79a0abb14,states_a.cpp
-func_0011B5F8,0x0011B5F8,decomp,func_0011B5F8,src/cod/0011b5f8.c,3a183ef,f4aaaf1f71c0,states_a.cpp
-func_0011C348,0x0011C348,decomp,func_0011C348,src/cod/0011c348.c,3a183ef,ae7faa4ba5cd,states_a.cpp
-func_0011CEE8,0x0011CEE8,decomp,func_0011CEE8,src/cod/0011cee8.c,3a183ef,b114d47d84f2,states_a.cpp
-func_00121E88,0x00121E88,decomp,func_00121E88,src/cod/0011c348.c,3a183ef,7a2edb25536f,states_a.cpp
-func_00122140,0x00122140,decomp,func_00122140,src/cod/0011cee8.c,3a183ef,74b600cad25d,states_a.cpp
-func_0011D198,0x0011D198,decomp,func_0011D198,src/cod/0011d198.c,3a183ef,490e3ac5597f,states_a.cpp
-func_0011BAF8,0x0011BAF8,decomp,func_0011BAF8,src/cod/0011baf8.c,3a183ef,96e793676749,states_a.cpp
-func_0011BF20,0x0011BF20,decomp,func_0011BF20,src/cod/0011bf20.c,3a183ef,75579c019ca0,states_a.cpp
-func_0011C608,0x0011C608,decomp,func_0011C608,src/cod/0011c608.c,3a183ef,6767f60ac836,states_a.cpp
-func_0011C988,0x0011C988,decomp,func_0011C988,src/cod/0011c988.c,3a183ef,887ae0ecb0e7,states_a.cpp
-func_0011DA30,0x0011DA30,decomp,func_0011DA30,src/cod/0011da30.c,3a183ef,0fe54cf7fb73,states_a.cpp
-func_0011DE30,0x0011DE30,decomp,func_0011DE30,src/cod/0011de30.c,3a183ef,16ebb36bc21b,states_a.cpp
-func_0011ECB0,0x0011ECB0,decomp,func_0011ECB0,src/cod/0011ecb0.c,3a183ef,75845c843ee8,states_a.cpp
-func_0011F0D0,0x0011F0D0,decomp,func_0011F0D0,src/cod/0010fe18.c,3a183ef,ae25780bf7f9,states_a.cpp
-func_0011F438,0x0011F438,decomp,func_0011F438,src/cod/0011f438.c,3a183ef,82d41e304568,states_a.cpp
-func_001205D8,0x001205D8,decomp,func_001205D8,src/cod/001205d8.c,3a183ef,a51d7ebc38e0,states_a.cpp
-func_001209A0,0x001209A0,decomp,func_001209A0,src/cod/00111210.c,3a183ef,4fcd6cb1f202,states_a.cpp
-func_00120BC0,0x00120BC0,decomp,func_00120BC0,src/cod/00120bc0.c,3a183ef,cb353321b258,states_a.cpp
-func_00120E00,0x00120E00,decomp,func_00120E00,src/cod/00120e00.c,3a183ef,ea1048e4ba85,states_a.cpp
-func_001212D0,0x001212D0,decomp,func_001212D0,src/cod/001212d0.c,3a183ef,c08b30fee588,states_a.cpp
-func_001215C8,0x001215C8,decomp,func_001215C8,src/cod/00114e28.c,3a183ef,93f01b43cb81,states_a.cpp
-func_00121798,0x00121798,decomp,func_00121798,src/cod/00102150.c,3a183ef,f551f6d4f842,states_a.cpp
-func_00121AC0,0x00121AC0,decomp,func_00121AC0,src/cod/00121ac0.c,3a183ef,8867b96bd223,states_a.cpp
-func_001223F8,0x001223F8,decomp,func_001223F8,src/cod/001223f8.c,3a183ef,4dc93bb76af8,states_a.cpp
-func_001228D8,0x001228D8,decomp,func_001228D8,src/cod/0010fe18.c,3a183ef,47a5fe148b2c,states_a.cpp
-func_00122A50,0x00122A50,decomp,func_00122A50,src/cod/00122a50.c,3a183ef,76184a291823,states_a.cpp
-func_00122D18,0x00122D18,decomp,func_00122D18,src/cod/00103170.c,3a183ef,7d7251438b1a,states_a.cpp
-func_00122E90,0x00122E90,decomp,func_00122E90,src/cod/00122e90.c,3a183ef,2e5ed924520d,states_a.cpp
-func_00123460,0x00123460,decomp,func_00123460,src/cod/00123460.c,3a183ef,232759d709ca,states_a.cpp
+func_0011A8F8,0x0011A8F8,decomp,func_0011A8F8,src/cod/0011a8f8.c,a971489,19a6f5befc22,states_a.cpp
+func_0011AAA0,0x0011AAA0,decomp,func_0011AAA0,src/cod/00111210.c,a971489,fd869bd76e16,states_a.cpp
+func_0011B900,0x0011B900,decomp,func_0011B900,src/cod/00111a20.c,a971489,a127b06a2ae5,states_a.cpp
+func_0011AC80,0x0011AC80,decomp,func_0011AC80,src/cod/0011ac80.c,a971489,e22e363d4a6e,states_a.cpp
+func_0011B280,0x0011B280,decomp,func_0011B280,src/cod/0011b280.c,a971489,511e0883cafd,states_a.cpp
+func_0011ADD8,0x0011ADD8,decomp,func_0011ADD8,src/cod/0011add8.c,a971489,1904365e3dbe,states_a.cpp
+cEm00_stepFaceLinkTarget,0x0011B3E8,decomp,cEm00_stepFaceLinkTarget,src/cod/0011b3e8.c,a971489,8c3cc3391df2,states_a.cpp
+func_0011B5F8,0x0011B5F8,decomp,func_0011B5F8,src/cod/0011b5f8.c,a971489,e2ba3ec898ff,states_a.cpp
+func_0011C348,0x0011C348,decomp,func_0011C348,src/cod/0011c348.c,a971489,4712891b8702,states_a.cpp
+func_0011CEE8,0x0011CEE8,decomp,func_0011CEE8,src/cod/0011cee8.c,a971489,b47421915e50,states_a.cpp
+func_00121E88,0x00121E88,decomp,func_00121E88,src/cod/0011c348.c,a971489,7ca21da5623e,states_a.cpp
+func_00122140,0x00122140,decomp,func_00122140,src/cod/0011cee8.c,a971489,23398b48d153,states_a.cpp
+func_0011D198,0x0011D198,decomp,func_0011D198,src/cod/0011d198.c,a971489,c9096cd8ffda,states_a.cpp
+func_0011BAF8,0x0011BAF8,decomp,func_0011BAF8,src/cod/0011baf8.c,a971489,26af4223e21b,states_a.cpp
+func_0011BF20,0x0011BF20,decomp,func_0011BF20,src/cod/0011bf20.c,a971489,2151f936df24,states_a.cpp
+func_0011C608,0x0011C608,decomp,func_0011C608,src/cod/0011c608.c,a971489,d4cbd15ad76b,states_a.cpp
+func_0011C988,0x0011C988,decomp,func_0011C988,src/cod/0011c988.c,a971489,a0060f638177,states_a.cpp
+func_0011DA30,0x0011DA30,decomp,func_0011DA30,src/cod/0011da30.c,a971489,3aa82ddd8695,states_a.cpp
+func_0011DE30,0x0011DE30,decomp,func_0011DE30,src/cod/0011de30.c,a971489,4073ddab5453,states_a.cpp
+func_0011ECB0,0x0011ECB0,decomp,func_0011ECB0,src/cod/0011ecb0.c,a971489,0c9dc99c4d4e,states_a.cpp
+func_0011F0D0,0x0011F0D0,decomp,func_0011F0D0,src/cod/0010fe18.c,a971489,2106cc972dbf,states_a.cpp
+func_0011F438,0x0011F438,decomp,func_0011F438,src/cod/0011f438.c,a971489,1e44e5383bec,states_a.cpp
+func_001205D8,0x001205D8,decomp,func_001205D8,src/cod/001205d8.c,a971489,5febb10f2dbc,states_a.cpp
+func_001209A0,0x001209A0,decomp,func_001209A0,src/cod/00111210.c,a971489,70c6f59653a6,states_a.cpp
+func_00120BC0,0x00120BC0,decomp,func_00120BC0,src/cod/00120bc0.c,a971489,cca7e338b389,states_a.cpp
+func_00120E00,0x00120E00,decomp,func_00120E00,src/cod/00120e00.c,a971489,c2ec95c0f197,states_a.cpp
+func_001212D0,0x001212D0,decomp,func_001212D0,src/cod/001212d0.c,a971489,60eb99cac054,states_a.cpp
+func_001215C8,0x001215C8,decomp,func_001215C8,src/cod/00114e28.c,a971489,77553099fa94,states_a.cpp
+func_00121798,0x00121798,decomp,func_00121798,src/cod/00102150.c,a971489,0bed5101dd61,states_a.cpp
+func_00121AC0,0x00121AC0,decomp,func_00121AC0,src/cod/00121ac0.c,a971489,125111b4e368,states_a.cpp
+func_001223F8,0x001223F8,decomp,func_001223F8,src/cod/001223f8.c,a971489,80b4f83b068c,states_a.cpp
+func_001228D8,0x001228D8,decomp,func_001228D8,src/cod/0010fe18.c,a971489,418f4438ca21,states_a.cpp
+func_00122A50,0x00122A50,decomp,func_00122A50,src/cod/00122a50.c,a971489,006528cf8031,states_a.cpp
+func_00122D18,0x00122D18,decomp,func_00122D18,src/cod/00103170.c,a971489,69d8c9631b51,states_a.cpp
+func_00122E90,0x00122E90,decomp,func_00122E90,src/cod/00122e90.c,a971489,56fa04b944eb,states_a.cpp
+func_00123460,0x00123460,decomp,func_00123460,src/cod/00123460.c,a971489,4c1d8610fafb,states_a.cpp
 cEm00_updateSlotCooldown,0x00126820,decomp,cEm00_updateSlotCooldown,src/cod/00126820.c,3a183ef,aa7352f58ca4,states_a.cpp
 cEm00_stepTextureHide,0x00273F98,decomp,cEm00_stepTextureHide,src/cod/001c2c40.c,3a183ef,f7ad48486968,big_a.cpp
 cEm00_stepFadeIn,0x0026EA50,decomp,cEm00_stepFadeIn,src/cod/001632e8.c,3a183ef,c9d6eb67f3cf,big_a.cpp
@@ -590,67 +590,67 @@ func_0026BBD0,0x0026BBD0,decomp,func_0026BBD0,src/cod/0026bbd0.c,3a183ef,234f6d8
 func_002705D8,0x002705D8,decomp,func_002705D8,src/cod/002705d8.c,3a183ef,548886500a88,big_a.cpp
 func_00232500,0x00232500,decomp,func_00232500,src/cod/00232500.c,3a183ef,511256a2cc94,big_a.cpp
 func_00214DE0,0x00214DE0,decomp,func_00214DE0,src/cod/00214de0.c,3a183ef,192f2f38597f,big_a.cpp
-func_0022FAE0,0x0022FAE0,decomp,func_0022FAE0,src/cod/0022fae0.c,3a183ef,8ae4feb30a68,big_a.cpp
-func_0024DA80,0x0024DA80,decomp,func_0024DA80,src/cod/0024da80.c,722a0cf,d5aca53a7405,big_a.cpp
-func_0024C3C8,0x0024C3C8,decomp,func_0024C3C8,src/cod/0024c3c8.c,722a0cf,631763bc6e39,big_a.cpp
-func_0020FBB8,0x0020FBB8,decomp,func_0020FBB8,src/cod/0020fbb8.c,3a183ef,7dafda5dc7f1,big_a.cpp
-func_001101A8,0x001101A8,decomp,func_001101A8,src/cod/001101a8.c,722a0cf,c212563d47b1,states_b.cpp
-func_00110E98,0x00110E98,decomp,func_00110E98,src/cod/00102a80.c,91ec875,e4bb1bdbc224,states_b.cpp
-func_00111010,0x00111010,decomp,func_00111010,src/cod/00111010.c,3a183ef,b92cf8ca2f30,states_b.cpp
-func_00114120,0x00114120,decomp,func_00114120,src/cod/00111010.c,3a183ef,3b9a795c86c7,states_b.cpp
-func_001142E0,0x001142E0,decomp,func_001142E0,src/cod/00111210.c,3a183ef,70dc1b453af8,states_b.cpp
-func_00111210,0x00111210,decomp,func_00111210,src/cod/00111210.c,3a183ef,c7e5770a4c80,states_b.cpp
-func_001114B0,0x001114B0,decomp,func_001114B0,src/cod/001114b0.c,3a183ef,003958f1d398,states_b.cpp
-func_001125A0,0x001125A0,decomp,func_001125A0,src/cod/001114b0.c,3a183ef,b24315a868cf,states_b.cpp
-func_00111750,0x00111750,decomp,func_00111750,src/cod/00111750.c,3a183ef,5424e6512e80,states_b.cpp
-func_00111A20,0x00111A20,decomp,func_00111A20,src/cod/00111a20.c,3a183ef,4caf4035e40b,states_b.cpp
-func_00111DD8,0x00111DD8,decomp,func_00111DD8,src/cod/00111dd8.c,3a183ef,029f1314fd40,states_b.cpp
-func_001120A8,0x001120A8,decomp,func_001120A8,src/cod/001120a8.c,3a183ef,fa344c93a557,states_b.cpp
-func_00112318,0x00112318,decomp,func_00112318,src/cod/0010f1f0.c,3a183ef,1a030508d357,states_b.cpp
-func_001127F8,0x001127F8,decomp,func_001127F8,src/cod/00111a20.c,3a183ef,bf9c1b66da6c,states_b.cpp
-func_00112A48,0x00112A48,decomp,func_00112A48,src/cod/00111a20.c,3a183ef,6b2a8ccc8613,states_b.cpp
-func_00113228,0x00113228,decomp,func_00113228,src/cod/00113228.c,722a0cf,b565478bfa22,states_b.cpp
-func_001134C8,0x001134C8,decomp,func_001134C8,src/cod/001134c8.c,3a183ef,7509d389537d,states_b.cpp
-func_00113768,0x00113768,decomp,func_00113768,src/cod/00113768.c,3a183ef,5353b88e2299,states_b.cpp
-func_00113A20,0x00113A20,decomp,func_00113A20,src/cod/00113a20.c,3a183ef,1d458860ccb1,states_b.cpp
-func_00113CF8,0x00113CF8,decomp,func_00113CF8,src/cod/00113cf8.c,3a183ef,14305d6c6b52,states_b.cpp
-func_00113F68,0x00113F68,decomp,func_00113F68,src/cod/00113f68.c,3a183ef,0448a0a5bd1b,states_b.cpp
-func_00114460,0x00114460,decomp,func_00114460,src/cod/00113f68.c,3a183ef,0c7a30e1f76b,states_b.cpp
+func_0022FAE0,0x0022FAE0,decomp,func_0022FAE0,src/cod/0022fae0.c,a971489,43d8e1b9e1ed,big_a.cpp
+func_0024DA80,0x0024DA80,decomp,func_0024DA80,src/cod/0024da80.c,a971489,cf5ea1a3a479,big_a.cpp
+func_0024C3C8,0x0024C3C8,decomp,func_0024C3C8,src/cod/0024c3c8.c,a971489,98fe4f4a5f16,big_a.cpp
+func_0020FBB8,0x0020FBB8,decomp,func_0020FBB8,src/cod/0020fbb8.c,a971489,74e25399074e,big_a.cpp
+func_001101A8,0x001101A8,decomp,func_001101A8,src/cod/001101a8.c,a971489,12da318baa87,states_b.cpp
+func_00110E98,0x00110E98,decomp,func_00110E98,src/cod/00102a80.c,a971489,edf1987e17b1,states_b.cpp
+func_00111010,0x00111010,decomp,func_00111010,src/cod/00111010.c,a971489,6cb4d76cf936,states_b.cpp
+func_00114120,0x00114120,decomp,func_00114120,src/cod/00111010.c,a971489,11758ba9ac67,states_b.cpp
+func_001142E0,0x001142E0,decomp,func_001142E0,src/cod/00111210.c,a971489,345fabc7d0a7,states_b.cpp
+func_00111210,0x00111210,decomp,func_00111210,src/cod/00111210.c,a971489,91a05ba7b9ac,states_b.cpp
+func_001114B0,0x001114B0,decomp,func_001114B0,src/cod/001114b0.c,a971489,8b2938c88df1,states_b.cpp
+func_001125A0,0x001125A0,decomp,func_001125A0,src/cod/001114b0.c,a971489,63aedaa348d1,states_b.cpp
+func_00111750,0x00111750,decomp,func_00111750,src/cod/00111750.c,a971489,c23536e55763,states_b.cpp
+func_00111A20,0x00111A20,decomp,func_00111A20,src/cod/00111a20.c,a971489,9b5b8f7880cc,states_b.cpp
+func_00111DD8,0x00111DD8,decomp,func_00111DD8,src/cod/00111dd8.c,a971489,891a30f7079a,states_b.cpp
+func_001120A8,0x001120A8,decomp,func_001120A8,src/cod/001120a8.c,a971489,a38daf54d042,states_b.cpp
+func_00112318,0x00112318,decomp,func_00112318,src/cod/0010f1f0.c,a971489,3018d7592273,states_b.cpp
+func_001127F8,0x001127F8,decomp,func_001127F8,src/cod/00111a20.c,a971489,6ae573267814,states_b.cpp
+func_00112A48,0x00112A48,decomp,func_00112A48,src/cod/00111a20.c,a971489,d73418b18a14,states_b.cpp
+func_00113228,0x00113228,decomp,func_00113228,src/cod/00113228.c,a971489,3f074625171c,states_b.cpp
+func_001134C8,0x001134C8,decomp,func_001134C8,src/cod/001134c8.c,a971489,2b5ee006396a,states_b.cpp
+func_00113768,0x00113768,decomp,func_00113768,src/cod/00113768.c,a971489,1c4d0f5a7c50,states_b.cpp
+func_00113A20,0x00113A20,decomp,func_00113A20,src/cod/00113a20.c,a971489,4d467b008d00,states_b.cpp
+func_00113CF8,0x00113CF8,decomp,func_00113CF8,src/cod/00113cf8.c,a971489,31f8abfb0487,states_b.cpp
+func_00113F68,0x00113F68,decomp,func_00113F68,src/cod/00113f68.c,a971489,deeb2df38983,states_b.cpp
+func_00114460,0x00114460,decomp,func_00114460,src/cod/00113f68.c,a971489,a6e909a601f8,states_b.cpp
 func_00114AC0,0x00114AC0,decomp,func_00114AC0,src/cod/00114ac0.c,722a0cf,822928954228,states_b.cpp
-func_00114CB8,0x00114CB8,decomp,func_00114CB8,src/cod/00114cb8.c,3a183ef,caea473ec56d,states_b.cpp
-func_00110B20,0x00110B20,decomp,func_00110B20,src/cod/00110b20.c,722a0cf,d9a29fd1a224,states_b.cpp
-func_00114E28,0x00114E28,decomp,func_00114E28,src/cod/00114e28.c,3a183ef,7def7f9a91dd,states_b.cpp
-func_00115F60,0x00115F60,decomp,func_00115F60,src/cod/00115f60.c,3a183ef,5ad1a043ecfa,states_b.cpp
-func_001156D8,0x001156D8,decomp,func_001156D8,src/cod/001120a8.c,3a183ef,7c3dec44069c,states_b.cpp
-func_001158E8,0x001158E8,decomp,func_001158E8,src/cod/001158e8.c,3a183ef,c8de488ef94e,states_b.cpp
-func_00115C00,0x00115C00,decomp,func_00115C00,src/cod/00115c00.c,3a183ef,8e3524eb35ca,states_b.cpp
-func_00115030,0x00115030,decomp,func_00115030,src/cod/00115030.c,3a183ef,6319222471fd,states_b.cpp
+func_00114CB8,0x00114CB8,decomp,func_00114CB8,src/cod/00114cb8.c,a971489,cb541c5859d9,states_b.cpp
+func_00110B20,0x00110B20,decomp,func_00110B20,src/cod/00110b20.c,a971489,0491e9fd8a64,states_b.cpp
+func_00114E28,0x00114E28,decomp,func_00114E28,src/cod/00114e28.c,a971489,4a5c6fbdd830,states_b.cpp
+func_00115F60,0x00115F60,decomp,func_00115F60,src/cod/00115f60.c,a971489,22e76b8d6486,states_b.cpp
+func_001156D8,0x001156D8,decomp,func_001156D8,src/cod/001120a8.c,a971489,675ed058ebe1,states_b.cpp
+func_001158E8,0x001158E8,decomp,func_001158E8,src/cod/001158e8.c,a971489,35dfb7d478d0,states_b.cpp
+func_00115C00,0x00115C00,decomp,func_00115C00,src/cod/00115c00.c,a971489,b3c9e7ca683e,states_b.cpp
+func_00115030,0x00115030,decomp,func_00115030,src/cod/00115030.c,a971489,adb9ce7597eb,states_b.cpp
 func_00115310,0x00115310,decomp,func_00115310,src/cod/00115310.c,91ec875,1fc1defa9098,states_b.cpp
-func_00112CB8,0x00112CB8,decomp,func_00112CB8,src/cod/00112cb8.c,722a0cf,e27a61f8969a,states_b.cpp
+func_00112CB8,0x00112CB8,decomp,func_00112CB8,src/cod/00112cb8.c,a971489,86fc6049291f,states_b.cpp
 StepPlayerSubscreenMode_10B780,0x0010B780,decomp,StepPlayerSubscreenMode_10B780,src/cod/00107ec8.c,3a183ef,962449fe2ab0,states_c.cpp
-func_0010CB10,0x0010CB10,decomp,func_0010CB10,src/cod/00102de8.c,3a183ef,5be34e9eacc3,states_c.cpp
-UpdateStatePhase2F6_10CC58,0x0010CC58,decomp,UpdateStatePhase2F6_10CC58,src/cod/0010cc58.c,3a183ef,d6eefd7e3ab1,states_c.cpp
-func_0010C300,0x0010C300,decomp,func_0010C300,src/cod/0010c300.c,3a183ef,2be07bd9b52e,states_c.cpp
-func_0010C930,0x0010C930,decomp,func_0010C930,src/cod/0010c930.c,3a183ef,66bd03632647,states_c.cpp
-func_0010C5A8,0x0010C5A8,decomp,func_0010C5A8,src/cod/0010c5a8.c,3a183ef,4a376ae5d3a4,states_c.cpp
+func_0010CB10,0x0010CB10,decomp,func_0010CB10,src/cod/00102de8.c,a971489,a5adf4fbf022,states_c.cpp
+UpdateStatePhase2F6_10CC58,0x0010CC58,decomp,UpdateStatePhase2F6_10CC58,src/cod/0010cc58.c,a971489,dffaf90c49e7,states_c.cpp
+func_0010C300,0x0010C300,decomp,func_0010C300,src/cod/0010c300.c,a971489,8778be199b12,states_c.cpp
+func_0010C930,0x0010C930,decomp,func_0010C930,src/cod/0010c930.c,a971489,39444b7f1293,states_c.cpp
+func_0010C5A8,0x0010C5A8,decomp,func_0010C5A8,src/cod/0010c5a8.c,a971489,2e58aee8b10a,states_c.cpp
 func_0010B9C0,0x0010B9C0,decomp,func_0010B9C0,src/cod/0010b9c0.c,3a183ef,9ad0e3e88eab,states_c.cpp
-func_0010CD38,0x0010CD38,decomp,func_0010CD38,src/cod/0010cd38.c,3a183ef,b78898f8a5f4,states_c.cpp
-pl00_stepCountedAttack,0x0010D0E0,decomp,pl00_stepCountedAttack,src/cod/0010d0e0.c,3a183ef,4d41f1f6133d,states_c.cpp
-func_0010DE70,0x0010DE70,decomp,func_0010DE70,src/cod/0010de70.c,3a183ef,4b14f526a072,states_c.cpp
-func_0010E230,0x0010E230,decomp,func_0010E230,src/cod/0010e230.c,722a0cf,2bdc69e181c6,states_c.cpp
-func_0010E5B8,0x0010E5B8,decomp,func_0010E5B8,src/cod/0010e5b8.c,722a0cf,e05a9c2ea690,states_c.cpp
-func_0010EBF8,0x0010EBF8,decomp,func_0010EBF8,src/cod/0010ebf8.c,722a0cf,aed2ee9172d3,states_c.cpp
-func_0010EE80,0x0010EE80,decomp,func_0010EE80,src/cod/0010ee80.c,3a183ef,1e6d96460d22,states_c.cpp
-func_0010F1F0,0x0010F1F0,decomp,func_0010F1F0,src/cod/0010f1f0.c,3a183ef,3602f96af3b0,states_c.cpp
-func_0010F4B8,0x0010F4B8,decomp,func_0010F4B8,src/cod/0010f4b8.c,3a183ef,e44bd744c17f,states_c.cpp
-func_0010FE18,0x0010FE18,decomp,func_0010FE18,src/cod/0010fe18.c,3a183ef,13ac5109a1ea,states_c.cpp
-func_0010FF80,0x0010FF80,decomp,func_0010FF80,src/cod/0010ff80.c,3a183ef,ab3cc53d5fe3,states_c.cpp
-cPartner_moveHover,0x00100CE0,decomp,cPartner_moveHover,src/cod/00100ce0.c,3a183ef,fba5119fe510,states_c.cpp
+func_0010CD38,0x0010CD38,decomp,func_0010CD38,src/cod/0010cd38.c,a971489,4beb6076558c,states_c.cpp
+pl00_stepCountedAttack,0x0010D0E0,decomp,pl00_stepCountedAttack,src/cod/0010d0e0.c,a971489,88c425108128,states_c.cpp
+func_0010DE70,0x0010DE70,decomp,func_0010DE70,src/cod/0010de70.c,a971489,3ec7fcaa8c9d,states_c.cpp
+func_0010E230,0x0010E230,decomp,func_0010E230,src/cod/0010e230.c,a971489,405a32e29ed2,states_c.cpp
+func_0010E5B8,0x0010E5B8,decomp,func_0010E5B8,src/cod/0010e5b8.c,a971489,54a1afa158e9,states_c.cpp
+func_0010EBF8,0x0010EBF8,decomp,func_0010EBF8,src/cod/0010ebf8.c,a971489,1b08df69e1e8,states_c.cpp
+func_0010EE80,0x0010EE80,decomp,func_0010EE80,src/cod/0010ee80.c,a971489,108a241b9b08,states_c.cpp
+func_0010F1F0,0x0010F1F0,decomp,func_0010F1F0,src/cod/0010f1f0.c,a971489,2f4fd9974658,states_c.cpp
+func_0010F4B8,0x0010F4B8,decomp,func_0010F4B8,src/cod/0010f4b8.c,a971489,a6bf556a15c3,states_c.cpp
+func_0010FE18,0x0010FE18,decomp,func_0010FE18,src/cod/0010fe18.c,a971489,e38adf1c3e1f,states_c.cpp
+func_0010FF80,0x0010FF80,decomp,func_0010FF80,src/cod/0010ff80.c,a971489,f4b7e1b487fc,states_c.cpp
+cPartner_moveHover,0x00100CE0,decomp,cPartner_moveHover,src/cod/00100ce0.c,a971489,b2228722121a,states_c.cpp
 func_0010B6B0,0x0010B6B0,decomp,func_0010B6B0,src/cod/00102728.c,3a183ef,7d435270f185,states_c.cpp
-func_0011FD10,0x0011FD10,decomp,func_0011FD10,src/cod/0011fd10.c,3a183ef,acec3d01bdb0,cockpit.cpp
+func_0011FD10,0x0011FD10,decomp,func_0011FD10,src/cod/0011fd10.c,a971489,a80052d7a6cb,cockpit.cpp
 func_0013C950,0x0013C950,decomp,func_0013C950,src/cod/0013c950.c,3a183ef,b1a18bcabebf,cockpit.cpp
 IconScreen_stepGrow,0x0013D698,decomp,IconScreen_stepGrow,src/cod/0013d698.c,3a183ef,a344b033f5fc,cockpit.cpp
-func_0013E260,0x0013E260,decomp,func_0013E260,src/cod/0013e260.c,3a183ef,c0d084ee660c,cockpit.cpp
+func_0013E260,0x0013E260,decomp,func_0013E260,src/cod/0013e260.c,a971489,ac4d3ca230bc,cockpit.cpp
 func_0013EE58,0x0013EE58,decomp,func_0013EE58,src/cod/0013ee58.c,3a183ef,392a744c3f89,cockpit.cpp
 func_00145460,0x00145460,decomp,func_00145460,src/cod/00145460.c,3a183ef,dafa571f944d,cockpit.cpp
 func_00145FC8,0x00145FC8,decomp,func_00145FC8,src/cod/00145fc8.c,3a183ef,a74e37d03c0f,cockpit.cpp
@@ -658,8 +658,8 @@ func_00146190,0x00146190,decomp,func_00146190,src/cod/00146190.c,3a183ef,1228d55
 func_00146A18,0x00146A18,decomp,func_00146A18,src/cod/00146a18.c,3a183ef,e1df500388c9,cockpit.cpp
 func_001471F0,0x001471F0,decomp,func_001471F0,src/cod/001471f0.c,3a183ef,3281f893d211,cockpit.cpp
 func_001680D8,0x001680D8,decomp,func_001680D8,src/cod/001680d8.c,3a183ef,e773e9f35c34,cockpit.cpp
-func_00163598,0x00163598,decomp,func_00163598,src/cod/00163598.c,3a183ef,d7afc90cc079,cockpit.cpp
-func_00163840,0x00163840,decomp,func_00163840,src/cod/00163840.c,3a183ef,1b26a02059f7,cockpit.cpp
+func_00163598,0x00163598,decomp,func_00163598,src/cod/00163598.c,a971489,4c72edfa10bc,cockpit.cpp
+func_00163840,0x00163840,decomp,func_00163840,src/cod/00163840.c,a971489,5c96c4a192fb,cockpit.cpp
 func_00178980,0x00178980,decomp,func_00178980,src/cod/00178980.c,3a183ef,a8e727c3e5a1,om_more.cpp
 func_00172570,0x00172570,decomp,func_00172570,src/cod/00172570.c,3a183ef,ae1be8a3dd8b,om_more.cpp
 func_00186398,0x00186398,decomp,func_00186398,src/cod/00186398.c,3a183ef,624ac548085d,om_more.cpp
@@ -672,21 +672,21 @@ func_001B76D8,0x001B76D8,decomp,func_001B76D8,src/cod/001b76d8.c,722a0cf,48730e6
 func_001CA040,0x001CA040,decomp,func_001CA040,src/cod/001ca040.c,3a183ef,ae894a0d3959,om_more.cpp
 func_001B4528,0x001B4528,decomp,func_001B4528,src/cod/001b4528.c,3a183ef,ff8f97de900e,om_more.cpp
 func_001B0540,0x001B0540,decomp,func_001B0540,src/cod/001b0540.c,3a183ef,dbe05b3dbbea,om_more.cpp
-cObj_spinAndOfferCut,0x001BF5E0,decomp,cObj_spinAndOfferCut,src/cod/001bf5e0.c,3a183ef,d90da0a8ee54,om_more.cpp
+cObj_spinAndOfferCut,0x001BF5E0,decomp,cObj_spinAndOfferCut,src/cod/001bf5e0.c,a971489,b5d708df057e,om_more.cpp
 func_001C86E8,0x001C86E8,decomp,func_001C86E8,src/cod/001c86e8.c,722a0cf,283b331089e2,om_more.cpp
 func_001BBC08,0x001BBC08,decomp,func_001BBC08,src/cod/001bbc08.c,3a183ef,9163d83b3374,om_more.cpp
 func_001AC370,0x001AC370,decomp,func_001AC370,src/cod/001ac370.c,3a183ef,7ee9d0576c89,om_more.cpp
 func_001AC980,0x001AC980,decomp,func_001AC980,src/cod/001ac980.c,3a183ef,6da15732b184,om_more.cpp
 func_001ACB78,0x001ACB78,decomp,func_001ACB78,src/cod/001acb78.c,3a183ef,3118aebca740,om_more.cpp
-func_001AD0D0,0x001AD0D0,decomp,func_001AD0D0,src/cod/0011ecb0.c,3a183ef,a81027666592,om_more.cpp
+func_001AD0D0,0x001AD0D0,decomp,func_001AD0D0,src/cod/0011ecb0.c,a971489,6834cab0e06f,om_more.cpp
 func_001AB168,0x001AB168,decomp,func_001AB168,src/cod/001ab168.c,3a183ef,ae7b8d097159,om_more.cpp
-func_001B6A30,0x001B6A30,decomp,func_001B6A30,src/cod/001b6a30.c,91ec875,81098ba6a904,om_more.cpp
-func_001BEBA0,0x001BEBA0,decomp,func_001BEBA0,src/cod/001beba0.c,722a0cf,9f5df0c50796,om_more.cpp
+func_001B6A30,0x001B6A30,decomp,func_001B6A30,src/cod/001b6a30.c,a971489,a07df06b238b,om_more.cpp
+func_001BEBA0,0x001BEBA0,decomp,func_001BEBA0,src/cod/001beba0.c,a971489,dcc779020e71,om_more.cpp
 func_001C9AF0,0x001C9AF0,decomp,func_001C9AF0,src/cod/001c9af0.c,3a183ef,c4eeb4ded74e,om_more.cpp
 func_001CA238,0x001CA238,decomp,func_001CA238,src/cod/001ca238.c,3a183ef,75c7e200db3d,om_more.cpp
 CheckSlotsShort2FEAndSetByte1864_262A10,0x00262A10,decomp,CheckSlotsShort2FEAndSetByte1864_262A10,src/cod/0014a2b0.c,16e642e,67ad208d85a8,enemy natives batch 1 (game/enemies/attack_decision.cpp)
 cEmManage_SetSpeedRate,0x00292F38,decomp,cEmManage_SetSpeedRate,src/cod/00292f38.c,16e642e,d8840e85cc89,enemy natives batch 1 (game/enemies/attack_decision.cpp)
-func_00262AA8,0x00262AA8,decomp,func_00262AA8,src/cod/00262aa8.c,722a0cf,d6834733ce92,enemy natives batch 1 (game/enemies/cEm00_decide.cpp)
+func_00262AA8,0x00262AA8,decomp,func_00262AA8,src/cod/00262aa8.c,a971489,26048b59ec05,enemy natives batch 1 (game/enemies/cEm00_decide.cpp)
 func_0020F3C0,0x0020F3C0,asm,,,,,enemy natives batch 2 (game/enemies/cEm00_dispatch0.cpp: mode 0's dispatcher)
 func_0024BB68,0x0024BB68,asm,,,,,enemy natives batch 2 (game/enemies/cEm00_checks.cpp)
 func_0024BDA0,0x0024BDA0,asm,,,,,enemy natives batch 2 (game/enemies/cEm00_checks.cpp)
@@ -697,38 +697,38 @@ func_0026F478,0x0026F478,asm,,,,,enemy natives batch 3 (game/enemies/cEm00_updat
 func_00270338,0x00270338,asm,,,,,enemy natives batch 3 (game/enemies/cEm00_update.cpp)
 cEm00_ckInView,0x0026EF60,decomp,cEm00_ckInView,src/cod/0026ef60.c,722a0cf,42a285b56ba0,enemy natives batch 3 (game/enemies/cEm00_update.cpp)
 func_00211C08,0x00211C08,asm,,,,,enemy natives batch 4 (game/enemies/cEm00_steps0.cpp: the common idle chooser)
-cEm00_moveFallSlide,0x00216078,decomp,cEm00_moveFallSlide,src/cod/00216078.c,21cec1d,bb8c57fca150,enemy natives batch 4 (game/enemies/cEm00_steps0.cpp); rewritten from the decomp C (Dec 12)
+cEm00_moveFallSlide,0x00216078,decomp,cEm00_moveFallSlide,src/cod/00216078.c,a971489,93873a236b23,enemy natives batch 4 (game/enemies/cEm00_steps0.cpp); rewritten from the decomp C (Dec 12)
 func_00216760,0x00216760,asm,,,,,enemy natives batch 4 (game/enemies/cEm00_steps0.cpp)
 func_00217560,0x00217560,asm,,,,,enemy natives batch 4 (game/enemies/cEm00_steps0.cpp)
 func_00217980,0x00217980,asm,,,,,enemy natives batch 4 (game/enemies/cEm00_steps0.cpp)
 func_00218C48,0x00218C48,asm,,,,,enemy natives batch 4 (game/enemies/cEm00_steps0.cpp)
-func_0021A538,0x0021A538,decomp,func_0021A538,src/cod/0021a538.c,16e642e,918b20ece612,enemy natives batch 5 (game/enemies/big_b.cpp)
+func_0021A538,0x0021A538,decomp,func_0021A538,src/cod/0021a538.c,a971489,0b777a87a091,enemy natives batch 5 (game/enemies/big_b.cpp)
 func_0021FD50,0x0021FD50,decomp,func_0021FD50,src/cod/0021fd50.c,16e642e,e33659253769,enemy natives batch 5 (game/enemies/big_b.cpp)
-cEm00_stepLevelAttack,0x00224090,decomp,cEm00_stepLevelAttack,src/cod/00224090.c,722a0cf,d9cf285e7331,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp); rewritten from the decomp C (Dec 12)
+cEm00_stepLevelAttack,0x00224090,decomp,cEm00_stepLevelAttack,src/cod/00224090.c,a971489,940307b45500,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp); rewritten from the decomp C (Dec 12)
 cEm00_moveGrab,0x002294E0,decomp,cEm00_moveGrab,src/cod/002294e0.c,722a0cf,70ad22fc84fc,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp); rewritten from the decomp C (Dec 12)
 func_002299C0,0x002299C0,asm,,,,,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp)
 func_0022CBC8,0x0022CBC8,asm,,,,,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp)
-cEm00_stepCircleFoe,0x0022D938,decomp,cEm00_stepCircleFoe,src/cod/0022d938.c,21cec1d,b812cef29f57,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp); rewritten from the decomp C (Dec 12)
-cEm00_stepFollowFoe,0x0022DFF0,decomp,cEm00_stepFollowFoe,src/cod/0022dff0.c,21cec1d,7297ac4c8564,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp); rewritten from the decomp C (Dec 12)
-cEm00_stepFollowTurnPhase38,0x0022E6A0,decomp,cEm00_stepFollowTurnPhase38,src/cod/0022e6a0.c,21cec1d,e29b787cc635,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp); rewritten from the decomp C (Dec 12)
+cEm00_stepCircleFoe,0x0022D938,decomp,cEm00_stepCircleFoe,src/cod/0022d938.c,a971489,bac2f6fd078b,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp); rewritten from the decomp C (Dec 12)
+cEm00_stepFollowFoe,0x0022DFF0,decomp,cEm00_stepFollowFoe,src/cod/0022dff0.c,a971489,8f84b5cec5a1,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp); rewritten from the decomp C (Dec 12)
+cEm00_stepFollowTurnPhase38,0x0022E6A0,decomp,cEm00_stepFollowTurnPhase38,src/cod/0022e6a0.c,a971489,07bef41681ed,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp); rewritten from the decomp C (Dec 12)
 func_0022E9E8,0x0022E9E8,asm,,,,,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp)
-cEm00_stepFollowTurn,0x0022F698,decomp,cEm00_stepFollowTurn,src/cod/0022f698.c,21cec1d,5152d504df3a,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp); rewritten from the decomp C (Dec 12)
+cEm00_stepFollowTurn,0x0022F698,decomp,cEm00_stepFollowTurn,src/cod/0022f698.c,a971489,f5d971163b42,enemy natives batch 6a (game/enemies/cEm00_phases_a.cpp); rewritten from the decomp C (Dec 12)
 func_00231300,0x00231300,asm,,,,,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp)
 func_00234D30,0x00234D30,asm,,,,,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp)
 func_0023E6B0,0x0023E6B0,asm,,,,,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp)
 func_0023FA88,0x0023FA88,asm,,,,,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp)
 func_00240548,0x00240548,asm,,,,,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp)
 func_00241908,0x00241908,asm,,,,,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp)
-cEm00_stepPickAction,0x00242B68,decomp,cEm00_stepPickAction,src/cod/00242b68.c,722a0cf,29f6e83971ed,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp); checked against the decomp C case for case (Dec 17)
+cEm00_stepPickAction,0x00242B68,decomp,cEm00_stepPickAction,src/cod/00242b68.c,a971489,07ff082c025d,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp); checked against the decomp C case for case (Dec 17)
 func_00245A18,0x00245A18,asm,,,,,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp)
 func_00248058,0x00248058,asm,,,,,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp)
-cEm00_stepPush,0x00248738,decomp,cEm00_stepPush,src/cod/00248738.c,722a0cf,b19ad667f446,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp); checked against the decomp C case for case (Dec 17)
-cEm00_moveJumpToPlayer,0x0024A0B0,decomp,cEm00_moveJumpToPlayer,src/cod/0024a0b0.c,21cec1d,a8350c72272a,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp); rewritten from the decomp C (Dec 12)
-cEm00_stepDownRecover,0x00259548,decomp,cEm00_stepDownRecover,src/cod/00259548.c,722a0cf,27e94b32d3fd,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp); rewritten from the decomp C (Dec 17)
-cEm00_stepBlowDownLand,0x00256898,decomp,cEm00_stepBlowDownLand,src/cod/00256898.c,91ec875,7b801861470b,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp); checked against the decomp C case for case (Dec 12)
+cEm00_stepPush,0x00248738,decomp,cEm00_stepPush,src/cod/00248738.c,a971489,22f22004ec85,enemy natives batch 6b (game/enemies/cEm00_phases_b.cpp); checked against the decomp C case for case (Dec 17)
+cEm00_moveJumpToPlayer,0x0024A0B0,decomp,cEm00_moveJumpToPlayer,src/cod/0024a0b0.c,a971489,34810e23da13,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp); rewritten from the decomp C (Dec 12)
+cEm00_stepDownRecover,0x00259548,decomp,cEm00_stepDownRecover,src/cod/00259548.c,a971489,15774c1fd283,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp); rewritten from the decomp C (Dec 17)
+cEm00_stepBlowDownLand,0x00256898,decomp,cEm00_stepBlowDownLand,src/cod/00256898.c,a971489,9f482904a8d3,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp); checked against the decomp C case for case (Dec 12)
 func_00253048,0x00253048,asm,,,,,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp)
 func_0024F638,0x0024F638,asm,,,,,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp)
-cEm00_stepKnockBack,0x002508D8,decomp,cEm00_stepKnockBack,src/cod/002508d8.cc,722a0cf,aab68dba7a46,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp); checked against the decomp C case for case (Dec 18)
+cEm00_stepKnockBack,0x002508D8,decomp,cEm00_stepKnockBack,src/cod/002508d8.cc,a971489,05623f7f31b6,enemy natives batch 7 (game/enemies/cEm00_hits_f.cpp); checked against the decomp C case for case (Dec 18)
 func_00279390,0x00279390,asm,,,,,enemy natives batch 8 (game/enemies/cEm00_kinds.cpp)
 func_002890A0,0x002890A0,asm,,,,,enemy natives batch 8 (game/enemies/cEm00_kinds.cpp)
 func_0028AE18,0x0028AE18,asm,,,,,enemy natives batch 8 (game/enemies/cEm00_kinds.cpp)
@@ -744,15 +744,15 @@ func_001B27A8,0x001B27A8,asm,,,,,item 1 (Dec 13): the rate arc; om_fly_b.cpp
 func_001B93E8,0x001B93E8,asm,,,,,item 1 (Dec 13): the rate arc; om_fly_c.cpp
 func_001CD800,0x001CD800,decomp,func_001CD800,src/cod/001cd800.c,21cec1d,35d6af428530,item 1 (Dec 13): the rate arc; om_fly_a.cpp
 cOmBase_stepDrift,0x001CEC68,decomp,cOmBase_stepDrift,src/cod/001cec68.c,21cec1d,698d5c796990,item 1 (Dec 13): the rate arc; om_fly_a.cpp
-cOmFall_stepFall,0x001CC668,decomp,cOmFall_stepFall,src/cod/001cc668.c,21cec1d,60b5930d31a6,item 1 (Dec 13): the rate arc on the parts; om_fly_a.cpp
-pl00_stepChargePunch,0x0010D3A8,decomp,pl00_stepChargePunch,src/cod/0010d3a8.c,722a0cf,ddd6f6880882,Native loose ends chat 5 (Dec 16, live Dec 17); states_c.cpp
-cOmAttacker_moveCharge,0x001AF230,decomp,cOmAttacker_moveCharge,src/cod/001af230.c,722a0cf,76934e8dafbf,Native loose ends chat 5 (Dec 16, live Dec 17); om_more.cpp
+cOmFall_stepFall,0x001CC668,decomp,cOmFall_stepFall,src/cod/001cc668.c,a971489,8f61d1d50366,item 1 (Dec 13): the rate arc on the parts; om_fly_a.cpp
+pl00_stepChargePunch,0x0010D3A8,decomp,pl00_stepChargePunch,src/cod/0010d3a8.c,a971489,dd88f335aaff,Native loose ends chat 5 (Dec 16, live Dec 17); states_c.cpp
+cOmAttacker_moveCharge,0x001AF230,decomp,cOmAttacker_moveCharge,src/cod/001af230.c,a971489,05ba978f6d64,Native loose ends chat 5 (Dec 16, live Dec 17); om_more.cpp
 func_00171200,0x00171200,decomp,func_00171200,src/cod/00150608.c,722a0cf,bfc2784f4060,object ticks (game/objects/object_ticks.cpp)
-func_001721D0,0x001721D0,decomp,func_001721D0,src/cod/001721d0.c,91ec875,8121b857b900,object ticks (game/objects/object_ticks.cpp)
+func_001721D0,0x001721D0,decomp,func_001721D0,src/cod/001721d0.c,a971489,de3837c401cc,object ticks (game/objects/object_ticks.cpp)
 func_00173CB0,0x00173CB0,decomp,func_00173CB0,src/cod/00173cb0.c,722a0cf,aad105b5d9f2,object ticks (game/objects/object_ticks.cpp)
 func_00174A78,0x00174A78,decomp,func_00174A78,src/cod/00174a78.c,722a0cf,900f3ec7b14e,object ticks (game/objects/object_ticks.cpp)
-func_00175B58,0x00175B58,decomp,func_00175B58,src/cod/00175b58.c,91ec875,11d2a9b711c1,object ticks (game/objects/object_ticks.cpp)
-func_001771E0,0x001771E0,decomp,func_001771E0,src/cod/001771e0.c,91ec875,eba4e9f0004b,object ticks (game/objects/object_ticks.cpp)
+func_00175B58,0x00175B58,decomp,func_00175B58,src/cod/00175b58.c,a971489,dde3ecb542d6,object ticks (game/objects/object_ticks.cpp)
+func_001771E0,0x001771E0,decomp,func_001771E0,src/cod/001771e0.c,a971489,b536312f019a,object ticks (game/objects/object_ticks.cpp)
 UpdatePhaseThenCalcPartsB,0x001788A0,decomp,UpdatePhaseThenCalcPartsB,src/cod/00171d20.c,722a0cf,586768046867,object ticks (game/objects/object_ticks.cpp)
 func_00179220,0x00179220,decomp,func_00179220,src/cod/00179220.c,722a0cf,e751cc459c76,object ticks (game/objects/object_ticks.cpp)
 func_00179FD0,0x00179FD0,decomp,func_00179FD0,src/cod/00179fd0.c,722a0cf,740dd366c572,object ticks (game/objects/object_ticks.cpp)
@@ -777,17 +777,17 @@ func_0018C370,0x0018C370,decomp,func_0018C370,src/cod/0018c370.c,722a0cf,0e8c272
 func_0018D160,0x0018D160,decomp,func_0018D160,src/cod/0018d160.c,722a0cf,d6f23fe6bf3c,object ticks (game/objects/object_ticks.cpp)
 func_0018DF18,0x0018DF18,decomp,func_0018DF18,src/cod/0018df18.c,722a0cf,db8174291c9a,object ticks (game/objects/object_ticks.cpp)
 UpdatePhaseWithFlagGate,0x0018F488,decomp,UpdatePhaseWithFlagGate,src/cod/0018f488.c,722a0cf,a03cfe8595da,object ticks (game/objects/object_ticks.cpp)
-func_00190948,0x00190948,decomp,func_00190948,src/cod/00190948.c,91ec875,93f5a50916bb,object ticks (game/objects/object_ticks.cpp)
+func_00190948,0x00190948,decomp,func_00190948,src/cod/00190948.c,a971489,253c8dca797b,object ticks (game/objects/object_ticks.cpp)
 UpdatePhaseWithHitCheckB,0x00194480,decomp,UpdatePhaseWithHitCheckB,src/cod/00185bd0.c,722a0cf,5744c79d9311,object ticks (game/objects/object_ticks.cpp)
 func_00195F18,0x00195F18,decomp,func_00195F18,src/cod/00150608.c,722a0cf,eeff78510880,object ticks (game/objects/object_ticks.cpp)
-func_001965F8,0x001965F8,decomp,func_001965F8,src/cod/001965f8.c,91ec875,e729704b8fa0,object ticks (game/objects/object_ticks.cpp)
-func_00197C20,0x00197C20,decomp,func_00197C20,src/cod/00197c20.c,91ec875,669e68b16eec,object ticks (game/objects/object_ticks.cpp)
+func_001965F8,0x001965F8,decomp,func_001965F8,src/cod/001965f8.c,a971489,8a4e7f7c2f4c,object ticks (game/objects/object_ticks.cpp)
+func_00197C20,0x00197C20,decomp,func_00197C20,src/cod/00197c20.c,a971489,0f90cd905897,object ticks (game/objects/object_ticks.cpp)
 func_00199290,0x00199290,decomp,func_00199290,src/cod/00199290.c,722a0cf,d75f9c755160,object ticks (game/objects/object_ticks.cpp)
-UpdatePartsScrollAndRetire,0x0019B1A8,decomp,UpdatePartsScrollAndRetire,src/cod/0019b1a8.c,91ec875,6fa2f7613650,object ticks (game/objects/object_ticks.cpp)
+UpdatePartsScrollAndRetire,0x0019B1A8,decomp,UpdatePartsScrollAndRetire,src/cod/0019b1a8.c,a971489,e8b395ce1f76,object ticks (game/objects/object_ticks.cpp)
 func_0019C848,0x0019C848,decomp,func_0019C848,src/cod/0019c848.c,722a0cf,42933443be3a,object ticks (game/objects/object_ticks.cpp)
 func_0019F378,0x0019F378,decomp,func_0019F378,src/cod/0019f378.c,722a0cf,1459d5845988,object ticks (game/objects/object_ticks.cpp)
-func_001A13E8,0x001A13E8,decomp,func_001A13E8,src/cod/001a13e8.c,91ec875,11f6a0ecebc7,object ticks (game/objects/object_ticks.cpp)
-func_001A2AA8,0x001A2AA8,decomp,func_001A2AA8,src/cod/001a2aa8.c,91ec875,bc01e06bfde1,object ticks (game/objects/object_ticks.cpp)
+func_001A13E8,0x001A13E8,decomp,func_001A13E8,src/cod/001a13e8.c,a971489,d7513cc0d760,object ticks (game/objects/object_ticks.cpp)
+func_001A2AA8,0x001A2AA8,decomp,func_001A2AA8,src/cod/001a2aa8.c,a971489,678b3eb7c40c,object ticks (game/objects/object_ticks.cpp)
 cOmOffsetObj_updateWorldOffset,0x001A4528,decomp,cOmOffsetObj_updateWorldOffset,src/cod/001a4528.c,722a0cf,b05ba5172ea2,object ticks (game/objects/object_ticks.cpp)
 UpdatePhaseWithHitCheckC,0x001A5470,decomp,UpdatePhaseWithHitCheckC,src/cod/00185bd0.c,722a0cf,978635bb7306,object ticks (game/objects/object_ticks.cpp)
 func_001A6188,0x001A6188,decomp,func_001A6188,src/cod/001a6188.c,722a0cf,4313b97d7e2a,object ticks (game/objects/object_ticks.cpp)
@@ -797,23 +797,23 @@ func_001A85B8,0x001A85B8,decomp,func_001A85B8,src/cod/00150608.c,722a0cf,7c9fc64
 func_001A8778,0x001A8778,decomp,func_001A8778,src/cod/001a8778.c,722a0cf,b060d4c4f22f,object ticks (game/objects/object_ticks.cpp)
 func_001A8A70,0x001A8A70,decomp,func_001A8A70,src/cod/00150608.c,722a0cf,81c1eaf02fdc,object ticks (game/objects/object_ticks.cpp)
 func_001A9720,0x001A9720,decomp,func_001A9720,src/cod/001a9720.c,722a0cf,33d03245e7ec,object ticks (game/objects/object_ticks.cpp)
-func_001AA188,0x001AA188,decomp,func_001AA188,src/cod/001aa188.c,91ec875,8bafd9c7895c,object ticks (game/objects/object_ticks.cpp)
+func_001AA188,0x001AA188,decomp,func_001AA188,src/cod/001aa188.c,a971489,ffc38e7e9c44,object ticks (game/objects/object_ticks.cpp)
 UpdatePhaseWithPostStepA,0x001AC838,decomp,UpdatePhaseWithPostStepA,src/cod/00180fd0.c,722a0cf,bfff96eab844,object ticks (game/objects/object_ticks.cpp)
 EmPhaseScroll_update,0x001ADC38,decomp,EmPhaseScroll_update,src/cod/001adc38.c,722a0cf,f0af476be7df,object ticks (game/objects/object_ticks.cpp)
 UpdatePhaseWithScroll,0x001AEDB0,decomp,UpdatePhaseWithScroll,src/cod/00171d20.c,722a0cf,5ab7bf85da18,object ticks (game/objects/object_ticks.cpp)
 UpdatePhaseWithHitCheck,0x001B0468,decomp,UpdatePhaseWithHitCheck,src/cod/00171d20.c,722a0cf,1cb833ee0279,object ticks (game/objects/object_ticks.cpp)
 ModeDispatch_tickWithHitStop,0x001B0F70,decomp,ModeDispatch_tickWithHitStop,src/cod/001b0f70.c,722a0cf,60b50b073269,object ticks (game/objects/object_ticks.cpp)
-func_001B1C78,0x001B1C78,decomp,func_001B1C78,src/cod/001b1c78.c,722a0cf,81cc8cc58d71,object ticks (game/objects/object_ticks.cpp)
+func_001B1C78,0x001B1C78,decomp,func_001B1C78,src/cod/001b1c78.c,a971489,b784df94e546,object ticks (game/objects/object_ticks.cpp)
 func_001B2648,0x001B2648,decomp,func_001B2648,src/cod/001b2648.c,722a0cf,1d1bddf372b0,object ticks (game/objects/object_ticks.cpp)
 func_001B3800,0x001B3800,decomp,func_001B3800,src/cod/00150608.c,722a0cf,ccab30cc26a1,object ticks (game/objects/object_ticks.cpp)
-func_001B4068,0x001B4068,decomp,func_001B4068,src/cod/0010ebf8.c,722a0cf,1107312862eb,object ticks (game/objects/object_ticks.cpp)
+func_001B4068,0x001B4068,decomp,func_001B4068,src/cod/0010ebf8.c,a971489,d910ec3a3118,object ticks (game/objects/object_ticks.cpp)
 UpdatePhaseThenCalcParts,0x001B5A58,decomp,UpdatePhaseThenCalcParts,src/cod/00180fd0.c,722a0cf,209084272e3c,object ticks (game/objects/object_ticks.cpp)
 func_001B6968,0x001B6968,decomp,func_001B6968,src/cod/00150608.c,722a0cf,488d089b26fc,object ticks (game/objects/object_ticks.cpp)
 cOmBase_updatePhaseAndCalcParts,0x001B8228,decomp,cOmBase_updatePhaseAndCalcParts,src/cod/0013ed28.c,722a0cf,861903b002f0,object ticks (game/objects/object_ticks.cpp)
 func_001B8990,0x001B8990,decomp,func_001B8990,src/cod/001b8990.c,722a0cf,aa72b8e5dd26,object ticks (game/objects/object_ticks.cpp)
 EmPhaseCollOff_update,0x001B92F0,decomp,EmPhaseCollOff_update,src/cod/001b92f0.c,722a0cf,46973cf052b0,object ticks (game/objects/object_ticks.cpp)
 func_001BBB48,0x001BBB48,decomp,func_001BBB48,src/cod/001bbb48.c,722a0cf,cb8b4ff290d4,object ticks (game/objects/object_ticks.cpp)
-func_001BC0A0,0x001BC0A0,decomp,func_001BC0A0,src/cod/001a6188.c,722a0cf,6be4659a5a21,object ticks (game/objects/object_ticks.cpp)
+func_001BC0A0,0x001BC0A0,decomp,func_001BC0A0,src/cod/001a6188.c,a971489,b4ac74383419,object ticks (game/objects/object_ticks.cpp)
 func_001BD6B0,0x001BD6B0,decomp,func_001BD6B0,src/cod/00150608.c,722a0cf,2fe740070f4e,object ticks (game/objects/object_ticks.cpp)
 func_001BDFA0,0x001BDFA0,decomp,func_001BDFA0,src/cod/001bdfa0.c,722a0cf,84448a8f2e2a,object ticks (game/objects/object_ticks.cpp)
 func_001BE950,0x001BE950,decomp,func_001BE950,src/cod/00150608.c,722a0cf,e7880ec9cab1,object ticks (game/objects/object_ticks.cpp)
@@ -829,7 +829,7 @@ cEm00_tickPhaseDispatchB,0x00279678,decomp,cEm00_tickPhaseDispatchB,src/cod/001a
 func_0027BB78,0x0027BB78,decomp,func_0027BB78,src/cod/0027bb78.c,722a0cf,67d6b2297a88,kind ticks (game/enemies/kind_ticks.cpp)
 func_0027BEF8,0x0027BEF8,decomp,func_0027BEF8,src/cod/00102728.c,722a0cf,996d00bc88a7,kind ticks (game/enemies/kind_ticks.cpp)
 cEm00_tickPhaseDispatch2,0x0027D000,decomp,cEm00_tickPhaseDispatch2,src/cod/001b0d30.c,722a0cf,879fde2bc863,kind ticks (game/enemies/kind_ticks.cpp)
-EmPhase_updateNearPlayer,0x0027E0B0,decomp,EmPhase_updateNearPlayer,src/cod/0027e0b0.c,722a0cf,52790ef67ecc,kind ticks (game/enemies/kind_ticks.cpp)
+EmPhase_updateNearPlayer,0x0027E0B0,decomp,EmPhase_updateNearPlayer,src/cod/0027e0b0.c,a971489,294df45f67f9,kind ticks (game/enemies/kind_ticks.cpp)
 func_0027E348,0x0027E348,decomp,func_0027E348,src/cod/00102728.c,722a0cf,b0184862b9c5,kind ticks (game/enemies/kind_ticks.cpp)
 cEm00_tickPhaseTable,0x0027E4E8,decomp,cEm00_tickPhaseTable,src/cod/001731b8.c,722a0cf,03f64cca4659,kind ticks (game/enemies/kind_ticks.cpp)
 func_0027F1B0,0x0027F1B0,decomp,func_0027F1B0,src/cod/0027f1b0.c,722a0cf,1b2b8a0a8b02,kind ticks (game/enemies/kind_ticks.cpp)
@@ -840,33 +840,33 @@ func_00281C60,0x00281C60,decomp,func_00281C60,src/cod/00102728.c,722a0cf,a78dce7
 cOmBase_runPhaseHandler,0x00282D70,decomp,cOmBase_runPhaseHandler,src/cod/00172490.c,722a0cf,3166800ecb81,kind ticks (game/enemies/kind_ticks.cpp)
 ActionTable_tickDispatch,0x00285EB8,decomp,ActionTable_tickDispatch,src/cod/001a7940.c,722a0cf,4d1d06538807,kind ticks (game/enemies/kind_ticks.cpp)
 cOmBase_tickPhaseTable288570,0x00288570,decomp,cOmBase_tickPhaseTable288570,src/cod/001fcae8.c,722a0cf,312315d5f216,kind ticks (game/enemies/kind_ticks.cpp)
-func_00288930,0x00288930,decomp,func_00288930,src/cod/001612c8.c,722a0cf,3ab3ad4a5d13,kind ticks (game/enemies/kind_ticks.cpp)
+func_00288930,0x00288930,decomp,func_00288930,src/cod/001612c8.c,a971489,b36d27dd44b4,kind ticks (game/enemies/kind_ticks.cpp)
 UpdateActionTable,0x0028A4A0,decomp,UpdateActionTable,src/cod/00171d20.c,722a0cf,1442cf6864ba,kind ticks (game/enemies/kind_ticks.cpp)
 cEm00_tickPhaseDispatch1,0x0028A6B8,decomp,cEm00_tickPhaseDispatch1,src/cod/0010a2c8.c,722a0cf,0be2ba970576,kind ticks (game/enemies/kind_ticks.cpp)
 UpdateStateTableWithPendingEntry,0x0028A8D0,decomp,UpdateStateTableWithPendingEntry,src/cod/0018f488.c,722a0cf,91faba2cab57,kind ticks (game/enemies/kind_ticks.cpp)
-func_001CB030,0x001CB030,decomp,func_001CB030,src/cod/001cb030.c,722a0cf,c36edf7a328e,prop states (game/objects/prop_states.cpp)
-func_001CB400,0x001CB400,decomp,func_001CB400,src/cod/001cb400.c,722a0cf,6a0b0e7232a4,prop states (game/objects/prop_states.cpp)
+func_001CB030,0x001CB030,decomp,func_001CB030,src/cod/001cb030.c,a971489,411fd605dce7,prop states (game/objects/prop_states.cpp)
+func_001CB400,0x001CB400,decomp,func_001CB400,src/cod/001cb400.c,a971489,946306466d32,prop states (game/objects/prop_states.cpp)
 func_001CB828,0x001CB828,decomp,func_001CB828,src/cod/001cb828.c,722a0cf,a211f269ac77,prop states (game/objects/prop_states.cpp)
 func_001CB990,0x001CB990,decomp,func_001CB990,src/cod/001cb990.c,722a0cf,5cd967ab6a73,prop states (game/objects/prop_states.cpp)
 func_001CB8C0,0x001CB8C0,decomp,func_001CB8C0,src/cod/001cb8c0.c,722a0cf,9a7b6956b925,prop states (game/objects/prop_states.cpp)
 func_001CED40,0x001CED40,decomp,func_001CED40,src/cod/001ced40.c,722a0cf,df7a06f9486a,prop states (game/objects/prop_states.cpp)
-func_001CEF28,0x001CEF28,decomp,func_001CEF28,src/cod/001cef28.c,722a0cf,c8190f5b7926,prop states (game/objects/prop_states.cpp)
+func_001CEF28,0x001CEF28,decomp,func_001CEF28,src/cod/001cef28.c,a971489,a254d7c4e217,prop states (game/objects/prop_states.cpp)
 cOmWeapon_moveSpinThrow,0x001CCDE0,decomp,cOmWeapon_moveSpinThrow,src/cod/001ccde0.c,722a0cf,eb126a192fa1,prop states (game/objects/prop_states.cpp)
 func_001C8930,0x001C8930,decomp,func_001C8930,src/cod/001c8930.c,722a0cf,6b8430aa8710,prop states (game/objects/prop_states.cpp)
 func_001CA1F8,0x001CA1F8,decomp,func_001CA1F8,src/cod/001ca1f8.c,722a0cf,3ce843cd1a23,prop states (game/objects/prop_states.cpp)
 func_001B8338,0x001B8338,decomp,func_001B8338,src/cod/001b8338.c,722a0cf,6b41dc6cb3d1,prop states (game/objects/prop_states.cpp)
 func_001AF098,0x001AF098,decomp,func_001AF098,src/cod/001af098.c,722a0cf,b38ba6f7f0d9,prop states (game/objects/prop_states.cpp)
-func_001AB730,0x001AB730,decomp,func_001AB730,src/cod/001ab730.c,722a0cf,ef94388f38da,prop states (game/objects/prop_states.cpp)
-func_001AB8F8,0x001AB8F8,decomp,func_001AB8F8,src/cod/00102de8.c,722a0cf,d055e0f96f8b,prop states (game/objects/prop_states.cpp)
+func_001AB730,0x001AB730,decomp,func_001AB730,src/cod/001ab730.c,a971489,dccb6ffdc330,prop states (game/objects/prop_states.cpp)
+func_001AB8F8,0x001AB8F8,decomp,func_001AB8F8,src/cod/00102de8.c,a971489,1e45f3ad54dd,prop states (game/objects/prop_states.cpp)
 func_001B0980,0x001B0980,decomp,func_001B0980,src/cod/001b0980.c,722a0cf,b65610724c0f,prop states (game/objects/prop_states.cpp)
 func_0017EF98,0x0017EF98,decomp,func_0017EF98,src/cod/0017ef98.c,722a0cf,30c0a78f918e,prop states (game/objects/prop_states.cpp)
-func_0017FDA0,0x0017FDA0,decomp,func_0017FDA0,src/cod/0017fda0.c,722a0cf,515902ebbaab,prop states (game/objects/prop_states.cpp)
-func_0017FF68,0x0017FF68,decomp,func_0017FF68,src/cod/00174890.c,722a0cf,85e1f054a8bf,prop states (game/objects/prop_states.cpp)
-func_00180140,0x00180140,decomp,func_00180140,src/cod/00174890.c,722a0cf,601bf7f4da07,prop states (game/objects/prop_states.cpp)
-func_001AD5C8,0x001AD5C8,decomp,func_001AD5C8,src/cod/001ad5c8.c,722a0cf,6fe9bff18e80,prop states (game/objects/prop_states.cpp)
+func_0017FDA0,0x0017FDA0,decomp,func_0017FDA0,src/cod/0017fda0.c,a971489,4f36e30e3fce,prop states (game/objects/prop_states.cpp)
+func_0017FF68,0x0017FF68,decomp,func_0017FF68,src/cod/00174890.c,a971489,5e8dcb26d1c1,prop states (game/objects/prop_states.cpp)
+func_00180140,0x00180140,decomp,func_00180140,src/cod/00174890.c,a971489,6eaed6384478,prop states (game/objects/prop_states.cpp)
+func_001AD5C8,0x001AD5C8,decomp,func_001AD5C8,src/cod/001ad5c8.c,a971489,86344b7c24ea,prop states (game/objects/prop_states.cpp)
 WaitObj_stepCountdown,0x001B43C8,decomp,WaitObj_stepCountdown,src/cod/0017e058.c,722a0cf,bad736ef8045,prop states (game/objects/prop_states.cpp)
-cOmb2_updateSlide,0x001BD780,decomp,cOmb2_updateSlide,src/cod/001bd780.c,722a0cf,24bcc5e62d3c,prop states (game/objects/prop_states.cpp)
-cOmb2_stepMove,0x001BD8C8,decomp,cOmb2_stepMove,src/cod/00129430.c,722a0cf,2cf12acf7856,prop states (game/objects/prop_states.cpp)
+cOmb2_updateSlide,0x001BD780,decomp,cOmb2_updateSlide,src/cod/001bd780.c,a971489,e278980d2300,prop states (game/objects/prop_states.cpp)
+cOmb2_stepMove,0x001BD8C8,decomp,cOmb2_stepMove,src/cod/00129430.c,a971489,e56ca430d54d,prop states (game/objects/prop_states.cpp)
 cObjBase_addNullSpeed,0x0014F928,decomp,cObjBase_addNullSpeed,src/cod/001351d8.c,722a0cf,d18cb0f9d195,object base (game/objects/object_base.cpp)
 cObjBase_addNullSpeed_Rotation,0x0014F9F0,decomp,cObjBase_addNullSpeed_Rotation,src/cod/001351d8.c,722a0cf,a469f58842a3,object base (game/objects/object_base.cpp)
 cObjBase_MoveByNullSpeed,0x0014FA60,decomp,cObjBase_MoveByNullSpeed,src/cod/0014fa60.c,722a0cf,18078419f012,object base (game/objects/object_base.cpp)
@@ -888,31 +888,46 @@ func_0013BD40,0x0013BD40,decomp,func_0013BD40,src/cod/0013bd40.c,722a0cf,8ffc214
 StepPlayerMode1ByPhase_11A820,0x0011A820,decomp,StepPlayerMode1ByPhase_11A820,src/cod/0011a820.c,722a0cf,1e98c090170a,Gene's mode 1 (game/gene/states_c.cpp)
 classCFILTER_TAG_Filter_main,0x002A0940,decomp,classCFILTER_TAG_Filter_main,src/cod/002a0940.c,722a0cf,c896b054e842,the screen passes (native/screen_passes.cpp): the pass's numbers queued in the packet's place, no GS packet
 Panel_setupOnce,0x002E8318,decomp,Panel_setupOnce,src/cod/001df890.c,722a0cf,eb1da8550884,the screen passes (native/screen_passes.cpp): the pass's numbers queued in the packet's place, no GS packet
-func_00102150,0x00102150,decomp,func_00102150,src/cod/00102150.c,91ec875,72a93e50b661,pl03.cpp, the dog: update: the 300 frames, the fall
+func_00102150,0x00102150,decomp,func_00102150,src/cod/00102150.c,a971489,56f56272f3b4,pl03.cpp, the dog: update: the 300 frames, the fall
 func_001027D8,0x001027D8,decomp,func_001027D8,src/cod/001027d8.c,91ec875,72740ee71b77,pl03.cpp, the dog: standing: the stick's turn
-func_00102938,0x00102938,decomp,func_00102938,src/cod/00102938.c,91ec875,056d99a42094,pl03.cpp, the dog: walking
-func_00102A80,0x00102A80,decomp,func_00102A80,src/cod/00102a80.c,91ec875,a1c46d821894,pl03.cpp, the dog: walking back
-func_00103370,0x00103370,decomp,func_00103370,src/cod/00103370.c,91ec875,fa9de451d3a7,pl03.cpp, the dog: death: the 130 frames
-func_0017F6C0,0x0017F6C0,asm,,,,,gimmick_states.cpp: cOl29 R0_open in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
-func_0017F828,0x0017F828,asm,,,,,gimmick_states.cpp: cOl29 R0_close in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
-func_001842B0,0x001842B0,asm,,,,,gimmick_states.cpp: cOl40 R0_wait in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+func_00102938,0x00102938,decomp,func_00102938,src/cod/00102938.c,a971489,2067057d57b5,pl03.cpp, the dog: walking
+func_00102A80,0x00102A80,decomp,func_00102A80,src/cod/00102a80.c,a971489,3c3098c26702,pl03.cpp, the dog: walking back
+func_00103370,0x00103370,decomp,func_00103370,src/cod/00103370.c,a971489,4f5d3a0a033d,pl03.cpp, the dog: death: the 130 frames
+func_0017F6C0,0x0017F6C0,decomp,func_0017F6C0,src/cod/object/cOl29.c,a971489,65100535b66d,gimmick_states.cpp: cOl29 R0_open in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+func_0017F828,0x0017F828,decomp,func_0017F828,src/cod/object/cOl29.c,a971489,35f69d8f429a,gimmick_states.cpp: cOl29 R0_close in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+func_001842B0,0x001842B0,decomp,func_001842B0,src/cod/001842b0.c,a971489,08bb56162243,gimmick_states.cpp: cOl40 R0_wait in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
 func_00192700,0x00192700,asm,,,,,gimmick_states.cpp: cOm15 R0_break in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
-func_001947C8,0x001947C8,asm,,,,,gimmick_states.cpp: cOm1f R1_chase in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+func_001947C8,0x001947C8,decomp,func_001947C8,src/cod/001947c8.c,a971489,50db33aa7b52,gimmick_states.cpp: cOm1f R1_chase in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
 func_001A6558,0x001A6558,asm,,,,,gimmick_states.cpp: cOm51 movePiece in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
-func_001ADDF8,0x001ADDF8,asm,,,,,gimmick_states.cpp: cOm5c R1_attack in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
-func_001B1070,0x001B1070,asm,,,,,gimmick_states.cpp: cOm60 R0_move in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+func_001ADDF8,0x001ADDF8,decomp,func_001ADDF8,src/cod/001addf8.cc,a971489,48050b73f292,gimmick_states.cpp: cOm5c R1_attack in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+func_001B1070,0x001B1070,decomp,func_001B1070,src/cod/001b1070.c,a971489,ca2db4bb4b11,gimmick_states.cpp: cOm60 R0_move in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
 func_001B51B0,0x001B51B0,asm,,,,,gimmick_states.cpp: cOmb3 moveToPoint in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
 func_001B5B30,0x001B5B30,asm,,,,,gimmick_states.cpp: cOmb5 R0_wait in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
-func_001BD430,0x001BD430,asm,,,,,gimmick_states.cpp: cOmDoor checkTouch in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+func_001BD430,0x001BD430,decomp,func_001BD430,src/cod/001bd430.c,a971489,cefd1b4b7f29,gimmick_states.cpp: cOmDoor checkTouch in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
 func_001C0678,0x001C0678,asm,,,,,weapon_states.cpp: cOmItem R0_wait in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
 func_001C8288,0x001C8288,asm,,,,,weapon_states.cpp: cOmThrow R1_throw in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
-func_001CCA08,0x001CCA08,asm,,,,,weapon_states.cpp: cOmWeapon R1_orbit in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+cOmWeapon_moveCircleTarget,0x001CCA08,decomp,cOmWeapon_moveCircleTarget,src/cod/001cca08.cc,a971489,04e1f7757816,weapon_states.cpp: cOmWeapon R1_orbit in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
 func_001CD1A0,0x001CD1A0,asm,,,,,weapon_states.cpp: cOmWeapon R1_shotAbove in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
-func_001CD9C0,0x001CD9C0,asm,,,,,weapon_states.cpp: cOmWeapon R1_homing in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+func_001CD9C0,0x001CD9C0,decomp,func_001CD9C0,src/cod/001cd9c0.c,a971489,c3247b6be8d2,weapon_states.cpp: cOmWeapon R1_homing in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
 func_001CE6C8,0x001CE6C8,asm,,,,,weapon_states.cpp: cOmWeapon R1_fly in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
 func_0010BE18,0x0010BE18,asm,,,,,states_d.cpp: pl00 R1_wait in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
-func_00116A88,0x00116A88,asm,,,,,states_d.cpp: pl00 R1_mashBlow in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+func_00116A88,0x00116A88,decomp,func_00116A88,src/cod/00116a88.cc,a971489,a742039e690d,states_d.cpp: pl00 R1_mashBlow in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
 func_0011D4B0,0x0011D4B0,asm,,,,,states_d.cpp: pl00 R1_catched07 in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
-func_0011E1E0,0x0011E1E0,asm,,,,,states_d.cpp: pl00 R1_catched13 in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
-func_0011E748,0x0011E748,asm,,,,,states_d.cpp: pl00 R1_catched14 in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+func_0011E1E0,0x0011E1E0,decomp,func_0011E1E0,src/cod/0011e1e0.c,a971489,e1ee2039707c,states_d.cpp: pl00 R1_catched13 in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+func_0011E748,0x0011E748,decomp,func_0011E748,src/cod/0011e748.c,a971489,b5b244561c74,states_d.cpp: pl00 R1_catched14 in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
 func_0011F810,0x0011F810,asm,,,,,states_d.cpp: pl00 R1_catched18 in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+func_00319970,0x00319970,decomp,func_00319970,src/cod/00319970.c,a971489,f5069e37280c,map_objects.cpp: inside func_00318B58, which calls it
+func_00318B58,0x00318B58,asm,,,,,map_objects.cpp: objScroll::move in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+func_001410A8,0x001410A8,decomp,func_001410A8,src/cod/001410a8.c,a971489,a7783662bab2,cockpit_parts.cpp
+func_00143670,0x00143670,decomp,func_00143670,src/cod/00143670.c,a971489,f05b639f833c,cockpit_parts.cpp
+func_0013E0B0,0x0013E0B0,asm,,,,,cockpit_parts.cpp: cCockGetPoint::move in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+func_0013E970,0x0013E970,asm,,,,,cockpit_parts.cpp: cCockLastBossBar::move in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+func_0028F108,0x0028F108,decomp,func_0028F108,src/cod/0028f108.c,a971489,07370c9e348c,enemy_bars.cpp
+func_0028F5B0,0x0028F5B0,decomp,func_0028F5B0,src/cod/0028f5b0.c,a971489,f98f9e6ea612,enemy_bars.cpp
+func_0013F5D0,0x0013F5D0,asm,,,,,mid_boss_bars.cpp: cCockMiddleBoss::move in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+func_00142060,0x00142060,asm,,,,,player_bar.cpp: cCockPlBar::move in no-thanks-bro/god-hand-decomp 811ae20 (its C++ and the disassembly)
+func_001F2D60,0x001F2D60,decomp,func_001F2D60,src/cod/001f2d60.c,a971489,2479d6eef5c8,arena_panel.cpp
+func_001F3118,0x001F3118,decomp,func_001F3118,src/cod/001f3118.c,a971489,31adbea4f275,arena_panel.cpp
+func_001F32A0,0x001F32A0,decomp,func_001F32A0,src/cod/001f32a0.c,a971489,e7af743310ce,arena_panel.cpp
+cAreaCamManager_easeCamera,0x00137F38,decomp,cAreaCamManager_easeCamera,src/cod/00137f38.c,a971489,bd56ba8a8ec8,area_camera.cpp
+func_002F3F30,0x002F3F30,decomp,func_002F3F30,src/cod/002f3f30.c,a971489,aca613d3f0d2,area_camera.cpp

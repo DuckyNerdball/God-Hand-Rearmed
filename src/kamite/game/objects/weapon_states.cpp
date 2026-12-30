@@ -122,7 +122,7 @@ namespace kamite::game::objects
             h.call(kSplash, 0x1C86BCu, {h.s()});
         }
 
-        // ==== cOmWeapon, circling an object (+0x690): func_001CCA08 (R1_orbit) ====
+        // ==== cOmWeapon, circling an object (+0x690): cOmWeapon_moveCircleTarget (R1_orbit) ====
         // Rises until it is 2 above it, then circles, faster and faster, up to 20 degrees a frame; 300 frames of each at most.
         template <class Env>
         void weaponCircles(Weapon<Env> &h)
@@ -971,7 +971,7 @@ namespace kamite::game::objects
         }
 
         constexpr Function kItem{"func_001C0678", 0x1C0678u, 0x1A50u, 0xE0u, 0x684u}, kThrown{"func_001C8288", 0x1C8288u, 0x460u, 0x130u, 0x62Cu},
-            kCircles{"func_001CCA08", 0x1CCA08u, 0x3D4u, 0xE0u, 0x6B0u}, kDrops{"func_001CD1A0", 0x1CD1A0u, 0x608u, 0x120u, 0x678u},
+            kCircles{"cOmWeapon_moveCircleTarget", 0x1CCA08u, 0x3D4u, 0xE0u, 0x6B0u}, kDrops{"func_001CD1A0", 0x1CD1A0u, 0x608u, 0x120u, 0x678u},
             kHomes{"func_001CD9C0", 0x1CD9C0u, 0x6A8u, 0x160u, 0x680u}, kFliesOff{"func_001CE6C8", 0x1CE6C8u, 0x1A8u, 0xA0u, 0x664u};
     }
 

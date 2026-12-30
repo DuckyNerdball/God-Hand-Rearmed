@@ -1,0 +1,94 @@
+#native src/kamite/game/hud/enemy_bars.cpp kamite::game::hud::registerEnemyBarNatives
+# The health bars over the enemies (src/kamite/game/hud/enemy_bars.cpp), without the Sway Bar's gauge (KAMITE_SWAY_BAR=0)
+
+fn func_0028F108 0x28F108 em
+f F0 @s+100
+F 660 @s+200
+a 1 @s+900 @s+230 @s+220
+r 2DB6B0 @a
+x 30A370
+i 30A370 1 16
+i 1F7DF8 0 16
+q 1F7DF8 f0..12 f0..4 f4 f10 f9.99
+g 5CAFF0 @s+A00
+g a+B0 f-9..9
+g a+B4 f-2..2
+g a+B8 f-9..9
+g s+100 f-9..9
+g s+104 f-2..2
+g s+108 f-9..9
+g s+10C f1
+g s+C00 f-9..9
+g s+C04 f-1..1
+g s+C08 f-9..9
+g s+C10 f-9..9
+g s+C14 f-1..1
+g s+C18 f-9..9
+g s+900 f-9..9
+g s+904 f-9..9
+g s+908 f-9..9
+g s+90C f1 f0..2
+g s+220 f-9..9
+g s+224 f-9..9
+g s+228 f-9..9
+g s+230 f-9..9
+g s+234 f-9..9
+g s+238 f-9..9
+r 2AA410 @s+300 @s+400 @s+500 @s+600
+g s+34C 0..FFFFFFFF
+f 62C:2 0 4 FFFB FFFF
+f 630 f0..1 f0.001 f0.0011 f0.0009 f0 f1
+f 634 f0 f1 f50 f100
+f 638 f0..1
+f 63C f0..1 f0.001 f0.0014 f0.00143 f0.0012 f0
+f 644 f0..1 f0..1 f1 f0.0001 f0.00011 f0.00009 f0 38D1B717
+f 548:2 64 64 1 2 32 7FFF FFFF
+f 54A:2 0 1 32 64 7FFF FFFF
+f 564 209 223 200 208 224 FFFFFFFF
+f 2AC 0..FFFFFFFF
+
+fn func_0028F5B0 0x28F5B0 em
+f F0 @s+100
+F 660 @s+200
+a 1 @s+900 @s+230 @s+220
+r 2DB6B0 @a
+x 30A370
+i 30A370 1 16
+i 1F7DF8 0 16
+q 1F7DF8 f0..12 f0..4 f4 f10 f9.99
+g 5CAFF0 @s+A00
+g a+B0 f-9..9
+g a+B4 f-2..2
+g a+B8 f-9..9
+g s+100 f-9..9
+g s+104 f-2..2
+g s+108 f-9..9
+g s+10C f1
+g s+C00 f-9..9
+g s+C04 f-1..1
+g s+C08 f-9..9
+g s+C10 f-9..9
+g s+C14 f-1..1
+g s+C18 f-9..9
+g s+900 f-9..9
+g s+904 f-9..9
+g s+908 f-9..9
+g s+90C f1 f0..2
+g s+220 f-9..9
+g s+224 f-9..9
+g s+228 f-9..9
+g s+230 f-9..9
+g s+234 f-9..9
+g s+238 f-9..9
+r 2AA410 @s+300 @s+400 @s+500 @s+600
+g s+34C 0..FFFFFFFF
+f 62C:2 0 4 FFFB FFFF
+f 630 f0..1 f0.001 f0.0011 f0.0009 f0 f1
+f 634 f0 f1 f50 f100
+f 638 f0..1
+f 63C f0..1 f0.001 f0.0014 f0.00143 f0.0012 f0
+f 644 f0..1 f0..1 f1 f0.0001 f0.00011 f0.00009 f0 38D1B717
+f 548:2 64 64 1 2 32 7FFF FFFF
+f 54A:2 0 1 32 64 7FFF FFFF
+f 564 209 223 200 208 224 FFFFFFFF
+f 2AC 0..FFFFFFFF

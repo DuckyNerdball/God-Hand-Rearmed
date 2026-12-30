@@ -5,7 +5,7 @@
 // callee (generated, a K1 native with the generated one as its exact fallback, or ChkLine replayed); every taken
 // back-edge s.loop(); the fps60 hooks are cloth_pace.h on s.pace. Included by cloth_step.inc.
 
-template <class Env> void gen_104010(StepCpu<Env> &s); // func_00104010_0x104010
+template <class Env> void gen_104010(StepCpu<Env> &s); // PenClothMove_0x104010
 template <class Env> void gen_31D000(StepCpu<Env> &s); // fRand0_1_0x31d000
 template <class Env> void gen_31D020(StepCpu<Env> &s); // fRand1_1_0x31d020
 template <class Env> void gen_30F518(StepCpu<Env> &s); // func_0030F518_0x30f518
@@ -35,7 +35,7 @@ template <class Env> void gen_107360(StepCpu<Env> &s); // penClothAtCkParallel_0
 template <class Env> void gen_106218(StepCpu<Env> &s); // penClothAtMake_0x106218
 template <class Env> void gen_147568(StepCpu<Env> &s); // MtxInverse_0x147568
 
-// ---- 0x104010 func_00104010_0x104010 (58 jal, 6 back-edges, hooks km_fps60_cloth_sway km_fps60_cloth_wind km_fps60_cloth_gravity_table km_fps60_cloth_gravity km_fps60_cloth_global_wind km_fps60_cloth_push km_fps60_cloth_flare km_fps60_cloth_spring_f2 km_fps60_cloth_spring_f2 km_fps60_cloth_spring_f1 km_fps60_cloth_spring_f1 km_fps60_cloth_damp) ----
+// ---- 0x104010 PenClothMove_0x104010 (58 jal, 6 back-edges, hooks km_fps60_cloth_sway km_fps60_cloth_wind km_fps60_cloth_gravity_table km_fps60_cloth_gravity km_fps60_cloth_global_wind km_fps60_cloth_push km_fps60_cloth_flare km_fps60_cloth_spring_f2 km_fps60_cloth_spring_f2 km_fps60_cloth_spring_f1 km_fps60_cloth_spring_f1 km_fps60_cloth_damp) ----
 template <class Env>
 void gen_104010(StepCpu<Env> &s)
 {

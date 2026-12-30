@@ -26,7 +26,7 @@ namespace kamite::native::dead_frames
     inline constexpr Reach kReach[] = {
         {0x00100CE0u, 0x810u}, // cPartner_moveHover
         {0x00101E28u, 0x010u}, // Tramp_001F7DF8_00101E28
-        {0x00104010u, 0x760u}, // func_00104010
+        {0x00104010u, 0x760u}, // PenClothMove
         {0x00106218u, 0x240u}, // penClothAtMake
         {0x001067B8u, 0x250u}, // penClothAtCk
         {0x00106BF8u, 0x270u}, // penClothAtCkBorder
@@ -639,13 +639,13 @@ namespace kamite::native::dead_frames
         {0x00282A18u, 0x560u}, // func_00282A18
         {0x00282BB0u, 0x570u}, // func_00282BB0
         {0x002856C0u, 0xEA0u}, // func_002856C0
-        {0x00285F78u, 0x13B0u}, // cEm00_stepPatrolAttackDrop
+        {0x00285F78u, 0x13B0u}, // cEma2_stepPatrolAttackDrop
         {0x002865F0u, 0x560u}, // func_002865F0
-        {0x002866F8u, 0x830u}, // cEm00_updateKnockDrift
+        {0x002866F8u, 0x830u}, // cEma2_updateKnockDrift
         {0x00286AA8u, 0x820u}, // func_00286AA8
         {0x00286D10u, 0x820u}, // func_00286D10
         {0x00287090u, 0x560u}, // func_00287090
-        {0x00287268u, 0x560u}, // cEm00_stepGrowlWhileActive
+        {0x00287268u, 0x560u}, // cEma2_stepGrowlWhileActive
         {0x002873B8u, 0x840u}, // func_002873B8
         {0x00287E50u, 0x570u}, // func_00287E50
         {0x002880C8u, 0x560u}, // func_002880C8
@@ -656,7 +656,7 @@ namespace kamite::native::dead_frames
         {0x002887D0u, 0x560u}, // func_002887D0
         {0x00288A58u, 0x570u}, // func_00288A58
         {0x00288B78u, 0x570u}, // func_00288B78
-        {0x00288C98u, 0x100u}, // cEm00_stepFadeOutAndRelease
+        {0x00288C98u, 0x100u}, // cEma2_stepFadeOutAndRelease
         {0x002890A0u, 0x100u}, // func_002890A0
         {0x00289E38u, 0xEA0u}, // func_00289E38
         {0x0028A560u, 0x560u}, // func_0028A560
@@ -699,7 +699,7 @@ namespace kamite::native::dead_frames
         uint32_t from, to;
     };
     inline constexpr Keep kKeep[] = {
-        {0x00104010u, 0u, 0u},       // func_00104010 (the cloth step)
+        {0x00104010u, 0u, 0u},       // PenClothMove (the cloth step)
         {0x001329C0u, 0x0E0u, 0x0F0u}, // func_001329C0 (the floor): its frame +0x80..+0x8F
         {0x001329C0u, 0x100u, 0x110u}, // func_001329C0: its frame +0x60..+0x6F
         {0x00152A20u, 0x100u, 0x120u}, // IK_InverseKinematics: its frame +0x90..+0xAF

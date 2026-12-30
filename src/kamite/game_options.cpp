@@ -1004,11 +1004,9 @@ namespace kamite
             g_gaugeOnly = enemy;
         }
 
-        // EnemyReg: the register holding the enemy; LagId: the bar's damage lag entry (2, or 3 in the flash layout).
-        template <int EnemyReg, int LagId>
-        void swayBar(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        // LagId: the bar's damage lag entry (2, or 3 in the flash layout).
+        void drawSwayBar(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t enemy, int LagId)
         {
-            const uint32_t enemy = GPR_U32(ctx, EnemyReg);
             if (!inGuest(enemy))
                 return;
             const bool gaugeOnly = enemy == g_gaugeOnly; // a mid-boss: its health bar was drawn hidden, only the gauge shows
@@ -1087,6 +1085,9 @@ namespace kamite
             if (gaugeOnly)
                 midBossRestore(rdram); // the mid-boss's flag and its layout's hide back at once
         }
+        // EnemyReg: the register holding the enemy (the recompiled bars' hooks; the native ones call afterEnemyBar).
+        template <int EnemyReg, int LagId>
+        void swayBarHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime) { drawSwayBar(rdram, ctx, runtime, GPR_U32(ctx, EnemyReg), LagId); }
 
         // Bosses (K, Nov 12): the same gauge under the boss health bar on the HUD (cCockBossBar: a cIDBase whose +0x9C is
         // the boss, +0xBC the health fill, +0xC0 the damage lag; drawn by IdDrawObj_transIfShown 0x13CF20). Shown once the
@@ -1668,8 +1669,8 @@ namespace kamite
         ps2xRegisterHostHook("km_ball_buster_damage", &ballBusterDamage);
         ps2xRegisterHostHook("km_ball_buster_motion", &ballBusterMotion);
         ps2xSetPatchFlag("ball_buster_women", envOn("KAMITE_BALL_BUSTER_WOMEN"));
-        ps2xRegisterHostHook("km_sway_bar_s3", &swayBar<19, 2>);
-        ps2xRegisterHostHook("km_sway_bar_s2", &swayBar<18, 3>);
+        ps2xRegisterHostHook("km_sway_bar_s3", &swayBarHook<19, 2>);
+        ps2xRegisterHostHook("km_sway_bar_s2", &swayBarHook<18, 3>);
         ps2xRegisterHostHook("km_sway_bar_boss", &bossSwayBar);
         ps2xRegisterHostHook("km_sway_bar_last_boss", &lastBossSwayBar);
         ps2xRegisterHostHook("km_sway_bar_middle", &middleSwayBar);
@@ -1821,6 +1822,12 @@ namespace kamite
     bool swayBar()
     {
         return ps2xPatchFlag("sway_bar");
+    }
+
+    void afterEnemyBar(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t enemy, int lagId)
+    {
+        if (swayBar())
+            drawSwayBar(rdram, ctx, runtime, enemy, lagId);
     }
 
     void swayBarFrame(uint8_t *rdram)
