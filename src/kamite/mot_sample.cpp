@@ -1,3 +1,4 @@
+#include "kamite/game/same_math.h"
 #include "kamite/mot_sample.h"
 
 #include <algorithm>
@@ -34,7 +35,7 @@ namespace kamite::mot_sample
         float windNear(float a, float near)
         {
             constexpr float kTurn = 6.2831853f;
-            return a + kTurn * std::round((near - a) / kTurn);
+            return a + kTurn * same::round((near - a) / kTurn);
         }
     }
 
@@ -107,8 +108,8 @@ namespace kamite::mot_sample
 
     void eulerMatrix(const float e[3], float r[3][3])
     {
-        const float cx = std::cos(e[0]), sx = std::sin(e[0]), cy = std::cos(e[1]), sy = std::sin(e[1]), cz = std::cos(e[2]),
-                    sz = std::sin(e[2]);
+        const float cx = same::cos(e[0]), sx = same::sin(e[0]), cy = same::cos(e[1]), sy = same::sin(e[1]), cz = same::cos(e[2]),
+                    sz = same::sin(e[2]);
         r[0][0] = cy * cz, r[0][1] = sx * sy * cz - cx * sz, r[0][2] = cx * sy * cz + sx * sz;
         r[1][0] = cy * sz, r[1][1] = sx * sy * sz + cx * cz, r[1][2] = cx * sy * sz - sx * cz;
         r[2][0] = -sy, r[2][1] = sx * cy, r[2][2] = cx * cy;
@@ -136,8 +137,8 @@ namespace kamite::mot_sample
     Quat eulerQuat(const float e[3])
     {
         // qz qy qx (R = Rz Ry Rx), straight from the half angles
-        const float cx = std::cos(e[0] * 0.5f), sx = std::sin(e[0] * 0.5f), cy = std::cos(e[1] * 0.5f),
-                    sy = std::sin(e[1] * 0.5f), cz = std::cos(e[2] * 0.5f), sz = std::sin(e[2] * 0.5f);
+        const float cx = same::cos(e[0] * 0.5f), sx = same::sin(e[0] * 0.5f), cy = same::cos(e[1] * 0.5f),
+                    sy = same::sin(e[1] * 0.5f), cz = same::cos(e[2] * 0.5f), sz = same::sin(e[2] * 0.5f);
         return Quat{cz * cy * cx + sz * sy * sx, cz * cy * sx - sz * sy * cx, cz * sy * cx + sz * cy * sx,
                     sz * cy * cx - cz * sy * sx};
     }
@@ -156,8 +157,8 @@ namespace kamite::mot_sample
         float ka = 1.0f - u, kb = u;
         if (d < 0.9995f)
         {
-            const float th = std::acos(d), s = std::sin(th);
-            ka = std::sin((1.0f - u) * th) / s, kb = std::sin(u * th) / s;
+            const float th = same::acos(d), s = same::sin(th);
+            ka = same::sin((1.0f - u) * th) / s, kb = same::sin(u * th) / s;
         }
         Quat q{ka * a.w + kb * b.w, ka * a.x + kb * b.x, ka * a.y + kb * b.y, ka * a.z + kb * b.z};
         const float n = std::sqrt(q.w * q.w + q.x * q.x + q.y * q.y + q.z * q.z);
@@ -166,15 +167,15 @@ namespace kamite::mot_sample
 
     bool eulerNear(const float r[3][3], const float near[3], float out[3])
     {
-        const float x0 = std::atan2(r[2][1], r[2][2]);
+        const float x0 = same::atan2(r[2][1], r[2][2]);
         const float xs[3] = {x0, x0 + 3.14159265f, near[0]}; // the two branches; at y = +-90 deg any x
         float best = 1e30f;
         for (const float x : xs)
         {
-            const float c = std::cos(x), s = std::sin(x);
+            const float c = same::cos(x), s = same::sin(x);
             const float p01 = r[0][1] * c - r[0][2] * s, p11 = r[1][1] * c - r[1][2] * s;
             const float p20 = r[2][0], p22 = r[2][1] * s + r[2][2] * c;
-            const float e[3] = {windNear(x, near[0]), windNear(std::atan2(-p20, p22), near[1]), windNear(std::atan2(-p01, p11), near[2])};
+            const float e[3] = {windNear(x, near[0]), windNear(same::atan2(-p20, p22), near[1]), windNear(same::atan2(-p01, p11), near[2])};
             float check[3][3];
             eulerMatrix(e, check);
             float err = 0.0f;

@@ -521,6 +521,13 @@ namespace
     }
 }
 
+int sameEverywhere(); // same_everywhere.cpp: prints what is wrong, returns how much
+
+namespace
+{
+    void testSameEverywhere() { CHECK_EQ(sameEverywhere(), 0); }
+}
+
 int main()
 {
     const struct
@@ -536,6 +543,7 @@ int main()
         {"tar.gz extraction", testTarGz},
         {"steam shortcuts.vdf", testSteamShortcuts},
         {"old setting names", testOldSettingNames},
+        {"the same floats everywhere", testSameEverywhere},
     };
     for (const auto &test : tests)
     {

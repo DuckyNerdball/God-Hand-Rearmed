@@ -4,6 +4,7 @@
 // fps60 flag on these replace the asm's instruction on every frame, the even frames included (display false).
 #pragma once
 
+#include "kamite/game/same_math.h"
 #include <algorithm>
 #include <cmath>
 
@@ -34,14 +35,14 @@ namespace kamite::cloth_pace
     // mfc1 t0,f20 (0x105F24): the velocity's damping, d^f.
     inline float damp(float d, float f)
     {
-        return f == 1.0f ? d : f == 0.5f ? std::sqrt(std::max(d, 0.0f)) : std::pow(std::max(d, 0.0f), f);
+        return f == 1.0f ? d : f == 0.5f ? std::sqrt(std::max(d, 0.0f)) : same::pow(std::max(d, 0.0f), f);
     }
     // lwc1 f,0x4C(s4) (0x105374, 0x105590, 0x1057A8, 0x1059B8): the springs' k, 1 - (1 - k)^f.
     inline float spring(float k, float f)
     {
         if (f == 1.0f || k >= 1.0f)
             return k;
-        return 1.0f - (f == 0.5f ? std::sqrt(std::max(1.0f - k, 0.0f)) : std::pow(std::max(1.0f - k, 0.0f), f));
+        return 1.0f - (f == 0.5f ? std::sqrt(std::max(1.0f - k, 0.0f)) : same::pow(std::max(1.0f - k, 0.0f), f));
     }
 
     // The same through a pace (the native's generated step) or a plain display flag (fraction 0.5: the sandbox's bench).

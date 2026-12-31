@@ -40,6 +40,7 @@
 #include "kamite/game/motion_step.h"
 #include "kamite/game/guest_call.h" // guest::siteOf: a native's call shows its original site to the caller tests
 #include "kamite/game/enemies/enemy_steps.h"
+#include "kamite/game/same_math.h"
 #include "kamite/game/step_hold.h"
 #include "kamite/cloth_pace.h"
 
@@ -1319,7 +1320,7 @@ namespace kamite
         {
             const double frames = static_cast<double>(gameFrames(rdram)) / game::rate::k() + Add;
             const uint32_t period = GPR_U32(ctx, 19);
-            ctx->f[12] = static_cast<float>(period != 0u ? std::fmod(frames, static_cast<double>(period)) : 0.0);
+            ctx->f[12] = static_cast<float>(period != 0u ? same::fmod(frames, static_cast<double>(period)) : 0.0);
         }
 
         // The stage 5 cannon minigame at 60 (r501, K Nov 7, case cannon_minigame_too_fast): its tasks sleep(1) and step
@@ -1432,7 +1433,7 @@ namespace kamite
         // func_00318B58's camera-locked dome: V += (counter & 0xFF) / 256 (mul.s f0,f2,f0 at 0x319088): half the count.
         void mapScrollCounter(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            ctx->f[0] = std::fmod(static_cast<float>(gameFrames(rdram)) * perUpdate(), 256.0f) * ctx->f[0];
+            ctx->f[0] = same::fmod(static_cast<float>(gameFrames(rdram)) * perUpdate(), 256.0f) * ctx->f[0];
         }
         // func_00318B58's wobble phase: the counter as a float in f3 (both paths meet at 0x3191A0): half of it.
         void mapScrollPhase(uint8_t *, R5900Context *ctx, PS2Runtime *) { ctx->f[3] *= perUpdate(); }
@@ -1706,8 +1707,8 @@ namespace kamite
         };
         void eulerMatrix(const float e[3], float r[3][3]) // Rz Ry Rx
         {
-            const float cx = std::cos(e[0]), sx = std::sin(e[0]), cy = std::cos(e[1]), sy = std::sin(e[1]),
-                        cz = std::cos(e[2]), sz = std::sin(e[2]);
+            const float cx = same::cos(e[0]), sx = same::sin(e[0]), cy = same::cos(e[1]), sy = same::sin(e[1]),
+                        cz = same::cos(e[2]), sz = same::sin(e[2]);
             r[0][0] = cy * cz, r[0][1] = sx * sy * cz - cx * sz, r[0][2] = cx * sy * cz + sx * sz;
             r[1][0] = cy * sz, r[1][1] = sx * sy * sz + cx * cz, r[1][2] = cx * sy * sz - sx * cz;
             r[2][0] = -sy, r[2][1] = sx * cy, r[2][2] = cx * cy;
@@ -1732,7 +1733,7 @@ namespace kamite
         float quatDot(const Quat &a, const Quat &b) { return a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z; }
         float quatAngleDeg(const Quat &a, const Quat &b)
         {
-            return 2.0f * std::acos(std::min(1.0f, std::fabs(quatDot(a, b)))) * 57.29578f;
+            return 2.0f * same::acos(std::min(1.0f, std::fabs(quatDot(a, b)))) * 57.29578f;
         }
         Quat quatSlerp(const Quat &a, Quat b, float u)
         {
@@ -1742,8 +1743,8 @@ namespace kamite
             float ka = 1.0f - u, kb = u;
             if (d < 0.9995f)
             {
-                const float th = std::acos(d), s = std::sin(th);
-                ka = std::sin((1.0f - u) * th) / s, kb = std::sin(u * th) / s;
+                const float th = same::acos(d), s = same::sin(th);
+                ka = same::sin((1.0f - u) * th) / s, kb = same::sin(u * th) / s;
             }
             Quat q{ka * a.w + kb * b.w, ka * a.x + kb * b.x, ka * a.y + kb * b.y, ka * a.z + kb * b.z};
             const float n = std::sqrt(quatDot(q, q));
@@ -1752,23 +1753,23 @@ namespace kamite
         float windNear(float a, float near)
         {
             constexpr float kTurn = 6.2831853f;
-            return a + kTurn * std::round((near - a) / kTurn);
+            return a + kTurn * same::round((near - a) / kTurn);
         }
         // The Euler angles (Rz Ry Rx) of r nearest `near` (each angle wound within half a turn of it); false if none
         // rebuilds r.
         bool eulerNear(const float r[3][3], const float near[3], float out[3])
         {
-            const float x0 = std::atan2(r[2][1], r[2][2]);
+            const float x0 = same::atan2(r[2][1], r[2][2]);
             const float xs[3] = {x0, x0 + 3.14159265f, near[0]}; // the two branches; at y = +-90 deg any x
             float best = 1e30f;
             for (const float x : xs)
             {
-                const float c = std::cos(x), s = std::sin(x);
+                const float c = same::cos(x), s = same::sin(x);
                 // r Rx(-x) = Rz Ry: y and z from it
                 const float p01 = r[0][1] * c - r[0][2] * s, p11 = r[1][1] * c - r[1][2] * s;
                 const float p20 = r[2][0], p22 = r[2][1] * s + r[2][2] * c;
-                const float e[3] = {windNear(x, near[0]), windNear(std::atan2(-p20, p22), near[1]),
-                                    windNear(std::atan2(-p01, p11), near[2])};
+                const float e[3] = {windNear(x, near[0]), windNear(same::atan2(-p20, p22), near[1]),
+                                    windNear(same::atan2(-p01, p11), near[2])};
                 float check[3][3];
                 eulerMatrix(e, check);
                 float err = 0.0f;
@@ -1857,7 +1858,7 @@ namespace kamite
                 {
                     between(part[i] + 0x110u, scales[0][i], scales[1][i]);
                     const float *a = anchors[0][i], *b = anchors[1][i];
-                    if (std::hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) <= kSeamAnchorJump)
+                    if (same::hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) <= kSeamAnchorJump)
                         between(anchorOf(i), a, b);
                 }
                 float e[3];

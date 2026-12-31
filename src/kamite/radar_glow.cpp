@@ -9,6 +9,7 @@
 // with the glow painted over the floor's outer band (the disc measured on that image). PS2-resolution route: the eight
 // least-used opaque CLUT entries (one to three texels each, inside the orange and tan blips, which move to their
 // nearest other colours) become a ramp from the floor's colour to the glow's, and the band is painted with it.
+#include "kamite/game/same_math.h"
 #include "kamite/radar_glow.h"
 
 #include "kamite/disc_files.h"
@@ -132,7 +133,7 @@ namespace kamite::radar_glow
                 return kStrength * f * f;
             }
             const float t = (r - inner) / (floorR - inner), s = t * t * (3.0f - 2.0f * t);
-            return kStrength * std::pow(s, 1.4f);
+            return kStrength * same::pow(s, 1.4f);
         }
 
         // PS2-resolution glow: texels and CLUT.
@@ -202,7 +203,7 @@ namespace kamite::radar_glow
                 for (int c = 0; c < 3; ++c)
                 {
                     const float v = static_cast<float>(floor[static_cast<size_t>(c)]) * (1.0f - w) + kGlow[c] * w;
-                    e[c] = static_cast<uint8_t>(std::lround(std::clamp(v, 0.0f, 255.0f)));
+                    e[c] = static_cast<uint8_t>(same::lround(std::clamp(v, 0.0f, 255.0f)));
                     pal[static_cast<size_t>(rampIndex[i])][static_cast<size_t>(c)] = e[c];
                 }
                 e[3] = 0x80;
@@ -213,7 +214,7 @@ namespace kamite::radar_glow
             {
                 for (int x = 0; x < kWidth; ++x)
                 {
-                    const float r = std::hypot(static_cast<float>(x) + 0.5f - disc.cx, static_cast<float>(y) + 0.5f - disc.cy);
+                    const float r = same::hypot(static_cast<float>(x) + 0.5f - disc.cx, static_cast<float>(y) + 0.5f - disc.cy);
                     const float w = glowWeight(r, disc);
                     if (w <= 0.0f)
                         continue;
@@ -264,12 +265,12 @@ namespace kamite::radar_glow
             {
                 for (int x = 0; x < image.width; ++x)
                 {
-                    const float w = glowWeight(std::hypot(static_cast<float>(x) + 0.5f - disc.cx, static_cast<float>(y) + 0.5f - disc.cy), disc);
+                    const float w = glowWeight(same::hypot(static_cast<float>(x) + 0.5f - disc.cx, static_cast<float>(y) + 0.5f - disc.cy), disc);
                     if (w <= 0.0f)
                         continue;
                     uint8_t *p = &image.rgba[(static_cast<size_t>(y) * image.width + x) * 4u];
                     for (int c = 0; c < 3; ++c)
-                        p[c] = static_cast<uint8_t>(std::lround(std::clamp(static_cast<float>(p[c]) * (1.0f - w) + kGlow[c] * w, 0.0f, 255.0f)));
+                        p[c] = static_cast<uint8_t>(same::lround(std::clamp(static_cast<float>(p[c]) * (1.0f - w) + kGlow[c] * w, 0.0f, 255.0f)));
                 }
             }
             const auto out = hd_textures::generatedDir() / (glowName + ".png");

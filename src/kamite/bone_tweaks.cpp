@@ -4,6 +4,7 @@
 #include "kamite/dev_menu.h"
 #include "kamite/frame_patches.h"
 #include "kamite/function_hooks.h"
+#include "kamite/game/same_math.h"
 #include "kamite/game_layout.h"
 #include "kamite/log.h"
 #include "kamite/punish_fit.h"
@@ -98,7 +99,7 @@ namespace kamite::bone_tweaks
 
         Mat axisAngle(const Vec &k, float a)
         {
-            const float c = std::cos(a), s = std::sin(a), t = 1 - c;
+            const float c = same::cos(a), s = same::sin(a), t = 1 - c;
             return {t * k[0] * k[0] + c, t * k[0] * k[1] - s * k[2], t * k[0] * k[2] + s * k[1],
                     t * k[0] * k[1] + s * k[2], t * k[1] * k[1] + c, t * k[1] * k[2] - s * k[0],
                     t * k[0] * k[2] - s * k[1], t * k[1] * k[2] + s * k[0], t * k[2] * k[2] + c};
@@ -160,8 +161,8 @@ namespace kamite::bone_tweaks
         };
         Strand g_strands[2];
 
-        Mat rotX(float a) { const float c = std::cos(a), s = std::sin(a); return {1, 0, 0, 0, c, -s, 0, s, c}; }
-        Mat rotZ(float a) { const float c = std::cos(a), s = std::sin(a); return {c, -s, 0, s, c, 0, 0, 0, 1}; }
+        Mat rotX(float a) { const float c = same::cos(a), s = same::sin(a); return {1, 0, 0, 0, c, -s, 0, s, c}; }
+        Mat rotZ(float a) { const float c = same::cos(a), s = same::sin(a); return {c, -s, 0, s, c, 0, 0, 0, 1}; }
         Mat transpose(const Mat &m) { return {m[0], m[3], m[6], m[1], m[4], m[7], m[2], m[5], m[8]}; }
 
         void stepStrand(Strand &st, const characters::HairStrand &cfg, const Bone &head, float dt, const characters::Hair &lim)
@@ -183,7 +184,7 @@ namespace kamite::bone_tweaks
                         g = g_tune[2].load(std::memory_order_relaxed) * 9.8f, w = g_tune[3].load(std::memory_order_relaxed);
             const Vec down{0, -1, 0};
             const Vec gdev = mulf(sub(down, applyRot(rh, down)), g); // nothing while the head is upright
-            const float gust = 0.6f + 0.4f * std::sin(g_clock * 1.3f) + 0.3f * std::sin(g_clock * 3.7f + 1.0f);
+            const float gust = 0.6f + 0.4f * same::sin(g_clock * 1.3f) + 0.3f * same::sin(g_clock * 3.7f + 1.0f);
             const Vec wind = mulf(unit(Vec{1.0f, 0.0f, 0.35f}), w * gust);
             Vec acc = add(add(mulf(sub(restTip, st.tip), k), gdev), wind);
             acc = sub(acc, mulf(sub(st.vel, rootVel), c));
@@ -194,8 +195,8 @@ namespace kamite::bone_tweaks
             // each within its limits; a hinged strand only pitches.
             const Vec dl = applyRot(transpose(rh), unit(sub(st.tip, root)));
             constexpr float kRad = 3.14159265f / 180.0f;
-            float pitch = std::atan2(dl[2], -dl[1]) - std::atan2(rest[2], -rest[1]);
-            float roll = std::asin(std::clamp(dl[0], -1.0f, 1.0f)) - std::asin(std::clamp(rest[0], -1.0f, 1.0f));
+            float pitch = same::atan2(dl[2], -dl[1]) - same::atan2(rest[2], -rest[1]);
+            float roll = same::asin(std::clamp(dl[0], -1.0f, 1.0f)) - same::asin(std::clamp(rest[0], -1.0f, 1.0f));
             if (cfg.hinge)
             {
                 pitch = std::clamp(pitch, -lim.sideSwing * kRad, lim.sideSwing * kRad);
@@ -287,10 +288,10 @@ namespace kamite::bone_tweaks
             auto row = [](const Bone &m, int r) { return Vec{m.m[r * 4], m.m[r * 4 + 1], m.m[r * 4 + 2]}; };
             const Vec px = unit(row(p, 0)), py = unit(row(p, 1)), pz = unit(row(p, 2));
             const Vec by = row(b, 1);
-            const float jiggle = std::atan2(dot(by, pz), dot(by, py));
+            const float jiggle = same::atan2(dot(by, pz), dot(by, py));
             constexpr float kRad = 3.14159265f / 180.0f;
             const float angle = jiggle * scale * (1.0f - hold) + (scale - 1.0f) * kMoneyDroop * kRad;
-            const float c = std::cos(angle), sn = std::sin(angle);
+            const float c = same::cos(angle), sn = same::sin(angle);
             const Vec rows[3] = {mulf(px, scale), mulf(add(mulf(py, c), mulf(pz, sn)), scale),
                                  mulf(sub(mulf(pz, c), mulf(py, sn)), scale)};
             for (int r = 0; r < 3; ++r)
@@ -374,7 +375,7 @@ namespace kamite::bone_tweaks
             sp.rest = rest;
         }
         void resetSpring(Spring &sp, const Vec &rest) { sp = Spring{rest, {0, 0, 0}, rest}; }
-        Mat rotY(float a) { const float c = std::cos(a), s = std::sin(a); return {c, 0, s, 0, 1, 0, -s, 0, c}; }
+        Mat rotY(float a) { const float c = same::cos(a), s = same::sin(a); return {c, 0, s, 0, 1, 0, -s, 0, c}; }
         Mat columns(const Vec &x, const Vec &y, const Vec &z) { return {x[0], y[0], z[0], x[1], y[1], z[1], x[2], y[2], z[2]}; }
         Mat scaled(const Mat &m, float s) { Mat r = m; for (float &v : r) v *= s; return r; }
 
@@ -385,7 +386,7 @@ namespace kamite::bone_tweaks
         // 130% with no rate compensation (a firmer bust lags less), x Money squared below 100%, and the limits are soft
         // (tanh), so a bigger bust always moves more and a hard move doesn't flatten the sizes. Run: about 18 / 31
         // degrees of pitch at 100 / 130%, idle 4 / 11.
-        float softLimit(float v, float limit) { return limit * std::tanh(v / limit); }
+        float softLimit(float v, float limit) { return limit * same::tanh(v / limit); }
 
         void placeJiggle(uint8_t *rdram, uint32_t model)
         {
@@ -421,7 +422,7 @@ namespace kamite::bone_tweaks
                 if (sv.address == parts[kBustBone])
                     gameBust.m = sv.original;
             const float s = money;
-            const float droop = (s - 1.0f) * kMoneyDroop * kRad, dc = std::cos(droop), ds = std::sin(droop);
+            const float droop = (s - 1.0f) * kMoneyDroop * kRad, dc = same::cos(droop), ds = same::sin(droop);
             const Vec px = unit(row(parent, 0)), py = unit(row(parent, 1)), pz = unit(row(parent, 2));
             const Vec ex = px, ey = add(mulf(py, dc), mulf(pz, ds)), ez = sub(mulf(pz, dc), mulf(py, ds));
             const Mat rb = columns(ex, ey, ez);
@@ -520,7 +521,7 @@ namespace kamite::bone_tweaks
             const float gain = own ? jig(kGain, money) * minSize * minSize : kJigFull[kGain] * rate * rate;
             const float side = 1.0f + (kJigFull[kSide] - 1.0f) * t;
             const Vec gy = row(gameBust, 1);
-            const float game = std::atan2(dot(gy, pz), dot(gy, py));
+            const float game = same::atan2(dot(gy, pz), dot(gy, py));
             float pitchOurs[2], yawOurs[2];
             for (int i = 0; i < 2; ++i)
             {
@@ -530,7 +531,7 @@ namespace kamite::bone_tweaks
             }
             if (stepDt > 0.0f)
             {
-                const float fade = std::exp(-stepDt / 1.5f); // the peaks fade over ~1.5 s
+                const float fade = same::exp(-stepDt / 1.5f); // the peaks fade over ~1.5 s
                 st.envGame = std::max(std::fabs(game), st.envGame * fade);
                 st.envOurs = std::max(0.5f * (std::fabs(pitchOurs[0]) + std::fabs(pitchOurs[1])), st.envOurs * fade);
             }
@@ -609,7 +610,7 @@ namespace kamite::bone_tweaks
             else if (changedMs >= 0 && nowMs - changedMs > 500)
             {
                 changedMs = -1;
-                const int saved = static_cast<int>(std::lround(value.load(std::memory_order_relaxed) * 100.0f));
+                const int saved = static_cast<int>(same::lround(value.load(std::memory_order_relaxed) * 100.0f));
                 if (!dev_menu::saveIniValue("Game", key, std::to_string(saved)))
                     KM_WARN(Game, key << ": could not write GHR.ini");
             }

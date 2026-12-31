@@ -31,7 +31,9 @@ endif()
 
 add_executable(ghr_unit_tests
     unit_tests.cpp
+    same_everywhere.cpp
     sinfl_impl.c
+    "${KAMITE_UNIT_ROOT}/src/kamite/game/same_math.cpp"
     "${KAMITE_UNIT_ROOT}/src/kamite/ini_file.cpp"
     "${KAMITE_UNIT_ROOT}/src/kamite/paths.cpp"
     "${KAMITE_UNIT_ROOT}/src/kamite/portal_file_chooser.cpp"
@@ -46,6 +48,14 @@ if(MSVC)
 else()
     target_compile_options(ghr_unit_tests PRIVATE -Wall -Wextra)
 endif()
+
+# The two about the game's floats: with the options the game's own code gets (the top-level CMakeLists.txt, src/CMakeLists.txt)
+if(MSVC)
+    set(KAMITE_UNIT_GAME_FLOATS "/fp:strict")
+else()
+    set(KAMITE_UNIT_GAME_FLOATS "-frounding-math;-ffp-contract=off;-fno-math-errno")
+endif()
+set_source_files_properties(same_everywhere.cpp "${KAMITE_UNIT_ROOT}/src/kamite/game/same_math.cpp" PROPERTIES COMPILE_OPTIONS "${KAMITE_UNIT_GAME_FLOATS}")
 
 add_test(NAME ghr_unit_tests COMMAND ghr_unit_tests)
 

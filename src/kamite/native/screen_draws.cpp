@@ -1,3 +1,4 @@
+#include "kamite/game/same_math.h"
 #include "kamite/native/screen_draws.h"
 
 #include "kamite/hud_layout.h"
@@ -258,8 +259,8 @@ namespace kamite::native::screen_draws
             std::memcpy(st[0], ram + at + 0x90u, 8), std::memcpy(st[1], ram + at + 0xC0u, 8);
             const auto half = [](uint32_t v, uint32_t i) { return static_cast<float>(static_cast<int16_t>(v >> (i * 16u))) / 16.0f; };
             const float x = half(puff[1], 0u) - half(puff[0], 0u), y = half(puff[1], 1u) - half(puff[0], 1u);
-            bend[0] += std::hypot(x, y);
-            bend[1] += std::hypot((st[1][0] - st[0][0]) * 512.0f - x, (st[1][1] - st[0][1]) * 512.0f - y);
+            bend[0] += same::hypot(x, y);
+            bend[1] += same::hypot((st[1][0] - st[0][0]) * 512.0f - x, (st[1][1] - st[0][1]) * 512.0f - y);
         }
         // (the widest haze puff is ~190 pixels, the others 600 and up)
         return edge == 0u && right - left < 300 * 16 && is(0x30u, 0x5000Cu, 0x47u) && is(0x50u, kPictureColour, 0x4Cu) && is(0x70u, 0x8000000044ull, 0x42u) &&

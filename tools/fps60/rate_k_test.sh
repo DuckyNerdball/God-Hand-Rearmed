@@ -17,5 +17,5 @@ print(' '.join(shlex.quote(a) for a in out))
 PY
 )
 cd "$(dirname "$0")/../.."
-eval g++ -std=c++20 -O1 -msse4.1 -w $FLAGS tools/fps60/rate_k_test.cpp -Wl,--unresolved-symbols=ignore-all -o /tmp/rate_k_test
+eval g++ -std=c++20 -O1 -msse4.1 -frounding-math -ffp-contract=off -fno-math-errno -w $FLAGS tools/fps60/rate_k_test.cpp -Wl,--unresolved-symbols=ignore-all -o /tmp/rate_k_test
 /tmp/rate_k_test

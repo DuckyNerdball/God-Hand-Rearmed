@@ -5,6 +5,7 @@
 // field of view) is host state in camera.cpp; what a filter reads of the game's RAM goes through the caller's reader, so a
 // native reads it through its env (its shadow runs on a scratch copy of the RAM).
 
+#include "kamite/game/same_math.h"
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -52,7 +53,7 @@ namespace kamite::enemy_view
             return v.freeYaw;
         const float yaw = f(gene + 0x104u);
         const auto off = [&](float y) {
-            float a = std::atan2(dx, dz) - y;
+            float a = same::atan2(dx, dz) - y;
             while (a > kPi)
                 a -= 2.0f * kPi;
             while (a < -kPi)
@@ -101,7 +102,7 @@ namespace kamite::enemy_view
         const float delta = v.freeYaw - f(gene + 0x104u);
         const float tx = f(gene + 0xB0u), tz = f(gene + 0xB8u);
         const float x = f(spot) - tx, z = f(spot + 8u) - tz;
-        const float c = std::cos(delta), s = std::sin(delta);
+        const float c = same::cos(delta), s = same::sin(delta);
         out[0] = tx + x * c + z * s;
         out[1] = tz + z * c - x * s;
         return true;

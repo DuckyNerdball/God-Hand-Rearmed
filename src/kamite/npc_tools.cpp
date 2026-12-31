@@ -16,6 +16,7 @@
 // chooser's change stands when that check said yes during it), and it turns to face Gene: it fights from where it
 // stands. After a lunge it stays where the lunge ended.
 //
+#include "kamite/game/same_math.h"
 #include "kamite/npc_tools.h"
 #include "kamite/debug_tools.h"
 #include "kamite/function_hooks.h"
@@ -281,8 +282,8 @@ namespace kamite::npc_tools
             float e[3], g[3];
             if (!position(rdram, em, e) || !position(rdram, player(rdram), g))
                 return;
-            const float want = std::atan2(g[0] - e[0], g[2] - e[2]), have = rdf(rdram, em + kObjHeading);
-            const float d = std::remainder(want - have, 6.2831853f);
+            const float want = same::atan2(g[0] - e[0], g[2] - e[2]), have = rdf(rdram, em + kObjHeading);
+            const float d = same::remainder(want - have, 6.2831853f);
             const bool fps60 = rd8(rdram, GameWork::address(GameWork::kVblankDivider)) == 1u;
             wrf(rdram, em + kObjHeading, have + (fps60 ? 0.1339746f : 0.25f) * d);
         }
@@ -358,7 +359,7 @@ namespace kamite::npc_tools
                 float e[3];
                 if (!alive(rdram, em) || !position(rdram, em, e))
                     return;
-                const float d = std::hypot(e[0] - g[0], e[2] - g[2]);
+                const float d = same::hypot(e[0] - g[0], e[2] - g[2]);
                 if (d < bestD)
                 {
                     bestD = d;
@@ -521,7 +522,7 @@ namespace kamite::npc_tools
         {
             float e[3], g[3];
             if (position(rdram, g_target, e) && position(rdram, player(rdram), g))
-                distance = std::hypot(e[0] - g[0], e[2] - g[2]);
+                distance = same::hypot(e[0] - g[0], e[2] - g[2]);
         }
         std::lock_guard<std::mutex> lock(g_viewMutex);
         g_view.target = g_target;

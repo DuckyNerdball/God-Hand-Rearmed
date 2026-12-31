@@ -47,6 +47,7 @@
 //
 // Directions: the camera's yaw is in Gene's convention (the original camera's yaw is his + the offset at +0x414),
 // "right" on the stick is the direction a camera turned right by the stick would face (yaw decreasing).
+#include "kamite/game/same_math.h"
 #include "kamite/modern_controls.h"
 
 #include "kamite/hotkeys.h"
@@ -408,10 +409,10 @@ namespace kamite::modern
                 if (std::fmax(std::fabs(rx), std::fabs(ry)) > 0.2f)
                 {
                     const float m = std::fmin(std::sqrt(rx * rx + ry * ry), 1.0f);
-                    const float r = wrapAngle(g_cameraYaw.load(std::memory_order_relaxed) - std::atan2(rx, -ry) -
+                    const float r = wrapAngle(g_cameraYaw.load(std::memory_order_relaxed) - same::atan2(rx, -ry) -
                                               g_geneYaw.load(std::memory_order_relaxed));
-                    state.rightX = static_cast<uint8_t>(std::lround(std::fmin(std::fmax(128.0f - std::sin(r) * m * 127.0f, 0.0f), 255.0f)));
-                    state.rightY = static_cast<uint8_t>(std::lround(std::fmin(std::fmax(128.0f - std::cos(r) * m * 127.0f, 0.0f), 255.0f)));
+                    state.rightX = static_cast<uint8_t>(same::lround(std::fmin(std::fmax(128.0f - same::sin(r) * m * 127.0f, 0.0f), 255.0f)));
+                    state.rightY = static_cast<uint8_t>(same::lround(std::fmin(std::fmax(128.0f - same::cos(r) * m * 127.0f, 0.0f), 255.0f)));
                 }
                 else if (!keyDodge)
                 {
@@ -470,7 +471,7 @@ namespace kamite::modern
                 g_moving = false;
                 return;
             }
-            const float desired = wrapAngle(g_cameraYaw.load(std::memory_order_relaxed) - std::atan2(lx, -ly));
+            const float desired = wrapAngle(g_cameraYaw.load(std::memory_order_relaxed) - same::atan2(lx, -ly));
             const bool bridging = strafing_tiger::enabled() && nowMs() - s_tigerMs < kTigerBridgeMs && magnitude < s_tigerMag;
             if (!bridging)
                 s_tigerMs = -100000;
@@ -488,7 +489,7 @@ namespace kamite::modern
                 g_moveYaw = g_cameraYaw.load(std::memory_order_relaxed);
                 g_moving = true;
                 const bool sprinting = g_sprinting.load(std::memory_order_relaxed);
-                const float stick = std::atan2(lx, -ly);
+                const float stick = same::atan2(lx, -ly);
                 const float offset = (bridging && !sprinting ? s_tigerMag : magnitude) * 127.0f;
                 strafing_tiger::setRunStick(offset >= 100.0f); // before the split: running, it is past the side-run's turn on
                 const bool back = strafing_tiger::backPedal(stick, sprinting);
@@ -523,7 +524,7 @@ namespace kamite::modern
                 }
                 const bool seenBack = !sprinting && nowMs() < s_attackUntilMs ? s_attackBack : back;
                 const auto stickY = [&](bool down) {
-                    return static_cast<uint8_t>(std::lround(std::fmin(std::fmax(down ? 128.0f + offset : 128.0f - offset, 0.0f), 255.0f)));
+                    return static_cast<uint8_t>(same::lround(std::fmin(std::fmax(down ? 128.0f + offset : 128.0f - offset, 0.0f), 255.0f)));
                 };
                 state.leftX = 0x80u;
                 state.leftY = stickY(seenBack);
@@ -534,8 +535,8 @@ namespace kamite::modern
             g_moveYaw = desired;
             g_moving = true;
             const float relative = wrapAngle(desired - g_geneYaw.load(std::memory_order_relaxed));
-            const float x = -std::sin(relative) * magnitude, up = std::cos(relative) * magnitude;
-            const auto axis = [](float value) { return static_cast<uint8_t>(std::lround(std::fmin(std::fmax(128.0f + value * 127.0f, 0.0f), 255.0f))); };
+            const float x = -same::sin(relative) * magnitude, up = same::cos(relative) * magnitude;
+            const auto axis = [](float value) { return static_cast<uint8_t>(same::lround(std::fmin(std::fmax(128.0f + value * 127.0f, 0.0f), 255.0f))); };
             state.leftX = axis(x);
             state.leftY = axis(-up);
         }
@@ -1027,7 +1028,7 @@ namespace kamite::modern
             // Back to the original camera (faster while following a quick turn); once there, it is the original
             // camera exactly. A quick turn keeps it behind Gene until his turn is over. The L1 glide was 7.0 (K,
             // Oct 27: "a touch too slow", 30% faster).
-            const float ease = 1.0f - std::exp(-dt * (g_following ? 12.0f : 9.1f));
+            const float ease = 1.0f - same::exp(-dt * (g_following ? 12.0f : 9.1f));
             g_yaw = wrapAngle(g_yaw + wrapAngle(gameYaw - g_yaw) * ease);
             g_pitch += (0.0f - g_pitch) * ease;
             const bool there = std::fabs(wrapAngle(gameYaw - g_yaw)) < 0.01f && std::fabs(g_pitch) < 0.005f;

@@ -1,6 +1,7 @@
 // The step hold (step_hold.h). Moved from frame_patches.cpp (Dec 6, Native 60 FPS batch B): the same records, the same
 // tests in the same order, split into decide / commit; the comments that explain each rule moved with it.
 
+#include "kamite/game/same_math.h"
 #include "kamite/game/step_hold.h"
 
 #include "kamite/game/frame_rate.h"
@@ -163,7 +164,7 @@ namespace kamite::game::rate::hold
     }
 
     State &state() { return g_state; }
-    float wrapped(float angle) { return std::remainder(angle, 6.2831853f); }
+    float wrapped(float angle) { return same::remainder(angle, 6.2831853f); }
     bool inHookCall() { return g_hookCalls > 0; }
     uint32_t counterNow(const uint8_t *rdram) { return counterOf(rdram); }
 

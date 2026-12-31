@@ -1,6 +1,7 @@
 // MOT motions edited in place (mot_edit.h). Moved here from npc_poses.cpp (Nov 8) for punish_fit to share.
 
 #include "kamite/mot_edit.h"
+#include "kamite/game/same_math.h"
 
 #include <algorithm>
 #include <array>
@@ -24,8 +25,8 @@ namespace kamite::mot
             return 0;
         const uint16_t sign = x < 0.0f ? 0x8000u : 0u;
         const float a = std::fabs(x);
-        int e = static_cast<int>(std::floor(std::log2(a)));
-        int m = static_cast<int>(std::lround((a / std::ldexp(1.0f, e) - 1.0f) * 512.0f));
+        int e = std::ilogb(a);
+        int m = static_cast<int>(same::lround((a / std::ldexp(1.0f, e) - 1.0f) * 512.0f));
         if (m >= 512)
         {
             m = 0;
@@ -188,7 +189,7 @@ namespace kamite::mot
         const float pos = halfToFloat(posBits), d = halfToFloat(deltaBits);
         if (d == 0.0f)
             return 0;
-        return static_cast<uint8_t>(std::clamp(std::lround((v - pos) / d), 0L, 255L));
+        return static_cast<uint8_t>(std::clamp(same::lround((v - pos) / d), 0, 255));
     }
 
     // A looping curve through `v` (one value a frame), keys every 3 frames (more apart past 120) and on the last;
@@ -288,15 +289,15 @@ namespace kamite::mot
                 r[i * 3 + j] = a[i * 3] * b[j] + a[i * 3 + 1] * b[3 + j] + a[i * 3 + 2] * b[6 + j];
         return r;
     }
-    Mat rotX(float a) { const float c = std::cos(a), s = std::sin(a); return {1, 0, 0, 0, c, -s, 0, s, c}; }
-    Mat rotY(float a) { const float c = std::cos(a), s = std::sin(a); return {c, 0, s, 0, 1, 0, -s, 0, c}; }
-    Mat rotZ(float a) { const float c = std::cos(a), s = std::sin(a); return {c, -s, 0, s, c, 0, 0, 0, 1}; }
+    Mat rotX(float a) { const float c = same::cos(a), s = same::sin(a); return {1, 0, 0, 0, c, -s, 0, s, c}; }
+    Mat rotY(float a) { const float c = same::cos(a), s = same::sin(a); return {c, 0, s, 0, 1, 0, -s, 0, c}; }
+    Mat rotZ(float a) { const float c = same::cos(a), s = same::sin(a); return {c, -s, 0, s, c, 0, 0, 0, 1}; }
     Mat euler(float x, float y, float z) { return mul(rotZ(z), mul(rotY(y), rotX(x))); }
     void toEuler(const Mat &r, float &x, float &y, float &z)
     {
-        y = std::asin(std::clamp(-r[6], -1.0f, 1.0f));
-        x = std::atan2(r[7], r[8]);
-        z = std::atan2(r[3], r[0]);
+        y = same::asin(std::clamp(-r[6], -1.0f, 1.0f));
+        x = same::atan2(r[7], r[8]);
+        z = same::atan2(r[3], r[0]);
     }
     float nearAngle(float a, float ref)
     {

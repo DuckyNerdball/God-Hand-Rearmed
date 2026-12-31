@@ -31,6 +31,7 @@
 // The hooks run before the compare and scale the cone's register (every path after it loads both registers again).
 #include "kamite/camera.h"
 #include "kamite/enemy_view.h"
+#include "kamite/game/same_math.h"
 #include "kamite/hitbox_overlay.h"
 #include "kamite/camera_presets.h"
 #include "kamite/settings_table.h"
@@ -645,7 +646,7 @@ namespace kamite
                 return;
             }
             const float cx = c.x / c.w, cy = c.y / c.w;
-            const float perMetreX = std::hypot(cs.x / cs.w - cx, cs.y / cs.w - cy);
+            const float perMetreX = same::hypot(cs.x / cs.w - cx, cs.y / cs.w - cy);
             // Both radii at the same scale (metres at Gene's distance, across the view): measured with the world's up
             // the height shrank as the camera looked down, and the oval came out wide and short.
             (void)cu;
@@ -764,7 +765,7 @@ namespace kamite
                     const float want[4] = {0.5f * (lo[0] + hi[0]), 0.5f * (lo[1] + hi[1]),
                                            std::fmin(rx, 0.70710678f * (hi[0] - lo[0])), std::fmin(ry, 0.70710678f * (hi[1] - lo[1]))};
                     const float dtFit = std::fmin(0.25f, std::fmax(0.0f, static_cast<float>(now - g_seeLevelMs) / 1000.0f));
-                    const float k = g_seeLevel <= 0.0f ? 1.0f : 1.0f - std::exp(-dtFit / 0.1f);
+                    const float k = g_seeLevel <= 0.0f ? 1.0f : 1.0f - same::exp(-dtFit / 0.1f);
                     for (int i = 0; i < 4; ++i)
                         g_seeFit[i] += (want[i] - g_seeFit[i]) * k;
                 }
@@ -812,9 +813,9 @@ namespace kamite
         // (on the floor) whose half-width is atan(halfWidth).
         float edgeAngle(float r, float D, float halfWidth)
         {
-            const float phi = std::atan(halfWidth);
-            const float x = D * std::sin(phi) / r;
-            return x >= 1.0f ? kPi : phi + std::asin(x);
+            const float phi = same::atan(halfWidth);
+            const float x = D * same::sin(phi) / r;
+            return x >= 1.0f ? kPi : phi + same::asin(x);
         }
 
         // edge_now / edge_ps2 at distance r (1 when the setting is off).
@@ -829,8 +830,8 @@ namespace kamite
             if (!(fov > 1.0f && fov < 170.0f) || !(dolly > 0.05f))
                 return 1.0f;
             r = std::fmax(r, 0.3f);
-            const float now = edgeAngle(r, eye, g_aspect * std::tan(fov * (kDegToRad * 0.5f)));
-            const float ps2 = edgeAngle(r, eye / dolly, kNativeAspect * std::tan(fov / mul * (kDegToRad * 0.5f)));
+            const float now = edgeAngle(r, eye, g_aspect * same::tan(fov * (kDegToRad * 0.5f)));
+            const float ps2 = edgeAngle(r, eye / dolly, kNativeAspect * same::tan(fov / mul * (kDegToRad * 0.5f)));
             return std::fmin(std::fmax(now / ps2, 0.5f), 3.0f);
         }
 
@@ -1401,7 +1402,7 @@ namespace kamite::camera
         if (shake.update == 1u) // two endless shakes at once restart each other on every update: on from what is shown
         {
             shake.from = updateCount(counter) - shake.shownAt == 1u ? shake.shown : 0.0f;
-            shake.next = amplitude * decay * std::sin(phase + speed);
+            shake.next = amplitude * decay * same::sin(phase + speed);
         }
         const float after = amplitude * game::rate::root(decay);
         shake.amplitude = bitsOf(after);
@@ -1487,7 +1488,7 @@ namespace kamite::camera
         // offset's height (+0x404) plus +0x510 above them, the eye that plus distance * sin(pitch).
         constexpr float kClearance = 0.35f;
         const float height = lookHeight + raise;
-        const float lowest = std::asin(std::fmin(std::fmax((kClearance - height) / std::fmax(g_state.lastDistance, 0.5f), -1.0f), 1.0f));
+        const float lowest = same::asin(std::fmin(std::fmax((kClearance - height) / std::fmax(g_state.lastDistance, 0.5f), -1.0f), 1.0f));
         modern::setPitchFloor(lowest - pitch);
         return pitch + std::fmax(g_state.freePitch, std::fmin(lowest - pitch, 0.0f));
     }
@@ -1519,7 +1520,7 @@ namespace kamite::camera
         float dolly = 1.0f;
         if (closer > 0.0f && fov > 1.0f && fov < 170.0f && std::fabs(g_state.mul - 1.0f) >= 0.0005f)
         {
-            const float same = std::tan(fov / g_state.mul * (kDegToRad * 0.5f)) / std::tan(fov * (kDegToRad * 0.5f));
+            const float same = same::tan(fov / g_state.mul * (kDegToRad * 0.5f)) / same::tan(fov * (kDegToRad * 0.5f));
             dolly = 1.0f - closer + closer * same;
         }
         g_dolly.store(dolly, std::memory_order_relaxed);

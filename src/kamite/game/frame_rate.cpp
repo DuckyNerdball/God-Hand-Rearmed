@@ -3,6 +3,7 @@
 
 #include "kamite/game/frame_rate.h"
 
+#include "kamite/game/same_math.h"
 #include "kamite/game_layout.h"
 #include "ps2_rate_k.h"
 #include "ps2_runtime.h"
@@ -71,7 +72,7 @@ namespace kamite::game::rate
         const uint32_t n = k();
         if (n == 1u || f <= 0.0f)
             return f;
-        return n == 2u ? std::sqrt(f) : std::pow(f, 1.0f / static_cast<float>(n));
+        return n == 2u ? std::sqrt(f) : same::pow(f, 1.0f / static_cast<float>(n));
     }
 
     float pull(float a)
@@ -119,7 +120,7 @@ namespace kamite::game::rate
     float between(float a, float b)
     {
         const uint32_t n = std::max(2u, k());
-        return n == 2u ? std::sqrt(a * b) : a * std::pow(b / a, 1.0f / static_cast<float>(n));
+        return n == 2u ? std::sqrt(a * b) : a * same::pow(b / a, 1.0f / static_cast<float>(n));
     }
 
     namespace
@@ -157,8 +158,8 @@ namespace kamite::game::rate
         case Per::Div: return nearest(v / kd);
         case Per::DivSq: return nearest(v / (kd * kd));
         case Per::Mul: return nearest(v * kd);
-        case Per::Root: return v > 0.0 ? nearest(std::pow(v, 1.0 / kd)) : c;
-        case Per::Pull: return v > 0.0 && v < 1.0 ? nearest(1.0 - std::pow(1.0 - v, 1.0 / kd)) : c;
+        case Per::Root: return v > 0.0 ? nearest(same::pow(v, 1.0 / kd)) : c;
+        case Per::Pull: return v > 0.0 && v < 1.0 ? nearest(1.0 - same::pow(1.0 - v, 1.0 / kd)) : c;
         }
         return c;
     }

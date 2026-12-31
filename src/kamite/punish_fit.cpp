@@ -53,6 +53,7 @@
 // not fix its model). Values in the file are at size 1; placement is scaled by the enemy's size, heights are the
 // model's own (the actor's scale applies).
 
+#include "kamite/game/same_math.h"
 #include "kamite/punish_fit.h"
 #include "kamite/paths.h"
 
@@ -268,7 +269,7 @@ namespace kamite::punish_fit
             Anchor best;
             float bestD = 1e9f;
             const auto consider = [&](const Fit *f, float a) {
-                const float d = std::fabs(std::log(s / a));
+                const float d = std::fabs(same::log(s / a));
                 if (d < bestD)
                 {
                     bestD = d;
@@ -284,7 +285,7 @@ namespace kamite::punish_fit
                     consider(f.get(), f->scale);
             if (best.any)
             {
-                best.within = bestD <= 2.0f * std::log(kMaxStep) + 1e-4f;
+                best.within = bestD <= 2.0f * same::log(kMaxStep) + 1e-4f;
                 best.k = std::clamp(std::sqrt(s / best.scale), 1.0f / kMaxStep, kMaxStep);
             }
             return best;
@@ -590,7 +591,7 @@ namespace kamite::punish_fit
 
         void logPair(int punish, uint32_t body, uint32_t enemy, const char *what, float size)
         {
-            const int sizeKey = static_cast<int>(std::lround(size * 100.0f));
+            const int sizeKey = static_cast<int>(same::lround(size * 100.0f));
             if (!g_logged.insert(fitKey(punish, body) ^ (static_cast<uint64_t>(sizeKey & 0xFFFF) << 40)).second)
                 return;
             const auto variant = g_variantOf.find(body);
@@ -609,7 +610,7 @@ namespace kamite::punish_fit
             if (!inRam(pos, 12u))
                 return;
             const float x = side * scale[0], z = forward * scale[2];
-            const float c = std::cos(facing), s = std::sin(facing);
+            const float c = same::cos(facing), s = same::sin(facing);
             if (x != 0.0f || z != 0.0f)
             {
                 wrF(rdram, pos, rdF(rdram, pos) + x * c + z * s);
@@ -680,7 +681,7 @@ namespace kamite::punish_fit
             for (uint32_t i = 0; i < 3; ++i)
                 out[i] = mine ? mine->base[i] : rdF(rdram, actor + kScaleX + 4u * i);
         }
-        int sizeKeyOf(float s) { return static_cast<int>(std::lround(s * 100.0f)); }
+        int sizeKeyOf(float s) { return static_cast<int>(same::lround(s * 100.0f)); }
         int sizeKeyOf(const Fit *f, float s) { return sizeKeyOf(s) + (f && f->own ? 100000 : 0); } // own fits: copies of their own
 
         // The fit for the enemy's punish at its size: the pair's, or its anchor's for a motion started before the pair's
@@ -834,7 +835,7 @@ namespace kamite::punish_fit
             if (a < 1e-6f)
                 return {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
             const float x = v[0] / a, y = v[1] / a, z = v[2] / a;
-            const float c = std::cos(a * kDegrees), s = std::sin(a * kDegrees), k = 1.0f - c;
+            const float c = same::cos(a * kDegrees), s = same::sin(a * kDegrees), k = 1.0f - c;
             return {c + x * x * k,     x * y * k - z * s, x * z * k + y * s,
                     y * x * k + z * s, c + y * y * k,     y * z * k - x * s,
                     z * x * k - y * s, z * y * k + x * s, c + z * z * k};
@@ -1078,7 +1079,7 @@ namespace kamite::punish_fit
             const float money = bone_tweaks::money();
             const int camVariant = track.gene && fit.frontCam && fit.cam(track.motion, g_pair.camVariant) ? g_pair.camVariant : -1;
             const auto key = std::make_tuple(body, punish, track.motion, track.gene, sizeKey,
-                                             posed ? static_cast<int>(std::lround(money * 100.0f)) : 0, camVariant);
+                                             posed ? static_cast<int>(same::lround(money * 100.0f)) : 0, camVariant);
             if (const auto it = g_copies.find(key); it != g_copies.end())
                 return it->second;
             const uint32_t length = mot::motionLength(rdram + motion, PS2_RDRAM_SIZE - motion);
@@ -1311,9 +1312,9 @@ namespace kamite::punish_fit
             float ka = 1.0f - u, kb = u;
             if (d < 0.9995f)
             {
-                const float th = std::acos(std::min(d, 1.0f)), sn = std::sin(th);
-                ka = std::sin((1.0f - u) * th) / sn;
-                kb = std::sin(u * th) / sn;
+                const float th = same::acos(std::min(d, 1.0f)), sn = same::sin(th);
+                ka = same::sin((1.0f - u) * th) / sn;
+                kb = same::sin(u * th) / sn;
             }
             std::array<float, 4> q{};
             float n = 0.0f;

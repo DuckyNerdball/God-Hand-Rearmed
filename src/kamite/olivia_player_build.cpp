@@ -1,5 +1,6 @@
 // Playable Olivia's player files (see olivia_player_build.h). The formats: tools/models/gamemodel.py, mot.py.
 #include "kamite/olivia_player_build.h"
+#include "kamite/game/same_math.h"
 #include "kamite/model_files.h"
 #include "kamite/mot_sample.h"
 
@@ -465,7 +466,7 @@ namespace kamite::olivia_player
                     const double len = std::max(std::sqrt(nr[0] * nr[0] + nr[1] * nr[1] + nr[2] * nr[2]), 1e-9);
                     for (int c = 0; c < 3; ++c)
                         hers[v + no + 4 * k + static_cast<uint32_t>(c)] =
-                            static_cast<uint8_t>(static_cast<int8_t>(std::lround(std::clamp(nr[static_cast<size_t>(c)] / len * 127.0, -127.0, 127.0))));
+                            static_cast<uint8_t>(static_cast<int8_t>(same::lround(std::clamp(nr[static_cast<size_t>(c)] / len * 127.0, -127.0, 127.0))));
                 }
             }
             return true;
@@ -480,7 +481,7 @@ namespace kamite::olivia_player
         // The rotation by `angle` about the unit `axis`.
         M3 axisAngle(const V3 &axis, double angle)
         {
-            const double c = std::cos(angle), s = std::sin(angle), t = 1.0 - c, x = axis[0], y = axis[1], z = axis[2];
+            const double c = same::cos(angle), s = same::sin(angle), t = 1.0 - c, x = axis[0], y = axis[1], z = axis[2];
             return {t * x * x + c, t * x * y - s * z, t * x * z + s * y, t * x * y + s * z, t * y * y + c, t * y * z - s * x,
                     t * x * z - s * y, t * y * z + s * x, t * z * z + c};
         }
@@ -557,7 +558,7 @@ namespace kamite::olivia_player
                 if (sn < 1e-9)
                     continue;
                 const V3 axis{cr[0] / sn, cr[1] / sn, cr[2] / sn};
-                const double angle = std::atan2(sn, p[0] * q[0] + p[1] * q[1] + p[2] * q[2]) * kFrac;
+                const double angle = same::atan2(sn, p[0] * q[0] + p[1] * q[1] + p[2] * q[2]) * kFrac;
                 const M3 r = axisAngle(axis, angle);
                 for (size_t k = 0; k < n; ++k)
                 {
@@ -752,12 +753,12 @@ namespace kamite::olivia_player
                 if (mx <= 0.0f || d <= 0.0f)
                     continue;
                 float h = mx == r ? (g - b) / d : mx == g ? 2.0f + (b - r) / d : 4.0f + (r - g) / d;
-                h = std::fmod(h / 6.0f + 1.0f, 1.0f);
+                h = same::fmod(h / 6.0f + 1.0f, 1.0f);
                 float s = d / mx, v = mx;
                 const float deg = h * 360.0f;
                 if (!((deg >= 8.0f && deg <= 50.0f) || deg >= 345.0f) || s < 0.07f || s > 0.45f || v < 0.28f)
                     continue;
-                h = std::fmod(h + k.hue + 1.0f, 1.0f);
+                h = same::fmod(h + k.hue + 1.0f, 1.0f);
                 s = std::min(1.0f, s * k.sat);
                 v = std::min(1.0f, v * k.val);
                 const float hh = h * 6.0f, f = hh - std::floor(hh), pp = v * (1 - s), q = v * (1 - s * f), u = v * (1 - s * (1 - f));
@@ -772,7 +773,7 @@ namespace kamite::olivia_player
                 default: o[0] = v, o[1] = pp, o[2] = q; break;
                 }
                 for (int c = 0; c < 3; ++c)
-                    tim[e + static_cast<size_t>(c)] = static_cast<uint8_t>(std::lround(std::clamp(o[c], 0.0f, 1.0f) * 255.0f));
+                    tim[e + static_cast<size_t>(c)] = static_cast<uint8_t>(same::lround(std::clamp(o[c], 0.0f, 1.0f) * 255.0f));
                 ++changed;
             }
             return changed;
@@ -796,8 +797,8 @@ namespace kamite::olivia_player
                 return 0;
             const uint16_t sign = x < 0.0f ? 0x8000u : 0u;
             const float a = std::fabs(x);
-            int e = static_cast<int>(std::floor(std::log2(a)));
-            int m = static_cast<int>(std::lround((a / std::ldexp(1.0f, e) - 1.0f) * 512.0f));
+            int e = std::ilogb(a);
+            int m = static_cast<int>(same::lround((a / std::ldexp(1.0f, e) - 1.0f) * 512.0f));
             if (m >= 512)
                 m = 0, ++e;
             if (e + 47 < 1)
@@ -999,7 +1000,7 @@ namespace kamite::olivia_player
             if (!mot_sample::sample(mot.data(), mot.size(), 255, 2, 0.0f, z0) ||
                 !mot_sample::sample(mot.data(), mot.size(), 255, 2, last, z1))
                 return false;
-            out = std::hypot(x1 - x0, z1 - z0) / last;
+            out = same::hypot(x1 - x0, z1 - z0) / last;
             return std::isfinite(out);
         }
 

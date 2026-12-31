@@ -1,4 +1,5 @@
 // Playable Olivia at run time (see olivia_player.h).
+#include "kamite/game/same_math.h"
 #include "kamite/olivia_player.h"
 #include "kamite/body_detail.h"
 #include "kamite/disc_files.h"
@@ -484,7 +485,7 @@ namespace kamite::olivia_player
             if (at < t0)
                 at += g.loop;
             const float u = t1 > t0 ? (at - t0) / (t1 - t0) : 0.0f;
-            return std::fmod(0.5f * static_cast<float>(g.marks[i].second) + 0.5f * u, 1.0f);
+            return same::fmod(0.5f * static_cast<float>(g.marks[i].second) + 0.5f * u, 1.0f);
         }
         // The first frame of the loop at that phase.
         float frameAt(const Gait &g, float phase)
@@ -496,7 +497,7 @@ namespace kamite::olivia_player
                 if (phase < q || phase >= q + 0.5f)
                     continue;
                 const float t0 = g.marks[i].first, t1 = g.marks[(i + 1) % n].first + (i + 1 == n ? g.loop : 0.0f);
-                return std::fmod(t0 + (phase - q) / 0.5f * (t1 - t0), g.loop);
+                return same::fmod(t0 + (phase - q) / 0.5f * (t1 - t0), g.loop);
             }
             return 0.0f;
         }
@@ -579,7 +580,7 @@ namespace kamite::olivia_player
                 return;
             float clock;
             std::memcpy(&clock, rdram + ((obj + kClock) & PS2_RAM_MASK), 4);
-            const float phase = phaseAt(a, std::fmod(std::max(clock, 0.0f), a.loop));
+            const float phase = phaseAt(a, same::fmod(std::max(clock, 0.0f), a.loop));
             const Gait &b = gaitOf(rdram, mot);
             if (!b.ok)
                 return;

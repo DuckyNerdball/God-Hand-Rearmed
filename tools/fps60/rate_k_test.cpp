@@ -9,6 +9,7 @@
 
 #include "../../src/kamite/frame_patches.cpp"
 #include "../../src/kamite/game/frame_rate.cpp"
+#include "../../src/kamite/game/same_math.cpp"
 #include "../../src/kamite/game/countdown_notes.cpp"
 #include "../../src/kamite/game/step_hold.cpp"
 #include "../../src/kamite/game/guest_call.cpp"
@@ -21,6 +22,8 @@
 #include <vector>
 
 std::atomic<uint32_t> g_ps2xRateK{1u}; // the runtime's (ps2_runtime.cpp), set by rate::setK
+std::atomic<uint32_t> g_ps2xPatchFlags{~0u}; // every patch on: the rules at 60
+uint32_t ps2xPatchFlagMask(const char *) { return 1u; }
 namespace ps2x::savestate
 {
     uint32_t loadCount() { return 0u; } // the runtime's save states (the halved-rate record drops its records on a load)

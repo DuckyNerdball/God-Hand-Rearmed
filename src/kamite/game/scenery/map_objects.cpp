@@ -11,6 +11,7 @@
 // 30 they are the original's plain lines.
 
 #include "kamite/game/handler.h"
+#include "kamite/game/same_math.h"
 #include "kamite/native/draw_list.h"
 
 #include <cmath>
@@ -308,7 +309,7 @@ namespace kamite::game::scenery
                 const uint32_t frame = read<uint32_t>(kFrame);
                 // [fr] km_fps60_map_sway_u / _v: the counter in 30 FPS frames, the updates between them too
                 const float degrees = rate::k() == 1u ? FPU_CVT_S_W(static_cast<int32_t>((frame + ahead) % kPeriod))
-                                                      : static_cast<float>(std::fmod(static_cast<double>(frame) / rate::k() + ahead, static_cast<double>(kPeriod)));
+                                                      : static_cast<float>(same::fmod(static_cast<double>(frame) / rate::k() + ahead, static_cast<double>(kPeriod)));
                 calls(2u); // Adjust_theta, capVu0Cos
                 mem<float>(at_) = fmul(cosine(withinHalfTurn(fmul(fmul(degrees, bitsToFloat(kDegree)), fmul(speed, step)))), 0.5f);
             }
@@ -408,7 +409,7 @@ namespace kamite::game::scenery
                 const uint32_t frame = read<uint32_t>(kFrame);
                 // [fr] km_fps60_map_scroll_counter: once round in 256 30 FPS frames
                 const float drift = rate::k() == 1u ? fmul(FPU_CVT_S_W(static_cast<int32_t>(frame & 0xFFu)), 1.0f / 256.0f)
-                                                    : std::fmod(static_cast<float>(frame) * rate::perUpdate(), 256.0f) * (1.0f / 256.0f);
+                                                    : same::fmod(static_cast<float>(frame) * rate::perUpdate(), 256.0f) * (1.0f / 256.0f);
                 mem<float>(m + kNodeV) = fadd(read<float>(m + kNodeV), drift);
             }
             void turn(float step) const

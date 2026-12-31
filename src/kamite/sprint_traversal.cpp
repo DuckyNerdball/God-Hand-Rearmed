@@ -18,6 +18,7 @@
 // sp+0x28 are about to be written to Gene's position, f0 already holds x) gives back Gene's own x / z when he is in
 // sprint + X / Y within a marked window's width and 1 m of its wall (of either face, with a depth), so the push-out
 // does nothing.
+#include "kamite/game/same_math.h"
 #include "kamite/sprint_traversal.h"
 #include "kamite/paths.h"
 #include "kamite/debug_tools.h"
@@ -395,7 +396,7 @@ namespace kamite::sprint_traversal
             if (w.twoWay)
                 return true;
             const float heading = rdf(rdram, gene + game::GameObj::kRot + 4u);
-            return windowSide(w, std::sin(heading), std::cos(heading)) == w.side;
+            return windowSide(w, same::sin(heading), same::cos(heading)) == w.side;
         }
         void windowPass(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {

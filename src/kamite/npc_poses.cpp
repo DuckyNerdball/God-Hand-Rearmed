@@ -35,6 +35,7 @@
 // Which actors lean: npc_poses.txt next to the exe, one line per actor (room, the place it first started the idle in
 // centimetres, and the adjustments). The F2 menu's NPCs tab edits the nearest actor and saves the file. Without that
 // file, resources/npc_poses.txt (shipped: the casino's bystanders) is used.
+#include "kamite/game/same_math.h"
 #include "kamite/npc_poses.h"
 #include "kamite/paths.h"
 #include "kamite/npc_motions.inc"
@@ -329,11 +330,11 @@ namespace kamite::npc_poses
         // 71, as many as fit, so the loop stays seamless.
         std::vector<float> wiggleCurve(int frames, int component, float scale)
         {
-            const int cycles = std::max(1, static_cast<int>(std::lround(frames / static_cast<float>(kWiggleFrames))));
+            const int cycles = std::max(1, static_cast<int>(same::lround(frames / static_cast<float>(kWiggleFrames))));
             std::vector<float> v(std::max(frames, 1));
             for (int f = 0; f < frames; ++f)
             {
-                const float t = std::fmod(f * cycles * static_cast<float>(kWiggleFrames) / frames, static_cast<float>(kWiggleFrames));
+                const float t = same::fmod(f * cycles * static_cast<float>(kWiggleFrames) / frames, static_cast<float>(kWiggleFrames));
                 const int i = static_cast<int>(t), j = (i + 1) % kWiggleFrames;
                 const float a = t - i;
                 v[f] = ((1 - a) * kWiggle[i][component] + a * kWiggle[j][component]) * scale;
@@ -723,7 +724,7 @@ namespace kamite::npc_poses
             const float stance = p.stance / 100.0f;
             for (int bone : {20, 24})
             {
-                const float place = a + p.legTurn * kDeg, ca = std::cos(place), sa = std::sin(place);
+                const float place = a + p.legTurn * kDeg, ca = same::cos(place), sa = same::sin(place);
                 const float x = constant(m, bone, 0) * stance, z = constant(m, bone, 2);
                 setConstant(m, bone, 0, x * ca + z * sa);
                 setConstant(m, bone, 2, -x * sa + z * ca);
@@ -752,7 +753,7 @@ namespace kamite::npc_poses
 
         const Pose *poseFor(uint16_t room, const float spawn[3], Key *keyOut = nullptr)
         {
-            const int x = static_cast<int>(std::lround(spawn[0] * 100.0f)), z = static_cast<int>(std::lround(spawn[2] * 100.0f));
+            const int x = static_cast<int>(same::lround(spawn[0] * 100.0f)), z = static_cast<int>(same::lround(spawn[2] * 100.0f));
             for (auto &[key, pose] : g_poses)
                 if (key.room == room && std::abs(key.x - x) <= 20 && std::abs(key.z - z) <= 20)
                 {
@@ -904,7 +905,7 @@ namespace kamite::npc_poses
                 return;
             const float here[3] = {readFloat(rdram, posPtr), readFloat(rdram, posPtr + 4), readFloat(rdram, posPtr + 8)};
             auto it = g_npcs.find(actor);
-            if (it != g_npcs.end() && std::hypot(here[0] - it->second.spawn[0], here[2] - it->second.spawn[2]) > 1.0f)
+            if (it != g_npcs.end() && same::hypot(here[0] - it->second.spawn[0], here[2] - it->second.spawn[2]) > 1.0f)
             {
                 if (it->second.slot >= 0)
                     g_slotUsed[it->second.slot] = false; // a new actor in the old one's memory
@@ -1274,7 +1275,7 @@ namespace kamite::npc_poses
         float best = 1e30f;
         for (const auto &[actor, npc] : g_npcs)
         {
-            const float d = std::hypot(npc.spawn[0] - g_player[0], npc.spawn[2] - g_player[2]);
+            const float d = same::hypot(npc.spawn[0] - g_player[0], npc.spawn[2] - g_player[2]);
             if (d < best)
             {
                 best = d;

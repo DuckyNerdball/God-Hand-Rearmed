@@ -1,5 +1,6 @@
 // Gameplay Olivia from her cutscene parts (see olivia_model.h). The formats: tools/models/gamemodel.py.
 #include "kamite/olivia_model.h"
+#include "kamite/game/same_math.h"
 
 #include <algorithm>
 #include <array>
@@ -369,7 +370,7 @@ namespace kamite::olivia_model
         };
         M3 rot(int axis, double deg)
         {
-            const double a = deg * 3.14159265358979323846 / 180.0, c = std::cos(a), s = std::sin(a);
+            const double a = deg * 3.14159265358979323846 / 180.0, c = same::cos(a), s = same::sin(a);
             M3 r;
             const int i = (axis + 1) % 3, j = (axis + 2) % 3;
             r.m[i][i] = c;
@@ -471,7 +472,7 @@ namespace kamite::olivia_model
                         const double len = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
                         for (int a = 0; a < 3 && len > 0.0; ++a)
                             vb.nrm[3 * r + static_cast<size_t>(a)] =
-                                static_cast<int8_t>(std::lround(std::clamp(n[static_cast<size_t>(a)] / len * 127.0, -127.0, 127.0)));
+                                static_cast<int8_t>(same::lround(std::clamp(n[static_cast<size_t>(a)] / len * 127.0, -127.0, 127.0)));
                     }
                 }
             }

@@ -21,6 +21,7 @@
 // A HUD group's anchor comes from its x extent in the previous frame (before narrowing): narrower than 12% of the
 // screen = its own centre (button prompts over things in the 3D view); else by the third its centre is in: the
 // screen's left edge, centre or right edge.
+#include "kamite/game/same_math.h"
 #include "kamite/hud_layout.h"
 #include "runtime/ps2_hotkeys.h"
 #include "kamite/game_layout.h"
@@ -508,9 +509,9 @@ namespace kamite::hud
                 for (int i = 0; i < n; ++i)
                 {
                     xs[i] += dx;
-                    put(i, 0, static_cast<int32_t>(std::lround(xs[i] * 16.0f)) + offset);
+                    put(i, 0, static_cast<int32_t>(same::lround(xs[i] * 16.0f)) + offset);
                     const int32_t y = at(i, 1);
-                    put(i, 1, y + static_cast<int32_t>(std::lround(dy * 16.0f)));
+                    put(i, 1, y + static_cast<int32_t>(same::lround(dy * 16.0f)));
                 }
                 x0 += dx;
                 x1 += dx;
@@ -573,7 +574,7 @@ namespace kamite::hud
                 for (int i = 0; i < n; ++i)
                 {
                     const float x = cut + (xs[i] - x0) * (x1 - cut) / (x1 - x0);
-                    put(i, 0, static_cast<int32_t>(std::lround(x * 16.0f)) + offset);
+                    put(i, 0, static_cast<int32_t>(same::lround(x * 16.0f)) + offset);
                 }
                 return;
             }
@@ -625,7 +626,7 @@ namespace kamite::hud
             for (int i = 0; i < n; ++i)
             {
                 const float x = anchor + (xs[i] - anchor) * g_k;
-                put(i, 0, static_cast<int32_t>(std::lround(x * 16.0f)) + offset);
+                put(i, 0, static_cast<int32_t>(same::lround(x * 16.0f)) + offset);
             }
             drawnAt(anchor + (x0 - anchor) * g_k, anchor + (x1 - anchor) * g_k, y0, y1);
             if (!g_inIdTrans) // where it is drawn now (narrowed), as the mouse maps the picture
@@ -687,7 +688,7 @@ namespace kamite::hud
             if (slot < 0)
                 return;
             auto get = [&](uint32_t a) { return static_cast<float>(static_cast<int32_t>(read32(rdram, a))) / 16.0f; };
-            auto put = [&](uint32_t a, float v) { write32(rdram, a, static_cast<uint32_t>(static_cast<int32_t>(std::lround(v * 16.0f)))); };
+            auto put = [&](uint32_t a, float v) { write32(rdram, a, static_cast<uint32_t>(static_cast<int32_t>(same::lround(v * 16.0f)))); };
             const float gx0 = get(at), gy0 = get(at + 4u), gx1 = get(at + 0x10u), gy1 = get(at + 0x14u);
             if (!g_radarShown || !g_radarBox.valid() || menuNow())
             {
@@ -748,7 +749,7 @@ namespace kamite::hud
             }
             dumpPrim("strip", caller, xs, xs, 0.0f, 0.0f, g_ctx.active ? "hud" : "centred", anchor);
             const float x = anchor + (xs - anchor) * g_k;
-            return static_cast<int32_t>(std::lround(x * 16.0f)) + offset;
+            return static_cast<int32_t>(same::lround(x * 16.0f)) + offset;
         }
 
         // Return addresses of the cIDBase_trans calls in the HUD widgets' trans functions: cCockActButton (button

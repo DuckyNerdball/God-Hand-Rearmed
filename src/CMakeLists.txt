@@ -46,6 +46,7 @@ set(KAMITE_HOST_SOURCES
     kamite/movie_watchdog.cpp
     kamite/frame_patches.cpp
     kamite/game/frame_rate.cpp
+    kamite/game/same_math.cpp
     kamite/game/step_hold.cpp
     kamite/game/countdown_notes.cpp
     kamite/game/halved_rate.cpp
@@ -456,74 +457,7 @@ if(ANDROID)
 else()
     add_executable(kamite ${KAMITE_HOST_SOURCES} "${KAMITE_MODULE_INDEX}")
 endif()
-# The native VU1 programs (kamite/render) and native EE functions (kamite/native) round every float operation on its
-# own, as the VU / EE does: no contraction into FMA (MSVC's /fp:precise below does not contract).
-if(NOT MSVC)
-    set_source_files_properties(kamite/render/character_skin.cpp kamite/render/character_specular.cpp kamite/render/clip_scenery.cpp kamite/render/scenery_strip.cpp
-                                kamite/native/libvu0.cpp kamite/native/packet.cpp kamite/native/motion.cpp
-                                kamite/native/collision.cpp kamite/native/cloth.cpp kamite/game/objects/om_modes.cpp
-                                kamite/game/objects/cOmDoor.cpp kamite/game/enemies/cEmManage.cpp
-                                kamite/game/enemies/cEm00_dispatch.cpp kamite/game/enemies/cEm00_hitReaction.cpp
-                                kamite/game/gene/mash_moves.cpp
-                                kamite/game/gene/mash_more.cpp
-                                kamite/game/objects/om_ticks.cpp
-    kamite/game/objects/object_ticks.cpp
-    kamite/game/objects/prop_states.cpp
-    kamite/game/objects/object_base.cpp
-    kamite/game/events/action_buttons.cpp
-                                kamite/game/objects/om_breaks.cpp
-                                kamite/game/objects/om_big_breaks.cpp
-                                kamite/game/objects/om_states.cpp
-                                kamite/game/events/arena.cpp
-                                kamite/game/objects/om_more.cpp
-                                kamite/game/objects/om_fly_a.cpp
-                                kamite/game/objects/om_fly_b.cpp
-                                kamite/game/objects/om_fly_c.cpp
-                                kamite/game/objects/gimmick_states.cpp
-                                kamite/game/objects/weapon_states.cpp
-                                kamite/game/hud/arena_panel.cpp
-                                kamite/game/hud/cockpit_parts.cpp
-                                kamite/game/hud/enemy_bars.cpp
-                                kamite/game/hud/mid_boss_bars.cpp
-                                kamite/game/hud/player_bar.cpp
-                                kamite/game/scenery/map_objects.cpp
-                                kamite/game/camera/area_camera.cpp
-                                kamite/game/motion_step.cpp
-                                kamite/game/events/cockpit.cpp
-                                kamite/game/gene/states_c.cpp
-                                kamite/game/gene/states_b.cpp
-                                kamite/game/enemies/big_a.cpp
-                                kamite/game/gene/states_a.cpp
-                                kamite/game/gene/pl03.cpp
-                                kamite/game/gene/states_d.cpp
-                                kamite/game/enemies/act_f.cpp
-                                kamite/game/enemies/act_e.cpp
-                                kamite/game/enemies/act_d.cpp
-                                kamite/game/enemies/act_c.cpp
-                                kamite/game/enemies/cls_c.cpp
-                                kamite/game/enemies/act_b.cpp
-                                kamite/game/enemies/cls_b.cpp
-                                kamite/game/enemies/cls_a.cpp
-                                kamite/game/enemies/hit_a.cpp
-                                kamite/game/enemies/hit_b.cpp
-                                kamite/game/enemies/hit_c.cpp
-                                kamite/game/enemies/hit_d.cpp
-                                kamite/game/enemies/hit_e.cpp
-                                kamite/game/enemies/act_a.cpp
-                                kamite/game/enemies/attack_decision.cpp
-                                kamite/game/enemies/cEm00_decide.cpp
-                                kamite/game/enemies/cEm00_checks.cpp
-                                kamite/game/enemies/cEm00_dispatch0.cpp
-                                kamite/game/enemies/cEm00_update.cpp
-                                kamite/game/enemies/cEm00_steps0.cpp
-                                kamite/game/enemies/big_b.cpp
-                                kamite/game/enemies/cEm00_phases_a.cpp
-                                kamite/game/enemies/cEm00_phases_b.cpp
-                                kamite/game/enemies/cEm00_hits_f.cpp
-                                kamite/game/enemies/cEm00_kinds.cpp
-    kamite/game/enemies/kind_ticks.cpp
-                                PROPERTIES COMPILE_OPTIONS "-ffp-contract=off")
-else()
+if(MSVC)
     # The cloth step's native (rung 4 K2) carries the step's body as generated C++ (cloth_step_gen.inc, the step itself
     # 2,158 instructions): the options the generated game code gets for the same shape (kamite_game_code above)
     set_source_files_properties(kamite/native/cloth.cpp PROPERTIES COMPILE_OPTIONS "/bigobj;/d2OptimizeHugeFunctions")
@@ -532,7 +466,7 @@ file(GLOB KAMITE_DECOMP_CODE "${CMAKE_CURRENT_SOURCE_DIR}/kamite/decomp/code_*.c
 if(MSVC)
     set_source_files_properties(${KAMITE_DECOMP_CODE} PROPERTIES COMPILE_OPTIONS "/bigobj;/W0")
 else()
-    set_source_files_properties(${KAMITE_DECOMP_CODE} PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-w")
+    set_source_files_properties(${KAMITE_DECOMP_CODE} PROPERTIES COMPILE_OPTIONS "-w")
 endif()
 if(KAMITE_RATE_LAB)
     target_compile_definitions(kamite PRIVATE KAMITE_RATE_LAB=1)
@@ -616,7 +550,8 @@ target_link_libraries(kamite PRIVATE kamite_game_code ps2_runtime)
 target_compile_definitions(kamite PRIVATE KAMITE_RUNTIME_HAS_SET_HEADLESS=${KAMITE_RUNTIME_HAS_SET_HEADLESS})
 
 if(MSVC)
-    target_compile_options(kamite PRIVATE /fp:precise /W3 /utf-8)
+    # /fp:strict: the game's threads round toward zero (CMakeLists.txt "-frounding-math"); /fp:precise may assume they round to nearest
+    target_compile_options(kamite PRIVATE /fp:strict /W3 /utf-8)
     target_compile_definitions(kamite PRIVATE _CRT_SECURE_NO_WARNINGS KAMITE_ARCH_NAME="${KAMITE_ARCH}")
     # /FORCE:MULTIPLE: WinAPI vs raylib CloseWindow clash. Large stack: deep guest call chains run on the host stack.
     # /LTCG in RelWithDebInfo as Urban does: ps2_runtime is compiled with /GL by EnableFastReleaseMode

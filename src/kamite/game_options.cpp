@@ -139,6 +139,7 @@
 // the face meshes' colour (+0x3A0/+0x3A4/+0x3A8) eased 0.1 a frame toward (0.9, 0.5, 0.5) and back to white. Gene's
 // head is the mesh HD_00 (pl00.dat's scr; looked up like cModel_getMeshPtr 0x14B730: obj +0x25C list, +0x404 next,
 // +0x414 -> +8 = the name packed in a u64). Driven from the frame hook (deadPanFrame), host calls as debug_tools does.
+#include "kamite/game/same_math.h"
 #include "kamite/game_options.h"
 #include "kamite/audio/spu2.h"
 #include "kamite/punter_plate.inc"
@@ -514,7 +515,7 @@ namespace kamite
         // Row-vector rotation (p' = p R) by x, then y, then z, in radians.
         Mat3 turnMatrix(float x, float y, float z)
         {
-            const float cx = std::cos(x), sx = std::sin(x), cy = std::cos(y), sy = std::sin(y), cz = std::cos(z), sz = std::sin(z);
+            const float cx = same::cos(x), sx = same::sin(x), cy = same::cos(y), sy = same::sin(y), cz = same::cos(z), sz = same::sin(z);
             const Mat3 rx{{{1, 0, 0}, {0, cx, sx}, {0, -sx, cx}}};
             const Mat3 ry{{{cy, 0, -sy}, {0, 1, 0}, {sy, 0, cy}}};
             const Mat3 rz{{{cz, sz, 0}, {-sz, cz, 0}, {0, 0, 1}}};
@@ -758,8 +759,8 @@ namespace kamite
                         middle[k] += local[j] * d[j][k];
                 }
             }
-            const float target[3] = {std::atan2(r[1][2], r[2][2]), std::asin(std::clamp(-r[0][2], -1.0f, 1.0f)),
-                                     std::atan2(r[0][1], r[0][0])};
+            const float target[3] = {same::atan2(r[1][2], r[2][2]), same::asin(std::clamp(-r[0][2], -1.0f, 1.0f)),
+                                     same::atan2(r[0][1], r[0][0])};
             // Size: the object's root scale (+0x110, used by cModel_calcParts' root matrix; nothing else writes it), eased
             // in by the blend from whatever it is. It scales part 0's translation too, so the middle is placed at
             // middle / size. It stays when the item is thrown (it flies and breaks at that size).
@@ -776,7 +777,7 @@ namespace kamite
                 for (int j = 0; j < 3; ++j)
                     placed -= kind.middle[j] * r[j][k];
                 t[k] += (placed - t[k]) * blend;
-                e[k] += std::remainder(target[k] - e[k], 2.0f * 3.14159265f) * blend;
+                e[k] += same::remainder(target[k] - e[k], 2.0f * 3.14159265f) * blend;
             }
             std::memcpy(rdram + angles, e, sizeof(e));
             std::memcpy(rdram + at, t, sizeof(t));
@@ -1968,7 +1969,7 @@ namespace kamite
         {
             --s_ease;
             const uint32_t pos = ram32(rdram, current + 0xF0u);
-            const float want = std::atan2(ramF(rdram, pos) - gx, ramF(rdram, pos + 8u) - gz);
+            const float want = same::atan2(ramF(rdram, pos) - gx, ramF(rdram, pos + 8u) - gz);
             float heading = ramF(rdram, gene + 0x104u);
             float d = want - heading;
             while (d > 3.14159265f)
@@ -2012,7 +2013,7 @@ namespace kamite
         if (!inGuest(camera))
             return;
         const float ex = ramF(rdram, camera + 0x210u), ez = ramF(rdram, camera + 0x218u);
-        const float camYaw = std::atan2(ramF(rdram, camera + 0x200u) - ex, ramF(rdram, camera + 0x208u) - ez);
+        const float camYaw = same::atan2(ramF(rdram, camera + 0x200u) - ex, ramF(rdram, camera + 0x208u) - ez);
         struct Candidate
         {
             uint32_t em;
@@ -2036,7 +2037,7 @@ namespace kamite
             const float x = ramF(rdram, pos), z = ramF(rdram, pos + 8u);
             if ((x - gx) * (x - gx) + (z - gz) * (z - gz) > 12.0f * 12.0f)
                 continue;
-            float rel = std::atan2(x - ex, z - ez) - camYaw;
+            float rel = same::atan2(x - ex, z - ez) - camYaw;
             while (rel > 3.14159265f)
                 rel -= 6.2831853f;
             while (rel < -3.14159265f)

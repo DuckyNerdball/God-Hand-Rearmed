@@ -68,14 +68,19 @@ set(PS2X_ENABLE_SCCACHE OFF CACHE BOOL "" FORCE)
 if(NOT MSVC AND CMAKE_SYSTEM_PROCESSOR MATCHES "^(x86_64|AMD64|amd64)$")
     add_compile_options(-msse4.1)
 endif()
+# The game's threads round toward zero, as the PS2 does (main.cpp applyEeFloatingPointMode). A compiler that isn't told works constant
+# sums out rounded to nearest and swaps sums for ones that are equal only then: another last digit on every compiler, and the game must
+# come out the same on every device (kamite/game/same_math.h; tests/unit/same_everywhere.cpp). MSVC's switch is /fp:strict (src/CMakeLists.txt).
+# And no a * b + c in one rounding (FMA) anywhere: every ARM64 CPU has it and Clang uses it by default, an x86 build without -mfma never does.
+# -fno-math-errno: with it a square root is an operation like the others; as a call to sqrtf, Clang works a constant one out in spite of -frounding-math.
+if(NOT MSVC)
+    add_compile_options(-frounding-math -ffp-contract=off -fno-math-errno)
+endif()
 # ARM64 (Android): the SSE intrinsics of the runtime, the port and the generated code go through sse2neon
-# (thirdparty/sse2neon: its x86/ folder answers <immintrin.h> and friends), with x86's NaN rule for min / max. No FMA
-# contraction anywhere: every ARM64 CPU has FMA and Clang contracts a * b + c by default, which an x86 build without
-# -mfma never does, so the PS2's float results would drift from the PC's.
+# (thirdparty/sse2neon: its x86/ folder answers <immintrin.h> and friends), with x86's NaN rule for min / max.
 if(CMAKE_SYSTEM_PROCESSOR MATCHES "^(aarch64|arm64|ARM64)$")
     include_directories(BEFORE "${CMAKE_SOURCE_DIR}/thirdparty/sse2neon/x86")
     add_compile_definitions(SSE2NEON_PRECISE_MINMAX=1)
-    add_compile_options(-ffp-contract=off)
 endif()
 # Android: no stack canaries (the NDK's -fstack-protector-strong would check every generated function with a local array)
 # and no frame pointer (a register more for the generated code); crash logs unwind by the tables.
@@ -166,7 +171,7 @@ if(MSVC AND KAMITE_LTO AND TARGET kamite)
 endif()
 # KAMITE_LINUX_LTO: the same on Linux with the portable (zig / clang) toolchain, as ThinLTO: the runtime, the IOP and the
 # port sources. The generated code stays out, as on
-# Windows. Float results don't change: no fast-math, and the native files' -ffp-contract=off lives in their IR.
+# Windows. Float results don't change: no fast-math, and the rounding and no-FMA options (above) live in the code's IR.
 option(KAMITE_LINUX_LTO "ThinLTO of the runtime, the IOP and the port on Linux and Android (not the generated code)" ON)
 if((KAMITE_LINUX_PORTABLE OR ANDROID) AND KAMITE_LINUX_LTO AND TARGET kamite)
     set(KAMITE_THIN_LTO $<$<CONFIG:RelWithDebInfo,Release>:-flto=thin>)
