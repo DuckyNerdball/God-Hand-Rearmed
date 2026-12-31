@@ -332,6 +332,9 @@ def generate(args=()):
         # boot code and force a full rebuild. Modules go through 'build.py modules'.
         print(f"generate takes only kamite.toml (got {toml_path}); SNR2 modules: python -I build.py modules <mod>")
         return 1
+    if run([sys.executable, ROOT / "tools" / "decomp" / "live.py", "check"]):
+        print("A function with a patch of ours has to run recompiled: python tools/decomp/live.py drop <its address> patch")
+        return 1
     iso = find_iso(iso_arg)
     if not iso:
         print(f"No disc image found. Put your own disc image (USA, SLUS-21503) in game/, set KAMITE_ISO or pass --iso.")

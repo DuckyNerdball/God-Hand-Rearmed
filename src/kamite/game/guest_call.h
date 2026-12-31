@@ -5,17 +5,20 @@
 // A native that still calls recompiled guest code (NativeFunction::kGuestCalls) runs on a fiber of its own. It charges
 // what the original charges, where the original charges it: 8 cycles before each guest call, 32 at each back-edge. When
 // a checkpoint comes due, or a callee yields part-way or waits (a thread switch, SleepThread, a semaphore), the fiber
-// parks: the guest thread's context is left as the callee needs it, with ra = one of 24 return trampolines (guest
-// addresses no game code uses: the padding between .text's end 0x3BBF20 and .data 0x3BBF80), and the native's guest
-// caller unwinds as for any yield. When the callee returns (or the scheduler dispatches a parked back-edge), the
-// trampoline resumes the fiber; the finished native returns to its own caller's ra through the scheduler, as the
-// original does after a yield.
+// parks: the guest thread's context is left as the callee needs it and the native's guest caller unwinds as for any
+// yield. The callee's ra is the original's own return address (Dec 30; one of 24 trampolines' before): every hook that
+// tells callers apart reads what the original leaves. While a native is parked in a call, that address's slot holds
+// its trampoline: when the callee returns there (the same thread, the same sp), the fiber goes on. A parked back-edge
+// waits at the trampoline's own address (the padding between .text's end 0x3BBF20 and .data 0x3BBF80). The finished
+// native returns to its own caller's ra through the scheduler, as the original does after a yield.
 //
 // Scaffolding for the hybrid (K, round 2): a native runs on a fiber only while its call list holds guest code; once
 // its callees are native it is a plain C++ call, and this layer goes when no PS2 code (or PS2 thread wait) is left.
 // A parked native's state is host-side: save states wait until none is parked (g_ps2xSaveStateBlocker).
 
 #include "kamite/native/native_function.h"
+
+#include <cstdio>
 
 namespace kamite::game::guest
 {
@@ -35,13 +38,26 @@ namespace kamite::game::guest
         return run(B, env, ctx);
     }
 
+    // Where the recompiled code itself goes through the dispatcher (a switch the recompiler didn't resolve): a native on a fiber does the same,
+    // so that what is above it unwinds at the same cycle.
+    void throughDispatcher(kamite::native::RealEnv &env);
+    // ... and where a call of itself returns: the dispatcher's step alone, no jump to it.
+    void backThroughDispatcher(kamite::native::RealEnv &env);
+
+    // RealEnv::lazy: how many back-edges can pass now without anything coming due; what was only counted is charged.
+    uint64_t quietRounds(PS2Runtime &runtime);
+    void settle(kamite::native::RealEnv &env);
+
     // Natives parked right now.
     int parked();
+#if !defined(KAMITE_RELEASE)
+    // For how many EE cycles a save state wanted in, and which natives were parked for how many of them: one on a thread's way to its wait
+    // for the next frame keeps every save state out; one that only gave way to an interrupt has next to none (KAMITE_PARK_PROBE, test_mode.cpp).
+    void parkReport(std::FILE *out);
+#endif
 
-    // The caller a hook should see in `ra`: a native's call (ra = one of the trampolines) gives the original's return
-    // address the native stated for it (kamite::native::Ra); anything else is ra itself. Hooks that compare ra (to tell
-    // call sites apart) read it through this; a hook that returns to ra (ctx->pc = ra) keeps ra itself.
-    uint32_t siteOf(uint32_t ra);
+    // The caller a hook should see in `ra`: ra itself (a native's callee had a trampoline there until Dec 30).
+    inline uint32_t siteOf(uint32_t ra) { return ra; }
 
     // Tools only (shadow_test): forget every parked native (a park inside a recompiled callee, which the sandbox can't
     // resume). Never in the game: the thread would come back to a trampoline with nothing behind it.

@@ -1,0 +1,65 @@
+# Proven, but they stay recompiled: address, why, name.
+# parked (decomp.py park finds them): a thread waits for its next frame, a file, a message inside a call of it. A native in the middle of a
+#   call keeps every save state out.
+# hook: a hook on what it calls reads its registers (file_layer.cpp onMemoryAlloc: s0).
+# sleeps: calls cTaskWork_sleep in a loop of its own (a slot machine, the dog race, the jukebox, a wait of the scenario): the same as parked,
+#   but no case plays there, so the probe never saw it.
+1A6AF8 sleeps func_001A6AF8
+1BF8C8 sleeps func_001BF8C8
+1C3CB8 parked cOmSetParam_setOmData
+1DFDE0 sleeps func_001DFDE0
+1E4970 sleeps Slot2_Execute
+1E9F68 sleeps func_001E9F68
+1F5CC0 sleeps JukeBox_Execute
+1F5EF8 sleeps ResetAnimState_1F5EF8
+1F6078 sleeps FadeStep_fadeOutAndAdvance
+1FE8A0 parked cDataManager_loadWait
+1FEAA0 parked cDataManager_loadSeWait
+200CB0 hook cDvd_ReadAlloc
+200DF8 hook cDvd_ReadAllocSized
+201108 parked cDvd_CheckWaitFrame
+28E858 sleeps func_0028E858
+294C68 parked cEmSetParam_setEmData
+294CA0 parked cEmSetParam_setEmAll
+294F70 parked func_00294F70
+296370 parked cEvent_playStartWait
+296530 parked func_00296530
+297038 parked cEvent_updateRelease
+2A5998 parked func_002A5998
+2A5BB8 sleeps func_002A5BB8
+2A5EC0 parked func_002A5EC0
+2A6CA8 sleeps func_002A6CA8
+2A6DA8 sleeps func_002A6DA8
+2B4BC0 parked func_002B4BC0
+2C3440 parked ResetActorState_2C3440
+2C3E88 sleeps cScenario_waitEventStartOk
+2C4078 parked cScenario_waitCam
+2C40C8 parked cScenario_execUpCut
+2C4150 parked cScenario_execUpCutData
+2C41C8 parked cScenario_upCutTask
+2C43D8 parked cScenario_waitMess
+2C4EF0 sleeps cScenario_endTask
+2CA798 parked cSnd_LoadStartupBanks
+2CABE8 parked func_002CABE8
+2D5250 parked cScenario_sleepFrames
+2D52A0 parked cTaskManager_runAllMatching
+2D57C8 parked cTaskWork_step
+2D5958 parked func_002D5958
+2D5990 parked func_002D5990
+2D5A48 parked cTaskWork_exit
+2D5AA0 parked cTaskWork_sleep
+2D5AD8 parked TaskFnWork_runAndExit
+30D358 parked func_0030D358
+30D5C8 parked func_0030D5C8
+30DA08 parked func_0030DA08
+30FA98 parked CreateObj
+30FAC8 parked func_0030FAC8
+312A80 parked CreateEventObj
+312AB0 parked func_00312AB0
+312B00 parked func_00312B00
+31C4E0 sleeps func_0031C4E0
+324EB0 parked adxm_safe_proc
+324F08 parked adxm_vsync_proc
+325010 parked adxm_fs_proc
+325100 parked adxm_mwidle_proc
+325F20 parked ADXM_WaitVsync

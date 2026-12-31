@@ -48,8 +48,23 @@ namespace kamite::hud
     void quadVertices(const uint8_t *rdram, int32_t (&v)[4][4], uint32_t caller);
     void quadDone();
 
-    // For the font width hook of widescreen.cpp: whether that draw still needs narrowing there.
-    bool narrowFont();
+    // The km_hud_* hooks' work as functions, for the drawing functions that run from C (decomp/ours.h; game thread). `caller`: the drawing
+    // function's own return address, which says whose 2D it is.
+    void vertices(const uint8_t *rdram, uint8_t *points, int n, uint32_t caller); // n points (x, y, z, w; GS units) on their way out
+    void glyph(uint8_t *rdram, uint32_t corners, uint32_t caller);                 // a letter's two corners (screen * 16)
+    int32_t stripX(const uint8_t *rdram, int32_t x, uint32_t caller);              // one point of a strip: its x (GS units), moved
+    void layoutBegin(const uint8_t *rdram, uint32_t layout, uint32_t caller);      // cIDBase_trans: a layout's entries are drawn
+    void layoutEntry(uint8_t *rdram, uint32_t entry);
+    void layoutEnd();
+    void moneyText(uint8_t *rdram, uint32_t font); // cMessDrawFont_draw: the gold counter's number ends at the minimap's edge
+    enum class Widget
+    {
+        PlayerBar,
+        Radar,
+        Roulette
+    };
+    void widgetBegin(const uint8_t *rdram, Widget widget); // everything drawn until widgetEnd is this widget's
+    void widgetEnd();
 
     // The F2 menu (any thread): the HUD layout (0 = 16:9 at the edges, 1 = 4:3) and the menu width (0 = 4:3 with
     // side bars, 1 = stretched); a request is applied at the next game frame.

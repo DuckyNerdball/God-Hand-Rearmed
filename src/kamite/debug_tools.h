@@ -25,6 +25,13 @@ namespace kamite::debug_tools
     std::string cheatState();
     void applyCheatState(const std::string &text);
 
+    // The cheats that sit inside the game's own functions, for their C (decomp/ours.h) and their hooks (game thread).
+    bool invincible();                              // hits pass through Gene (PL MUTEKI)
+    bool dizzyAtOnce();                             // any stun fills an enemy's gauge
+    int32_t playerHp(int32_t hp);                   // Gene's HP after a hit (God mode: 1 at least); Modern's Auto hears of the hit
+    int32_t enemyHp(uint32_t enemy, int32_t hp);    // an enemy's after one (one-hit kills, enemies can't die, the NPCs tab's target); as above
+    void newRoom(uint8_t *rdram);                   // a room is set up: the stage reset that an F2 room jump owes it
+
     bool pathfindingOff();
     // F2 > Debug "Every technique owned" (DBG_WAZA_FULL_OPEN) switched on (the switch, not the guest word).
     bool wazaFullOpen();

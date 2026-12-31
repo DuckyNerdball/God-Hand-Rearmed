@@ -1,0 +1,32 @@
+# Functions a plain `prove` doesn't cover (it says "same, not covered" then): what they need, for `decomp.py tries`. <address> <options, CASE=<a case in the
+# play folder's set/> and KAMITE_ settings>
+107360 --seed 4 --learn-calls 3000
+109928 --learn-calls 3000
+10B2E8 --seed 7 --learn-calls 3000
+124540 --learn-calls 3000 CASE=options_off.case KAMITE_LIFT_CHAIRS=0
+1269E0 --seed 7 --learn-calls 3000
+12A108 --seed 7 --learn-calls 3000
+12C0F8 --learn-calls 5000 CASE=options_off.case KAMITE_LIFT_CHAIRS=0
+12CC70 --seed 7 --learn-calls 3000
+14A3E8 --learn-calls 3000
+16B1F8 --seed 7 --learn-calls 3000
+1D79D8 --seed 7 --learn-calls 3000
+1EE780 --seed 7 --learn-calls 3000
+2022D0 --seed 7 --learn-calls 15000
+20E480 --seed 7 --learn-calls 3000
+2897F0 --seed 7 --learn-calls 3000
+28B190 --learn-calls 3000
+294488 --seed 7 --learn-calls 3000
+2A67D0 --seed 7 --learn-calls 3000
+2B8F48 --seed 7 --learn-calls 3000
+2C3500 --learn-calls 3000
+2C3678 --learn-calls 3000
+2C7FD0 --seed 5 --learn-calls 2000
+2C90A0 --seed 7 --learn-calls 3000
+2CDFF0 --seed 7 --learn-calls 3000
+2DCD50 --learn-calls 3000
+2DDEA0 --seed 7 --learn-calls 6000
+2E25B0 --seed 7
+305908 --seed 7
+306F88 --seed 7
+30FE68 --learn-calls 3000 CASE=options_off.case KAMITE_LIFT_CHAIRS=0

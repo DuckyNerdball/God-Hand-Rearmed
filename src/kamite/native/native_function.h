@@ -150,6 +150,10 @@ namespace kamite::native
         // kGuestCalls (kamite/game/guest_call.h): the native runs on a fiber; its context.
         bool fiber = false;
         R5900Context *ctx = nullptr;
+        // On a fiber, a native that loops and calls nothing (decomp/code.h loopEntry): `quiet` back-edges can pass before anything is due, so they
+        // are only counted (`loops`) and charged in one sum: at the back-edge after them, at an access to the hardware, at the end.
+        bool lazy = false;
+        uint64_t quiet = 0;
         bool checkpoint(uint32_t cycles)
         {
             if (atEnd)
@@ -162,6 +166,11 @@ namespace kamite::native
             }
             if (fiber) // a due back-edge parks the fiber (the thread carries on later): the native goes on
             {
+                if (cycles == 32u && loops < quiet)
+                {
+                    ++loops;
+                    return false;
+                }
                 kamite::game::guest::backEdge(*this, cycles);
                 return false;
             }

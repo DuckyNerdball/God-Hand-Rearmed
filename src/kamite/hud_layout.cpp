@@ -718,19 +718,22 @@ namespace kamite::hud
         void fontSprite(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
             const uint32_t sp = GPR_U32(ctx, 29);
-            placeStyleGlyph(rdram, sp + 0x20u);
-            narrowVertices(rdram, rdram + ((sp + 0x20u) & PS2_RAM_MASK), 2, read32(rdram, sp + 0x40u), "glyph", false);
+            glyph(rdram, sp + 0x20u, read32(rdram, sp + 0x40u));
         }
 
         // func_0015C410 before "sw $a3,0x40($sp)": one strip vertex's GS x in $a3.
         void stripVertex(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
+            SET_GPR_S32(ctx, 7, stripX(rdram, GPR_S32(ctx, 7), read32(rdram, GPR_U32(ctx, 29) + 0x70u)));
+        }
+
+        int32_t movedStripX(const uint8_t *rdram, int32_t was, uint32_t caller)
+        {
             if (!g_wide || menuNow() || ownNow())
-                return;
+                return was;
             const float width = screenWidth(rdram);
             const int32_t offset = gsOffset(rdram);
-            const float xs = static_cast<float>(GPR_S32(ctx, 7) - offset) / 16.0f;
-            const uint32_t caller = read32(rdram, GPR_U32(ctx, 29) + 0x70u);
+            const float xs = static_cast<float>(was - offset) / 16.0f;
             float anchor;
             if (g_ctx.active)
             {
@@ -745,7 +748,7 @@ namespace kamite::hud
             }
             dumpPrim("strip", caller, xs, xs, 0.0f, 0.0f, g_ctx.active ? "hud" : "centred", anchor);
             const float x = anchor + (xs - anchor) * g_k;
-            SET_GPR_S32(ctx, 7, static_cast<int32_t>(std::lround(x * 16.0f)) + offset);
+            return static_cast<int32_t>(std::lround(x * 16.0f)) + offset;
         }
 
         // Return addresses of the cIDBase_trans calls in the HUD widgets' trans functions: cCockActButton (button
@@ -770,11 +773,13 @@ namespace kamite::hud
 
         // cIDBase_trans at the start of its entry loop: $s2 = the layout. One layout is one group: its entries (icons,
         // labels, frames) are designed around each other.
-        void idBegin(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        void idBegin(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) { layoutBegin(rdram, GPR_U32(ctx, 18), read32(rdram, GPR_U32(ctx, 29) + 0x40u)); }
+
+        void beginLayout(const uint8_t *rdram, uint32_t layout, uint32_t caller)
         {
             g_inIdTrans = true;
-            g_curLayout = GPR_U32(ctx, 18) & PS2_RAM_MASK;
-            g_idCaller = read32(rdram, GPR_U32(ctx, 29) + 0x40u);
+            g_curLayout = layout;
+            g_idCaller = caller;
             if (g_dumping)
             {
                 // The F6 dump also lists every entry of each layout drawn (hidden ones too): index, kind (+0x88), flags
@@ -803,7 +808,6 @@ namespace kamite::hud
             // The gold counter goes with the minimap above it: the radar's anchor (in 16:9 it moved to the screen edge
             // while the counter stayed at its 4:3 place, K Oct 29). Its own key, so it does not widen the radar's extent.
             {
-                const uint32_t caller = read32(rdram, GPR_U32(ctx, 29) + 0x40u);
                 if (caller == kMoneyTransReturn || caller == kMoneyPopTransReturn)
                 {
                     if (caller == kMoneyTransReturn)
@@ -816,13 +820,11 @@ namespace kamite::hud
             }
             // Only the in-game HUD widgets (by who called cIDBase_trans) keep to the screen edges; every other layout
             // (menus, the pause and status screens) is drawn as on the PS2, in the middle 4:3 of the screen.
-            const uint32_t caller = read32(rdram, GPR_U32(ctx, 29) + 0x40u);
             if (!isHudCaller(caller))
             {
                 g_ctx = Context{};
                 return;
             }
-            const uint32_t layout = GPR_U32(ctx, 18) & PS2_RAM_MASK;
             const uint32_t key = caller == 0x001406CCu || caller == 0x001406FCu ? kMiddleBoss : layout;
             const float width = screenWidth(rdram);
             float fallback = 0.5f * width;
@@ -854,9 +856,11 @@ namespace kamite::hud
         bool g_styleEntry = false; // this entry carries the style letters (the gold counter's alignment leaves it alone)
         Context g_savedCtx;
 
-        void idEntry(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        void idEntry(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) { layoutEntry(rdram, GPR_U32(ctx, 5)); }
+
+        void beginEntry(uint8_t *rdram, uint32_t entry)
         {
-            g_entry = GPR_U32(ctx, 5) & PS2_RAM_MASK;
+            g_entry = entry;
             g_glyphIndex = 0;
             roulette_bar::onEntry(rdram, g_curLayout, g_entry);
             if (g_entryOverride)
@@ -902,7 +906,9 @@ namespace kamite::hud
             }
         }
 
-        void idEnd(uint8_t *, R5900Context *, PS2Runtime *)
+        void idEnd(uint8_t *, R5900Context *, PS2Runtime *) { layoutEnd(); }
+
+        void endLayout()
         {
             g_entryOverride = false;
             g_styleEntry = false;
@@ -915,7 +921,9 @@ namespace kamite::hud
         // = centred; +0x70 the width). The gold counter's number and its shadow: placed so they END at the minimap's
         // right edge, so the number grows to the left and the G stays put (the font has no right alignment: they were
         // drawn from a fixed left x, K Oct 29). Shadow kept at its offset from the number.
-        void moneyText(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        void moneyTextAt(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) { moneyText(rdram, GPR_U32(ctx, 18)); }
+
+        void placeMoney(uint8_t *rdram, uint32_t font)
         {
             // The style letters ride in the same two entries: the keyboard's line over the level meter at 4:3 (no
             // override there) was right-aligned to the minimap with the counter (K, Nov 20).
@@ -931,7 +939,6 @@ namespace kamite::hud
                 std::memcpy(&v, rdram + (a & PS2_RAM_MASK), sizeof(v));
                 return v;
             };
-            const uint32_t font = GPR_U32(ctx, 18) & PS2_RAM_MASK;
             // The same two text entries carry the game's action prompt ("A :Throw", message 0x3010), drawn at the top
             // (y about 23..49 in the F6 dump, left of the minimap). Right-aligning it to the minimap's edge put it
             // inside the minimap (Nov 1, K; since 5142a68). Only the counter under the minimap (y past its bottom,
@@ -949,22 +956,29 @@ namespace kamite::hud
             std::memcpy(rdram + ((font + 0x20u) & PS2_RAM_MASK), &x, sizeof(x));
         }
 
-        template <uint32_t Key, Region Mode>
-        void regionBegin(uint8_t *rdram, R5900Context *, PS2Runtime *)
+        template <Widget W>
+        void widgetBeginAt(uint8_t *rdram, R5900Context *, PS2Runtime *)
         {
-            g_region = Mode;
+            widgetBegin(rdram, W);
+        }
+
+        void regionBegin(const uint8_t *rdram, uint32_t key, Region mode)
+        {
+            g_region = mode;
             g_lastEntry = Context{};
-            if (Mode == Region::Forced)
+            if (mode == Region::Forced)
             {
                 const float width = screenWidth(rdram);
-                g_regionCtx = Context{true, Key, anchorFor(Key, 0.5f * width, width)};
+                g_regionCtx = Context{true, key, anchorFor(key, 0.5f * width, width)};
                 g_ctx = g_regionCtx;
             }
             else
                 g_ctx = Context{};
         }
 
-        void regionEnd(uint8_t *, R5900Context *, PS2Runtime *)
+        void widgetEndAt(uint8_t *, R5900Context *, PS2Runtime *) { widgetEnd(); }
+
+        void regionEnd()
         {
             g_region = Region::None;
             g_ctx = Context{};
@@ -1018,7 +1032,6 @@ namespace kamite::hud
     }
 
     // All text goes through the 2D narrowing: the pnach's own font narrowing is not used.
-    bool narrowFont() { return false; }
 
     bool menuActive() { return menuShown() || g_ownClaimed || g_ownScreen; }
 
@@ -1199,6 +1212,32 @@ namespace kamite::hud
 
     void quadDone() { g_quad.held = false; }
 
+    void vertices(const uint8_t *rdram, uint8_t *points, int n, uint32_t caller) { narrowVertices(rdram, points, n, caller, n == 2 ? "sprite" : n == 3 ? "poly3" : "quad"); }
+
+    void glyph(uint8_t *rdram, uint32_t corners, uint32_t caller)
+    {
+        placeStyleGlyph(rdram, corners);
+        narrowVertices(rdram, rdram + (corners & PS2_RAM_MASK), 2, caller, "glyph", false);
+    }
+
+    int32_t stripX(const uint8_t *rdram, int32_t x, uint32_t caller) { return movedStripX(rdram, x, caller); }
+
+    void layoutBegin(const uint8_t *rdram, uint32_t layout, uint32_t caller) { beginLayout(rdram, layout & PS2_RAM_MASK, caller); }
+
+    void layoutEntry(uint8_t *rdram, uint32_t entry) { beginEntry(rdram, entry & PS2_RAM_MASK); }
+
+    void layoutEnd() { endLayout(); }
+
+    void moneyText(uint8_t *rdram, uint32_t font) { placeMoney(rdram, font & PS2_RAM_MASK); }
+
+    void widgetBegin(const uint8_t *rdram, Widget widget)
+    {
+        constexpr uint32_t kKeys[] = {kPlayerBar, kRadar, kRoulette};
+        regionBegin(rdram, kKeys[static_cast<int>(widget)], Region::Forced);
+    }
+
+    void widgetEnd() { regionEnd(); }
+
     void install(bool wide, float k)
     {
         g_wide = wide;
@@ -1225,14 +1264,14 @@ namespace kamite::hud
         ps2xRegisterHostHook("km_hud_sprite_db30", &gpVertices<2, 0x30u>);
         ps2xRegisterHostHook("km_hud_strip", &stripVertex);
         ps2xRegisterHostHook("km_hud_font_sprite", &fontSprite);
-        ps2xRegisterHostHook("km_hud_money_text", &moneyText);
+        ps2xRegisterHostHook("km_hud_money_text", &moneyTextAt);
         ps2xRegisterHostHook("km_hud_id_begin", &idBegin);
         ps2xRegisterHostHook("km_hud_id_entry", &idEntry);
         ps2xRegisterHostHook("km_hud_id_end", &idEnd);
-        ps2xRegisterHostHook("km_hud_plbar_begin", &regionBegin<kPlayerBar, Region::Forced>);
-        ps2xRegisterHostHook("km_hud_radar_begin", &regionBegin<kRadar, Region::Forced>);
-        ps2xRegisterHostHook("km_hud_roulette_begin", &regionBegin<kRoulette, Region::Forced>);
-        ps2xRegisterHostHook("km_hud_region_end", &regionEnd);
+        ps2xRegisterHostHook("km_hud_plbar_begin", &widgetBeginAt<Widget::PlayerBar>);
+        ps2xRegisterHostHook("km_hud_radar_begin", &widgetBeginAt<Widget::Radar>);
+        ps2xRegisterHostHook("km_hud_roulette_begin", &widgetBeginAt<Widget::Roulette>);
+        ps2xRegisterHostHook("km_hud_region_end", &widgetEndAt);
         if (wide)
             KM_INFO(Game, "HUD layout: " << layoutName(g_layout) << " (the HUD layout hotkey switches 16:9 / 4:3; the 2D dump hotkey writes one frame's 2D to the log)");
     }

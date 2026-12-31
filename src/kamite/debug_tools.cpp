@@ -235,14 +235,15 @@ namespace kamite::debug_tools
         void mutekiHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
             SET_GPR_U32(ctx, 19, 1u);
-            if ((g_dbg[0].wanted.load(std::memory_order_relaxed) & Dbg::kPlMuteki) &&
+            if (invincible() &&
                 GPR_U32(ctx, 17) == rd32(rdram, GameWork::address(GameWork::kPlayerObj)))
                 SET_GPR_U32(ctx, 2, 1u);
         }
 
         // km_dbg_room_reset at 0x2C3308 (func_002C32F0, the new room's set-up, right after the old room's tasks are
         // killed and before it picks the room's page at 0x2C33BC; the room-change checkpoint 0x2A6304 comes after).
-        void roomResetHook(uint8_t *rdram, R5900Context *, PS2Runtime *)
+        void roomResetHook(uint8_t *rdram, R5900Context *, PS2Runtime *) { newRoom(rdram); }
+        void resetRoom(uint8_t *rdram)
         {
             if (g_resetRoom == 0xFFFFFFFFu)
                 return;
@@ -271,7 +272,7 @@ namespace kamite::debug_tools
         void dizzyHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
             const uint32_t obj = GPR_U32(ctx, 4);
-            if (g_enemiesDizzy.load(std::memory_order_relaxed) && GPR_S32(ctx, 5) > 0 && inRam(obj, 0x600u))
+            if (dizzyAtOnce() && GPR_S32(ctx, 5) > 0 && inRam(obj, 0x600u))
                 wr32(rdram, obj + 0x5B4u, 100000u);
         }
 
@@ -285,10 +286,9 @@ namespace kamite::debug_tools
         // km_dbg_pl_damage at 0x12C2A4 (Gene's damage step, after `sh v0,0x54A(s1)` / the clamp to 0); s1 = Gene.
         void playerDamageHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            modern::noteContact(); // Modern's Auto: a hit landed on Gene starts brawl mode
             const uint32_t obj = GPR_U32(ctx, 17);
-            if (g_godMode.load(std::memory_order_relaxed) && inRam(obj, 0x600u) && getHp(rdram, obj) < 1)
-                setHp(rdram, obj, 1);
+            if (inRam(obj, 0x600u))
+                setHp(rdram, obj, static_cast<int16_t>(playerHp(getHp(rdram, obj))));
         }
         // km_dbg_em_damage at 0x28FD38 (the enemies' damage step, after the subtraction); s1 = the enemy.
         void enemyDamageHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
@@ -296,13 +296,7 @@ namespace kamite::debug_tools
             const uint32_t obj = GPR_U32(ctx, 17);
             if (!inRam(obj, 0x600u))
                 return;
-            modern::noteContact(); // Modern's Auto: a hit landed on an enemy starts brawl mode
-            if (g_oneHitKills.load(std::memory_order_relaxed))
-                setHp(rdram, obj, 0);
-            else if (g_enemiesNoDeath.load(std::memory_order_relaxed) && getHp(rdram, obj) < 1)
-                setHp(rdram, obj, 1);
-            if (npc_tools::cantDie(obj) && getHp(rdram, obj) < 1) // the NPCs tab's target (wins over one-hit kills)
-                setHp(rdram, obj, 1);
+            setHp(rdram, obj, static_cast<int16_t>(enemyHp(obj, getHp(rdram, obj))));
         }
 
         // The developers' names (Shift-JIS in the table), in English. "なまえをいれてください" ("please enter a
@@ -752,6 +746,27 @@ namespace kamite::debug_tools
         if (g_resetFrames > 0 && --g_resetFrames == 0)
             g_resetRoom = 0xFFFFFFFFu;
     }
+
+    bool invincible() { return (g_dbg[0].wanted.load(std::memory_order_relaxed) & Dbg::kPlMuteki) != 0u; }
+    bool dizzyAtOnce() { return g_enemiesDizzy.load(std::memory_order_relaxed); }
+
+    int32_t playerHp(int32_t hp)
+    {
+        modern::noteContact(); // Modern's Auto: a hit landed on Gene starts brawl mode
+        return hp < 1 && g_godMode.load(std::memory_order_relaxed) ? 1 : hp;
+    }
+
+    int32_t enemyHp(uint32_t enemy, int32_t hp)
+    {
+        modern::noteContact(); // Modern's Auto: a hit landed on an enemy starts brawl mode
+        if (g_oneHitKills.load(std::memory_order_relaxed))
+            hp = 0;
+        else if (hp < 1 && g_enemiesNoDeath.load(std::memory_order_relaxed))
+            hp = 1;
+        return hp < 1 && npc_tools::cantDie(enemy) ? 1 : hp; // the NPCs tab's target (wins over one-hit kills)
+    }
+
+    void newRoom(uint8_t *rdram) { resetRoom(rdram); }
 
     std::string cheatState()
     {

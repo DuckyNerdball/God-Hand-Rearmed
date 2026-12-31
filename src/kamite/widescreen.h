@@ -14,4 +14,7 @@ namespace kamite
     float parseAspectSetting(const char *value);
     // The picture's shape set by installWidescreen (width / height; 4:3 = 1.3333).
     float aspectRatio();
+    // The screen fade's vertical scale (func_0015C928 reads the camera's, which a wide picture changes): `camera`, or the PS2's own when wide.
+    // Game thread.
+    float fadeScale(float camera);
 }

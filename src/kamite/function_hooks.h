@@ -61,6 +61,7 @@ namespace kamite
         // The feature whose replace() holds the slot of `address`, "" when none does (or the address is kept under its
         // hooks): a native put there would take the feature out.
         std::string replacedBy(uint32_t address) const;
+        bool hasNative(uint32_t address) const; // replaceBehindObservers put one there
         void logBindings() const;
 
     private:

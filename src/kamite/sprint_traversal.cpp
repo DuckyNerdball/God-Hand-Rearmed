@@ -329,7 +329,8 @@ namespace kamite::sprint_traversal
         }
 
         // Before Gene's wall check.
-        void switchOff(uint8_t *rdram, R5900Context *, PS2Runtime *)
+        void switchOff(uint8_t *rdram, R5900Context *, PS2Runtime *) { wallsOff(rdram); }
+        void switchGroupsOff(uint8_t *rdram)
         {
             g_switched.clear();
             const uint32_t gene = rd32(rdram, game::GameWork::address(game::GameWork::kPlayerObj));
@@ -398,13 +399,20 @@ namespace kamite::sprint_traversal
         }
         void windowPass(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            const uint32_t gene = GPR_U32(ctx, 17); // s1
+            // The x about to be stored is f0 (loaded in the branch's delay slot), the z sp+0x28 (loaded next).
+            const uint32_t zAt = GPR_U32(ctx, 29) + 0x28u;
+            const Pushed to = windowPush(rdram, GPR_U32(ctx, 17), ctx->f[0], rdf(rdram, zAt)); // s1
+            ctx->f[0] = to.x;
+            wrf(rdram, zAt, to.z);
+        }
+        Pushed pushInWindow(uint8_t *rdram, uint32_t gene, float qx, float qz)
+        {
             const int kind = inRam(gene, 0x600u) ? liveKind(rdram, gene) : 0;
             if (!kind)
-                return;
+                return {qx, qz};
             const uint32_t pos = rd32(rdram, gene + game::GameObj::kPos);
             if (!inRam(pos, 12u))
-                return;
+                return {qx, qz};
             const float px = rdf(rdram, pos), py = rdf(rdram, pos + 4u), pz = rdf(rdram, pos + 8u);
             const uint16_t room = rd16(rdram, game::GameWork::address(game::GameWork::kRoom));
             const Window *inside = nullptr;
@@ -438,17 +446,13 @@ namespace kamite::sprint_traversal
                 }
             }
             if (!inside)
-                return;
+                return {qx, qz};
             // Only the window's own wall lets go: of the push-out (pushed - now) the part along the wall's normal
             // (-dz, dx) is undone, the rest kept, so other walls (a shop counter by the window) still hold. It used to
             // undo the whole push (every wall within the window's box let go: K, Nov 4, behind the shop counter).
-            // The x about to be stored is f0 (loaded in the branch's delay slot), the z sp+0x28 (loaded next).
-            const uint32_t zAt = GPR_U32(ctx, 29) + 0x28u;
-            const float qx = ctx->f[0], qz = rdf(rdram, zAt);
             const float nx = -inside->dz, nz = inside->dx;
             const float k = (qx - px) * nx + (qz - pz) * nz;
-            ctx->f[0] = qx - k * nx;
-            wrf(rdram, zAt, qz - k * nz);
+            return {qx - k * nx, qz - k * nz};
         }
 
         // Lifting Gene's drawn body over a high sill (K, Nov 4: the shop windows' 0.95 m look right; taller sills clip).
@@ -490,10 +494,10 @@ namespace kamite::sprint_traversal
             return bottom - (kDiveBottom[last] - kDiveClears); // the top clears 0.95, as the run-up shows
         }
 
-        void liftStart(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        void liftStart(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) { liftBody(rdram, GPR_U32(ctx, 17)); } // s1
+        void raise(uint8_t *rdram, uint32_t gene)
         {
             g_liftPos = 0u;
-            const uint32_t gene = GPR_U32(ctx, 17); // s1
             const bool jumping = inRam(gene, 0x600u) && liveKind(rdram, gene) == kJump;
             const uint32_t pos = jumping ? rd32(rdram, gene + game::GameObj::kPos) : 0u;
             if (!jumping || !inRam(pos, 12u))
@@ -541,7 +545,8 @@ namespace kamite::sprint_traversal
             wrf(rdram, pos + 4u, py + g_liftNow);
         }
 
-        void liftEnd(uint8_t *rdram, R5900Context *, PS2Runtime *)
+        void liftEnd(uint8_t *rdram, R5900Context *, PS2Runtime *) { liftDone(rdram); }
+        void lower(uint8_t *rdram)
         {
             if (g_liftPos)
                 wrf(rdram, g_liftPos + 4u, g_liftWas);
@@ -564,7 +569,8 @@ namespace kamite::sprint_traversal
         std::vector<float> g_lastAcross; // per window with a jump: how far past its near face Gene was last frame (-1e9 = not near)
 
         // After it, on every path.
-        void switchOn(uint8_t *rdram, R5900Context *, PS2Runtime *)
+        void switchOn(uint8_t *rdram, R5900Context *, PS2Runtime *) { wallsOn(rdram); }
+        void switchGroupsOn(uint8_t *rdram)
         {
             for (uint32_t f : g_switched)
                 wr32(rdram, f, rd32(rdram, f) & ~kPolyOff);
@@ -611,6 +617,39 @@ namespace kamite::sprint_traversal
                                                    << [] { size_t n = 0; for (const auto &w : g_windows) n += w.second.size(); return n; }()
                                                    << " windows");
     }
+
+    void wallsOff(uint8_t *rdram) { switchGroupsOff(rdram); }
+    void wallsOn(uint8_t *rdram) { switchGroupsOn(rdram); }
+    Pushed windowPush(uint8_t *rdram, uint32_t gene, float x, float z) { return pushInWindow(rdram, gene, x, z); }
+    void liftBody(uint8_t *rdram, uint32_t gene) { raise(rdram, gene); }
+    void liftDone(uint8_t *rdram) { lower(rdram); }
+
+#ifdef KAMITE_RATE_LAB
+    void drawStateForTests(uint32_t (*random)())
+    {
+        g_liftPos = 0u, g_liftWas = 0.0f, g_liftNow = 0.0f, g_latchKind = 0, g_latchOn = false;
+        g_switched.clear();
+        if (!random)
+            return;
+        g_latchKind = static_cast<int>(random() % 3u);
+        g_latchOn = random() % 4u != 0u;
+        g_liftNow = random() % 3u == 0u ? 0.0f : static_cast<float>(random() % 1000u) / 1000.0f;
+    }
+    std::vector<std::pair<const char *, uint32_t>> stateForTests()
+    {
+        uint32_t lift;
+        std::memcpy(&lift, &g_liftNow, sizeof(lift));
+        return {{"sprint attack", static_cast<uint32_t>(g_latchKind)}, {"sprint attack on", g_latchOn}, {"lift", lift}, {"lifted", g_liftPos},
+                {"polygons off", static_cast<uint32_t>(g_switched.size())}};
+    }
+    uint32_t nowForTests(const uint8_t *rdram)
+    {
+        uint32_t sum = static_cast<uint32_t>(g_switched.size());
+        for (const uint32_t f : g_switched)
+            sum = sum * 31u + (rd32(rdram, f) & kPolyOff);
+        return g_liftPos != 0u ? sum * 31u + rd32(rdram, g_liftPos + 4u) : sum;
+    }
+#endif
 
     bool enabled() { return g_enabled.load(std::memory_order_relaxed); }
 

@@ -13,6 +13,9 @@ which only `build.py generate --lab` reads (claude/native-60-playbook.md "7").
     fps60_reference.py <GHR log> --write    moves kamite.toml's into the reference (comments go with their entries; a
                                             comment over a group that splits stays in both files)
 
+The functions that run from C with our rules in it (tools/decomp: ours/, edits.txt) count as live natives too, and there every patch moves,
+whatever its flag: the C carries the options and the HUD's calls as well.
+
 <GHR log>: a boot's log with no KAMITE_NATIVE_* switches (godhand.log, a replay's), whose "[native] <name> 0x<address>:
 native (...)" lines name every live native. KEEP: natives that decline on game data in play, so their recompiled function runs then (with its patches).
 """
@@ -22,6 +25,9 @@ import re
 import sys
 
 import tomllib
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'decomp'))
+import live as decomp_live  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 GAME = os.path.join(ROOT, 'recomp', 'kamite.toml')
@@ -123,6 +129,8 @@ def main(argv):
     fns = functions()
     starts = [a for a, _ in fns]
     moving = {a for a in live if a not in KEEP}
+    from_c = {a: name for a, (name, _) in decomp_live.rows().items() if decomp_live.own(a)}
+    live.update(from_c)
 
     with open(GAME, newline='') as f:
         lines = f.readlines()
@@ -130,20 +138,21 @@ def main(argv):
     groups = blocks(lines[top:])
 
     def moves(address, flag):
-        return flag == 'fps60' and owner(fns, starts, address) in moving
+        fn = owner(fns, starts, address)
+        return fn in from_c or (flag == 'fps60' and fn in moving)
 
     stray = [(a, owner(fns, starts, a)) for _, es in groups for _, a, f in es if moves(a, f)]
     back = []
     if os.path.exists(REFERENCE):
         for kind, a, _ in parse(REFERENCE):
-            if owner(fns, starts, a) not in moving:
+            if owner(fns, starts, a) not in moving and owner(fns, starts, a) not in from_c:
                 back.append((a, owner(fns, starts, a)))
     for a, fn in stray:
-        print(f'kamite.toml 0x{a:08X} in {live[fn]} (native, live): fps60 patch the game never runs')
+        print(f'kamite.toml 0x{a:08X} in {live[fn]} (native, live): a patch the game never runs')
     for a, fn in back:
         print(f'fps60_reference.toml 0x{a:08X} in {f"0x{fn:08X}" if fn else "no function"}: its native is not live: '
               f'move it back to kamite.toml')
-    print(f'{len(live)} live natives ({len(live) - len(moving)} kept: KEEP); {len(stray)} fps60 patches of live natives in '
+    print(f'{len(live)} live natives ({len(live) - len(moving)} kept: KEEP); {len(stray)} patches of live natives in '
           f'kamite.toml; {len(back)} reference entries without a live native')
     if '--write' not in argv:
         return 1 if stray or back else 0

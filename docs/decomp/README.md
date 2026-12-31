@@ -3,6 +3,7 @@
 Kamite uses the matching decompilation (LucasPicoli/god-hand-decomp) and does not contribute code to it.
 
 - **We use their work.** Function names come from their `config/symbol_addrs.txt` (`tools/symbols/import_decomp_names.py` → `recomp/kamite_functions.csv`), and struct offsets go under their field names (`src/kamite/game_layout.h`). The weekly upstream watch picks up new names.
+- **Most of the game's native code is written from their C** (`src/kamite/decomp/code_*.cpp`, by `tools/decomp`; licence: `docs/licenses/god-hand-decomp-MIT.txt`). `tools/decomp/PIN` says from which commit.
 - **We report what's wrong.** When port work shows a mistake in the decomp, it becomes a short issue there. Only corrections, no "names we found" and no pull requests. K posts the issues himself, with no tool attribution, which is their rule.
 - **We keep a log.** What the port learns about the game goes in `findings.md` as a side effect of port work, ready if someone there asks. No separate research and no decomp builds on our side.
 

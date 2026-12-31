@@ -22,6 +22,8 @@
 // played at 30 merges each pair of samples (a button pressed in either counts, the sticks take the later), so no tap
 // is lost.
 #include "kamite/test_mode.h"
+#include "kamite/decomp_fuzz.h"
+#include "kamite/game/guest_call.h"
 #include "kamite/native_fuzz.h"
 #include "kamite/rate_lab.h"
 #include "kamite/paths.h"
@@ -56,7 +58,10 @@
 #include <sstream>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
+
+extern void (*g_ps2xOnDispatch)(uint64_t cycle, uint32_t pc, int thread); // runtime EeScheduler.cpp
 
 namespace kamite::test_mode
 {
@@ -71,6 +76,7 @@ namespace kamite::test_mode
         namespace GameWork = game::GameWork;
 
         constexpr uint32_t kSample = 32u;                     // a DS2 status (the libpad layout) per game frame
+        bool g_fuzzing = false; // decomp_fuzz runs, from inside onFrame: the game thread has the lock already (replayHost)
         std::mutex g_mutex;                                   // the tap (IOP thread) against the frame hook (game thread)
 
         // PadInputState <-> the DS2 status bytes the recording keeps: +2..3 buttons (active low), +4..7 rx ry lx ly,
@@ -1022,8 +1028,28 @@ namespace kamite::test_mode
                 std::fwrite(out.data(), 4u, out.size(), run.snap);
         }
 
+#if !defined(KAMITE_RELEASE)
+        // KAMITE_DISPATCH_LOG=<file>: every step of the EE's dispatcher from the start on (u64 cycle, u32 pc, u32 thread). Natives in the place
+        // of recompiled functions must leave it as it is: a cycle more or less shows here at once, in the RAM perhaps hundreds of frames later.
+        std::FILE *g_dispatchLog = nullptr;
+        void onDispatch(uint64_t cycle, uint32_t pc, int thread)
+        {
+            struct Row
+            {
+                uint64_t cycle;
+                uint32_t pc, thread;
+            } row{cycle, pc, static_cast<uint32_t>(thread)};
+            if (g_dispatchLog)
+                std::fwrite(&row, sizeof(row), 1u, g_dispatchLog);
+        }
+#endif
+
         void finishRun(PS2Runtime *runtime, bool ok)
         {
+#if !defined(KAMITE_RELEASE)
+            if (std::FILE *log = std::exchange(g_dispatchLog, nullptr))
+                std::fclose(log);
+#endif
             Run &run = g_run;
             run.phase = Run::Phase::Done;
             g_replayFrame.store(kReplayIdle, std::memory_order_relaxed);
@@ -1140,6 +1166,15 @@ namespace kamite::test_mode
                         std::chrono::duration<double>(std::chrono::steady_clock::now() - run.loadRequested).count() > kLoadTimeoutSeconds)
                     {
                         KM_ERROR(Game, "test: the state did not load within " << kLoadTimeoutSeconds << " s");
+#if !defined(KAMITE_RELEASE)
+                        if (const char *probe = std::getenv("KAMITE_PARK_PROBE"); probe && *probe)
+                            if (std::FILE *out = std::fopen(probe, "w"))
+                            {
+                                std::fprintf(out, "the state did not load\n");
+                                game::guest::parkReport(out);
+                                std::fclose(out);
+                            }
+#endif
                         finishRun(runtime, false);
                     }
                     return;
@@ -1193,6 +1228,12 @@ namespace kamite::test_mode
             }
             case Run::Phase::Running:
             {
+                if (decomp_fuzz::on() && run.frame >= 4) // ends the process
+                {
+                    g_fuzzing = true;
+                    g_mutex.unlock(); // the rolls and the pad's tap on the IOP thread take it; the process ends in there
+                    decomp_fuzz::run(rdram, *runtime);
+                }
                 if (native_fuzz::on() && run.frame >= 4) // ends the process
                     native_fuzz::run(rdram, *runtime);
                 if (rate_lab::on())
@@ -1214,6 +1255,31 @@ namespace kamite::test_mode
                 writeExtraFrame(run.extra, rdram, run.frame, run.extraRegions);
                 if ((run.frame * run.divider) % 60u == 0u)
                     writeSnapshot(run, rdram);
+#if !defined(KAMITE_RELEASE)
+                // KAMITE_PARK_PROBE=<file> (guest_call.h parkReport): a save state asked for every 20 frames, how many frames each waited,
+                // and which natives were in its way.
+                if (static const char *probe = std::getenv("KAMITE_PARK_PROBE"); probe && *probe)
+                {
+                    static uint32_t asked = 0, askedAt = 0, saved = ps2x::savestate::saveCount(), longest = 0, total = 0;
+                    if (askedAt != 0u && ps2x::savestate::saveCount() != saved)
+                    {
+                        longest = std::max(longest, run.frame - askedAt), total += run.frame - askedAt;
+                        saved = ps2x::savestate::saveCount(), askedAt = 0u;
+                    }
+                    if (askedAt == 0u && run.frame % 20u == 1u)
+                    {
+                        askedAt = run.frame, ++asked;
+                        ps2x::savestate::requestSave(std::string(probe) + ".state");
+                    }
+                    if (run.frame + 1u >= run.runFrames)
+                        if (std::FILE *out = std::fopen(probe, "w"))
+                        {
+                            std::fprintf(out, "save states asked %u, %s; waited %u frames in all, %u at most\n", asked, askedAt ? "the last never saved" : "all saved", total, longest);
+                            game::guest::parkReport(out);
+                            std::fclose(out);
+                        }
+                }
+#endif
                 if (++run.frame >= run.runFrames)
                     finishRun(runtime, true);
                 return;
@@ -1892,6 +1958,10 @@ namespace kamite::test_mode
     void install(PS2Runtime &, const fs::path &exeDir)
     {
         g_exeDir = exeDir;
+#if !defined(KAMITE_RELEASE)
+        if (const char *path = std::getenv("KAMITE_DISPATCH_LOG"); path && *path && (g_dispatchLog = std::fopen(path, "wb")))
+            g_ps2xOnDispatch = &onDispatch;
+#endif
         ps2xRegisterHostHook("km_test_pad_read_entry", &padReadEntry);
         ps2xRegisterHostHook("km_test_pad_read_copy", &padReadCopy);
         ps2xSetPatchFlag("test_cases", true); // always: the hooks check the recorder / replay state themselves
@@ -1976,7 +2046,9 @@ namespace kamite::test_mode
 
     bool replayHost(HostCamera &out)
     {
-        std::lock_guard<std::mutex> lock(g_mutex);
+        std::unique_lock<std::mutex> lock(g_mutex, std::defer_lock);
+        if (!g_fuzzing)
+            lock.lock();
         Run &run = g_run;
         if (run.phase != Run::Phase::Running || run.host.entries.empty())
             return false;
@@ -2004,6 +2076,8 @@ namespace kamite::test_mode
 
     void recordHost(const HostCamera &in)
     {
+        if (g_fuzzing)
+            return;
         std::lock_guard<std::mutex> lock(g_mutex);
         Recorder &rec = g_rec;
         if (g_run.phase != Run::Phase::Off || rec.phase != Recorder::Phase::Recording)

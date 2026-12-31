@@ -5,7 +5,7 @@
 //
 //   pnach (16:9)                                   here (A = width / height; 4:3 = 1.3333)
 //   30B8F0/4 lui/ori at = 1.2444 (was 0.9333)      camera horizontal view: 0.93333 * A / (4/3)    (hook on the ori)
-//   2AF4F8/C lui/ori at = 0.675  (was 0.9)         font width:             0.9     * (4/3) / A    (hook on the ori)
+//   2AF4F8/C lui/ori at = 0.675  (was 0.9)         font width:             not used: hud_layout narrows all text
 //   gsaspectratio=16:9                             KAMITE_DISPLAY_ASPECT = A (PCSX2's custom aspect ratio)
 //
 // recomp/kamite.toml has the three hooks (flag "widescreen"); they replace the instruction and set $at to the
@@ -66,9 +66,8 @@ namespace kamite
     {
         constexpr float kNative = 4.0f / 3.0f;
         constexpr uint32_t kCameraWidth = 0x3F6EEEEFu; // 0.93333 (0x30B8F0)
-        constexpr uint32_t kFontWidth = 0x3F666666u;   // 0.9 (0x2AF4F8)
         float g_aspect = kNative;
-        uint32_t g_camera = kCameraWidth, g_font = kFontWidth;
+        uint32_t g_camera = kCameraWidth;
 
         float asFloat(uint32_t bits)
         {
@@ -162,9 +161,9 @@ namespace kamite
         void cameraWidth(uint8_t *, R5900Context *ctx, PS2Runtime *) { setAt(ctx, g_camera); }
         // classFADE's draw reads the camera's value (0x586B88) as its vertical scale: the PS2's own instead (the wider
         // camera's cut the fade short at 21:9, K Nov 16).
-        void fadeScale(uint8_t *, R5900Context *ctx, PS2Runtime *) { ctx->f[4] = asFloat(kCameraWidth); }
+        void fadeScaleHook(uint8_t *, R5900Context *ctx, PS2Runtime *) { ctx->f[4] = asFloat(kCameraWidth); }
 
-        void fontWidth(uint8_t *, R5900Context *ctx, PS2Runtime *) { setAt(ctx, hud::narrowFont() ? g_font : kFontWidth); }
+        bool isWide(float aspect) { return std::fabs(aspect - kNative) > 0.001f; }
 
         // The aspect's values for the hooks; true when it is wider than 4:3.
         bool setValues(float aspect)
@@ -172,8 +171,7 @@ namespace kamite
             g_aspect = aspect;
             const float wider = aspect / kNative;
             g_camera = asBits(asFloat(kCameraWidth) * wider);
-            g_font = asBits(asFloat(kFontWidth) / wider);
-            return std::fabs(aspect - kNative) > 0.001f;
+            return isWide(aspect);
         }
 
         // PCSX2's custom aspect: ours unless the environment set it (then it is left alone; decided at the first call).
@@ -196,6 +194,8 @@ namespace kamite
 
     float aspectRatio() { return g_aspect; }
 
+    float fadeScale(float camera) { return isWide(g_aspect) ? asFloat(kCameraWidth) : camera; }
+
     void installWidescreen()
     {
         float aspect = parseAspect(std::getenv("KAMITE_ASPECT"));
@@ -203,9 +203,8 @@ namespace kamite
         const bool wide = setValues(aspect);
         const float wider = aspect / kNative;
         ps2xRegisterHostHook("km_ws_camera_width", &cameraWidth);
-        ps2xRegisterHostHook("km_ws_fade_scale", &fadeScale);
+        ps2xRegisterHostHook("km_ws_fade_scale", &fadeScaleHook);
         installCamera(aspect); // the field of view and framing (camera.cpp): the enemies' cones use the aspect
-        ps2xRegisterHostHook("km_ws_font_width", &fontWidth);
         ps2xSetPatchFlag("widescreen", wide);
         hud::install(wide, 1.0f / wider);
         ps2_host_display::setAspect(aspect);

@@ -124,6 +124,13 @@ namespace kamite
         return it == g_hooks.end() || it->second.under ? std::string() : it->second.replacedBy;
     }
 
+    bool FunctionHooks::hasNative(uint32_t address) const
+    {
+        std::lock_guard<std::mutex> lock(g_mutex);
+        const auto it = g_hooks.find(address);
+        return it != g_hooks.end() && it->second.behind != nullptr;
+    }
+
     bool FunctionHooks::observeEntry(uint32_t address, std::string name, EntryObserver observer)
     {
         if (!m_runtime)
@@ -276,11 +283,19 @@ namespace kamite
             for (const auto &[address, hook] : g_hooks)
                 sorted.emplace(address, hook.binding);
         }
+        size_t decomp = 0; // thousands (decomp.cpp prints how many): a line only for those with a hook of ours on them too
         for (const auto &[address, binding] : sorted)
         {
+            if (binding.reason == "decomp")
+            {
+                ++decomp;
+                continue;
+            }
             KM_INFO(Hook, "0x" << std::hex << std::setw(8) << std::setfill('0') << address << std::dec << " " << binding.name << " ["
                                << statusName(binding.status) << "] " << binding.reason);
         }
+        if (decomp != 0u)
+            KM_INFO(Hook, "and " << decomp << " functions from the decomp's C, one by one in place");
     }
 
     // ---------------------------------------------------------------------------------------------------------------

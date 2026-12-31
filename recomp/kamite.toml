@@ -73,76 +73,11 @@ address = "0x002F5D84"
 hook = "km_fps60_effect_world_slow"
 replace = true
 flag = "fps60"
-[[patches.hooks]]
-address = "0x002FBFEC"
-hook = "km_fps60_effect_world_slow"
-replace = true
-flag = "fps60"
-[[patches.hooks]]
-address = "0x002FC114"
-hook = "km_fps60_effect_world_slow"
-replace = true
-flag = "fps60"
 # Not 0x2FC738 (Nov 1, the Shockwave glow, case 2026-11-01_16-14-13): there the slow path is another formula, not the
 # normal one at the effect rate. The colour fade multiplies RGBA +0x188..+0x194 by +0x1A8..+0x1B4 a frame (kill below
 # alpha 0.005); slow motion subtracts +0x1C8..+0x1D4 x the rate instead, zero for many effects (the Shockwave glow
 # B3EF60: alpha x 0.8 a frame, nothing in slow motion), so forced at 60 they never faded and never died. That test
 # keeps the game's own flag; the normal fade takes the square root of each factor at 60 (km_fps60_effect_fade_*).
-[[patches.hooks]]
-address = "0x002FC7F0"
-hook = "km_fps60_effect_fade_rgb"
-replace = true
-flag = "fps60"
-[[patches.hooks]]
-address = "0x002FC800"
-hook = "km_fps60_effect_fade_a"
-replace = true
-flag = "fps60"
-[[patches.hooks]]
-address = "0x002FC9F0"
-hook = "km_fps60_effect_world_slow"
-replace = true
-flag = "fps60"
-[[patches.hooks]]
-address = "0x002FCA70"
-hook = "km_fps60_effect_world_slow"
-replace = true
-flag = "fps60"
-[[patches.hooks]]
-address = "0x002FCB10"
-hook = "km_fps60_effect_world_slow"
-replace = true
-flag = "fps60"
-[[patches.hooks]]
-address = "0x002FCFD4"
-hook = "km_fps60_effect_world_slow"
-replace = true
-flag = "fps60"
-[[patches.hooks]]
-address = "0x002FD1E4"
-hook = "km_fps60_effect_world_slow"
-replace = true
-flag = "fps60"
-[[patches.hooks]]
-address = "0x002FD35C"
-hook = "km_fps60_effect_world_slow"
-replace = true
-flag = "fps60"
-[[patches.hooks]]
-address = "0x002FD5AC"
-hook = "km_fps60_effect_world_slow"
-replace = true
-flag = "fps60"
-[[patches.hooks]]
-address = "0x002FD6AC"
-hook = "km_fps60_effect_world_slow"
-replace = true
-flag = "fps60"
-[[patches.hooks]]
-address = "0x002FD720"
-hook = "km_fps60_effect_world_slow"
-replace = true
-flag = "fps60"
 [[patches.hooks]]
 address = "0x00302CE8"
 hook = "km_fps60_effect_world_slow"
@@ -154,16 +89,6 @@ hook = "km_fps60_effect_world_slow"
 replace = true
 flag = "fps60"
 [[patches.hooks]]
-address = "0x0030387C"
-hook = "km_fps60_effect_world_slow"
-replace = true
-flag = "fps60"
-[[patches.hooks]]
-address = "0x003038F4"
-hook = "km_fps60_effect_world_slow"
-replace = true
-flag = "fps60"
-[[patches.hooks]]
 address = "0x003042B0"
 hook = "km_fps60_effect_world_slow"
 replace = true
@@ -171,19 +96,6 @@ flag = "fps60"
 [[patches.hooks]]
 address = "0x003044E4"
 hook = "km_fps60_effect_world_slow"
-replace = true
-flag = "fps60"
-[[patches.conditional]] # MoveEffect: the effect rate's per-frame reset, 1.0 -> 0.5 at 60
-address = "0x0030F274"
-value = "0x3C013F00"
-flag = "fps60"
-k = ["0x3EAAAAAB", "0x3E800000", "0x3E4CCCCD", "0x3E2AAAAB", "0x3E124925", "0x3E000000"]  # k = 3..8: c/k (constant from 0x30F274)
-# MoveEffect's top (Nov 1, Shockwave): the forced slow path must not pick up the enemies' slow-motion rate that the
-# roulette moves write to 0x741DC0 while STA_WORLD_SLOW is clear (at 30 the effects ignore it then): 0.5 unless the flag
-# is set. Replaces sw zero,0x3BB8(v1).
-[[patches.hooks]]
-address = "0x0030F254"
-hook = "km_fps60_effect_rate_for_flag"
 replace = true
 flag = "fps60"
 # The effect lights' spin (the roulette target's flash, Nov 24): +0x304 += +0x2CC degrees a frame with no rate
@@ -214,117 +126,6 @@ address = "0x00165DC4"
 hook = "km_fps60_countdown_self"
 flag = "fps60"
 replace = true
-# Shop (cSubScrShopMain's update func_00168AB8): the panel +0x120 slides in / out 100.0 a frame -> 50.0.
-[[patches.conditional]]
-address = "0x00169098"
-value = "0x3C014248"
-flag = "fps60"
-k = ["0x42055555", "0x41C80000", "0x41A00000", "0x41855555", "0x41649249", "0x41480000"]  # k = 3..8: c/k (constant from 0x169098)
-[[patches.conditional]]
-address = "0x001691B4"
-value = "0x3C014248"
-flag = "fps60"
-k = ["0x42055555", "0x41C80000", "0x41A00000", "0x41855555", "0x41649249", "0x41480000"]  # k = 3..8: c/k (constant from 0x1691B4)
-# Roulette wheel (cCockRoulette, func_00145238's states): opening, the plates grow by a third of their size a frame
-# (/3.0 -> /6.0) and the pop eases x0.3 a frame; the cursor slide x0.7 a frame; the pick's ease x0.7 and its two fades
-# (alpha -0x20 / -0x10 a frame in the top byte, to exactly 0); closing, x0.3 and the plates /3.0. Factors -> square
-# roots, divisors x2, the alpha steps halved (both start at 0x80: still exactly 0).
-[[patches.conditional]]
-address = "0x00145814"
-value = "0x3C013F56"
-flag = "fps60"
-[[patches.conditional]]
-address = "0x00145818"
-value = "0x34212F5A"
-flag = "fps60"
-k = ["0x3F634DAD", "0x3F6A2934", "0x3F6E5FD7", "0x3F7139B1", "0x3F73485B", "0x3F74D64C"]  # k = 3..8: c^(1/k) (constant from 0x145814)
-
-# Dodge sync: the add.s f0,f0,f0 in the beql delay slot is not run.
-[[patches.conditional]]
-address = "0x0015765C"
-value = "0x00000000"
-flag = "fps60"
-
-# Roulette time (the pnach drops this store, freezing the timer): the player's roulette timer (sw v0,0x15B0(s1), 102
-# frames) counts once every 2 frames at 60 FPS (the PS2's time), and half as fast again with [Game] RouletteTimer=double.
-[[patches.hooks]]
-address = "0x001147CC"
-hook = "km_fps60_roulette_timer"
-flag = "roulette_timer"
-replace = true
-
-# Gene's rate and motion step while the roulette timer counts (swc1 f20,0x5A8(s1), 0.03): halved with the double
-# timer, so his cast pose holds until the timer runs out (frame_patches.cpp rouletteCastRate).
-[[patches.hooks]]
-address = "0x0011481C"
-hook = "km_roulette_cast_rate"
-flag = "roulette_timer"
-replace = true
-
-# HUD and menu animations (cIDBase_move: lbu v0,0x1C(s1), 0 = no animation step): stepped every other frame.
-[[patches.hooks]]
-address = "0x002AAA88"
-hook = "km_fps60_ui_anim"
-flag = "fps60"
-replace = true
-
-# The in-game roulette is up (cCockRoulette move, before lhu v0,0x4D0(s3): reached only while the wheel shows): its
-# d-pad up/down scroll support (src/kamite/frame_patches.cpp).
-[[patches.hooks]]
-address = "0x00145308"
-hook = "km_roulette_seen"
-flag = "frame_hook"
-
-# The roulette wheel's cursor (cCockRoulette, addiu v1,v1,1 on +0x422): up (stick or d-pad) steps back instead.
-[[patches.hooks]]
-address = "0x001458CC"
-hook = "km_roulette_step"
-flag = "frame_hook"
-replace = true
-
-# The wheel's slide follows the step: a back step plays the forward slide in reverse (before lwc1 f0,0x2A4(s1), after
-# the step; and before lw v0,0x90(s1), after the slots are placed).
-[[patches.hooks]]
-address = "0x001458E8"
-hook = "km_roulette_slide_begin"
-flag = "frame_hook"
-
-[[patches.hooks]]
-address = "0x00145C88"
-hook = "km_roulette_slide_end"
-flag = "frame_hook"
-
-# [Game] MuteMusic: music streams (cSndBgmNode) get volume 0 before the first instruction of the SDE stream volume
-# setters (src/kamite/game_options.cpp): func_00373FF0 (node a0, category a1, volume f12) for a one-channel node,
-# func_003745C0 (node a0, category a1, channel a2, volume f12) for a node with 2+ channels (node+0x58 > 1: the
-# stereo ADX music; UpdateSequenceNodeWeighted_373560 picks between them).
-# [Game] LiftChairs (game_options.cpp): the object factory func_0030FE68 builds a chair (0x304 / 0x308), bar stool (0x338) or
-# pub sign (0x336) with the crate class
-# (0x30A): s0 swapped before the switch, put back once the object exists (before the id and data are stored).
-[[patches.hooks]]
-address = "0x0030FE7C"
-hook = "km_lift_chairs_switch"
-flag = "lift_chairs"
-[[patches.hooks]]
-address = "0x003125B4"
-hook = "km_lift_chairs_id"
-flag = "lift_chairs"
-# The held chair's own offset in the carry phase (func_001C8020), after the per-id offsets, before the blend's step.
-[[patches.hooks]]
-address = "0x001C8248"
-hook = "km_lift_chairs_hold"
-flag = "lift_chairs"
-# [Game] RouletteNoOrbs (game_options.cpp): cCoreSave_getGodItem's save pointer, aimed at a non-zero byte when the orb
-# slots are empty (its only caller is Gene's R1 check at 0x123B2C).
-[[patches.hooks]]
-address = "0x001FAC58"
-hook = "km_roulette_no_orbs"
-replace = true
-flag = "roulette_no_orbs"
-[[patches.hooks]] # func_00125048: where every reel's cost check ends; grey a costing reel when the orbs are empty
-address = "0x00125B84"
-hook = "km_roulette_grey_no_orbs"
-flag = "roulette_no_orbs"
 # [Game] MashAssist (mash_assist.cpp): just before the first load of the pressed-buttons word (GameWork +0x08) in each
 # read of a struggle (the eleven enemy grabs on Gene + his stun mash-out: held face buttons and the stick) and of a
 # mash move (Gene's eleven mash states: held Circle). Not 0x2DB770 / 0x2DB7A8 (the prompts every one of them calls):
@@ -441,25 +242,6 @@ flag = "mash_assist"
 address = "0x00238644"
 hook = "km_mash_assist_count"
 flag = "mash_assist"
-# [Game] TensionPlacable / OffTheCuff (game_options.cpp): Gene's R2 check in his action chooser func_00123938. The
-# heat mode byte (0x5CB010, non-zero while unleashed) read at 0x123AF4 skips the full-meter test; read as 0 for a
-# placable R2 so the test (cHeatSys_GetHeatLv, wrapped) runs and its branch takes the game's own end: phase 9 instead
-# of 8 in the delay slot at 0x123B0C.
-[[patches.hooks]]
-address = "0x00123AF4"
-hook = "km_tension_r2_mode"
-replace = true
-flag = "tension"
-[[patches.hooks]]
-address = "0x00123B0C"
-hook = "km_tension_r2_phase"
-replace = true
-flag = "tension"
-[[patches.hooks]] # func_00108AB0: the unleash's guard (+0x54C = 5.0) skipped for an Off the Cuff unleash from below full
-address = "0x00109398"
-hook = "km_tension_guard"
-replace = true
-flag = "tension"
 # [Game] BallBusterWomen (game_options.cpp): Ball Buster (damage type 0x22) on the women takes the men's way: the
 # damage handler's switch on the enemy number (func_0020A178) and phase 21's motion switch (func_0025A3E8) read out of
 # range for them.
@@ -475,21 +257,9 @@ replace = true
 flag = "ball_buster_women"
 # [Game] BuckBreaker (buck_breaker.cpp): the stun punish prompt func_002DCD50 switches on the enemy number (a0 = number
 # - 0x205, table 0x44D430); a generic punish (Suplex, Pummel, Spanking, Stinger, Cobra Twist) goes to the pick's case.
-[[patches.hooks]]
-address = "0x002DD02C"
-hook = "km_buck_breaker_case"
-replace = true
-flag = "buck_breaker"
 [[patches.hooks]] # the Techniques screen's draw (func_0016DC18), after its main layout's cIDBase_trans: the punish slot
 address = "0x0016DD78"
 hook = "km_buck_breaker_slot"
-flag = "buck_breaker"
-# ... and the action prompt's text (func_001F7680: message = 0x3011 + the entry's word): BOOBPLEX over the women's
-# chest grab Suplex, its word kept (the word also picks the press check: func_001F7050 never shows a word from 0x33 on).
-[[patches.hooks]]
-address = "0x001F778C"
-hook = "km_buck_breaker_prompt_text"
-replace = true
 flag = "buck_breaker"
 # [Game] SwayBar (game_options.cpp): after the enemy health bar's cIDBase_trans (func_0028F108 / func_0028F5B0; the
 # enemy in s3 / s2) the layout is drawn again as the stun bar.
@@ -501,48 +271,6 @@ flag = "sway_bar"
 address = "0x0028FADC"
 hook = "km_sway_bar_s2"
 flag = "sway_bar"
-# The boss bar (cCockBossBar's IdDrawObj_transIfShown, after its cIDBase_trans; its early returns land here too).
-[[patches.hooks]]
-address = "0x0013CFA0"
-hook = "km_sway_bar_boss"
-flag = "sway_bar"
-# The last boss's bar (cCockLastBossBar, func_0013EBA0 after its cIDBase_trans; its early returns to 0x13EC38 too).
-[[patches.hooks]]
-address = "0x0013EC38"
-hook = "km_sway_bar_last_boss"
-flag = "sway_bar"
-# The mid-boss bars (cCockMiddleBoss, func_00140638's loop: after each boss's cIDBase_trans).
-[[patches.hooks]]
-address = "0x001406CC"
-hook = "km_sway_bar_middle"
-flag = "sway_bar"
-# A mid-boss's own enemy health bar draw (func_0028EDD0's +0x616 test): run for its Sway Bar gauge alone.
-[[patches.hooks]]
-address = "0x0028EE38"
-hook = "km_sway_bar_mid_draw"
-flag = "sway_bar"
-# Dead Pan (game_options.cpp): the roulette list builder func_00125048 reads the language (0 = Japanese) to hide reel
-# 0xB; read as 0 once a Kick Me Sign clear earned it (0x747A28 & 0x20000000) or with DBG_ALL_GOD_REEL.
-[[patches.hooks]]
-address = "0x001250A8"
-hook = "km_dead_pan_v0"
-replace = true
-flag = "dead_pan"
-[[patches.hooks]]
-address = "0x001251CC"
-hook = "km_dead_pan_v0"
-replace = true
-flag = "dead_pan"
-[[patches.hooks]]
-address = "0x00125264"
-hook = "km_dead_pan_a0"
-replace = true
-flag = "dead_pan"
-[[patches.hooks]]
-address = "0x00125338"
-hook = "km_dead_pan_v1"
-replace = true
-flag = "dead_pan"
 
 [[patches.hooks]]
 address = "0x00373FF0"
@@ -565,28 +293,9 @@ address = "0x00374650"
 hook = "km_stream_gain_n"
 flag = "stream_volume"
 
-# Roulette TIME dial (cCockRoulette move, addiu v0,v0,-1 on +0x4D0, 95 frames): counts with the timer above.
-[[patches.hooks]]
-address = "0x0014530C"
-hook = "km_fps60_roulette_dial"
-flag = "roulette_timer"
-replace = true
-
-# Hitbox sync: c.eq.s f0,f2 -> "same integer frame" (the pnach's code cave at 0xF0000).
-[[patches.hooks]]
-address = "0x002C81C0"
-hook = "km_fps60_hitbox_compare"
-flag = "fps60"
-replace = true
-
 # Gene's timer block (player update func_00108AB0, 0x108D08..0x10917C): each countdown is lowered once a game frame,
 # so at 60 FPS all of them ran at double speed. Counted every other frame (frame_patches.cpp). This replaces the stick
 # dash's doubled setters (0x108FF8 10 -> 20, 0x108FE8 2 -> 4, 1f88879): +0x627 / +0x628 are in the block.
-[[patches.hooks]] # +0x5F8 (its decrement is in a delay slot: the load is raised instead)
-address = "0x00108D08"
-hook = "km_fps60_countdown_5f8"
-flag = "fps60"
-replace = true
 [[patches.hooks]] # test cases: scePadRead's port and slot (dev-only, claude/test-mode.md "reads")
 address = "0x00397D20"
 hook = "km_test_pad_read_entry"
@@ -595,40 +304,6 @@ flag = "test_cases"
 address = "0x00397D74"
 hook = "km_test_pad_read_copy"
 flag = "test_cases"
-# Gene's +0x568 (halfword) counted down once a frame in 17 pl00 states (~1000 in fights, topped up by hits; Oct 29
-# case 12-07-44: -30 per half second at 60 against -15 at 30) and the dash countdown (0xB). NOT the God Hand meter
-# (it stays 0 while the meter runs down: cases 12-49-59 / 13-00-05). Every decrement counts every other frame at 60
-# (family 1).
-[[patches.hooks]] # +0x568 in func at 0x1148d8
-address = "0x001148D8"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-# The menu styles in the roulette (menu_buttons.cpp; flag menu_roulette, on for Western and Japanese): its OK tests
-# one button (bits 33|35 = cross|circle -> the cross for Western, the circle for Japanese), its cancel window (Gene
-# +0x626) is filled by the circle / the cross instead of the triangle, and the cancel clears that button's attack
-# window too (the game clears square / triangle / cross).
-[[patches.hooks]] # ori v1,zero,0xA000
-address = "0x00145CE8"
-hook = "km_roulette_ok"
-replace = true
-flag = "menu_roulette"
-[[patches.hooks]] # andi v0,v0,0x10
-address = "0x00108FA0"
-hook = "km_roulette_cancel_source"
-replace = true
-flag = "menu_roulette"
-[[patches.hooks]]
-address = "0x00114904"
-hook = "km_roulette_cancel_window"
-flag = "menu_roulette"
-# The map backs out to the pause menu without the back sound (func_001641B8 sets +0x60 = 0xA silently; Start plays
-# 0x161): menu_buttons.cpp plays it there.
-[[patches.hooks]] # addiu v0,zero,0xA
-address = "0x001641E0"
-hook = "km_map_back_sound"
-replace = true
-flag = "map_back_sound"
 # The cloth step PenClothMove at the 30 FPS pace (Oct 31; claude/roulette-notes.md "The cloth step"): even game
 # frames run the game's own step from the state the last even step left, odd frames a half step for the picture only
 # (the hooks below scale on odd frames and pass the original values on even ones); clothBegin, the step's entry
@@ -703,43 +378,6 @@ address = "0x0010425C"
 hook = "km_fps60_cloth_wind"
 replace = true
 flag = "fps60"
-# Nov 2 (cases enemyfade30 / enemyfade60: the goon's death fade still 0.15 s at 60): the scan above missed loads in
-# branch delay slots (bc1fl / bnel ... lwc1 0x24C) far from the step. Wider scan: every lui 0x3DCC / 0x3CA3 in a
-# function that stores +0x24C. Removed again: func_001CE6C8 / 001CED40 / 001CEF28 multiply 0.1 by
-# cEmManage_GetSpeedRate (0x292F50, already 0.5 at 60), so halving them made those objects fade at a quarter speed.
-[[patches.conditional]] # held object (func_001C8020): the carry offset's blend +0x624 += 0.05 -> 0.025
-address = "0x001C8244"
-value = "0x3C013CCC"
-flag = "fps60"
-[[patches.conditional]] # finishes the constant of 0x1C8244 (its word unchanged at k = 2)
-address = "0x001C8248"
-value = "0x3421CCCD"
-flag = "fps60"
-k = ["0x3C888889", "0x3C4CCCCD", "0x3C23D70A", "0x3C088889", "0x3BEA0EA1", "0x3BCCCCCD"]  # k = 3..8: c/k (constant from 0x1C8244)
-# Random rolls made every frame (frame_patches.cpp randPaired; fps60-notes family 8): a roll at the same call site for
-# the same object on two game frames in a row repeats the first frame's number. Hooks after the twister returns in
-# irand / frand / frand - 0.5 (the caller's ra at 0(sp)), and around MoveObj's update call (the object being updated).
-# Always on (flag test_cases): the cases keep every roll (test_mode.cpp roll track); the pairing checks the divider.
-[[patches.hooks]] # irand: before ld ra (v0 = the number)
-address = "0x0031CFF0"
-hook = "km_fps60_rand_int"
-flag = "test_cases"
-[[patches.hooks]] # frand: before ld ra (f0)
-address = "0x0031D010"
-hook = "km_fps60_rand_float"
-flag = "test_cases"
-[[patches.hooks]] # frand - 0.5: before lui at (f0 = frand)
-address = "0x0031D030"
-hook = "km_fps60_rand_float"
-flag = "test_cases"
-[[patches.hooks]] # MoveObj: a1 = the object whose update is called next
-address = "0x0030F160"
-hook = "km_fps60_rand_object_begin"
-flag = "test_cases"
-[[patches.hooks]] # MoveObj: back from the update
-address = "0x0030F16C"
-hook = "km_fps60_rand_object_end"
-flag = "test_cases"
 # moveMotion at 60 (family 5b, Nov 1, Shockwave): speed keys looked up once per 30 FPS frame, and the PS2's integer
 # snap after a 1.0 step done on the second half of a 0.5-step frame (frame_patches.cpp motionSpeedHold / motionSnap).
 [[patches.hooks]]
@@ -779,246 +417,6 @@ address = "0x002EC34C"
 hook = "km_fps60_scrollobj"
 replace = true
 flag = "fps60"
-# Enemies' speed rate +0x5A8 read as a state ("slowed"), not a step: x2 for cEmManage's list at 60 (frame_patches.cpp
-# enemyRate30). Hooks right after the lwc1 (or on the compare when the load sits in a delay slot).
-[[patches.hooks]] # cSndSeVoice_Play: owner rate < 1.0 -> lowered voice (also the halved rate off the list, Dec 11)
-address = "0x002CE8BC"
-hook = "km_fps60_voice_owner_rate"
-flag = "fps60"
-[[patches.hooks]] # cSndSeVoice_Update: owner rate < 0.5 -> lowered voice (also the halved rate off the list, Dec 11)
-address = "0x002CDB68"
-hook = "km_fps60_voice_owner_rate"
-flag = "fps60"
-# The health bars over enemies (func_0028EDD0, every draw): the bar follows by 0.3 of the gap, fades x 0.8 on a death,
-# its hit flash x 0.7.
-[[patches.hooks]]
-address = "0x0028F02C"
-hook = "km_rate_em_pull_f0"
-flag = "fps60"
-# The player camera at 60 (Dec 7, claude/camera-60.md; src/kamite/camera.cpp): its eases, shakes and framing ran twice as fast.
-[[patches.hooks]]
-address = "0x0013A058"
-hook = "km_cam60_follow_keep"
-flag = "fps60"
-replace = true
-[[patches.hooks]]
-address = "0x0013A6F0"
-hook = "km_cam60_framing_keep"
-flag = "fps60"
-[[patches.hooks]]
-address = "0x0013A294"
-hook = "km_cam60_slope_height"
-flag = "fps60"
-replace = true
-[[patches.hooks]]
-address = "0x0013A39C"
-hook = "km_cam60_free_eye"
-flag = "fps60"
-[[patches.hooks]]
-address = "0x0013AAE0"
-hook = "km_cam60_framing_hold"
-flag = "fps60"
-replace = true
-[[patches.hooks]]
-address = "0x0013A040"
-hook = "km_cam60_roll_before"
-flag = "fps60"
-[[patches.hooks]]
-address = "0x0013A8F0"
-hook = "km_cam60_roll"
-flag = "fps60"
-[[patches.hooks]]
-address = "0x00138584"
-hook = "km_cam60_shake_decay_x"
-flag = "fps60"
-replace = true
-[[patches.hooks]]
-address = "0x001385C8"
-hook = "km_cam60_shake_decay_y"
-flag = "fps60"
-replace = true
-[[patches.hooks]]
-address = "0x00138588"
-hook = "km_cam60_shake_phase"
-flag = "fps60"
-replace = true
-[[patches.hooks]]
-address = "0x001385CC"
-hook = "km_cam60_shake_phase"
-flag = "fps60"
-replace = true
-[[patches.hooks]]
-address = "0x001388A8"
-hook = "km_cam60_shake_shown_x"
-flag = "fps60"
-replace = true
-[[patches.hooks]]
-address = "0x001388D0"
-hook = "km_cam60_shake_shown_y"
-flag = "fps60"
-replace = true
-# Gene's stick turn in mode 0 phases 0-3 (standing, and the 1-3 states that share the code): heading +0x104 +=
-# (stick +0x608 - 0.526) x 0.2 (0.4), capped, a frame, with no rate: twice as fast at 60 (case spinning_broken, Nov 4:
-# 6 degrees a vblank). The step is in f1 at the heading's lwc1; halved there. Three more copies in func_001027D8 /
-# 00102938 / 00102A80 turn the dog Gene is turned into (pl03): native, src/kamite/game/gene/pl03.cpp.
-[[patches.hooks]] # float +0x15D0 -= 1.0
-address = "0x00108DE8"
-hook = "km_fps60_countdown_float"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # +0x5FC (its zero test runs the action only on a real step to 0)
-address = "0x00108DFC"
-hook = "km_fps60_countdown_self"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # +0x626
-address = "0x00108D2C"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # +0x621
-address = "0x00108D40"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # +0x622
-address = "0x00108D54"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # +0x623
-address = "0x00108D68"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # +0x624
-address = "0x00108D7C"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # +0x625
-address = "0x00108D90"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # +0x627 dash requested
-address = "0x00108DA4"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # +0x628 dash window
-address = "0x00108DB8"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # +0x648
-address = "0x00109100"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # +0x1600
-address = "0x00109114"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # +0x1601
-address = "0x00109128"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # +0x1602
-address = "0x0010913C"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # +0x1616 combo timer
-address = "0x00109150"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # +0x1618 dodge timer
-address = "0x00109164"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # +0x1603 upper-body dodge
-address = "0x00109178"
-hook = "km_fps60_countdown"
-flag = "fps60"
-replace = true
-
-# World lights (cWorldLight_Move 0x2D7560, once a game frame from Move; Nov 8, the roll flags of K's replays: its
-# flicker rolls 4.3 a second at 30, 9.0 at 60 in the demon Elvis' room). Visual only, all stepped once a game frame,
-# so at 60 the lights blended, flickered and turned twice as fast. The area blend (5 fog / light values eased
-# x 0.96 + target x 0.04 a frame) and the flicker's ease toward its target (x 0.05 a frame) take the k-th root:
-# 0.96 -> sqrt(0.96) = 0.979796 and 0.04 -> 1 - that (two vblanks give 0.96 / 0.04 again), 0.05 -> 1 - sqrt(0.95)
-# (family 3). The flicker's countdown byte +0x12 (20 frames, then two fRand1_1 for a new target), the timed lights'
-# +0x84 (the record's timer: at 0 the light is removed) and the light-set transition's frame count +0x6280 count every
-# other vblank (family 1). The rotation byte +0x10 += the speed (degrees a frame x 256/360, truncated) is split: the
-# tick adds the step less half of it, the second half the rest.
-[[patches.conditional]] # lui at,0x3D23 (0.04): 0.0202041 = 1 - sqrt(0.96)
-address = "0x002D76C4"
-value = "0x3C013CA5"
-flag = "fps60"
-[[patches.conditional]] # ori at,at,0xD70A
-address = "0x002D76C8"
-value = "0x34218319"
-flag = "fps60"
-k = ["0x3C5D6EBB", "0x3C265B48", "0x3C05388F", "0x3BDE2F92", "0x3BBE8997", "0x3BA6C7F0"]  # k = 3..8: 1-(1-c)^(1/k) (constant from 0x2D76C4)
-[[patches.conditional]] # lui at,0x3F75 (0.96): 0.9797959 = sqrt(0.96)
-address = "0x002D76D0"
-value = "0x3C013F7A"
-flag = "fps60"
-[[patches.conditional]] # ori at,at,0xC28F
-address = "0x002D76D4"
-value = "0x3421D3E7"
-flag = "fps60"
-k = ["0x3F7C8A45", "0x3F7D6693", "0x3F7DEB1E", "0x3F7E43A1", "0x3F7E82ED", "0x3F7EB270"]  # k = 3..8: c^(1/k) (constant from 0x2D76D0)
-[[patches.conditional]] # lui at,0x3D4C (0.05, f24): 0.0253206 = 1 - sqrt(0.95)
-address = "0x002D7C78"
-value = "0x3C013CCF"
-flag = "fps60"
-[[patches.conditional]] # ori at,at,0xCCCD
-address = "0x002D7C7C"
-value = "0x34216D13"
-flag = "fps60"
-k = ["0x3C8ADFD1", "0x3C50C189", "0x3C2737FC", "0x3C0B77C8", "0x3BEF3BD2", "0x3BD16CDC"]  # k = 3..8: 1-(1-c)^(1/k) (constant from 0x2D7C78)
-[[patches.hooks]] # timed lights: lw v0,0x84(v1); beqz; ...; addiu v0,v0,-1 (here); bnez v0 (removal at 0)
-address = "0x002D7A38"
-hook = "km_fps60_countdown_self"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # light-set transition: +0x6280 frames done (lhu; addiu v0,v0,1 here; sh), progress = done / +0x6282
-address = "0x002D7BE8"
-hook = "km_fps60_countup_self"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # flicker: lbu v0,0x12(s0); addiu v0,v0,-1; sb; at 0 a new target
-address = "0x002D7CF4"
-hook = "km_fps60_light_flicker_cd"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # rotation: addu v1,v1,v0 (the phase byte +0x10 + the step)
-address = "0x002D7DF4"
-hook = "km_fps60_light_phase_split"
-flag = "fps60"
-replace = true
-
-# The casino's Chihuahua race (DogRace, claude/rng-notes.md): each dog's start delay (+0xC of its record, counted down
-# a game frame in func_001EBB78 before it runs) and the race's own waits (+0x10: after the first dog crosses, before
-# the fade, on the result screen) are counted in game frames, so at 60 FPS the starts were half as long while the
-# running kept its 30 FPS pace (moveMotion halves the step): bad starts cost half and the result drifted from the
-# PS2's. Family 1, load-raise with the 1 -> 0 step (the zero side starts the dog / the next state).
-[[patches.hooks]] # race wait after the first dog crosses
-address = "0x001EAC04"
-hook = "km_fps60_dograce_cd_s1_10"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # race wait before the fade
-address = "0x001EAC44"
-hook = "km_fps60_dograce_cd_s1_10"
-flag = "fps60"
-replace = true
 
 # Move(), the instruction after its call of func_002B9D58 (the collision manager's update and hit tests): the hitbox
 # overlay reads the shapes as the game just tested them (hitbox_overlay.cpp).
@@ -1026,74 +424,6 @@ replace = true
 address = "0x0030EF34"
 hook = "km_hitbox_collect"
 flag = "frame_hook"
-
-# F2 > Debug "every roulette reel owned" (DBG_ALL_GOD_REEL) as the preview had it: the reels can be set up, the wheel
-# still shows only the set-up ones. Retail's wheel builder (func_00125048, three lists at 0x1250C8 / 0x1251F0 /
-# 0x1252D0) takes a reel when it is set up (cCoreSave_ckReelSlot) OR DBG word 0 & 0x80000 (DBG_PL_GH_COST_ZERO) OR
-# DBG word 2 & 2 (DBG_ALL_GOD_REEL): both debug tests read as clear. cCoreSave_ckGodReel (the set-up screens' "owned")
-# keeps its own test. The game never sets these bits, so this only changes the debug switches.
-[[patches.conditional]]
-address = "0x001250DC"
-value = "0x00001025"
-flag = "debug_cheats"
-
-[[patches.conditional]]
-address = "0x001250F0"
-value = "0x30420000"
-flag = "debug_cheats"
-
-[[patches.conditional]]
-address = "0x00125208"
-value = "0x00001025"
-flag = "debug_cheats"
-
-[[patches.conditional]]
-address = "0x0012521C"
-value = "0x30420000"
-flag = "debug_cheats"
-
-[[patches.conditional]]
-address = "0x001252F0"
-value = "0x00001025"
-flag = "debug_cheats"
-
-[[patches.conditional]]
-address = "0x00125304"
-value = "0x30420000"
-flag = "debug_cheats"
-
-# F2 > Debug cheats (debug_tools.cpp; the hooks test their switches). The hit loop func_001FCF20: s3 = 1 here, then
-# `beql v0,s3` skips the hit record when $v0 = 1 (Invincible sets it when the target is Gene: PL MUTEKI's lost check).
-[[patches.hooks]]
-address = "0x001FD038"
-hook = "km_dbg_muteki"
-flag = "debug_cheats"
-replace = true
-
-# Gene's damage step func_0012C0F8, right after HP -= damage (God mode: HP stays >= 1).
-[[patches.hooks]]
-address = "0x0012C2A4"
-hook = "km_dbg_pl_damage"
-flag = "debug_cheats"
-
-# The enemies' damage step func_0028FB88 (vtable method), right after HP -= damage (can't die / one-hit kills).
-[[patches.hooks]]
-address = "0x0028FD38"
-hook = "km_dbg_em_damage"
-flag = "debug_cheats"
-
-# The enemies' add-stun func_0028ED28, before the clamp reads +0x5B4 (Dizzy at once: the gauge full on any stun).
-[[patches.hooks]]
-address = "0x0028ED3C"
-hook = "km_dbg_em_dizzy"
-flag = "debug_cheats"
-
-# The new room's set-up func_002C32F0, after the old room's tasks are killed, before its page is picked: an F2 room
-# jump resets the stage's room pages and remembered drops here (the room-change checkpoint comes after).
-[[patches.hooks]]
-address = "0x002C3308"
-hook = "km_dbg_room_reset"
-flag = "debug_cheats"
 
 # The main loop's wait for the next frame (src/kamite/frame_wait.cpp): in each of its four spins, after the movie poll
 # returns and before the counter is read, the EE clock runs to the next event instead of spinning (no movie playing).
@@ -1131,133 +461,6 @@ flag = "frame_hook"
 address = "0x0030B8F4"
 hook = "km_ws_camera_width"
 flag = "widescreen"
-replace = true
-
-# The screen fade's own vertical scale (classFADE's draw func_00307388 -> func_0015C928, lwc1 $f4,0x6B88(v0)): the game
-# reads the camera's 0x586B88 there, which the camera hook above makes wider; at 21:9 the fade covered only the lower
-# half of the screen (K, Nov 16). The fade gets the PS2's own 0.9333.
-[[patches.hooks]]
-address = "0x0015CB44"
-hook = "km_ws_fade_scale"
-flag = "widescreen"
-replace = true
-
-# Font width (lui at,0x3F66 / ori at,at,0x6666 = 0.9).
-[[patches.hooks]]
-address = "0x002AF4FC"
-hook = "km_ws_font_width"
-flag = "widescreen"
-replace = true
-
-# Field of view ("fov", [Video] FieldOfView, src/kamite/widescreen.cpp): the player camera's fov eases toward a
-# target (fov*0.9 + target*0.1) at two stores in func_00139FF8 and starts at 31 in cPlCamera_setCamUpdate; the hooks
-# replace those stores so it eases toward target*k. The game builds its projection, clip matrices and the enemies'
-# on-screen test (cModel_isClip (0x14B470), the camera's +0x80 matrix) from that fov, so they all follow.
-[[patches.hooks]]
-address = "0x0013A6E4"
-hook = "km_fov_ease_a"
-flag = "fov"
-replace = true
-
-[[patches.hooks]]
-address = "0x0013B368"
-hook = "km_fov_ease_b"
-flag = "fov"
-replace = true
-
-[[patches.hooks]]
-address = "0x0013BBB8"
-hook = "km_fov_reset"
-flag = "fov"
-replace = true
-
-# Camera orbit at a wider field of view (widescreen.cpp): the pitch and distance loads where the eye is placed, in
-# func_00139FF8 (lwc1 $f4,0x410(s1) / lwc1 $f0,0x420(s1)), its second path (lwc1 $f0,0x410 / 0x420) and
-# cPlCamera_setCamUpdate (lwc1 $f4,0x410 / $f0,0x420).
-[[patches.hooks]]
-address = "0x0013A2A8"
-hook = "km_cam_pitch_f4"
-flag = "fov"
-replace = true
-
-[[patches.hooks]]
-address = "0x0013A2F4"
-hook = "km_cam_distance"
-flag = "fov"
-replace = true
-
-# Playable Olivia (olivia_player.cpp): the camera's look height above the player's feet (lwc1 $f1,0x404(s1) before it
-# is added to the feet's y, func_00139FF8 and func_0013AD90) times her height / Gene's (1 for Gene).
-[[patches.hooks]]
-address = "0x0013A3E4"
-hook = "km_cam_look_height"
-flag = "fov"
-replace = true
-
-[[patches.hooks]]
-address = "0x0013B25C"
-hook = "km_cam_look_height"
-flag = "fov"
-replace = true
-
-# The game's own wall hiding (func_00307B28, the hide-model manager): each update it shows again every mesh it hid,
-# casts rays from the camera to Gene (and to either side of him) and hides every mesh a ray hits (+0x380 |= 1). With
-# the see-through oval on (camera.cpp, flag "keep_walls") the meshes stay: ori v0,v0,0x1 -> ori v0,v0,0x0.
-[[patches.conditional]]
-address = "0x00308650"
-value = "0x34420000"
-flag = "keep_walls"
-# The camera fade of map objects (func_002A87E8, a0 = the object): its calls are noted, and an object whose fade stopped
-# running while faded (picked up, thrown) gets its alpha back (camera.cpp cameraFadeSweep; Nov 2, K: an invisible
-# carried object).
-[[patches.hooks]]
-address = "0x002A87E8"
-hook = "km_cam_fade_called"
-flag = "fov"
-
-# The radar's turn (func_00143D20, lqc2 $vf4,128(sp): Gene's rotation copied there): the Modern free camera's yaw while
-# it has the view (camera.cpp).
-[[patches.hooks]]
-address = "0x00143F58"
-hook = "km_radar_yaw"
-flag = "fov"
-
-# cCamera_update, once the world-to-screen matrix (+0x00) is built (lui at,0x4233 after MtxMultiply; s4 = the camera):
-# the see-through oval round Gene (camera.cpp -> pcsx2gs "see_through").
-[[patches.hooks]]
-address = "0x001388F0"
-hook = "km_cam_matrix"
-flag = "fov"
-
-# The camera's yaw offset from Gene's facing (lwc1 $f2,0x414(s1)): the Modern controls' free camera (camera.cpp).
-[[patches.hooks]]
-address = "0x0013A2B8"
-hook = "km_cam_yaw"
-flag = "fov"
-replace = true
-
-[[patches.hooks]]
-address = "0x0013B12C"
-hook = "km_cam_pitch_f0"
-flag = "fov"
-replace = true
-
-[[patches.hooks]]
-address = "0x0013B15C"
-hook = "km_cam_distance"
-flag = "fov"
-replace = true
-
-[[patches.hooks]]
-address = "0x0013BACC"
-hook = "km_cam_pitch_f4"
-flag = "fov"
-replace = true
-
-[[patches.hooks]]
-address = "0x0013BB18"
-hook = "km_cam_distance"
-flag = "fov"
 replace = true
 
 # With the Modern free camera, the enemies take the camera's yaw for Gene's facing (camera.cpp enemyFacing): right
@@ -1442,134 +645,11 @@ address = "0x00267FC8"
 hook = "km_em_lunge"
 flag = "enemy_view"
 
-# HUD layouts and menu detection ("hud2d", always on; src/kamite/hud_layout.cpp). The Gp_draw_* 2D primitives, after their vertex loop
-# (before the instruction): narrow the x of the converted vertices.
-# Gp_draw_line
-[[patches.hooks]]
-address = "0x0015B2F0"
-hook = "km_hud_line"
-flag = "hud2d"
-
-# Gp_draw_poly3
-[[patches.hooks]]
-address = "0x0015B668"
-hook = "km_hud_poly3"
-flag = "hud2d"
-
-# Gp_draw_poly4
-[[patches.hooks]]
-address = "0x0015BAEC"
-hook = "km_hud_poly4"
-flag = "hud2d"
-
 # Gp_draw_polyFT4
 [[patches.hooks]]
 address = "0x0015BFEC"
 hook = "km_hud_polyft4"
 flag = "hud2d"
-
-# Gp_draw_polyG4
-[[patches.hooks]]
-address = "0x0015CEC0"
-hook = "km_hud_polyg4"
-flag = "hud2d"
-
-# func_0015D168 (sprite)
-[[patches.hooks]]
-address = "0x0015D3FC"
-hook = "km_hud_sprite_d168"
-flag = "hud2d"
-
-# func_0015D6E8 (sprite)
-[[patches.hooks]]
-address = "0x0015D884"
-hook = "km_hud_sprite_d6e8"
-flag = "hud2d"
-
-# func_0015DB30 (sprite)
-[[patches.hooks]]
-address = "0x0015DC5C"
-hook = "km_hud_sprite_db30"
-flag = "hud2d"
-
-# func_002A53A8 (text glyphs, button icons in text): both corners converted, offset not added yet
-[[patches.hooks]]
-address = "0x002A5704"
-hook = "km_hud_font_sprite"
-flag = "hud2d"
-
-# cMessDrawFont_draw, after it measured the text: the gold counter right-aligned under the minimap (hud_layout.cpp)
-[[patches.hooks]]
-address = "0x002AF770"
-hook = "km_hud_money_text"
-flag = "hud2d"
-
-# func_0015C410 (strips), before sw $a3,0x40($sp)
-[[patches.hooks]]
-address = "0x0015C780"
-hook = "km_hud_strip"
-flag = "hud2d"
-
-# cIDBase_trans: start of the entry loop
-[[patches.hooks]]
-address = "0x002AAD44"
-hook = "km_hud_id_begin"
-flag = "hud2d"
-
-# cIDBase_trans: an entry is about to be drawn ($a1; noted for the F6 dump)
-[[patches.hooks]]
-address = "0x002AAE18"
-hook = "km_hud_id_entry"
-flag = "hud2d"
-
-# cIDBase_trans: end
-[[patches.hooks]]
-address = "0x002AAEC8"
-hook = "km_hud_id_end"
-flag = "hud2d"
-
-# cCockPlBar trans (func_001430E8): start
-[[patches.hooks]]
-address = "0x001430EC"
-hook = "km_hud_plbar_begin"
-flag = "hud2d"
-
-# cCockPlBar trans: end
-[[patches.hooks]]
-address = "0x00143464"
-hook = "km_hud_region_end"
-flag = "hud2d"
-
-# cCockRader trans (func_00144368): start
-[[patches.hooks]]
-address = "0x0014436C"
-hook = "km_hud_radar_begin"
-flag = "hud2d"
-
-# cCockRader trans: end
-[[patches.hooks]]
-address = "0x00144A8C"
-hook = "km_hud_region_end"
-flag = "hud2d"
-
-# cCockRoulette trans (func_00146328): start
-[[patches.hooks]]
-address = "0x0014632C"
-hook = "km_hud_roulette_begin"
-flag = "hud2d"
-
-# cCockRoulette trans: end
-[[patches.hooks]]
-address = "0x00146704"
-hook = "km_hud_region_end"
-flag = "hud2d"
-
-# cIDBase_transText after its line spacing is set (lwc1 f12,0x50(s1) at 0x2AB1E0; $s1 the entry, $s0 the font's
-# draw state): the style letters' text goes to the minimap's draw list.
-[[patches.hooks]]
-address = "0x002AB1E0"
-hook = "km_styles_text"
-flag = "styles"
 
 # The per-frame texture slots (texture_slots.h): the TIM2 loader func_00151990 moves its VRAM cursor on by the picture's
 # size (srl v1,v1,8 at 0x151C70; $v1 = ImageSize, the picture header at $s5 - 0x30); a narrow tall texture takes more
@@ -1590,71 +670,6 @@ flag = "no_lod"
 address = "0x0014AC90"
 hook = "km_no_lod"
 flag = "no_lod"
-
-# Sprint attack traversal ([Game] SprintTraversal; sprint_traversal.cpp): round Gene's wall check in func_00108AB0
-# (ChkCollScrWall, jal at 0x1094B8), the stage collision groups marked for the sprint attack he is doing are switched
-# off (before: the argument setup at 0x1094A8) and back on (after: 0x1094E0, where both paths and the skip meet).
-[[patches.hooks]]
-address = "0x001094A8"
-hook = "km_trav_off"
-flag = "sprint_traversal"
-
-[[patches.hooks]]
-address = "0x001094E0"
-hook = "km_trav_on"
-flag = "sprint_traversal"
-
-# Windows (sprint_traversal.cpp): the wall check's hit path, before Gene's x / z take the pushed-out sp+0x20 / sp+0x28.
-[[patches.hooks]]
-address = "0x001094C8"
-hook = "km_trav_window"
-flag = "sprint_traversal"
-
-# Windows: Gene's drawn body lifted over a high sill (sprint_traversal.cpp liftStart): his position's y raised for
-# cModel_calcWorldParts only (jal 0x1097D0, hooked in its delay slot; after IK, which reads the position) and put back
-# in the delay slot of the next jal (func_123160 at 0x1097D8).
-[[patches.hooks]]
-address = "0x001097D4"
-hook = "km_trav_lift"
-flag = "sprint_traversal"
-
-[[patches.hooks]]
-address = "0x001097DC"
-hook = "km_trav_lift_end"
-flag = "sprint_traversal"
-
-# 60 FPS, the halved-rate record (Dec 11, claude/f1-map.md "The halved rate"): every store to +0x5A8 outside
-# Gene's states, cEm00 and cEmManage_Main, noted with where the value came from (frame_patches.cpp halvedStore,
-# the sites in src/kamite/fps60_halved_rate_sites.inc). Generated: python3 tools/fps60/halved_rate_census.py
-# <SLUS_215.03> recomp/kamite_functions.csv --toml (and --inc)
-[[patches.hooks]] # func_001C8020 (copy)
-address = "0x001C80C4"
-hook = "km_fps60_halved_store"
-flag = "fps60"
-
-# 60 FPS: Gene's fall in his common update (func_00108AB0: vy +0x1608 -= g +0x1604, then y += vy, no rate) at exact
-# half steps (frame_patches.cpp geneFallSpeed / geneFallY). Two paths: vy == 0 and 0.4 m or more above the floor
-# (0x10959C / 0x1095A8), already falling (0x1095B8 / 0x1095C4).
-[[patches.hooks]]
-address = "0x0010959C"
-hook = "km_fps60_gene_fall_v_f1"
-flag = "fps60"
-replace = true
-[[patches.hooks]]
-address = "0x001095A8"
-hook = "km_fps60_gene_fall_y_f0"
-flag = "fps60"
-replace = true
-[[patches.hooks]]
-address = "0x001095B8"
-hook = "km_fps60_gene_fall_v_f0"
-flag = "fps60"
-replace = true
-[[patches.hooks]]
-address = "0x001095C4"
-hook = "km_fps60_gene_fall_y_f1"
-flag = "fps60"
-replace = true
 # The hold repeats only the motion calls the tick's handler made (frame_patches.cpp HandlerMoves, Nov 2, 66sec): the
 # three functions' entries record them (moveMotion, cObjBase_addNullSpeed_Rotation, cObjBase_addNullSpeed) while a
 # dispatcher's handler runs; after each dispatcher's jalr returns the handler is popped (Gene 0x10B750, mode 0
@@ -1667,93 +682,6 @@ flag = "fps60"
 address = "0x00158168"
 hook = "km_fps60_hold_move_motion_done"
 flag = "fps60"
-# 60 FPS, family 10 (Nov 29): the step stores that run straight on into the new step's code (setup step 2k stores
-# 2k + 1 and goes on). An observer before each records the step it writes (frame_patches.cpp stepFallThrough), so
-# the step hold doesn't hold the vblank after such a change: at 30 that frame was already the new step's first.
-# Generated: python3 tools/fps60/fallthrough_census.py <SLUS_215.03> recomp/kamite_functions.csv recomp/kamite.toml --toml
-# Gene's states: 177 stores
-[[patches.hooks]] # func_00114608 -> step 1
-address = "0x00114738"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-[[patches.hooks]] # func_00114608 -> step 3
-address = "0x00114A10"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-# 60 FPS, F1 (Dec 10): the objects' phase (+0x2F5) and step (+0x2F6) stores that run straight on into the new phase or
-# step: an observer before each (frame_patches.cpp phaseFallThrough / stepFallThrough), so the objects' step hold doesn't
-# hold the update after such a change (at 30 that frame was already the new state's first).
-# Generated: python3 tools/fps60/fallthrough_census.py <SLUS_215.03> recomp/kamite_functions.csv recomp/kamite.toml --toml objects
-# the objects' steps: 68 stores
-[[patches.hooks]] # func_001CA5C8 -> step 1
-address = "0x001CA71C"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CA5C8 -> step 3
-address = "0x001CA904"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-[[patches.hooks]] # func_001CA5C8 -> step 5
-address = "0x001CAD00"
-hook = "km_fps60_step_ft_s1_v0"
-flag = "fps60"
-
-# 60 FPS, the 1 -> 0 step (Nov 7 census of every countdown hook, claude/countdown-step.md): the signed guard loads in front
-# of hooked decrements (`lh v0,X; beqz v0; lhu v1,X; addiu v0,v1,-1`, or `if (n < 0) act; n--` with bgez). On the
-# second half after the tick stepped the counter from 1 (from 0 for bgez), the guard reads it unstepped, so the state
-# change / reload behind it waits for the tick as at 30 (frame_patches.cpp countdownGuard).
-[[patches.hooks]]
-address = "0x001148CC"
-hook = "km_fps60_cd_guard_s1_568"
-flag = "fps60"
-replace = true
-
-# The enemies' lead on Gene (Dec 7, claude/rate-lab-b.md G1): frame_patches.cpp geneTrail.
-[[patches.hooks]] # Gene's update: +0x630 = his position one 30 FPS frame ago
-address = "0x00109848"
-hook = "km_fps60_gene_trail"
-flag = "fps60"
-replace = false
-
-# Gene's small per-update steps (Dec 7, claude/rate-lab-b.md G2, G3, G5).
-[[patches.conditional]] # the hip dip on slopes x 0.85 -> sqrt 0.85
-address = "0x0010976C"
-value = "0x3C013F6C"
-flag = "fps60"
-[[patches.conditional]] # the hip dip
-address = "0x00109770"
-value = "0x34210535"
-flag = "fps60"
-k = ["0x3F72802C", "0x3F75CEA8", "0x3F77D014", "0x3F7928B0", "0x3F7A1FFB", "0x3F7ADA14"]  # k = 3..8: c^(1/k) (constant from 0x10976C)
-[[patches.conditional]] # the hip dip + 0.15 -> 1 - sqrt 0.85
-address = "0x0010977C"
-value = "0x3C013D9F"
-flag = "fps60"
-[[patches.conditional]] # the hip dip
-address = "0x00109780"
-value = "0x3421D659"
-flag = "fps60"
-k = ["0x3D57FD43", "0x3D23157C", "0x3D02FEBC", "0x3CDAEA11", "0x3CBC00B2", "0x3CA4BD8A"]  # k = 3..8: 1-(1-c)^(1/k) (constant from 0x10977C)
-
-# Hanging cloth (flags r003 / r105, r203's banner, r507's laundry, the curtains cOm57; func_002AD590; Dec 7, claude/rate-lab-b.md O1):
-# the solver gets 1/30 s an update from its four callers. The rooms' gust phases: recomp/modules/r003, r105, r203, r507.
-[[patches.hooks]] # div.s f20,f12,f0: the step (1/30 s a call) / substeps
-address = "0x002AD5CC"
-hook = "km_fps60_cloth_solver_dt"
-flag = "fps60"
-replace = true
-[[patches.hooks]] # mov.s f21,f13: Cloth_AddWind, an impulse a call
-address = "0x002AE248"
-hook = "km_fps60_cloth_addwind"
-flag = "fps60"
-replace = true
-
-# cOl40, the six-sided breakable (func_001846D8, func_00186398; Dec 7, claude/rate-lab-b.md O5).
-[[patches.hooks]] # the sides' guard +0x63C -= +0x5A8 (1.0 for this object) x GameWork +0x574
-address = "0x00184730"
-hook = "km_fps60_gene_rate_half"
-flag = "fps60"
-replace = false
 
 # The casino's games set the frame divider themselves (60 on the PS2; frame_patches.cpp ownDivider). test_cases is always on.
 [[patches.hooks]] # slot machine 1 starts

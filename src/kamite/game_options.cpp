@@ -142,6 +142,7 @@
 #include "kamite/game_options.h"
 #include "kamite/audio/spu2.h"
 #include "kamite/punter_plate.inc"
+#include "kamite/decomp_fuzz.h"
 #include "kamite/frame_patches.h"
 #include "kamite/game/frame_rate.h"
 #include "kamite/function_hooks.h"
@@ -160,6 +161,7 @@
 #include <unordered_set>
 #include <atomic>
 #include <mutex>
+#include <utility>
 #include <cstdlib>
 #include <cstdio>
 #include <cstring>
@@ -231,11 +233,9 @@ namespace kamite
         constexpr uint32_t kKickMeSignClear = 0x20000000u;
         constexpr uint32_t kDbgWord2 = 0x747A34u;     // DBG_ALL_GOD_REEL = 0x2
         template <int Reg>
-        void deadPanLanguage(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        void deadPanAt(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            const bool earned = (ram32(rdram, kSaveFlags) & kKickMeSignClear) != 0u || (ram32(rdram, kDbgWord2) & 0x2u) != 0u ||
-                                mods::uncensorPatch(); // Gledson999's patch reads Japanese here (K, Nov 28: from the start with it)
-            SET_GPR_U32(ctx, Reg, earned ? 0u : ram32(rdram, kLanguage));
+            SET_GPR_U32(ctx, Reg, kamite::deadPanLanguage(ram32(rdram, kLanguage), ram32(rdram, kSaveFlags), ram32(rdram, kDbgWord2)));
         }
 
         // The volumes as gains: the player's percent squared (an audio taper: 50 % is about -12 dB).
@@ -485,15 +485,16 @@ namespace kamite
         // Before sq s1,0x30(sp) at 0x30FE7C (func_0030FE68, flag lift_chairs): s0 = the id the switch reads.
         void liftChairsSwitch(uint8_t *, R5900Context *ctx, PS2Runtime *)
         {
-            const uint32_t id = GPR_U32(ctx, 16);
-            if (!g_liftChairs.load(std::memory_order_relaxed))
+            const uint32_t id = GPR_U32(ctx, 16), as = objectClass(id);
+            if (as == id)
+            {
+                if (g_liftSp == GPR_U32(ctx, 29)) // left by a call whose object wasn't made: this crate is one
+                    g_liftSp = 0;
                 return;
-            if (id != kChairId && id != kPubSignId && id != kBarStoolId && id != kFancyChairId && id != kParkChairId &&
-                id != kFruitSignId)
-                return;
+            }
             g_liftSp = GPR_U32(ctx, 29);
             g_liftId = id;
-            SET_GPR_U32(ctx, 16, kCrateId);
+            SET_GPR_U32(ctx, 16, as);
         }
 
         // What a new carriable is attached to: Gene's two hands (default), one hand, or the crate's carry motion.
@@ -658,9 +659,10 @@ namespace kamite
         }
 
         // Before ori at,at,0xCCCD at 0x1C8248 (func_001C8020, the held phase; s0 = the object, s1 = its part 0).
-        void liftChairsHold(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        void liftChairsHold(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) { heldChair(rdram, GPR_U32(ctx, 16), GPR_U32(ctx, 17)); }
+
+        void holdChair(uint8_t *rdram, uint32_t obj, uint32_t part)
         {
-            const uint32_t obj = GPR_U32(ctx, 16), part = GPR_U32(ctx, 17);
             const int pi = part ? propIndex(ram32(rdram, obj + 0x2FCu) >> 16) : -1;
             if (pi < 0)
                 return; // the game's own carriables keep their carry motion
@@ -889,8 +891,7 @@ namespace kamite
         void tensionR2Mode(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
             uint32_t mode = rdram[(GPR_U32(ctx, 4) + 0x10u) & PS2_RAM_MASK];
-            g_placeEnd = mode != 0u && (ram32(rdram, GPR_U32(ctx, 17) + 0x15F4u) & kPlUnleashed) != 0u;
-            if (g_placeEnd)
+            if (tensionEnds(mode, ram32(rdram, GPR_U32(ctx, 17) + 0x15F4u)))
                 mode = 0u;
             SET_GPR_U32(ctx, 3, mode);
         }
@@ -906,17 +907,14 @@ namespace kamite
                 std::memcpy(rdram + ((GPR_U32(ctx, 17) + 0x54Cu) & PS2_RAM_MASK), &guard, sizeof(guard));
                 phase = 9u;
             }
-            g_placeEnd = false;
+            tensionPressDone();
             SET_GPR_U32(ctx, 2, phase);
         }
 
         // Replaces lbu v1,0x10(v0) at 0x109398 (func_00108AB0, v0 = cHeatSys): an Off the Cuff unleash holds no guard.
         void tensionGuard(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            uint32_t mode = rdram[(GPR_U32(ctx, 2) + 0x10u) & PS2_RAM_MASK];
-            if (mode != 0u && ram32(rdram, kPartialUnleash) != 0u)
-                mode = 0u;
-            SET_GPR_U32(ctx, 3, mode);
+            SET_GPR_U32(ctx, 3, tensionGuardMode(rdram, rdram[(GPR_U32(ctx, 2) + 0x10u) & PS2_RAM_MASK]));
         }
 
         // cHeatSys_GetHeatLv, wrapped: at Gene's R2 check, yes for a placable end, and with Off the Cuff for any tension.
@@ -981,9 +979,10 @@ namespace kamite
         // (swayBarFrame): K, Nov 19: killing Mr. Gold / Mr. Silver left the hide on (the bar stops drawing once the boss
         // is down, so swayBar never ran, and middleSwayBar returned before its restore), and the enemies after them had
         // no health or Sway bars. A boss that is down is let go.
-        void midBossDraw(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        void midBossDraw(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) { midBossBar(rdram, GPR_U32(ctx, 16)); }
+
+        void hideMidBossBar(uint8_t *rdram, uint32_t enemy)
         {
-            const uint32_t enemy = GPR_U32(ctx, 16);
             if (!g_midStun.count(enemy) || rdram[enemy + 0x616u] == 0u)
                 return;
             int16_t hp;
@@ -1095,22 +1094,28 @@ namespace kamite
         // also reached by its early returns: its tests are repeated here) two more passes over the layout: the lag
         // copy of the bar's own pieces at half height under it (below).
         std::unordered_map<uint32_t, uint32_t> g_bossSeen; // bar -> the boss it has seen stun on
-        
 
-        void bossGauge(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t bar, uint32_t boss, uint32_t fillEnt,
-                       uint32_t lagEnt, const char *what, uint32_t hideA = 0u, uint32_t hideB = 0u, bool vertical = false);
+        bool gaugeBegin(uint8_t *rdram, uint32_t bar, uint32_t boss, uint32_t fillEnt, uint32_t lagEnt, uint32_t hideA = 0u, bool vertical = false);
 
         void bossSwayBar(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
-            const uint32_t bar = GPR_U32(ctx, 16), boss = inGuest(bar) ? ram32(rdram, bar + 0x9Cu) : 0u;
-            if (!inGuest(bar) || !inGuest(boss) || ram32(rdram, bar + 0x94u) == 0u)
+            const uint32_t bar = GPR_U32(ctx, 16);
+            if (!bossBarGauge(rdram, bar))
                 return;
+            callGuest(rdram, ctx, runtime, kIdBaseTrans, {bar});
+            bossGaugeDone(rdram);
+        }
+        bool bossGaugeOf(uint8_t *rdram, uint32_t bar)
+        {
+            const uint32_t boss = inGuest(bar) ? ram32(rdram, bar + 0x9Cu) : 0u;
+            if (!inGuest(bar) || !inGuest(boss) || ram32(rdram, bar + 0x94u) == 0u)
+                return false;
             const uint32_t sys = 0x747A24u, save = ram32(rdram, 0x569B70u);
             if ((ram32(rdram, sys) & 8u) != 0u || static_cast<int32_t>(ram32(rdram, sys + 8u)) < 0 ||
                 static_cast<int16_t>(ram32(rdram, boss + 0x548u) & 0xFFFFu) == 0 || (ram32(rdram, bar + 0xA0u) & 0x20000000u) == 0u ||
                 (inGuest(save) && (ram32(rdram, save + 0xBB8u) >> 16 & 1u) != 0u) || rdram[bar + 0x19u] != 0u)
-                return;
-            bossGauge(rdram, ctx, runtime, bar, boss, ram32(rdram, bar + 0xBCu), ram32(rdram, bar + 0xC0u), "the boss bar");
+                return false;
+            return gaugeBegin(rdram, bar, boss, ram32(rdram, bar + 0xBCu), ram32(rdram, bar + 0xC0u));
         }
 
         // The last boss's bar (cCockLastBossBar, K Nov 12): a vertical bar on the left with two lives stacked in one place
@@ -1121,26 +1126,33 @@ namespace kamite
         // tests are repeated).
         void lastBossSwayBar(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
-            const uint32_t bar = GPR_U32(ctx, 16), boss = inGuest(bar) ? ram32(rdram, bar + 0x9Cu) : 0u;
-            if (!inGuest(bar) || !inGuest(boss) || ram32(rdram, bar + 0x94u) == 0u)
+            const uint32_t bar = GPR_U32(ctx, 16);
+            if (!lastBossBarGauge(rdram, bar))
                 return;
+            callGuest(rdram, ctx, runtime, kIdBaseTrans, {bar});
+            bossGaugeDone(rdram);
+        }
+        bool lastBossGaugeOf(uint8_t *rdram, uint32_t bar)
+        {
+            const uint32_t boss = inGuest(bar) ? ram32(rdram, bar + 0x9Cu) : 0u;
+            if (!inGuest(bar) || !inGuest(boss) || ram32(rdram, bar + 0x94u) == 0u)
+                return false;
             const uint32_t sys = 0x747A24u, save = ram32(rdram, 0x569B70u);
             if ((ram32(rdram, sys) & 8u) != 0u || static_cast<int32_t>(ram32(rdram, sys + 8u)) < 0 ||
                 static_cast<int16_t>(ram32(rdram, boss + 0x548u) & 0xFFFFu) == 0 || (ram32(rdram, bar + 0xA0u) & 0x20000000u) == 0u ||
                 (inGuest(save) && (ram32(rdram, save + 0xBB8u) >> 16 & 1u) != 0u) || (ram32(rdram, sys + 0x60u) & 0x80000u) != 0u)
-                return;
-            bossGauge(rdram, ctx, runtime, bar, boss, ram32(rdram, bar + 0xC8u), ram32(rdram, bar + 0xCCu), "the last boss bar",
-                      ram32(rdram, bar + 0xC0u), ram32(rdram, bar + 0xC4u), true);
+                return false;
+            return gaugeBegin(rdram, bar, boss, ram32(rdram, bar + 0xC8u), ram32(rdram, bar + 0xCCu), ram32(rdram, bar + 0xC0u), true);
         }
 
         // cCockMiddleBoss (Dr. Ion and the other mid-bosses; K, Nov 12): up to +0x358 bosses (+0x250 + 4i), each with its
         // own cIDBase (+0x35C + 4i) drawn by func_00140638's loop; the hook sits after each of those trans calls
         // (0x1406CC: s2 the bar, s0 the index).
-        void middleSwayBar(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        void middleSwayBar(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) { middleBossDrawn(rdram, GPR_U32(ctx, 18), GPR_U32(ctx, 16)); }
+        void middleDrawn(uint8_t *rdram, uint32_t self, uint32_t index)
         {
-            (void)runtime;
             midBossRestore(rdram); // before any early return (a boss that is down returns below)
-            const uint32_t self = GPR_U32(ctx, 18), i = GPR_U32(ctx, 16) & 0xFFFFu;
+            const uint32_t i = index & 0xFFFFu;
             if (!inGuest(self) || i >= 8u || i >= rdram[self + 0x358u])
                 return;
             const uint32_t bar = ram32(rdram, self + 0x35Cu + 4u * i), boss = ram32(rdram, self + 0x250u + 4u * i);
@@ -1159,19 +1171,50 @@ namespace kamite
             midBossRestore(rdram);
         }
 
-        void bossGauge(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t bar, uint32_t boss, uint32_t fillEnt,
-                       uint32_t lagEnt, const char * /*what*/, uint32_t hideA, uint32_t /*hideB*/, bool vertical)
+        // The bar's entries while its gauge is drawn: what they were (gaugeBegin fills it, gaugeEnd puts them back)
+        struct Saved
         {
+            uint32_t flags, colour;
+            float x, y, sclX, sclY;
+        };
+        std::vector<Saved> g_gaugeSaved; // game thread
+        uint32_t g_gaugeEnt = 0u, g_gaugeUvAt = 0u; // the entries; the fill's texture window when the gauge has the palette's (else 0)
+        float g_gaugeUv[4];
+
+        void gaugeEnd(uint8_t *rdram)
+        {
+            if (g_gaugeUvAt != 0u)
+                for (int c = 0; c < 4; ++c)
+                    putF(rdram, g_gaugeUvAt + 4u * c, g_gaugeUv[c]);
+            for (uint32_t i = 0; i < g_gaugeSaved.size(); ++i)
+            {
+                const uint32_t e = g_gaugeEnt + i * 0xACu;
+                const Saved &k = g_gaugeSaved[i];
+                put32(rdram, e + 0x2Cu, k.flags);
+                put32(rdram, e + 0x64u, k.colour);
+                putF(rdram, e + 0x50u, k.x);
+                putF(rdram, e + 0x54u, k.y);
+                putF(rdram, e + 0x58u, k.sclX);
+                putF(rdram, e + 0x5Cu, k.sclY);
+            }
+            g_gaugeSaved.clear();
+        }
+
+        // The gauge as a second bar in the entries of the first: true when they are set up (the caller draws the layout, then gaugeEnd)
+        bool gaugeBegin(uint8_t *rdram, uint32_t bar, uint32_t boss, uint32_t fillEnt, uint32_t lagEnt, uint32_t hideA, bool vertical)
+        {
+            if (decomp_fuzz::on()) // the original and its C are given the same calls one after the other: the same memory of them, too
+                g_bossSeen.clear(), g_swayLag.clear();
             const int32_t build = static_cast<int32_t>(ram32(rdram, boss + 0x5B4u));
             float stun = ramF(rdram, boss + 0x17CCu) / kStunTime;
             if ((build > 0 || stun > 0.0f) && g_bossSeen[bar] != boss)
                 g_bossSeen[bar] = boss;
             const auto seen = g_bossSeen.find(bar);
             if (seen == g_bossSeen.end() || seen->second != boss)
-                return;
+                return false;
             const uint32_t ent = ram32(rdram, bar + 0x4u), count = ram32(rdram, bar + 0xCu);
             if (!inGuest(fillEnt) || !inGuest(lagEnt) || !inGuest(ent) || count == 0u || count > 64u)
-                return;
+                return false;
             float &lag = g_swayLag[boss];
             if (stun > 0.0f)
                 lag = 1.0f;
@@ -1181,12 +1224,10 @@ namespace kamite
                 lag = std::max(0.0f, lag - kSwayLagStep);
             }
             stun = std::clamp(stun, 0.0f, 1.0f);
-            struct Saved
-            {
-                uint32_t flags, colour;
-                float x, y, sclX, sclY;
-            };
-            std::vector<Saved> saved(count);
+            std::vector<Saved> &saved = g_gaugeSaved;
+            saved.resize(count);
+            g_gaugeEnt = ent;
+            g_gaugeUvAt = 0u;
             for (uint32_t i = 0; i < count; ++i)
             {
                 const uint32_t e = ent + i * 0xACu;
@@ -1195,10 +1236,10 @@ namespace kamite
             }
             const auto savedOf = [&](uint32_t e) -> const Saved & { return saved[(e - ent) / 0xACu]; };
             if (fillEnt < ent || lagEnt < ent || (fillEnt - ent) / 0xACu >= count || (lagEnt - ent) / 0xACu >= count)
-                return;
+                return false;
             const Saved &fs = savedOf(fillEnt);
             if ((fs.flags & kEntActive) == 0u)
-                return;
+                return false;
             // A copy of the bar (K, Nov 12: like the demons' gauge copies their bar's style): the entries under the fill's
             // parent (the frame pieces, the background, the fill and the lag; not the parent's ornament nor the portrait)
             // at half height, moved under the bar; the fill = the stun in the palette's B3 swatch, the lag
@@ -1247,19 +1288,7 @@ namespace kamite
                     else if (lag <= 0.0f)
                         put32(rdram, e + 0x2Cu, k.flags | kEntNoDraw);
                 }
-                callGuest(rdram, ctx, runtime, kIdBaseTrans, {bar});
-                for (uint32_t i = 0; i < count; ++i)
-                {
-                    const uint32_t e = ent + i * 0xACu;
-                    const Saved &k = saved[i];
-                    put32(rdram, e + 0x2Cu, k.flags);
-                    put32(rdram, e + 0x64u, k.colour);
-                    putF(rdram, e + 0x50u, k.x);
-                    putF(rdram, e + 0x54u, k.y);
-                    putF(rdram, e + 0x58u, k.sclX);
-                    putF(rdram, e + 0x5Cu, k.sclY);
-                }
-                return;
+                return true;
             }
             const float fillBase = ramF(rdram, fillEnt + 0x40u), lagBase = ramF(rdram, lagEnt + 0x40u);
             const float fillH = ramF(rdram, fillEnt + 0x6Cu) * fs.sclY;
@@ -1293,30 +1322,17 @@ namespace kamite
                         put32(rdram, e + 0x2Cu, k.flags | kEntNoDraw);
                 }
             }
-            float uv[4];
+            g_gaugeUvAt = fillEnt + 0x70u;
             for (int c = 0; c < 4; ++c)
-                uv[c] = ramF(rdram, fillEnt + 0x70u + 4u * c);
+                g_gaugeUv[c] = ramF(rdram, g_gaugeUvAt + 4u * c);
             {
                 // The gauge's colour: the boss palette's swatch at column 2, row 3 (K picked "B3": orange-yellow; the
                 // palette's columns u 0.155 / 0.28 / 0.405, rows v 0.5 / 0.625 / 0.758 / 0.875).
                 constexpr float kSwatch[4] = {0.28f, 0.758f, 0.3005f, 0.8125f};
                 for (int c = 0; c < 4; ++c)
-                    putF(rdram, fillEnt + 0x70u + 4u * c, kSwatch[c]);
+                    putF(rdram, g_gaugeUvAt + 4u * c, kSwatch[c]);
             }
-            callGuest(rdram, ctx, runtime, kIdBaseTrans, {bar});
-            for (int c = 0; c < 4; ++c)
-                putF(rdram, fillEnt + 0x70u + 4u * c, uv[c]);
-            for (uint32_t i = 0; i < count; ++i)
-            {
-                const uint32_t e = ent + i * 0xACu;
-                const Saved &k = saved[i];
-                put32(rdram, e + 0x2Cu, k.flags);
-                put32(rdram, e + 0x64u, k.colour);
-                putF(rdram, e + 0x50u, k.x);
-                putF(rdram, e + 0x54u, k.y);
-                putF(rdram, e + 0x58u, k.sclX);
-                putF(rdram, e + 0x5Cu, k.sclY);
-            }
+            return true;
         }
 
         // ---- Cycle Roulette Target: the wheel's greying for a new target (see the top of the file) ----------------
@@ -1654,9 +1670,9 @@ namespace kamite
         ps2xRegisterHostHook("km_roulette_no_orbs", &rouletteNoOrbs);
         ps2xRegisterHostHook("km_roulette_grey_no_orbs", &rouletteGreyWithoutOrbs);
         ps2xSetPatchFlag("roulette_no_orbs", rouletteAnyOrbs);
-        ps2xRegisterHostHook("km_dead_pan_v0", &deadPanLanguage<2>);
-        ps2xRegisterHostHook("km_dead_pan_v1", &deadPanLanguage<3>);
-        ps2xRegisterHostHook("km_dead_pan_a0", &deadPanLanguage<4>);
+        ps2xRegisterHostHook("km_dead_pan_v0", &deadPanAt<2>);
+        ps2xRegisterHostHook("km_dead_pan_v1", &deadPanAt<3>);
+        ps2xRegisterHostHook("km_dead_pan_a0", &deadPanAt<4>);
         ps2xSetPatchFlag("dead_pan", true);
         ps2xRegisterHostHook("km_stream_volume_1", &streamVolume<false>);
         ps2xRegisterHostHook("km_stream_volume_n", &streamVolume<true>);
@@ -1756,6 +1772,13 @@ namespace kamite
         }
     }
 
+    uint32_t tensionGuardMode(const uint8_t *rdram, uint32_t mode)
+    {
+        static const uint32_t tension = ps2xPatchFlagMask("tension");
+        const bool on = (g_ps2xPatchFlags.load(std::memory_order_relaxed) & tension) != 0u;
+        return on && mode != 0u && ram32(rdram, kPartialUnleash) != 0u ? 0u : mode;
+    }
+
     bool tensionPlacable()
     {
         return g_tensionPlacable.load(std::memory_order_relaxed);
@@ -1817,6 +1840,49 @@ namespace kamite
         // Read at each Ball Buster hit, so the change lands at the next one.
         ps2xSetPatchFlag("ball_buster_women", on);
         setenvFlag("KAMITE_BALL_BUSTER_WOMEN", on);
+    }
+
+    void midBossBar(uint8_t *rdram, uint32_t enemy)
+    {
+        if (swayBar())
+            hideMidBossBar(rdram, enemy);
+    }
+
+    void heldChair(uint8_t *rdram, uint32_t obj, uint32_t part) { holdChair(rdram, obj, part); }
+
+    bool bossBarGauge(uint8_t *rdram, uint32_t bar) { return swayBar() && bossGaugeOf(rdram, bar); }
+
+    bool lastBossBarGauge(uint8_t *rdram, uint32_t bar) { return swayBar() && lastBossGaugeOf(rdram, bar); }
+
+    void bossGaugeDone(uint8_t *rdram) { gaugeEnd(rdram); }
+
+    void middleBossDrawn(uint8_t *rdram, uint32_t bars, uint32_t index)
+    {
+        if (swayBar())
+            middleDrawn(rdram, bars, index);
+    }
+
+    uint32_t deadPanLanguage(uint32_t language, uint32_t clears, uint32_t debug)
+    {
+        const bool earned = (clears & kKickMeSignClear) != 0u || (debug & 0x2u) != 0u ||
+                            mods::uncensorPatch(); // Gledson999's patch reads Japanese here (K, Nov 28: from the start with it)
+        return earned ? 0u : language;
+    }
+
+    bool tensionEnds(uint32_t mode, uint32_t flags)
+    {
+        g_placeEnd = g_heatLv && tensionPlacable() && mode != 0u && (flags & kPlUnleashed) != 0u; // (the hooks' flag: updateTensionFlag)
+        return g_placeEnd;
+    }
+
+    bool tensionPressDone() { return std::exchange(g_placeEnd, false); }
+
+    uint32_t objectClass(uint32_t id)
+    {
+        if (!g_liftChairs.load(std::memory_order_relaxed))
+            return id;
+        const bool prop = id == kChairId || id == kPubSignId || id == kBarStoolId || id == kFancyChairId || id == kParkChairId || id == kFruitSignId;
+        return prop ? kCrateId : id;
     }
 
     bool swayBar()

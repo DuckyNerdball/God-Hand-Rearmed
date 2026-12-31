@@ -272,6 +272,8 @@ void ps2x::timecontrol::setStepVblanks(uint32_t vblanks)
 }
 
 void ps2xTraceSchedulerDispatch(R5900Context *ctx);
+// Tools: every step of the dispatcher (the EE's cycle, where it goes on, the thread). Null in the game.
+void (*g_ps2xOnDispatch)(uint64_t cycle, uint32_t pc, int thread) = nullptr;
 
 namespace
 {
@@ -741,6 +743,8 @@ void EeScheduler::run()
             continue;
         }
         ps2xTraceSchedulerDispatch(&context);
+        if (g_ps2xOnDispatch)
+            g_ps2xOnDispatch(m_eeCycle + g_ps2xEeDeferred, context.pc, m_currentThreadId);
         PS2Runtime::RecompiledFunction function = m_runtime.lookupFunction(context.pc);
 
         g_loopStats.lastPc = context.pc;
@@ -916,6 +920,24 @@ bool EeScheduler::checkpointDue(uint32_t cycles) noexcept
         g_deferUntil = 0u;
     g_ps2xEeDeferBudget.store(g_inlineCheckpoint && g_deferUntil > m_eeCycle ? g_deferUntil - m_eeCycle : 0u, std::memory_order_relaxed);
     return due;
+}
+
+uint64_t EeScheduler::quietCycles(bool sliceEnd) const noexcept
+{
+    if (m_hostCallDepth != 0u)
+        return ~0ull;
+    if (m_checkpointPending.load(std::memory_order_acquire) || m_stopRequested.load(std::memory_order_acquire))
+        return 0u;
+    const GuestThread *running = currentThread();
+    uint64_t until = sliceEnd || (running != nullptr && hasReadyAtOrAbovePriority(running->currentPriority)) ? m_sliceEndCycle : ~0ull;
+    if (const uint64_t next = m_nextDeadlineCycle.load(std::memory_order_acquire); next != 0u)
+        until = std::min(until, next);
+    const PS2Memory &memory = m_runtime.memory();
+    if (memory.m_gifStatWritten || memory.m_eeTimerEventBudget <= memory.m_eeTimerPendingCycles)
+        return 0u;
+    until = std::min(until, m_eeCycle + (memory.m_eeTimerEventBudget - memory.m_eeTimerPendingCycles));
+    const uint64_t now = m_eeCycle + g_ps2xEeDeferred;
+    return until > now ? until - now : 0u;
 }
 
 // I/O register accesses (ps2_memory.cpp) and syscalls (ps2_runtime.cpp): account the cycles checkpointDue deferred, so

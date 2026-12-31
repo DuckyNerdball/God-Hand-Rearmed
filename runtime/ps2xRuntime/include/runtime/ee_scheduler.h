@@ -344,6 +344,15 @@ public:
     {
         return m_unwinding;
     }
+    // A native that waited on a fiber is done, but the recompiled code above it has unwound: its callers return through the dispatcher
+    // (guest_call.cpp), as they do after any yield.
+    void unwindToDispatcher() noexcept
+    {
+        m_unwinding = true;
+    }
+    // For how many cycles from now no checkpoint can come due (0: one may at once): a native whose loops end within them can run
+    // through and account for them at its end. sliceEnd: the time slice's end counts too when nobody waits for it (it is only renewed).
+    [[nodiscard]] uint64_t quietCycles(bool sliceEnd = false) const noexcept;
 
     // Host code calling a recompiled function to its end (the port's tools, from a frame hook): while the depth is
     // non-zero, checkpointDue() never unwinds (the cycles are still charged), so the call cannot be cut off part-way

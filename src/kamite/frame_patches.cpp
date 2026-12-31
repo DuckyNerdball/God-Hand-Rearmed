@@ -33,6 +33,7 @@
 // next frame (0x30ADD8..0x30ADF0), where the pnach's stick hook ran; the per-vblank writes run there too, once per
 // game frame.
 #include "kamite/frame_patches.h"
+#include "kamite/decomp/decomp.h"
 #include "kamite/game/countdown_notes.h"
 #include "kamite/game/frame_rate.h"
 #include "kamite/game/halved_rate.h"
@@ -191,7 +192,7 @@ namespace kamite
         uint64_t g_rouletteSeen = 0;
         bool g_rouletteBack = false; // the last wheel step went up (see rouletteSlideBegin)
 
-        void rouletteSeen(uint8_t *, R5900Context *, PS2Runtime *) { g_rouletteSeen = g_gameFrame; }
+        void rouletteSeen(uint8_t *, R5900Context *, PS2Runtime *) { rouletteShown(); }
 
         // Replaces addiu v1,v1,1 at 0x1458CC (cCockRoulette, the wheel's move: any of its command bits advances the
         // cursor +0x422 by one, wrapping at the count in $a0). Pushing up (stick or d-pad) goes back one instead (down with
@@ -209,12 +210,7 @@ namespace kamite
             std::memcpy(&buttons, &ram8(rdram, kPadButtons), sizeof(buttons));
             uint64_t pressed = 0;
             std::memcpy(&pressed, &ram8(rdram, 0x7474A0u + 0x1A0u), sizeof(pressed));
-            const bool stickUp = (pressed & (1ull << 49)) != 0u, stickDown = (pressed & (1ull << 48)) != 0u;
-            const bool up = g_rouletteInvert.load(std::memory_order_relaxed)
-                                ? stickDown || (!stickUp && (buttons & 0x40u) != 0u)
-                                : stickUp || (!stickDown && (buttons & 0x10u) != 0u);
-            g_rouletteBack = up && count > 1;
-            const int32_t next = up && count > 0 ? (cursor + count - 1) % count : cursor + 1;
+            const int32_t next = rouletteNext(cursor, count, pressed, buttons);
             // Roulette Ratchet: the menus' tick on each step (the game's sound call, as the menus make it: (0x5FEE00,
             // 0, id, -1, -1, 0, 0) to 0x2CB8A0), the registers kept.
             if (g_rouletteRatchet.load(std::memory_order_relaxed) && count > 1 && runtime && runtime->hasFunction(0x2CB8A0u))
@@ -458,17 +454,17 @@ namespace kamite
         }
         void randInt(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) // before ld ra at 0x31CFF0 (v0 = the number)
         {
-            SET_GPR_U32(ctx, 2, rollValue(rdram, callerRa(rdram, ctx), GPR_U32(ctx, 2)));
+            SET_GPR_U32(ctx, 2, gameRoll(rdram, callerRa(rdram, ctx), GPR_U32(ctx, 2), false));
         }
         void randFloat(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) // 0x31D010 / 0x31D030 (f0 = frand)
         {
             uint32_t bits = 0;
             std::memcpy(&bits, &ctx->f[0], sizeof(bits));
-            bits = rollValue(rdram, callerRa(rdram, ctx), bits, true);
+            bits = gameRoll(rdram, callerRa(rdram, ctx), bits, true);
             std::memcpy(&ctx->f[0], &bits, sizeof(bits));
         }
-        void randObjectBegin(uint8_t *, R5900Context *ctx, PS2Runtime *) { g_randObject = GPR_U32(ctx, 5); } // MoveObj 0x30F160
-        void randObjectEnd(uint8_t *, R5900Context *, PS2Runtime *) { g_randObject = 0; }                     // MoveObj 0x30F16C
+        void randObjectBegin(uint8_t *, R5900Context *ctx, PS2Runtime *) { rollingObject(GPR_U32(ctx, 5)); } // MoveObj 0x30F160
+        void randObjectEnd(uint8_t *, R5900Context *, PS2Runtime *) { rollingObject(0u); }                    // MoveObj 0x30F16C
 
         void forgetRandAfterLoad(uint8_t *rdram)
         {
@@ -1029,7 +1025,8 @@ namespace kamite
         };
         GeneTrail g_geneTrail;
         bool g_geneTrailRestored = false;
-        void geneTrail(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        void geneTrail(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) { geneTrailPoint(rdram, GPR_U32(ctx, 17)); }
+        void trailPoint(uint8_t *rdram, const uint32_t object)
         {
             static uint32_t loads = 0;
             if (const uint32_t count = ps2x::savestate::loadCount(); count != loads)
@@ -1040,7 +1037,7 @@ namespace kamite
                 loads = count;
             }
             GeneTrail &trail = g_geneTrail;
-            const uint32_t object = GPR_U32(ctx, 17), now = gameFrames(rdram);
+            const uint32_t now = gameFrames(rdram);
             uint8_t *at = rdram + ((object + 0x630u) & PS2_RAM_MASK);
             GeneTrail::Point end; // the last update's end
             std::memcpy(end.data(), at, sizeof(end));
@@ -1566,58 +1563,24 @@ namespace kamite
                 return false;
             }
         }
-        void bodyPush(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        struct BodyPush // the push that runs now
         {
-            const uint32_t owner = GPR_U32(ctx, 5), ra = GPR_U32(ctx, 31); // ra: where it returns
-            bool stale = false;
-            if (!g_fps60 || ctx->pc != 0x1348E8u || owner < 0x100000u || owner >= PS2_RDRAM_SIZE - 0x100u ||
-                !bodyPushSite(game::guest::siteOf(ra), stale))
-                return g_origChkHit(rdram, ctx, runtime);
-            const uint32_t counter = gameFrames(rdram);
-            if (!lastUpdate(rdram))
+            uint32_t owner = 0; // whose matrix is the tick's for it; 0: nothing to put back
+            uint32_t pos = 0;   // his position, when it is the matrix's own row
+            uint8_t now[64] = {};
+            float before[3] = {};
+        } g_bodyPush;
+        void bodyPush(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime) // round the recompiled function (the C has both halves in it: km_body_push)
+        {
+            const uint32_t ra = GPR_U32(ctx, 31); // where it returns
+            if (ctx->pc == 0x1348E8u && !bodyPushBegins(rdram, GPR_U32(ctx, 5), ra))
             {
-                if (stale && !thinkSkipped(rdram))
-                {
-                    BodyMatrix &b = g_bodyMatrix[owner];
-                    b.counter = counter;
-                    std::memcpy(b.m, &ram8(rdram, owner + 0x80u), sizeof(b.m));
-                }
-                if ((counter & 0x3FFu) == 0u)
-                    for (auto it = g_bodyMatrix.begin(); it != g_bodyMatrix.end();)
-                        it = counter - it->second.counter > recordAge() ? g_bodyMatrix.erase(it) : std::next(it);
                 SET_GPR_U32(ctx, 2, 0u); // the callers ignore it
                 ctx->pc = ra;
                 return;
             }
-            const auto it = stale ? g_bodyMatrix.find(owner) : g_bodyMatrix.end();
-            if (it == g_bodyMatrix.end() || !game::rate::earlierThisFrame(it->second.counter, counter)) // no tick seen (a load): as it is
-                return g_origChkHit(rdram, ctx, runtime);
-            // The position (+0xF0) points at the matrix's translation row (Gene: +0xF0 -> +0xB0): the swap moves him to
-            // the tick's position too, and the push lands there. Restore the matrix, then add what the push moved
-            // (Nov 3, T1's "Square lunge 2.0" on ac80751: restoring wiped Gene's push, so at 60 enemies never pushed
-            // Gene at all; his contact steps equalled his free running-attack steps, 0.381 / 0.381 m at motion frame 7,
-            // against 0.21 / 0.37 at 30, and his running attack went through a blocking Azel).
-            uint32_t pos = 0;
-            std::memcpy(&pos, &ram8(rdram, owner + 0xF0u), sizeof(pos));
-            const bool posInMatrix = pos >= owner + 0x80u && pos + 12u <= owner + 0xC0u;
-            uint8_t now[64];
-            std::memcpy(now, &ram8(rdram, owner + 0x80u), sizeof(now));
-            std::memcpy(&ram8(rdram, owner + 0x80u), it->second.m, sizeof(now));
-            float before[3] = {}, after[3] = {};
-            if (posInMatrix)
-                std::memcpy(before, &ram8(rdram, pos), sizeof(before));
             g_origChkHit(rdram, ctx, runtime);
-            if (posInMatrix)
-                std::memcpy(after, &ram8(rdram, pos), sizeof(after));
-            std::memcpy(&ram8(rdram, owner + 0x80u), now, sizeof(now));
-            if (posInMatrix)
-            {
-                float p[3];
-                std::memcpy(p, &ram8(rdram, pos), sizeof(p));
-                for (int i = 0; i < 3; ++i)
-                    p[i] += after[i] - before[i];
-                std::memcpy(&ram8(rdram, pos), p, sizeof(p));
-            }
+            bodyPushEnds(rdram);
         }
 
         // CustomIDWork_Main (0x2D5DE0): the per-frame animator of the "custom ID" UI pieces (slides, pulses, sine
@@ -1967,7 +1930,7 @@ namespace kamite
         }
         void ownDivider(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) // before sb v0,(the divider)
         {
-            g_ownDivider1Room = (GPR_U32(ctx, 2) & 0xFFu) == 1u ? roomNow(rdram) : 0xFFFFFFFFu;
+            ownDividerWritten(rdram, GPR_U32(ctx, 2) & 0xFFu);
         }
         void installOwnDividerState()
         {
@@ -3008,11 +2971,9 @@ namespace kamite
         }
         void taskSleep(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            const uint32_t frames = GPR_U32(ctx, 5) & 0xFFFFu;
-            if (frames >= 2u)
-                SET_GPR_U32(ctx, 5, std::min(frames * std::max(2u, game::rate::k()), 0xFFFFu));
-            else if (frames == 1u && motion60(rdram) && fadeLoopSleep(rdram, game::guest::siteOf(GPR_U32(ctx, 31))))
-                SET_GPR_U32(ctx, 5, std::max(2u, game::rate::k()) - game::rate::subStep(rdram)); // to the next tick
+            const uint32_t frames = GPR_U32(ctx, 5) & 0xFFFFu, vblanks = sleepVblanks(rdram, frames, GPR_U32(ctx, 31));
+            if (vblanks != frames)
+                SET_GPR_U32(ctx, 5, vblanks);
         }
 
         // r206's spawner (the building that sends out enemies; recomp/modules/r206.toml, K's case MADHOUSE, Nov 24): a
@@ -3532,7 +3493,9 @@ namespace kamite
         installOwnDividerState();
         installGeneTrailState();
         // The body push on the 30 FPS grid (bodyPush): a replacement, so it follows the F2 60 FPS switch.
-        if (!runtime.hasFunction(0x1348E8u) || !(g_origChkHit = runtime.lookupFunction(0x1348E8u)) ||
+        if (decomp::holds(0x1348E8u)) // the C there has the rule in it
+            ;
+        else if (!runtime.hasFunction(0x1348E8u) || !(g_origChkHit = runtime.lookupFunction(0x1348E8u)) ||
             !FunctionHooks::instance().replace(0x1348E8u, "cCollisionSolidManage_ChkHit (60 FPS body push)", &bodyPush,
                                                ReplacementStatus::Native, "60 FPS: one body push per 30 FPS frame"))
         {
@@ -3632,6 +3595,22 @@ namespace kamite
         g_rouletteRequest.store(1, std::memory_order_relaxed);
     }
 
+    void rouletteShown() { g_rouletteSeen = g_gameFrame; }
+
+    int32_t rouletteNext(int32_t cursor, int32_t count, uint64_t pressed, uint32_t held)
+    {
+        const bool stickUp = (pressed & (1ull << 49)) != 0u, stickDown = (pressed & (1ull << 48)) != 0u;
+        const bool up = g_rouletteInvert.load(std::memory_order_relaxed)
+                            ? stickDown || (!stickUp && (held & 0x40u) != 0u)
+                            : stickUp || (!stickDown && (held & 0x10u) != 0u);
+        g_rouletteBack = up && count > 1;
+        return up && count > 0 ? (cursor + count - 1) % count : cursor + 1;
+    }
+
+    bool rouletteWentBack() { return g_rouletteBack; }
+
+    bool rouletteRatchet() { return g_rouletteRatchet.load(std::memory_order_relaxed); }
+
     void setRouletteRatchet(bool on)
     {
         g_rouletteRatchet.store(on, std::memory_order_relaxed);
@@ -3640,5 +3619,164 @@ namespace kamite
     void setRouletteInvert(bool on)
     {
         g_rouletteInvert.store(on, std::memory_order_relaxed);
+    }
+
+    void geneTrailPoint(uint8_t *rdram, uint32_t gene) { trailPoint(rdram, gene); }
+
+    void ownDividerWritten(uint8_t *rdram, uint32_t divider) { g_ownDivider1Room = divider == 1u ? roomNow(rdram) : 0xFFFFFFFFu; }
+
+    uint32_t gameRoll(uint8_t *rdram, uint32_t ra, uint32_t drawn, bool real) { return rollValue(rdram, game::guest::siteOf(ra), drawn, real); }
+
+    void rollingObject(uint32_t object) { g_randObject = object; }
+
+#ifdef KAMITE_RATE_LAB
+    void drawFrameStateForTests(uint8_t *rdram, uint32_t gene, uint32_t second, uint32_t site, uint32_t (*random)())
+    {
+        const auto one = [&](uint32_t n) { return random() % n == 0u; };
+        const auto word = [&] { return one(2u) ? random() : 0x3F000000u + random() % 0x1000000u; };
+        const uint32_t now = gameFrames(rdram);
+        gene = gene >= 0x100000u && gene < PS2_RDRAM_SIZE - 0x1000u ? gene & ~3u : 0x100000u;
+        g_geneTrail = GeneTrail{};
+        g_ownDivider1Room = 0xFFFFFFFFu;
+        g_rand.clear();
+        g_randObject = 0u;
+        g_bodyMatrix.clear();
+        g_bodyPush.owner = 0u;
+        if (!random)
+            return;
+        if (second >= 0x100000u && second < PS2_RDRAM_SIZE - 0x1000u && !one(4u)) // ChkHit's owner: his matrix of the tick, near the one he has
+        {
+            BodyMatrix &b = g_bodyMatrix[second];
+            b.counter = now - (one(4u) ? random() % 3u : 1u);
+            for (uint32_t i = 0; i < 16u; ++i)
+            {
+                float x;
+                std::memcpy(&x, &ram8(rdram, second + 0x80u + 4u * i), 4);
+                if (!one(3u))
+                    x += static_cast<float>(random() % 200u) / 100.0f - 1.0f;
+                std::memcpy(b.m + 4u * i, &x, 4);
+            }
+        }
+        g_geneTrail.frame = now - (one(4u) ? random() % 3u : 1u); // his last update: the one before, mostly
+        g_geneTrail.object = one(8u) ? 0u : gene;
+        for (uint32_t i = 0; i < 3u; ++i) // where it ended: +0x490, which this update copies to +0x630, mostly
+            std::memcpy(&g_geneTrail.ended[i], &ram8(rdram, gene + 0x490u + 4u * i), 4);
+        if (one(6u))
+            g_geneTrail.ended[random() % 3u] ^= 1u;
+        if (!one(4u))
+            g_geneTrail.ends.push_back({word(), word(), word()});
+        g_ownDivider1Room = one(2u) ? 0xFFFFFFFFu : random() & 0xFFFFu;
+        g_randObject = one(2u) ? 0u : gene;
+        RandSlot &slot = g_rand[(static_cast<uint64_t>(site) << 32) | g_randObject];
+        slot.frame = now - (one(3u) ? random() % 3u : 1u);
+        slot.count = random() % 6u, slot.fresh = random() & 0xFu;
+        slot.prevFrame = slot.frame - 1u - random() % 2u, slot.prevCount = random() % 5u, slot.prevFresh = random() & 0xFu;
+        for (uint32_t i = 0; i < 4u; ++i)
+            slot.value[i] = word(), slot.prevValue[i] = word();
+    }
+
+    std::vector<std::pair<const char *, uint32_t>> frameStateForTests()
+    {
+        std::vector<std::pair<const char *, uint32_t>> out = {{"trail frame", g_geneTrail.frame}, {"trail object", g_geneTrail.object}, {"own divider's room", g_ownDivider1Room},
+                                                              {"rolling object", g_randObject}};
+        for (const uint32_t w : g_geneTrail.ended)
+            out.emplace_back("trail end", w);
+        for (const GeneTrail::Point &p : g_geneTrail.ends)
+            for (const uint32_t w : p)
+                out.emplace_back("trail point", w);
+        out.emplace_back("body push owner", g_bodyPush.owner);
+        if (g_bodyMatrix.size() == 1u)
+        {
+            const auto &[owner, b] = *g_bodyMatrix.begin();
+            out.insert(out.end(), {{"body's owner", owner}, {"body's frame", b.counter}});
+            for (uint32_t i = 0, w; i < 64u; i += 4u)
+                std::memcpy(&w, b.m + i, 4), out.emplace_back("body's matrix", w);
+        }
+        std::vector<uint64_t> keys;
+        for (const auto &[key, slot] : g_rand)
+            keys.push_back(key);
+        std::sort(keys.begin(), keys.end());
+        for (const uint64_t key : keys)
+        {
+            const RandSlot &slot = g_rand[key];
+            out.insert(out.end(), {{"roll site", static_cast<uint32_t>(key >> 32)}, {"roll object", static_cast<uint32_t>(key)}, {"roll frame", slot.frame}, {"roll count", slot.count},
+                                   {"roll fresh", slot.fresh}, {"roll frame before", slot.prevFrame}, {"roll count before", slot.prevCount}, {"roll fresh before", slot.prevFresh}});
+            for (uint32_t i = 0; i < 4u; ++i)
+                out.insert(out.end(), {{"roll", slot.value[i]}, {"roll before", slot.prevValue[i]}});
+        }
+        return out;
+    }
+    std::pair<uint32_t, uint32_t> frameNowForTests() { return {g_randObject, g_ownDivider1Room}; }
+#endif
+
+    bool bodyPushBegins(uint8_t *rdram, uint32_t owner, uint32_t ra)
+    {
+        g_bodyPush.owner = 0u;
+        bool stale = false;
+        if (!g_fps60 || owner < 0x100000u || owner >= PS2_RDRAM_SIZE - 0x100u || !bodyPushSite(game::guest::siteOf(ra), stale))
+            return true;
+        const uint32_t counter = gameFrames(rdram);
+        if (!lastUpdate(rdram))
+        {
+            if (stale && !thinkSkipped(rdram))
+            {
+                BodyMatrix &b = g_bodyMatrix[owner];
+                b.counter = counter;
+                std::memcpy(b.m, &ram8(rdram, owner + 0x80u), sizeof(b.m));
+            }
+            if ((counter & 0x3FFu) == 0u)
+                for (auto it = g_bodyMatrix.begin(); it != g_bodyMatrix.end();)
+                    it = counter - it->second.counter > recordAge() ? g_bodyMatrix.erase(it) : std::next(it);
+            return false;
+        }
+        const auto it = stale ? g_bodyMatrix.find(owner) : g_bodyMatrix.end();
+        if (it == g_bodyMatrix.end() || !game::rate::earlierThisFrame(it->second.counter, counter)) // no tick seen (a load): as it is
+            return true;
+        // The position (+0xF0) points at the matrix's translation row (Gene: +0xF0 -> +0xB0): the swap moves him to
+        // the tick's position too, and the push lands there. Restore the matrix, then add what the push moved
+        // (Nov 3, T1's "Square lunge 2.0" on ac80751: restoring wiped Gene's push, so at 60 enemies never pushed
+        // Gene at all; his contact steps equalled his free running-attack steps, 0.381 / 0.381 m at motion frame 7,
+        // against 0.21 / 0.37 at 30, and his running attack went through a blocking Azel).
+        BodyPush &p = g_bodyPush;
+        p.owner = owner;
+        std::memcpy(&p.pos, &ram8(rdram, owner + 0xF0u), sizeof(p.pos));
+        if (p.pos < owner + 0x80u || p.pos + 12u > owner + 0xC0u)
+            p.pos = 0u;
+        std::memcpy(p.now, &ram8(rdram, owner + 0x80u), sizeof(p.now));
+        std::memcpy(&ram8(rdram, owner + 0x80u), it->second.m, sizeof(p.now));
+        if (p.pos != 0u)
+            std::memcpy(p.before, &ram8(rdram, p.pos), sizeof(p.before));
+        return true;
+    }
+
+    void bodyPushEnds(uint8_t *rdram)
+    {
+        BodyPush &p = g_bodyPush;
+        if (p.owner == 0u)
+            return;
+        float after[3] = {}, now[3];
+        if (p.pos != 0u)
+            std::memcpy(after, &ram8(rdram, p.pos), sizeof(after));
+        std::memcpy(&ram8(rdram, p.owner + 0x80u), p.now, sizeof(p.now));
+        if (p.pos != 0u)
+        {
+            std::memcpy(now, &ram8(rdram, p.pos), sizeof(now));
+            for (int i = 0; i < 3; ++i)
+                now[i] += after[i] - p.before[i];
+            std::memcpy(&ram8(rdram, p.pos), now, sizeof(now));
+        }
+        p.owner = 0u;
+    }
+
+    uint32_t sleepVblanks(uint8_t *rdram, uint32_t frames, uint32_t ra)
+    {
+        static const uint32_t fps60 = ps2xPatchFlagMask("fps60");
+        if ((g_ps2xPatchFlags.load(std::memory_order_relaxed) & fps60) == 0u)
+            return frames;
+        if (frames >= 2u)
+            return std::min(frames * std::max(2u, game::rate::k()), 0xFFFFu);
+        if (frames == 1u && motion60(rdram) && fadeLoopSleep(rdram, game::guest::siteOf(ra)))
+            return std::max(2u, game::rate::k()) - game::rate::subStep(rdram); // to the next tick
+        return frames;
     }
 }

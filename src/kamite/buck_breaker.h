@@ -29,6 +29,10 @@ namespace kamite::buck_breaker
     // goes; the picks stay saved.
     bool enabled();
     void setEnabled(bool on);
+    // The hooks inside func_002DCD50 and func_001F7680 as functions, for their C (decomp/ours.h; game thread). The enemy number whose case a
+    // stunned enemy's punish takes (`number` its own); the message a prompt shows (`message` the game's: 0x3011 + the entry's word).
+    int32_t punishNumber(uint8_t *rdram, int32_t number, uint32_t enemy);
+    int32_t promptMessage(uint8_t *rdram, int32_t message, uint32_t entry);
     // The Techniques screen's slot, for the menu mouse (menu_screens; game thread): on the screen (on, and drawn the last
     // time the screen was), the cursor on it, and the cursor put on it (the caller puts the game's own on the right
     // column's row 0 first, where the slot's Up comes from) or taken off it.

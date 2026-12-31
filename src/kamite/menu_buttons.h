@@ -39,6 +39,10 @@ namespace kamite::menu_buttons
     Style style();
     // [Game] MenuButtons as set (F2 > Controls shows and saves it).
     Style styleSetting();
+    // The roulette's OK in the style in effect (func_00145810's hook and C): the command bits 33 (cross) and 35 (circle), shifted down by 20.
+    uint32_t rouletteOkBits();
+    // The roulette's cancel in the style in effect (Gene's update 0x108AB0, its hook and its C): the pad's bit (0x20 circle, 0x40 cross, 0x10 triangle).
+    uint32_t rouletteCancelBits();
     // Western or Japanese (the menus' buttons are not the game's own).
     bool modern();
     // F2 > Controls (any thread): the tables, the roulette and the core hint text follow at once; the save menu's text

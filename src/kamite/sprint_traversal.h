@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <filesystem>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace kamite::sprint_traversal
@@ -65,6 +66,25 @@ namespace kamite::sprint_traversal
     bool flushWindows(); // saves pending changes (call when no slider is being dragged); false = could not write
     // Game frame start (frame_patches.cpp): a dive through a window with a room jump starts the jump.
     void onFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime);
+
+    // Gene's update 0x108AB0 (its hooks and its C; game thread). Round his wall check: the marked groups off, and back on.
+    void wallsOff(uint8_t *rdram);
+    void wallsOn(uint8_t *rdram);
+    // ... the check hit and pushes him to (x, z): in a marked window without that window's own part of the push.
+    struct Pushed
+    {
+        float x, z;
+    };
+    Pushed windowPush(uint8_t *rdram, uint32_t gene, float x, float z);
+    // ... round cModel_calcWorldParts: his drawn body lifted over a high sill (his position's y), and put back.
+    void liftBody(uint8_t *rdram, uint32_t gene);
+    void liftDone(uint8_t *rdram);
+#ifdef KAMITE_RATE_LAB
+    // The fuzzer (decomp_fuzz.cpp): what these remember, drawn before a call (random null: a new game's) and named after it; what is switched just now, at each of its calls.
+    void drawStateForTests(uint32_t (*random)());
+    std::vector<std::pair<const char *, uint32_t>> stateForTests();
+    uint32_t nowForTests(const uint8_t *rdram);
+#endif
 
     // Every room back to the marks and windows the port ships (resources/sprint_traversal.txt): the user's file keeps
     // only its header. false = could not write.

@@ -185,6 +185,10 @@ options were on (60 FPS, aspect ratio, character).
   come from the [decomp](https://github.com/LucasPicoli/god-hand-decomp) and are refreshed with
   `python -I tools/symbols/import_decomp_names.py <decomp checkout>`. The generated code, the crash log, the hang dump,
   the PC sampler and the call profiler all use them.
+- **Native code from the decomp:** most functions run as the C++ in `src/kamite/decomp/code_*.cpp`, written by `tools/decomp` from the
+  [decomp](https://github.com/LucasPicoli/god-hand-decomp)'s C and our own (`tools/decomp/ours`, `edits.txt`) and proven against the recompiled originals. Don't edit
+  those files: `tools/decomp/decomp.py` says how a change goes in. A patch in `recomp/kamite.toml` inside one of these functions does nothing (`build.py generate`
+  says so). `KAMITE_DECOMP=0` runs the recompiled code instead (test builds).
 - **Switchable patches:** `[[patches.conditional]]` and `[[patches.hooks]]` in `recomp/kamite.toml` (and per module in
   `recomp/modules/`) are compiled in both forms and picked by a run-time flag; `src/kamite/frame_patches.cpp` sets the
   flags from `GHR.ini`.

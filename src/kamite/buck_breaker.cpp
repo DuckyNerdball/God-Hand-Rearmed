@@ -301,12 +301,17 @@ namespace kamite::buck_breaker
             g_boobplexNext = (g_boobplexNext + 1u) % std::size(g_boobplexEnemies);
         }
         bool pointMessage(uint16_t id, uint32_t text);
+        uint32_t messageOf(uint8_t *rdram, uint32_t message, uint32_t entry); // promptText's work: also for the function's C (promptMessage)
+        uint32_t caseOf(uint8_t *rdram, uint32_t ownIndex, uint32_t enemy);   // punishCase's (punishNumber)
         // Replaces addiu v0,v0,0x3011 at 0x1F778C (func_001F7680; v0 = the entry's word, a1 = the entry).
         void promptText(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            const uint32_t word = GPR_U32(ctx, 2);
-            uint32_t message = word + 0x3011u;
-            const uint32_t entry = GPR_U32(ctx, 5) & PS2_RAM_MASK;
+            SET_GPR_U32(ctx, 2, messageOf(rdram, GPR_U32(ctx, 2) + 0x3011u, GPR_U32(ctx, 5)));
+        }
+        uint32_t messageOf(uint8_t *rdram, uint32_t message, uint32_t entry)
+        {
+            const uint32_t word = message - 0x3011u;
+            entry &= PS2_RAM_MASK;
             if (word == 0xDu && entry >= 0x100000u && entry < PS2_RDRAM_SIZE - 0x44u && ram32(rdram, entry + 0x18u) == 0xAu)
             {
                 const uint32_t enemy = ram32(rdram, entry + 0x14u) & PS2_RAM_MASK;
@@ -319,20 +324,25 @@ namespace kamite::buck_breaker
                         message = kBoobplexMessage;
                 }
             }
-            SET_GPR_U32(ctx, 2, message);
+            return message;
         }
 
         // Replaces sltiu v1,a0,0x7A at 0x2DD02C (func_002DCD50; a0 = enemy number - 0x205, s1 = the enemy): a generic
         // punish goes to the picked one's case.
         void punishCase(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
+            const uint32_t index = caseOf(rdram, GPR_U32(ctx, 4), GPR_U32(ctx, 17));
+            SET_GPR_U32(ctx, 4, index);
+            SET_GPR_U32(ctx, 3, index < kCases ? 1u : 0u);
+        }
+        uint32_t caseOf(uint8_t *rdram, const uint32_t ownIndex, const uint32_t enemy)
+        {
             g_gorillaPrompt = false;
-            uint32_t index = GPR_U32(ctx, 4);
+            uint32_t index = ownIndex;
             const int pick = g_pick.load(std::memory_order_relaxed);
             if (pick > Normal && pick < kPickCount && tableOk(rdram))
             {
                 const uint32_t was = index < kCases ? ram32(rdram, kCaseTable + 4u * index) : kSuplexCase;
-                const uint32_t enemy = GPR_U32(ctx, 17);
                 // punish_fit: a body marked "doesn't fit" for the pick keeps its own punish; a Suplex on a body marked
                 // for it plays the Gorilla Suplex (case 0x2DD128, reached by 0x278), its prompt still reading SUPLEX.
                 const int fit = fitPunish(pick);
@@ -357,19 +367,17 @@ namespace kamite::buck_breaker
             // punish_fit fits only a pairing Buck Breaker made (K: the game's own pairings play as the game made them).
             if (tableOk(rdram))
             {
-                const uint32_t own = GPR_U32(ctx, 4) < kCases ? ram32(rdram, kCaseTable + 4u * GPR_U32(ctx, 4)) : kSuplexCase;
+                const uint32_t own = ownIndex < kCases ? ram32(rdram, kCaseTable + 4u * ownIndex) : kSuplexCase;
                 const uint32_t now = index < kCases ? ram32(rdram, kCaseTable + 4u * index) : kSuplexCase;
-                punish_fit::setChanged(GPR_U32(ctx, 17), now != own);
-                markBoobplex(GPR_U32(ctx, 17), now != own && now == kSuplexCase && !g_gorillaPrompt &&
-                                                   punish_fit::suplexIsChestGrab(rdram, GPR_U32(ctx, 17)));
+                punish_fit::setChanged(enemy, now != own);
+                markBoobplex(enemy, now != own && now == kSuplexCase && !g_gorillaPrompt && punish_fit::suplexIsChestGrab(rdram, enemy));
             }
             else
             {
-                punish_fit::setChanged(GPR_U32(ctx, 17), false);
-                markBoobplex(GPR_U32(ctx, 17), false);
+                punish_fit::setChanged(enemy, false);
+                markBoobplex(enemy, false);
             }
-            SET_GPR_U32(ctx, 4, index);
-            SET_GPR_U32(ctx, 3, index < kCases ? 1u : 0u);
+            return index;
         }
 
         // ---- the picks in the save ----
@@ -959,6 +967,16 @@ namespace kamite::buck_breaker
     }
 
     bool enabled() { return g_enabled.load(std::memory_order_relaxed); }
+
+    int32_t punishNumber(uint8_t *rdram, int32_t number, uint32_t enemy)
+    {
+        return enabled() ? static_cast<int32_t>(caseOf(rdram, static_cast<uint32_t>(number) - 0x205u, enemy) + 0x205u) : number;
+    }
+
+    int32_t promptMessage(uint8_t *rdram, int32_t message, uint32_t entry)
+    {
+        return enabled() ? static_cast<int32_t>(messageOf(rdram, static_cast<uint32_t>(message), entry)) : message;
+    }
 
     bool techniquesSlotShown() { return g_ram && g_enabled.load(std::memory_order_relaxed) && g_slotDrawn && techniquesScreen(); }
 

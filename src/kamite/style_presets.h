@@ -38,6 +38,8 @@ namespace kamite::style_presets
     bool lettersOnRadar();
     // With the keyboard as the device in use the letters are a line over the level meter instead (K, Nov 16): -1.
     int hudGlyph(uint32_t entry, int index, float &dx, float &dy);
+    // cIDBase_transText, once an entry's line spacing is set: the letters' text goes to the minimap's draw list. state: the font's draw state.
+    void textSlot(uint32_t entry, uint32_t state);
 
     // ps2_host_input's pad filter, player 1 (window thread): called by modern_controls' filter before its own work.
     void padFilter(uint32_t player, ps2x::iop::PadInputState &state);

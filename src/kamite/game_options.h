@@ -28,6 +28,27 @@ namespace kamite
     void deadPanFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime);
     // Game thread, once a game frame: Sway Bar puts back anything a mid-boss's gauge draw changed (nothing normally).
     void swayBarFrame(uint8_t *rdram);
+    // The hooks inside func_0028EDD0 and func_001C8020 as functions, for their C (decomp/ours.h; game thread): a stunned middle boss draws its
+    // life bar for the Sway bar's gauge; a carried chair stays in Gene's hands (obj the chair, part its part 0). Nothing with the option off.
+    void midBossBar(uint8_t *rdram, uint32_t enemy);
+    void heldChair(uint8_t *rdram, uint32_t obj, uint32_t part);
+    // Sway Bar's gauge under a boss's life bar (the hooks in IdDrawObj_transIfShown and func_0013EBA0, and their C): true when the bar's entries
+    // are set up for it. Then the caller draws the bar's layout once more and calls bossGaugeDone, which puts them back.
+    bool bossBarGauge(uint8_t *rdram, uint32_t bar);
+    bool lastBossBarGauge(uint8_t *rdram, uint32_t bar);
+    void bossGaugeDone(uint8_t *rdram);
+    // ... in func_00140638's loop, once middle boss `index`'s bar is drawn: what his gauge's draw changed goes back; has he built stun?
+    void middleBossDrawn(uint8_t *rdram, uint32_t bars, uint32_t index);
+    // Dead Pan: the language func_00125048 sees (0, Japanese, once it is earned). clears: GameWork +0x588; debug: +0x594 (every reel owned).
+    uint32_t deadPanLanguage(uint32_t language, uint32_t clears, uint32_t debug);
+    // Tension is Placable, func_00123938's R2 press: this one ends the unleash (Gene's +0x15F4 as `flags`)? cHeatSys_GetHeatLv is told until
+    // tensionPressDone, which says once more whether it does.
+    bool tensionEnds(uint32_t mode, uint32_t flags);
+    bool tensionPressDone();
+    // ... Gene's update 0x108AB0 (its hook and its C): cHeatSys's mode as his guard sees it, 0 for an Off the Cuff unleash from below full.
+    uint32_t tensionGuardMode(const uint8_t *rdram, uint32_t mode);
+    // ... inside func_0030FE68, the object factory: the number whose class an object gets (LiftChairs: a chair, bar stool or sign is built as a crate).
+    uint32_t objectClass(uint32_t id);
     // Sway Bar: the stun gauge under an enemy's health bar, once the bar is drawn (game/hud/enemy_bars.cpp). lagId: the bar's lag entry.
     void afterEnemyBar(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t enemy, int lagId);
 

@@ -53,13 +53,18 @@ def flags():
     return keep
 
 
+def gcc(base):
+    """The same line for GCC: arguments evaluated the other way round, as MSVC may: a call and a field read in one expression show"""
+    keep = [w for i, w in enumerate(base[1:], 1) if w not in ('-Xclang', '-fno-pch-timestamp', '-Winvalid-pch', '-fcolor-diagnostics', '-include-pch') and not w.endswith('.pch')]
+    return ['g++', '-msse4.1', '-fno-gnu-unique', *keep]
+
+
 def build(path, out, register, base):
     shim = out + '.cpp'
     with open(shim, 'w') as f:
         f.write(f'#include "{os.path.abspath(path)}"\n' + SHIM % register)
-    if os.environ.get('FUZZ_GCC'):  # arguments evaluated the other way round, as MSVC may: a call and a field read in one expression show
-        keep = [w for i, w in enumerate(base[1:], 1) if w not in ('-Xclang', '-fno-pch-timestamp', '-Winvalid-pch', '-fcolor-diagnostics', '-include-pch') and not w.endswith('.pch')]
-        base = ['g++', '-msse4.1', '-fno-gnu-unique', *keep]
+    if os.environ.get('FUZZ_GCC'):
+        base = gcc(base)
     r = subprocess.run(base + ['-fPIC', '-shared', '-Wl,-Bsymbolic', '-fuse-ld=lld', '-w', '-I', os.path.dirname(os.path.abspath(path)), shim, '-o', out],
                        capture_output=True, text=True, cwd=BUILD)
     return '' if r.returncode == 0 else r.stderr

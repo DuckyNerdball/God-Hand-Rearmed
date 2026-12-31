@@ -77,6 +77,7 @@
 #include "kamite/main_menu.h"
 #include "kamite/layout_fixes.h"
 #include "kamite/pc_sampler.h"
+#include "kamite/decomp/decomp.h"
 #include "kamite/native/native.h"
 #include "kamite/thread_policy.h"
 #include "kamite/paths.h"
@@ -1366,6 +1367,7 @@ int main(int argc, char *argv[])
         kamite::calltrace::installFromEnvironment(runtime);
         kamite::pcsampler::installFromEnvironment(runtime);
         kamite::native::installFromEnvironment(runtime); // native EE functions + dev replays' shadow checks: wraps the slots as they are
+        kamite::decomp::install(runtime); // the decomp's functions, where no native or hook of ours is
         kamite::FunctionHooks::instance().logBindings();
         kamite::callprofile::installFromEnvironment(runtime); // last: wraps whatever the slots hold now
 

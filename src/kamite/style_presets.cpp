@@ -1517,10 +1517,7 @@ namespace kamite::style_presets
 
         void onTextSetup(uint8_t *, R5900Context *ctx, PS2Runtime *)
         {
-            if (!g_ram)
-                return;
-            const uint32_t entry = GPR_U32(ctx, 17) & PS2_RAM_MASK;
-            hudTextSlot(entry, GPR_U32(ctx, 16) & PS2_RAM_MASK);
+            textSlot(GPR_U32(ctx, 17), GPR_U32(ctx, 16));
         }
 
         void drawPanel(const Ps2xUi *ui)
@@ -1663,6 +1660,12 @@ namespace kamite::style_presets
     {
         g_signalOn.store(on, std::memory_order_relaxed);
         setEnvValue("KAMITE_STYLE_SIGNAL", on ? "1" : "0");
+    }
+
+    void textSlot(uint32_t entry, uint32_t state)
+    {
+        if (g_ram)
+            hudTextSlot(entry & PS2_RAM_MASK, state & PS2_RAM_MASK);
     }
 
     int hudGlyph(uint32_t entry, int index, float &dx, float &dy)

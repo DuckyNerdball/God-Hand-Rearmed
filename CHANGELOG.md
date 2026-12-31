@@ -2,6 +2,14 @@
 
 Newest first, one line per change; the code comments say how.
 
+## December 31, 2026
+
+- Fix: with Steady Idle Camera the view could still move by a hair while Gene idles.
+- Fix: Chair Lift could take a crate for one of the chairs.
+- Fix: at 60 FPS, a push between two characters could now and then get lost.
+- Internal: most of the game runs as native code: 8,546 of its functions are C++ written from the matching decomp's C (or from our own where it has none), each one proven to do the same as the original at 30 and 60 FPS.
+- Internal: Gene's update, the camera, the HUD and most options and 60 FPS rules are part of that code now instead of patches on the recompiled one.
+
 ## December 30, 2026
 
 - Faster: updating a room's scenery objects takes about a fifth of the processor work it did.

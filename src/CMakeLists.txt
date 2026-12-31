@@ -31,7 +31,11 @@ endif()
 
 file(GLOB KAMITE_GENERATED_SOURCES CONFIGURE_DEPENDS "${KAMITE_GENERATED_DIR}/*.cpp")
 
+# The decomp's functions (kamite/decomp/decomp.h), written by tools/decomp.
+file(GLOB KAMITE_DECOMP_SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/kamite/decomp/*.cpp")
+
 set(KAMITE_HOST_SOURCES
+    ${KAMITE_DECOMP_SOURCES}
     main.cpp
     kamite/button_prompt_sheets.cpp
     kamite/button_prompts.cpp
@@ -213,6 +217,7 @@ set(KAMITE_HOST_SOURCES
     kamite/presets.cpp
     kamite/ini_file.cpp
     kamite/counter_finder.cpp
+    kamite/decomp_fuzz.cpp
     kamite/native_fuzz.cpp
     kamite/rate_lab.cpp
     kamite/test_mode.cpp
@@ -522,6 +527,12 @@ else()
     # The cloth step's native (rung 4 K2) carries the step's body as generated C++ (cloth_step_gen.inc, the step itself
     # 2,158 instructions): the options the generated game code gets for the same shape (kamite_game_code above)
     set_source_files_properties(kamite/native/cloth.cpp PROPERTIES COMPILE_OPTIONS "/bigobj;/d2OptimizeHugeFunctions")
+endif()
+file(GLOB KAMITE_DECOMP_CODE "${CMAKE_CURRENT_SOURCE_DIR}/kamite/decomp/code_*.cpp") # written code: labels and locals nobody uses
+if(MSVC)
+    set_source_files_properties(${KAMITE_DECOMP_CODE} PROPERTIES COMPILE_OPTIONS "/bigobj;/W0")
+else()
+    set_source_files_properties(${KAMITE_DECOMP_CODE} PROPERTIES COMPILE_OPTIONS "-ffp-contract=off;-w")
 endif()
 if(KAMITE_RATE_LAB)
     target_compile_definitions(kamite PRIVATE KAMITE_RATE_LAB=1)

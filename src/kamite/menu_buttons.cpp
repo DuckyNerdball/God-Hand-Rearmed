@@ -775,8 +775,7 @@ namespace kamite::menu_buttons
         // is tested after it and follows the tables.
         void rouletteOk(uint8_t *, R5900Context *ctx, PS2Runtime *)
         {
-            const Style style = current();
-            SET_GPR_U32(ctx, 3, style == Style::Japanese ? 0x8000u : style == Style::Western ? 0x2000u : 0xA000u);
+            SET_GPR_U32(ctx, 3, rouletteOkBits());
         }
         uint32_t rouletteCancelBit()
         {
@@ -947,6 +946,14 @@ namespace kamite::menu_buttons
     PromptMode promptMode()
     {
         return g_promptMode.load(std::memory_order_relaxed);
+    }
+
+    uint32_t rouletteCancelBits() { return rouletteCancelBit(); }
+
+    uint32_t rouletteOkBits()
+    {
+        const Style style = current();
+        return style == Style::Japanese ? 0x8000u : style == Style::Western ? 0x2000u : 0xA000u;
     }
 
     Style style()

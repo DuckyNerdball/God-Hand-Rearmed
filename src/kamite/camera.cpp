@@ -38,8 +38,10 @@
 #include "kamite/modern_controls.h"
 #include "kamite/near_geometry.h"
 #include "kamite/log.h"
+#include "kamite/game/camera/camera_rules.h"
 #include "kamite/game/frame_rate.h"
 #include "kamite/game_layout.h"
+#include "kamite/decomp/decomp.h"
 #include "kamite/function_hooks.h"
 #include "ps2_runtime.h"
 #include "ps2_runtime_macros.h" // GPR_U32
@@ -79,8 +81,34 @@ namespace kamite
         float g_aspect = kNativeAspect;
         std::filesystem::path g_iniPath;
 
+        // The shakes: amplitude x decay, phase + speed a frame, n frames (camera::shakeDecay).
+        struct Shake
+        {
+            uint32_t amplitude = 0u, phase = 0u; // as the last update left them: others = a new shake
+            uint32_t update = 1u;                // of its frame, 1..k
+            float from = 0.0f, next = 0.0f;      // shown before this frame, this frame's value
+            float shown = 0.0f;
+            uint32_t shownAt = 0u; // the update (updateCount)
+        };
+        // What the rules (camera_rules.h) keep from one hook, one function and one update to the next (game thread).
+        struct State
+        {
+            float mul = 1.0f;          // m: the field of view's factor now
+            float lastDistance = 4.0f; // the eye's distance from the look point last update (camera::distance)
+            float freePitch = 0.0f;    // the free camera's extra pitch (Modern controls), from the last camera::yawOffset
+            bool freeNow = false;      // the free camera has the view
+            float freeYaw = 0.0f;      // ... and its yaw (Gene's convention), for the radar
+            float followKeep = 0.0f;   // the 30 FPS frame's share of the last look point and eye that stays
+            float lookWas[3] = {};     // the look point (+0x200) before this update
+            float turned[3] = {};      // the eye's part that the stick or the mouse turns, eased
+            uint32_t turnedAt = 0u;    // ... at this update (updateCount)
+            bool turnStarts = false;   // ... for the first time
+            uint32_t rollAt = ~0u, rollValue = 0u; // the framing's last roll: its 30 FPS frame, its number
+            Shake shakes[2];           // X (+0x268), Y (+0x254)
+        };
+        State g_state;
+
         // The camera as the hooks saw it last (game thread; the menu reads them for its readout).
-        float g_mul = 1.0f;                      // m
         std::atomic<float> g_camFov{31.0f};      // the camera's fov now, degrees
         std::atomic<float> g_eyeDistance{4.0f};  // eye to look point on the floor, metres
         std::atomic<float> g_dolly{1.0f};        // our distance / the game's
@@ -98,12 +126,17 @@ namespace kamite
             return value;
         }
 
+        uint32_t wordAt(const uint8_t *rdram, uint32_t at)
+        {
+            uint32_t v = 0;
+            std::memcpy(&v, rdram + (at & PS2_RAM_MASK), sizeof(v));
+            return v;
+        }
+
         void storeFov(uint8_t *rdram, R5900Context *ctx, float value)
         {
             std::memcpy(rdram + cameraAt(ctx, 0x250u), &value, sizeof(value));
         }
-
-        float g_lastDistance = 4.0f; // the eye's distance from the look point last update (orbitDistance)
 
         // Depth range. cCamera_update builds the projection with sceVu0ViewScreenMatrix (func_0030AA40, called at
         // 0x138864): zmin 1, zmax 2031584 / fov (65535 at the player camera's 31 degrees), near 0.1, far 600, into a
@@ -135,22 +168,22 @@ namespace kamite
             return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
         }
 
-        void easeMultiplier(const uint8_t *rdram, R5900Context *ctx, bool secondPath)
+        void easeMultiplier(const uint8_t *rdram, uint32_t camera, bool secondPath)
         {
-            int32_t preset;
-            std::memcpy(&preset, rdram + cameraAt(ctx, 0x51Cu), sizeof(preset));
+            const auto field = [&](uint32_t offset) { return loadFloat(rdram, camera + offset); };
+            const int32_t preset = static_cast<int32_t>(wordAt(rdram, camera + 0x51Cu));
             const bool battle = preset > 0;
             int32_t mode;
             std::memcpy(&mode, rdram + kCameraPreset, sizeof(mode));
             const bool closeUp = battle && (mode == 3 || mode == 4 || mode == 8 || mode == 9 || mode == 13);
             modern::noteCamera(rdram, battle, secondPath || closeUp);
-            g_playerCamera.store(GPR_U32(ctx, 17), std::memory_order_relaxed);
+            g_playerCamera.store(camera, std::memory_order_relaxed);
             g_playerCameraMs.store(steadyMs(), std::memory_order_relaxed);
-            g_mul += ((battle ? fightFactor() : fovFactor()) - g_mul) * game::rate::pull(0.1f);
+            g_state.mul += ((battle ? fightFactor() : fovFactor()) - g_state.mul) * game::rate::pull(0.1f);
             g_battle.store(battle, std::memory_order_relaxed);
-            g_camFov.store(loadFloat(rdram, cameraAt(ctx, 0x250u)), std::memory_order_relaxed);
-            const float dx = loadFloat(rdram, cameraAt(ctx, 0x210u)) - loadFloat(rdram, cameraAt(ctx, 0x200u));
-            const float dz = loadFloat(rdram, cameraAt(ctx, 0x218u)) - loadFloat(rdram, cameraAt(ctx, 0x208u));
+            g_camFov.store(field(0x250u), std::memory_order_relaxed);
+            const float dx = field(0x210u) - field(0x200u);
+            const float dz = field(0x218u) - field(0x208u);
             const float floor = std::sqrt(dx * dx + dz * dz);
             if (floor > 0.1f && floor < 50.0f)
                 g_eyeDistance.store(floor, std::memory_order_relaxed);
@@ -159,199 +192,89 @@ namespace kamite
         // 0x13A6E4 swc1 $f1,0x250(s1): $f1 = fov*0.9 + $f20*0.1
         void fovEaseA(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            easeMultiplier(rdram, ctx, false);
-            if (game::rate::k() == 1u)
-                return storeFov(rdram, ctx, ctx->f[1] + 0.1f * (g_mul - 1.0f) * ctx->f[20]);
-            const float keep = game::rate::root(0.9f); // an update's share of the game's ease, so the same zoom a second
-            storeFov(rdram, ctx, loadFloat(rdram, cameraAt(ctx, 0x250u)) * keep + (1.0f - keep) * g_mul * ctx->f[20]);
+            storeFov(rdram, ctx, camera::fovEase(rdram, GPR_U32(ctx, 17), ctx->f[1], ctx->f[20], false));
         }
         // 0x13B368 swc1 $f0,0x250(s1): $f0 = fov*0.9 + $f3*0.1
         void fovEaseB(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            easeMultiplier(rdram, ctx, true);
-            storeFov(rdram, ctx, ctx->f[0] + 0.1f * (g_mul - 1.0f) * ctx->f[3]);
+            storeFov(rdram, ctx, camera::fovEase(rdram, GPR_U32(ctx, 17), ctx->f[0], ctx->f[3], true));
         }
         // 0x13BBB8 swc1 $f0,0x250(s1): $f0 = 31.0, the player camera's starting fov (setCamUpdate also clears +0x51C)
-        void fovReset(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
-        {
-            g_mul = fovFactor();
-            modern::resetCamera();
-            storeFov(rdram, ctx, ctx->f[0] * g_mul);
-        }
-
-        float orbitDistance(const uint8_t *rdram, R5900Context *ctx)
-        {
-            const float distance = loadFloat(rdram, cameraAt(ctx, 0x420u));
-            const float fov = loadFloat(rdram, cameraAt(ctx, 0x250u));
-            const float closer = g_closerPercent.load(std::memory_order_relaxed) / 100.0f;
-            float dolly = 1.0f;
-            if (closer > 0.0f && fov > 1.0f && fov < 170.0f && std::fabs(g_mul - 1.0f) >= 0.0005f)
-            {
-                const float same = std::tan(fov / g_mul * (kDegToRad * 0.5f)) / std::tan(fov * (kDegToRad * 0.5f));
-                dolly = 1.0f - closer + closer * same;
-            }
-            g_dolly.store(dolly, std::memory_order_relaxed);
-            g_lastDistance = distance * dolly;
-            return distance * dolly;
-        }
-
-        float g_freePitch = 0.0f; // the free camera's extra pitch (Modern controls), from the last yaw hook
-        bool g_freeNow = false;   // the free camera has the view
-        float g_freeYaw = 0.0f;   // ... and its yaw (Gene's convention), for the radar
+        void fovReset(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) { storeFov(rdram, ctx, camera::fovReset(ctx->f[0])); }
 
         // 0x13A2B8 lwc1 $f2,0x414(s1): the camera's yaw offset from Gene's facing ($f1 = his yaw, loaded just before;
-        // the two are added at 0x13A2C4). With the Modern controls' free camera, the offset that puts the camera at
-        // the free camera's own yaw instead.
+        // the two are added at 0x13A2C4).
         void orbitYaw(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            static auto s_last = std::chrono::steady_clock::now();
-            const auto now = std::chrono::steady_clock::now();
-            const float dt = std::chrono::duration<float>(now - s_last).count();
-            s_last = now;
-            const float offset = loadFloat(rdram, cameraAt(ctx, 0x414u));
-            const modern::FreeCamera free = modern::updateCamera(rdram, ctx->f[1] + offset, ctx->f[1], dt);
-            g_freePitch = free.free ? free.pitch : 0.0f;
-            g_freeNow = free.free;
-            g_freeYaw = free.yaw;
-            if (!free.free)
-            {
-                ctx->f[2] = offset;
-                return;
-            }
-            float relative = free.yaw - ctx->f[1];
-            while (relative > kPi)
-                relative -= 2.0f * kPi;
-            while (relative < -kPi)
-                relative += 2.0f * kPi;
-            ctx->f[2] = relative;
+            ctx->f[2] = camera::yawOffset(rdram, loadFloat(rdram, cameraAt(ctx, 0x414u)), ctx->f[1]);
         }
 
         // ---- the player camera's eases an update (60 FPS; claude/camera-60.md): the 30 FPS frame's factor, shared out ----
+        uint32_t frameCounter(const uint8_t *rdram) { return wordAt(rdram, game::GameWork::address(game::GameWork::kFrameCount)); }
+        uint32_t updateCount(uint32_t counter) { return game::rate::frame30At(counter) * game::rate::k() + game::rate::subStepAt(counter); }
         // 0x13A058 lwc1 $f21,0x15F0($v0): how much of the last look point and eye stays (Gene +0x15F0: 0.88, 0.7 walking, 0.5
         // in his quick turn and dodge)
-        uint32_t updateCount(const uint8_t *rdram) { return game::rate::frame30(rdram) * game::rate::k() + game::rate::subStep(rdram); }
-        float g_followKeep = 0.0f, g_lookWas[3] = {}; // the look point (+0x200) before this update
         void followKeep(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            g_followKeep = loadFloat(rdram, GPR_U32(ctx, 2) + 0x15F0u);
-            ctx->f[21] = game::rate::root(g_followKeep);
-            for (uint32_t i = 0; i < 3u; ++i)
-                g_lookWas[i] = loadFloat(rdram, cameraAt(ctx, 0x200u + 4u * i));
+            const auto look = [&](uint32_t i) { return loadFloat(rdram, cameraAt(ctx, 0x200u + 4u * i)); };
+            ctx->f[21] = camera::followKeep(loadFloat(rdram, GPR_U32(ctx, 2) + 0x15F0u), look(0u), look(1u), look(2u));
         }
-        // before 0x13A39C, the eye's stores ($f6, $f4, $f2 = the last eye x keep + its new place x (1 - keep)). With the Modern
-        // free camera only the part that follows Gene eases so; the part the stick or the mouse turns (the eye's place, sp+0xB0,
-        // from the look point's, sp+0x80) keeps the pace it had at 60 before Dec 8 (K): the whole factor every 1/60 s.
-        float g_turned[3] = {}; // that part, eased
-        uint32_t g_turnedAt = 0u;
+        // before 0x13A39C, the eye's stores ($f6, $f4, $f2 = the last eye x keep + its new place x (1 - keep)): the eye's place at
+        // sp+0xB0, the look point's at sp+0x80.
         void freeEye(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            if (!g_freeNow)
-                return;
-            const float quick = game::rate::root(g_followKeep * g_followKeep);
-            const bool starts = updateCount(rdram) - g_turnedAt != 1u;
-            g_turnedAt = updateCount(rdram);
             float *const eye[3] = {&ctx->f[6], &ctx->f[4], &ctx->f[2]};
+            const auto stack = [&](uint32_t offset) { return loadFloat(rdram, GPR_U32(ctx, 29) + offset); };
             for (uint32_t i = 0; i < 3u; ++i)
-            {
-                const float place = loadFloat(rdram, GPR_U32(ctx, 29) + 0xB0u + 4u * i) - loadFloat(rdram, GPR_U32(ctx, 29) + 0x80u + 4u * i);
-                if (starts) // from the view as it is (the height: its slope part follows Gene)
-                    g_turned[i] = i == 1u ? place : loadFloat(rdram, cameraAt(ctx, 0x210u + 4u * i)) - g_lookWas[i];
-                *eye[i] += (g_turned[i] - place) * (quick - ctx->f[21]);
-                g_turned[i] = g_turned[i] * quick + place * (1.0f - quick);
-            }
+                *eye[i] = camera::freeEye(static_cast<int>(i), *eye[i], ctx->f[21], stack(0xB0u + 4u * i), stack(0x80u + 4u * i),
+                                          loadFloat(rdram, cameraAt(ctx, 0x210u + 4u * i)), frameCounter(rdram));
         }
         // before 0x13A6F0: $f20 = 0.9, the fight framing's keep (offset, pitch, yaw, distance +0x400..+0x420)
         void framingKeep(uint8_t *, R5900Context *ctx, PS2Runtime *) { ctx->f[20] = game::rate::root(ctx->f[20]); }
         // 0x13A294 swc1 $f1,0x514(s1): the slope's height, old x 0.8 + $f22 x 0.2
         void slopeHeight(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            const float keep = game::rate::root(0.8f);
-            const float v = loadFloat(rdram, cameraAt(ctx, 0x514u)) * keep + ctx->f[22] * (1.0f - keep);
+            const float v = camera::ease(loadFloat(rdram, cameraAt(ctx, 0x514u)), ctx->f[22], 0.8f);
             std::memcpy(rdram + cameraAt(ctx, 0x514u), &v, sizeof(v));
         }
         // 0x13AAE0 sw $v0,0x51C(s1): the framing stays 15 frames after its last target ($v0 = 14: armed on this update)
         void framingHold(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            uint32_t v = GPR_U32(ctx, 2), gene = 0, flags = 0;
-            std::memcpy(&gene, rdram + (game::GameWork::address(game::GameWork::kPlayerObj) & PS2_RAM_MASK), sizeof(gene));
-            std::memcpy(&flags, rdram + ((gene + 0x15F4u) & PS2_RAM_MASK), sizeof(flags));
-            if (game::rate::subStep(rdram) + 1u < game::rate::k() && v != 14u && !(flags & 0x1000u))
-                ++v;
+            const uint32_t gene = wordAt(rdram, game::GameWork::address(game::GameWork::kPlayerObj));
+            const uint32_t v = camera::framingHold(GPR_U32(ctx, 2), wordAt(rdram, gene + 0x15F4u), frameCounter(rdram));
             std::memcpy(rdram + cameraAt(ctx, 0x51Cu), &v, sizeof(v));
         }
         // The framing's roll (Rnd 0x31CEF8 at 0x13A8E8, every update while Gene is hit or dashes) once a 30 FPS frame: its
         // generator 0x747B10 is the enemies' too. An update after the tick's roll gets the same number, the seed put back.
         constexpr uint32_t kRndSeed = 0x747B10u;
-        uint32_t g_rollSeed = 0, g_rollAt = ~0u, g_rollValue = 0;
+        uint32_t g_rollSeed = 0; // the hooks' only (the C has it in a local)
         void framingRollBefore(uint8_t *rdram, R5900Context *, PS2Runtime *) // before 0x13A040
         {
             std::memcpy(&g_rollSeed, rdram + kRndSeed, sizeof(g_rollSeed));
         }
         void framingRoll(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) // before 0x13A8F0: $v0 = the number
         {
-            const uint32_t frame = game::rate::frame30(rdram);
-            if (!game::rate::tick(rdram) && g_rollAt == frame)
-            {
-                SET_GPR_U32(ctx, 2, g_rollValue);
+            const uint32_t counter = frameCounter(rdram);
+            if (camera::rolled(counter))
                 std::memcpy(rdram + kRndSeed, &g_rollSeed, sizeof(g_rollSeed));
-            }
-            g_rollAt = frame, g_rollValue = GPR_U32(ctx, 2);
+            SET_GPR_U32(ctx, 2, camera::roll(GPR_U32(ctx, 2), counter));
         }
         // The area cameras' ease (rooms 206, 202): x += (target - x) a
         template <int F>
         void areaPull(uint8_t *, R5900Context *ctx, PS2Runtime *) { ctx->f[F] = game::rate::pull(ctx->f[F]); }
-        // The shakes (cCamera_stepVib 0x138558): amplitude x decay, phase + speed a frame, n frames: set as k n - (k - 1)
-        // updates (a count of 2 refreshed every update is an endless shake's, func_002F40C0: those setters stay).
-        // Shown between two frames' values is the point between them, not the sine's own: a fast shake (2.5 rad a frame) peaks
-        // up to 3.5 times higher there. Shake X: +0x268 amplitude, 0x274 phase; Y: 0x254, 0x260.
-        struct Shake
-        {
-            uint32_t amplitude = 0u, phase = 0u; // as the last update left them: others = a new shake
-            uint32_t update = 1u;                // of its frame, 1..k
-            float from = 0.0f, next = 0.0f;      // shown before this frame, this frame's value
-            float shown = 0.0f;
-            uint32_t shownAt = 0u; // the update (updateCount)
-        };
-        Shake g_shakes[2];
-        uint32_t wordAt(const uint8_t *rdram, uint32_t at)
-        {
-            uint32_t v = 0;
-            std::memcpy(&v, rdram + (at & PS2_RAM_MASK), sizeof(v));
-            return v;
-        }
+        // The shakes (cCamera_stepVib 0x138558). Shake X: +0x268 amplitude, 0x274 phase; Y: 0x254, 0x260.
         // 0x138584 / 0x1385C8 mul.s $f1,$f1,$f2: $f0 phase, $f1 amplitude, $f2 decay, $f3 speed, s0 the camera
         template <int Axis>
         void shakeDecay(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            Shake &shake = g_shakes[Axis];
-            const bool goesOn = wordAt(rdram, GPR_U32(ctx, 16) + (Axis == 0 ? 0x268u : 0x254u)) == shake.amplitude &&
-                                wordAt(rdram, GPR_U32(ctx, 16) + (Axis == 0 ? 0x274u : 0x260u)) == shake.phase;
-            shake.update = goesOn ? shake.update % game::rate::k() + 1u : 1u;
-            if (shake.update == 1u) // two endless shakes at once restart each other on every update: on from what is shown
-            {
-                shake.from = updateCount(rdram) - shake.shownAt == 1u ? shake.shown : 0.0f;
-                shake.next = ctx->f[1] * ctx->f[2] * std::sin(ctx->f[0] + ctx->f[3]);
-            }
-            ctx->f[1] = ctx->f[1] * game::rate::root(ctx->f[2]);
-            std::memcpy(&shake.amplitude, &ctx->f[1], sizeof(shake.amplitude));
+            ctx->f[1] = camera::shakeDecay(Axis, ctx->f[1], ctx->f[2], ctx->f[0], ctx->f[3], frameCounter(rdram));
         }
-        void shakePhase(uint8_t *, R5900Context *ctx, PS2Runtime *)
-        {
-            ctx->f[0] = ctx->f[0] + ctx->f[3] / static_cast<float>(game::rate::k());
-        }
+        void shakePhase(uint8_t *, R5900Context *ctx, PS2Runtime *) { ctx->f[0] = camera::shakePhase(ctx->f[0], ctx->f[3]); }
         // 0x1388A8 / 0x1388D0 mul.s $f1,$f1,$f0: amplitude x sine, added to the view's offset; s4 the camera
         template <int Axis>
         void shakeShown(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            Shake &shake = g_shakes[Axis];
-            shake.phase = wordAt(rdram, GPR_U32(ctx, 20) + (Axis == 0 ? 0x274u : 0x260u));
-            const uint32_t k = game::rate::k();
-            if (shake.update < k && ctx->f[1] != 0.0f) // 0: the steady idle camera (cameraUpdateSteady)
-                ctx->f[1] = shake.from + (shake.next - shake.from) * static_cast<float>(shake.update) / static_cast<float>(k);
-            else
-                ctx->f[1] = ctx->f[1] * ctx->f[0];
-            shake.shown = ctx->f[1];
-            shake.shownAt = updateCount(rdram);
+            ctx->f[1] = camera::shakeShown(Axis, ctx->f[1], ctx->f[0], loadFloat(rdram, GPR_U32(ctx, 20) + (Axis == 0 ? 0x274u : 0x260u)), frameCounter(rdram));
         }
         template <uint32_t Offset>
         void shakeLength(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) // sb $v0,Offset($v1)
@@ -366,32 +289,22 @@ namespace kamite
         // radar is where the camera looks, as it is with the camera behind Gene.
         void radarYaw(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
         {
-            if (!g_freeNow)
-                return;
             const uint32_t at = (GPR_U32(ctx, 29) + 128u + 4u) & PS2_RAM_MASK;
-            std::memcpy(rdram + at, &g_freeYaw, sizeof(g_freeYaw));
-        }
-
-        float orbitPitch(const uint8_t *rdram, R5900Context *ctx)
-        {
-            float pitch = loadFloat(rdram, cameraAt(ctx, 0x410u));
-            const float tilt = g_tiltDegrees.load(std::memory_order_relaxed) * kDegToRad;
-            const float fov = fovFactor();
-            if (tilt != 0.0f && std::fabs(fov - 1.0f) >= 0.0005f)
-                pitch += tilt * std::fmin(std::fmax((g_mul - 1.0f) / (fov - 1.0f), 0.0f), 1.0f);
-            // The free camera's pitch, kept so the eye stays 0.35 m above Gene's feet: the look point is the look
-            // offset's height (+0x404) plus +0x510 above them, the eye that plus distance * sin(pitch).
-            constexpr float kClearance = 0.35f;
-            const float lookHeight = loadFloat(rdram, cameraAt(ctx, 0x404u)) + loadFloat(rdram, cameraAt(ctx, 0x510u));
-            const float lowest = std::asin(std::fmin(std::fmax((kClearance - lookHeight) / std::fmax(g_lastDistance, 0.5f), -1.0f), 1.0f));
-            modern::setPitchFloor(lowest - pitch);
-            return pitch + std::fmax(g_freePitch, std::fmin(lowest - pitch, 0.0f));
+            const float yaw = camera::radarYaw(loadFloat(rdram, at));
+            std::memcpy(rdram + at, &yaw, sizeof(yaw));
         }
 
         // lwc1 $f4/$f0,0x410(s1) and lwc1 $f0,0x420(s1) where the eye is placed
+        float orbitPitch(const uint8_t *rdram, R5900Context *ctx)
+        {
+            return camera::pitch(loadFloat(rdram, cameraAt(ctx, 0x410u)), loadFloat(rdram, cameraAt(ctx, 0x404u)), loadFloat(rdram, cameraAt(ctx, 0x510u)));
+        }
         void orbitPitchF4(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) { ctx->f[4] = orbitPitch(rdram, ctx); }  // 0x13A2A8, 0x13BACC
         void orbitPitchF0(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) { ctx->f[0] = orbitPitch(rdram, ctx); }  // 0x13B12C
-        void orbitDistanceF0(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) { ctx->f[0] = orbitDistance(rdram, ctx); } // 0x13A2F4, 0x13B15C, 0x13BB18
+        void orbitDistanceF0(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) // 0x13A2F4, 0x13B15C, 0x13BB18
+        {
+            ctx->f[0] = camera::distance(loadFloat(rdram, cameraAt(ctx, 0x420u)), loadFloat(rdram, cameraAt(ctx, 0x250u)));
+        }
 
         float length3(const float *v) { return std::sqrt(v[0] * v[0] + v[1] * v[1] + v[2] * v[2]); }
 
@@ -639,15 +552,7 @@ namespace kamite
             return frame;
         }
         // 0x2A87E8, the fade's entry (a0 = the object).
-        void cameraFadeCalled(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
-        {
-            const uint32_t obj = GPR_U32(ctx, 4);
-            if (obj < 0x100000u || obj >= PS2_RDRAM_SIZE - 0x600u)
-                return;
-            CameraFade &f = g_cameraFade[obj];
-            f.frame = gameFrame(rdram);
-            std::memcpy(&f.vtable, rdram + obj + 0x214u, sizeof(f.vtable));
-        }
+        void cameraFadeCalled(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) { camera::fadeCalled(rdram, GPR_U32(ctx, 4)); }
         // Once a frame (cameraMatrixReady).
         void cameraFadeSweep(uint8_t *rdram)
         {
@@ -684,11 +589,10 @@ namespace kamite
         }
 
         // 0x1388F0 (cCamera_update, lui at,0x4233 after MtxMultiply; s4 = the camera)
-        void cameraMatrixReady(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        void matrixReady(uint8_t *rdram, uint32_t camera)
         {
             updateKeepWalls();
             cameraFadeSweep(rdram);
-            const uint32_t camera = GPR_U32(ctx, 20);
             if (camera >= 0x100000u && camera < PS2_RDRAM_SIZE - 0x1000u)
                 hitbox_overlay::noteScreenMatrix(reinterpret_cast<const float *>(rdram + camera)); // any camera: the last built wins
             if (camera != g_playerCamera.load(std::memory_order_relaxed))
@@ -900,6 +804,7 @@ namespace kamite
             g_seeReadout[2].store(orx, std::memory_order_relaxed);
             g_seeReadout[3].store(ory, std::memory_order_relaxed);
         }
+        void cameraMatrixReady(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) { camera::matrixReady(rdram, GPR_U32(ctx, 20)); }
 
         // ---- Enemies' cones ---------------------------------------------------------------------------------------
 
@@ -918,7 +823,7 @@ namespace kamite
             if (!g_enemyView.load(std::memory_order_relaxed))
                 return 1.0f;
             const float fov = g_camFov.load(std::memory_order_relaxed);
-            const float mul = g_mul > 0.1f ? g_mul : 1.0f;
+            const float mul = g_state.mul > 0.1f ? g_state.mul : 1.0f;
             const float dolly = g_dolly.load(std::memory_order_relaxed);
             const float eye = g_eyeDistance.load(std::memory_order_relaxed);
             if (!(fov > 1.0f && fov < 170.0f) || !(dolly > 0.05f))
@@ -968,7 +873,7 @@ namespace kamite
             return enemy_view::facingYawFrom(enemy_view::view(), [rdram](uint32_t a) { return ramWord(rdram, a); }, ex, ez);
         }
 
-        bool facingSwap() { return g_freeNow && g_enemyView.load(std::memory_order_relaxed); }
+        bool facingSwap() { return g_state.freeNow && g_enemyView.load(std::memory_order_relaxed); }
 
         // Gene's yaw as the enemy at `enemy` judges it (km_em_facing*; enemy_view.h, shared with the natives).
         float enemyFacingYaw(const uint8_t *rdram, uint32_t enemy, float geneYaw)
@@ -1045,8 +950,13 @@ namespace kamite
         PS2Runtime::RecompiledFunction g_plCameraUpdate = nullptr;
         PS2Runtime::RecompiledFunction g_cameraUpdate = nullptr;
         std::atomic<bool> g_steadyIdle{false};
-        bool g_holding = false;
-        float g_heldPos[3] = {};
+        struct Hold // of Gene's place, for the player camera's update
+        {
+            bool on = false;     // since the idle started
+            float place[3] = {}; // ... where he was
+            uint32_t at = 0;     // his place in the RAM while the camera's update runs; 0: nothing to put back
+            float real[3] = {};  // ... and what belongs there
+        } g_hold;
 
         uint32_t idlePlayer(const uint8_t *rdram)
         {
@@ -1063,32 +973,9 @@ namespace kamite
 
         void plCameraUpdateSteady(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
-            const uint32_t player = idlePlayer(rdram);
-            uint32_t pos = 0;
-            if (player)
-            {
-                std::memcpy(&pos, rdram + player + game::GameObj::kPos, sizeof(pos));
-                pos &= PS2_RDRAM_SIZE - 1u;
-                if (pos == 0 || pos + 12u > PS2_RDRAM_SIZE)
-                    pos = 0;
-            }
-            if (!pos)
-            {
-                g_holding = false;
-                g_plCameraUpdate(rdram, ctx, runtime);
-                return;
-            }
-            float now[3];
-            std::memcpy(now, rdram + pos, sizeof(now));
-            const float dx = now[0] - g_heldPos[0], dz = now[2] - g_heldPos[2];
-            if (!g_holding || dx * dx + dz * dz > 0.25f)
-            {
-                std::memcpy(g_heldPos, now, sizeof(now));
-                g_holding = true;
-            }
-            std::memcpy(rdram + pos, g_heldPos, sizeof(g_heldPos));
+            camera::holdPlace(rdram);
             g_plCameraUpdate(rdram, ctx, runtime);
-            std::memcpy(rdram + pos, now, sizeof(now));
+            camera::freePlace(rdram); // (at once when an interrupt came in the update: the rest of it then sees his real place)
         }
 
         // cCamera_update adds the camera's two shake channels to its angles as amplitude * sin(phase): for the player
@@ -1097,8 +984,7 @@ namespace kamite
         void cameraUpdateSteady(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
             const uint32_t camera = GPR_U32(ctx, 4) & PS2_RAM_MASK;
-            const bool still = camera != 0 && camera == (g_playerCamera.load(std::memory_order_relaxed) & PS2_RAM_MASK) &&
-                               camera + 0x280u <= PS2_RDRAM_SIZE && idlePlayer(rdram) != 0;
+            const bool still = camera::still(rdram, camera);
             float amplitude[2] = {};
             if (still)
                 for (int i = 0; i < 2; ++i)
@@ -1295,7 +1181,7 @@ namespace kamite
             char line[256];
             const float scale = coneScale(3.0f);
             std::snprintf(line, sizeof(line), "%s camera, fov %.1f deg (x%.2f), camera %.2f m from Gene (x%.2f of the game's)",
-                          g_battle.load() ? "Battle" : "Exploring", g_camFov.load(), g_mul, g_eyeDistance.load(), g_dolly.load());
+                          g_battle.load() ? "Battle" : "Exploring", g_camFov.load(), g_state.mul, g_eyeDistance.load(), g_dolly.load());
             ui->text(line);
             std::snprintf(line, sizeof(line), "Enemies at 3 m: cones x%.2f (the 60 deg wedge is %.0f deg, DIE's 90 deg lunge %.0f deg)",
                           scale, scaledCone(60.0f * kDegToRad, 3.0f) / kDegToRad, scaledCone(90.0f * kDegToRad, 3.0f) / kDegToRad);
@@ -1383,10 +1269,14 @@ namespace kamite
 
     void installSteadyIdleCamera(PS2Runtime &runtime)
     {
-        if (!runtime.hasFunction(kPlCameraUpdate) || !(g_plCameraUpdate = runtime.lookupFunction(kPlCameraUpdate)) ||
+        if (decomp::holds(kPlCameraUpdate)) // the C there holds his place itself
+            ;
+        else if (!runtime.hasFunction(kPlCameraUpdate) || !(g_plCameraUpdate = runtime.lookupFunction(kPlCameraUpdate)) ||
             !FunctionHooks::instance().replace(kPlCameraUpdate, "cPlCamera_update (steady idle camera)", &plCameraUpdateSteady,
                                                ReplacementStatus::Native, "[Video] SteadyIdleCamera: Gene held still for the camera"))
             KM_WARN(Game, "camera: cPlCamera_update 0x139FA8 is not hookable; the camera rocks with Gene's idle");
+        if (decomp::holds(kCameraUpdate)) // the C there asks camera::still itself
+            return;
         if (!runtime.hasFunction(kCameraUpdate) || !(g_cameraUpdate = runtime.lookupFunction(kCameraUpdate)) ||
             !FunctionHooks::instance().replace(kCameraUpdate, "cCamera_update (steady idle camera)", &cameraUpdateSteady,
                                                ReplacementStatus::Native, "[Video] SteadyIdleCamera: no shake while Gene idles"))
@@ -1432,7 +1322,7 @@ namespace kamite
             if (!g_iniPath.empty() && ini.load(g_iniPath))
                 loadExtras(ini);
         }
-        g_mul = fovFactor();
+        g_state.mul = fovFactor();
         ps2xRegisterHostHook("km_radar_yaw", &radarYaw);
         ps2xRegisterHostHook("km_cam_matrix", &cameraMatrixReady);
         ps2xRegisterHostHook("km_cam_fade_called", &cameraFadeCalled);
@@ -1487,6 +1377,308 @@ namespace kamite
     }
 }
 
+// The rules (camera_rules.h), called by the hooks above and by the C in tools/decomp.
+namespace kamite::camera
+{
+    namespace
+    {
+        uint32_t bitsOf(float v)
+        {
+            uint32_t bits = 0;
+            std::memcpy(&bits, &v, sizeof(bits));
+            return bits;
+        }
+    }
+
+    // Shown between two frames' values is the point between them, not the sine's own: a fast shake (2.5 rad a frame) peaks up to 3.5 times
+    // higher there. The count of frames is set as k n - (k - 1) updates (a count of 2 refreshed every update is an endless shake's,
+    // func_002F40C0: those setters stay).
+    float shakeDecay(int axis, float amplitude, float decay, float phase, float speed, uint32_t counter)
+    {
+        Shake &shake = g_state.shakes[axis];
+        const bool goesOn = bitsOf(amplitude) == shake.amplitude && bitsOf(phase) == shake.phase;
+        shake.update = goesOn ? shake.update % game::rate::k() + 1u : 1u;
+        if (shake.update == 1u) // two endless shakes at once restart each other on every update: on from what is shown
+        {
+            shake.from = updateCount(counter) - shake.shownAt == 1u ? shake.shown : 0.0f;
+            shake.next = amplitude * decay * std::sin(phase + speed);
+        }
+        const float after = amplitude * game::rate::root(decay);
+        shake.amplitude = bitsOf(after);
+        return after;
+    }
+
+    float shakePhase(float phase, float speed) { return phase + speed / static_cast<float>(game::rate::k()); }
+
+    float shakeShown(int axis, float amplitude, float sine, float phase, uint32_t counter)
+    {
+        Shake &shake = g_state.shakes[axis];
+        shake.phase = bitsOf(phase);
+        const uint32_t k = game::rate::k();
+        if (shake.update < k && amplitude != 0.0f) // 0: the steady idle camera (still)
+            shake.shown = shake.from + (shake.next - shake.from) * static_cast<float>(shake.update) / static_cast<float>(k);
+        else
+            shake.shown = amplitude * sine;
+        shake.shownAt = updateCount(counter);
+        return shake.shown;
+    }
+
+    float followKeep(float keep, float lookX, float lookY, float lookZ)
+    {
+        g_state.followKeep = keep;
+        g_state.lookWas[0] = lookX, g_state.lookWas[1] = lookY, g_state.lookWas[2] = lookZ;
+        return game::rate::root(keep);
+    }
+
+    // With the Modern free camera only the part that follows Gene eases as the game's; the part the stick or the mouse turns (the eye's place
+    // from the look point's) keeps the pace it had at 60 before Dec 8 (K): the whole factor every 1/60 s.
+    float freeEye(int axis, float eye, float keep, float place, float look, float last, uint32_t counter)
+    {
+        State &s = g_state;
+        if (!s.freeNow)
+            return eye;
+        if (axis == 0)
+        {
+            s.turnStarts = updateCount(counter) - s.turnedAt != 1u;
+            s.turnedAt = updateCount(counter);
+        }
+        const float quick = game::rate::root(s.followKeep * s.followKeep);
+        const float turn = place - look;
+        if (s.turnStarts) // from the view as it is (the height: its slope part follows Gene)
+            s.turned[axis] = axis == 1 ? turn : last - s.lookWas[axis];
+        const float out = eye + (s.turned[axis] - turn) * (quick - keep);
+        s.turned[axis] = s.turned[axis] * quick + turn * (1.0f - quick);
+        return out;
+    }
+
+    float ease(float x, float target, float keep)
+    {
+        const float share = game::rate::root(keep);
+        return x * share + target * (1.0f - share);
+    }
+
+    uint32_t framingHold(uint32_t count, uint32_t geneFlags, uint32_t counter)
+    {
+        return game::rate::subStepAt(counter) + 1u < game::rate::k() && count != 14u && !(geneFlags & 0x1000u) ? count + 1u : count;
+    }
+
+    bool rolled(uint32_t counter)
+    {
+        return game::rate::k() > 1u && game::rate::subStepAt(counter) != 0u && g_state.rollAt == game::rate::frame30At(counter);
+    }
+
+    uint32_t roll(uint32_t number, uint32_t counter)
+    {
+        if (game::rate::k() == 1u)
+            return number;
+        if (!rolled(counter))
+            g_state.rollValue = number;
+        g_state.rollAt = game::rate::frame30At(counter);
+        return g_state.rollValue;
+    }
+
+    float pitch(float pitch, float lookHeight, float raise)
+    {
+        const float tilt = g_tiltDegrees.load(std::memory_order_relaxed) * kDegToRad;
+        const float fov = fovFactor();
+        if (tilt != 0.0f && std::fabs(fov - 1.0f) >= 0.0005f)
+            pitch += tilt * std::fmin(std::fmax((g_state.mul - 1.0f) / (fov - 1.0f), 0.0f), 1.0f);
+        // The free camera's pitch, kept so the eye stays 0.35 m above Gene's feet: the look point is the look
+        // offset's height (+0x404) plus +0x510 above them, the eye that plus distance * sin(pitch).
+        constexpr float kClearance = 0.35f;
+        const float height = lookHeight + raise;
+        const float lowest = std::asin(std::fmin(std::fmax((kClearance - height) / std::fmax(g_state.lastDistance, 0.5f), -1.0f), 1.0f));
+        modern::setPitchFloor(lowest - pitch);
+        return pitch + std::fmax(g_state.freePitch, std::fmin(lowest - pitch, 0.0f));
+    }
+
+    // With the Modern controls' free camera: the offset that puts the camera at the free camera's own yaw.
+    float yawOffset(uint8_t *rdram, float offset, float geneYaw)
+    {
+        static auto s_last = std::chrono::steady_clock::now();
+        const auto now = std::chrono::steady_clock::now();
+        const float dt = std::chrono::duration<float>(now - s_last).count();
+        s_last = now;
+        const modern::FreeCamera free = modern::updateCamera(rdram, geneYaw + offset, geneYaw, dt);
+        g_state.freePitch = free.free ? free.pitch : 0.0f;
+        g_state.freeNow = free.free;
+        g_state.freeYaw = free.yaw;
+        if (!free.free)
+            return offset;
+        float relative = free.yaw - geneYaw;
+        while (relative > kPi)
+            relative -= 2.0f * kPi;
+        while (relative < -kPi)
+            relative += 2.0f * kPi;
+        return relative;
+    }
+
+    float distance(float distance, float fov)
+    {
+        const float closer = g_closerPercent.load(std::memory_order_relaxed) / 100.0f;
+        float dolly = 1.0f;
+        if (closer > 0.0f && fov > 1.0f && fov < 170.0f && std::fabs(g_state.mul - 1.0f) >= 0.0005f)
+        {
+            const float same = std::tan(fov / g_state.mul * (kDegToRad * 0.5f)) / std::tan(fov * (kDegToRad * 0.5f));
+            dolly = 1.0f - closer + closer * same;
+        }
+        g_dolly.store(dolly, std::memory_order_relaxed);
+        g_state.lastDistance = distance * dolly;
+        return distance * dolly;
+    }
+
+    float fovEase(const uint8_t *rdram, uint32_t camera, float eased, float target, bool lockOn)
+    {
+        easeMultiplier(rdram, camera, lockOn);
+        if (lockOn || game::rate::k() == 1u)
+            return eased + 0.1f * (g_state.mul - 1.0f) * target;
+        const float keep = game::rate::root(0.9f); // an update's share of the game's ease, so the same zoom a second
+        return loadFloat(rdram, camera + 0x250u) * keep + (1.0f - keep) * g_state.mul * target;
+    }
+
+    float fovReset(float fov)
+    {
+        g_state.mul = fovFactor();
+        modern::resetCamera();
+        return fov * g_state.mul;
+    }
+
+    float radarYaw(float geneYaw) { return g_state.freeNow ? g_state.freeYaw : geneYaw; }
+
+    void fadeCalled(const uint8_t *rdram, uint32_t object)
+    {
+        if (object < 0x100000u || object >= PS2_RDRAM_SIZE - 0x600u)
+            return;
+        CameraFade &f = g_cameraFade[object];
+        f.frame = gameFrame(rdram);
+        std::memcpy(&f.vtable, rdram + object + 0x214u, sizeof(f.vtable));
+    }
+
+    void matrixReady(uint8_t *rdram, uint32_t camera) { kamite::matrixReady(rdram, camera); }
+
+    void holdPlace(uint8_t *rdram)
+    {
+        Hold &h = g_hold;
+        const uint32_t player = idlePlayer(rdram), pos = player ? wordAt(rdram, player + game::GameObj::kPos) & (PS2_RDRAM_SIZE - 1u) : 0u;
+        h.at = 0u;
+        if (pos == 0u || pos + 12u > PS2_RDRAM_SIZE)
+        {
+            h.on = false;
+            return;
+        }
+        std::memcpy(h.real, rdram + pos, sizeof(h.real));
+        const float dx = h.real[0] - h.place[0], dz = h.real[2] - h.place[2];
+        if (!h.on || dx * dx + dz * dz > 0.25f)
+        {
+            std::memcpy(h.place, h.real, sizeof(h.place));
+            h.on = true;
+        }
+        h.at = pos;
+        std::memcpy(rdram + pos, h.place, sizeof(h.place));
+    }
+
+    void freePlace(uint8_t *rdram)
+    {
+        if (g_hold.at != 0u)
+            std::memcpy(rdram + g_hold.at, g_hold.real, sizeof(g_hold.real));
+        g_hold.at = 0u;
+    }
+
+    bool still(const uint8_t *rdram, uint32_t camera)
+    {
+        camera &= PS2_RAM_MASK;
+        return camera != 0 && camera == (g_playerCamera.load(std::memory_order_relaxed) & PS2_RAM_MASK) &&
+               camera + 0x280u <= PS2_RDRAM_SIZE && idlePlayer(rdram) != 0;
+    }
+
+#ifdef KAMITE_RATE_LAB
+    namespace
+    {
+        // KAMITE_DECOMP_FUZZ_CAMERA=start: every call starts from a new game's state, and what is remembered isn't compared: with all options off
+        // the functions must leave what the game's own do.
+        bool fromTheStart()
+        {
+            static const char *const how = std::getenv("KAMITE_DECOMP_FUZZ_CAMERA");
+            return how && std::strcmp(how, "start") == 0;
+        }
+    }
+
+    void drawStateForTests(const uint8_t *rdram, uint32_t camera, uint32_t (*random)())
+    {
+        const auto real = [&](float a, float b) { return a + (b - a) * static_cast<float>(random() >> 8) / 16777216.0f; };
+        const auto one = [&](uint32_t n) { return random() % n == 0u; };
+        const uint32_t counter = frameCounter(rdram), update = updateCount(counter);
+        g_cameraFade.clear();
+        g_camFov = 31.0f, g_eyeDistance = 4.0f, g_dolly = 1.0f, g_battle = false;
+        g_playerCamera = one(3u) ? 0u : camera;
+        g_playerCameraMs = steadyMs();
+        if (fromTheStart())
+        {
+            g_state = State{};
+            g_state.mul = fovFactor();
+            return;
+        }
+        State s;
+        s.mul = one(3u) ? 1.0f : real(0.5f, 2.0f);
+        s.lastDistance = one(8u) ? 0.0f : real(0.3f, 6.0f);
+        s.freeNow = one(2u);
+        s.freePitch = s.freeNow ? real(-0.7f, 0.7f) : 0.0f;
+        s.freeYaw = real(-3.2f, 3.2f);
+        s.followKeep = real(0.0f, 1.0f);
+        for (uint32_t i = 0; i < 3u; ++i)
+            s.lookWas[i] = real(-20.0f, 20.0f), s.turned[i] = real(-6.0f, 6.0f);
+        s.turnedAt = update - random() % 3u;
+        s.turnStarts = one(2u);
+        s.rollAt = game::rate::frame30At(counter) - (one(3u) ? 1u : 0u);
+        s.rollValue = random() % 16u;
+        for (uint32_t axis = 0; axis < 2u; ++axis)
+        {
+            Shake &shake = s.shakes[axis];
+            const uint32_t at = camera + (axis == 0u ? 0x268u : 0x254u); // the shake as the last update left it, or another one
+            shake.amplitude = one(4u) ? random() : wordAt(rdram, at);
+            shake.phase = one(4u) ? random() : wordAt(rdram, at + 0xCu);
+            shake.update = 1u + random() % std::max(2u, game::rate::k());
+            shake.from = real(-1.0f, 1.0f), shake.next = real(-1.0f, 1.0f), shake.shown = real(-1.0f, 1.0f);
+            shake.shownAt = update - random() % 3u;
+        }
+        g_state = s;
+        g_hold = Hold{};
+        g_hold.on = one(2u);
+        if (const uint32_t player = idlePlayer(rdram), pos = player ? wordAt(rdram, player + game::GameObj::kPos) & (PS2_RDRAM_SIZE - 1u) : 0u; pos != 0u && pos + 12u <= PS2_RDRAM_SIZE)
+            for (uint32_t i = 0; i < 3u; ++i) // near his place, or too far
+                g_hold.place[i] = loadFloat(rdram, pos + 4u * i) + (one(3u) ? real(-1.0f, 1.0f) : real(-0.3f, 0.3f));
+        for (const uint32_t object : {camera, camera + 0x20u, camera + 0x40u}) // fades that ran in the last frames, one that stopped long ago
+            if (!one(3u) && object >= 0x100000u && object < PS2_RDRAM_SIZE - 0x600u)
+                g_cameraFade[object] = {gameFrame(rdram) - (one(8u) ? 700u : random() % 4u), one(5u) ? 1u : wordAt(rdram, object + 0x214u),
+                                        one(4u) ? 0u : wordAt(rdram, object + 0x24Cu)};
+    }
+
+    std::vector<std::pair<const char *, uint32_t>> stateForTests()
+    {
+        if (fromTheStart())
+            return {};
+        const State &s = g_state;
+        std::vector<std::pair<const char *, uint32_t>> out = {
+            {"mul", bitsOf(s.mul)}, {"last distance", bitsOf(s.lastDistance)}, {"free pitch", bitsOf(s.freePitch)}, {"free now", s.freeNow}, {"free yaw", bitsOf(s.freeYaw)},
+            {"follow keep", bitsOf(s.followKeep)}, {"turned at", s.turnedAt}, {"turn starts", s.turnStarts}, {"roll at", s.rollAt}, {"roll value", s.rollValue},
+            {"fov", bitsOf(g_camFov)}, {"eye distance", bitsOf(g_eyeDistance)}, {"dolly", bitsOf(g_dolly)}, {"battle", g_battle}, {"player camera", g_playerCamera}};
+        for (uint32_t i = 0; i < 3u; ++i)
+            out.insert(out.end(), {{"look was", bitsOf(s.lookWas[i])}, {"turned", bitsOf(s.turned[i])}});
+        for (const Shake &shake : s.shakes)
+            out.insert(out.end(), {{"shake amplitude", shake.amplitude}, {"shake phase", shake.phase}, {"shake update", shake.update}, {"shake from", bitsOf(shake.from)},
+                                   {"shake next", bitsOf(shake.next)}, {"shake shown", bitsOf(shake.shown)}, {"shake shown at", shake.shownAt}});
+        out.insert(out.end(), {{"hold", g_hold.on}, {"held x", bitsOf(g_hold.place[0])}, {"held y", bitsOf(g_hold.place[1])}, {"held z", bitsOf(g_hold.place[2])}, {"held at", g_hold.at}});
+        std::vector<uint32_t> objects;
+        for (const auto &[object, fade] : g_cameraFade)
+            objects.push_back(object);
+        std::sort(objects.begin(), objects.end());
+        for (const uint32_t object : objects)
+            out.insert(out.end(), {{"fade object", object}, {"fade frame", g_cameraFade[object].frame}, {"fade class", g_cameraFade[object].vtable}, {"fade alpha", g_cameraFade[object].alphaBits}});
+        return out;
+    }
+#endif
+}
+
 namespace kamite::enemy_view
 {
     View view()
@@ -1495,7 +1687,7 @@ namespace kamite::enemy_view
         View v;
         v.on = (g_ps2xPatchFlags.load(std::memory_order_relaxed) & mask) != 0u;
         v.swap = facingSwap();
-        v.freeYaw = g_freeYaw;
+        v.freeYaw = g_state.freeYaw;
         return v;
     }
 
@@ -1511,11 +1703,11 @@ namespace kamite::enemy_view
     void setForTests(bool on, bool freeCamera, float freeYaw)
     {
         g_enemyView.store(on, std::memory_order_relaxed);
-        g_freeNow = freeCamera;
-        g_freeYaw = freeYaw;
+        g_state.freeNow = freeCamera;
+        g_state.freeYaw = freeYaw;
         // a wider view than the PS2's, so the cones change (coneScale 1.33 at 2 m)
         g_camFov.store(40.0f, std::memory_order_relaxed);
-        g_mul = 1.3f;
+        g_state.mul = 1.3f;
         g_eyeDistance.store(4.0f, std::memory_order_relaxed);
         g_dolly.store(0.9f, std::memory_order_relaxed);
         g_aspect = 16.0f / 9.0f;
