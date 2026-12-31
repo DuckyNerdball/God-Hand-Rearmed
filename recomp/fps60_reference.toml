@@ -10402,6 +10402,12 @@ address = "0x001426C0"
 value = "0x34213176"
 flag = "fps60"
 k = ["0x3D0D5B01", "0x3CD4F619", "0x3CAAD10E", "0x3C8E98B8", "0x3C74C1D9", "0x3C565D18"]  # k = 3..8: 1-(1-c)^(1/k) (constant from 0x1426BC)
+# The life bar's shake when Gene is hit or healed: x -0.8 an update, a step a 30 FPS frame at 60.
+[[patches.hooks]] # mul.s f0,f0,f2
+address = "0x001424C4"
+hook = "km_fps60_life_shake"
+flag = "fps60"
+replace = true
 # Its glow (alpha +0x26E, 0 -> 76 -> 0 by 3 a frame while the bar fills; +0x26F = rising) pulsed twice as fast at 60:
 # 2 on the tick, 1 on the second half (immSplit), the PS2's 52-frame cycle.
 [[patches.hooks]] # lbu v0,0x26E(s2); addiu v0,v0,3

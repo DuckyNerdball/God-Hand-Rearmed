@@ -2,7 +2,7 @@
 // (cCockPlBar::move, no-thanks-bro/god-hand-decomp's C++), once an update.
 //
 // Frame-rate lines are marked [fr] with the hook they stand for (kamite/game/handler.h has each rule). At 30 they are the original's
-// plain lines. The bar's shake (0.8 of it left, the other way, each update) has no rule: at 60 it settles in half the time.
+// plain lines.
 
 #include "kamite/game/objects/om_object.h"
 
@@ -120,7 +120,8 @@ namespace kamite::game::hud
                 else if (const int32_t now = vital(0x1423BCu); vitalSeen() < now)
                     lifeChanges(kHealed, kHealedRa);
                 memf(u32(kLifeFrame) + kY) = fadd(memf(kFrameY), fmul(memf(kShake), 5.0f));
-                memf(kShake) = fmul(memf(kShake), -0.8f);
+                if (subStep(this->env) + 1u == rate::k()) // [fr] km_fps60_life_shake: a step a 30 FPS frame, after its last update
+                    memf(kShake) = fmul(memf(kShake), -0.8f);
                 life = lifeShare(0x1424D0u, 0x1424DCu);
                 scale(kLife) = life;
                 if (vital(0x142510u) < vitalSeen())

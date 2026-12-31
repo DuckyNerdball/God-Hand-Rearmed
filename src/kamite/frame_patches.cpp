@@ -2731,6 +2731,13 @@ namespace kamite
             else
                 SET_GPR_U32(ctx, 3, value);
         }
+        // The life bar's shake (cCockPlBar's move func_00142060, mul.s f0,f0,f2 at 0x1424C4: x -0.8 each update) was over in
+        // half the time: a step a 30 FPS frame, after its last update, so each place shows as long as on the PS2.
+        void lifeShake(uint8_t *rdram, R5900Context *ctx, PS2Runtime *)
+        {
+            if (lastUpdate(rdram))
+                ctx->f[0] = FPU_MUL_S(ctx->f[0], ctx->f[2]);
+        }
         // The point pop-ups (cCockGetPoint's move func_0013E0B0): each slot's frame +0x33C[i] counts vblanks at 60
         // (its end test is 71, conditional 0x13E2B4), and its key lookups read it halved, so each 30 FPS frame's rise
         // is spread over the two vblanks after the pop-up appeared, whichever half that was. Replaces lb v0,0(a0) at
@@ -3361,6 +3368,7 @@ namespace kamite
         ps2xRegisterHostHook("km_fps60_shop_fade_in", &immSplit<2, 16>);
         ps2xRegisterHostHook("km_fps60_shop_fade_out", &immSplit<2, -16>);
         ps2xRegisterHostHook("km_fps60_money_roll", &moneyRoll);
+        ps2xRegisterHostHook("km_fps60_life_shake", &lifeShake);
         ps2xRegisterHostHook("km_fps60_point_frame", &pointFrame);
         ps2xRegisterHostHook("km_fps60_level_flash_wait", &countupLoad<30, static_cast<uint32_t>(-0x2910), 2, 1>);
         ps2xRegisterHostHook("km_fps60_cd_guard_s1_23be", &countdownGuard<17, 0x23BEu, 2, 2, 1>);
