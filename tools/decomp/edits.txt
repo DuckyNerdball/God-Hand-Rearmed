@@ -102,3 +102,6 @@
 2A5EC0     unsigned char no; =>     cOmSetParam om; // at the bottom of the frame, as in the original\n    unsigned char no;
 2A5EC0 ColiseumRing e = D_00568240.pick; => *(ColiseumRing *)&om = D_00568240.pick; // the two blocks share this place
 2A5EC0 set = e.ringNo + 8; => set = ((ColiseumRing *)&om)->ringNo + 8;
+148BD8     int h;\n    int i; =>     extern long long func_00151368(int, int); /* TEX0: 64 bits */\n    int h;\n    int i;
+38A4B8     return __ls__7ostreamd(a0, fptodp(a0)); =>     extern int __ls__7ostreamd(int, unsigned long long);\n    extern unsigned long long fptodp(int); /* a double: 64 bits */\n    return __ls__7ostreamd(a0, fptodp(a0));
+2BED60 int room, int key) => int room, unsigned long long key) /* a name packed into 64 bits */

@@ -4,6 +4,9 @@ Newest first, one line per change; the code comments say how.
 
 ## December 31, 2026
 
+- Fix: some see-through effects were drawn at strength zero, and the game's script never noticed that a certain object was broken (both only in this day's first build).
+- Fix: HUD pieces that slide in could start up to a pixel off (the original never sets where their way begins).
+- Fix: an enemy with AI off (F2) could still act once in a while.
 - Fix: with Steady Idle Camera the view could still move by a hair while Gene idles.
 - Fix: Chair Lift could take a crate for one of the chairs.
 - Fix: at 60 FPS, a push between two characters could now and then get lost.

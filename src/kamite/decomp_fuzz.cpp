@@ -118,6 +118,7 @@ namespace kamite::decomp_fuzz
             Values values;
             std::string kind;
             std::vector<Out> outs;
+            bool wide = false; // the original hands back 64 bits, whatever the C says (tools/decomp/wide.py)
         };
         struct Spec
         {
@@ -135,6 +136,7 @@ namespace kamite::decomp_fuzz
                 std::string kind;
                 Values values;
             };
+            std::set<int> wide; // the arguments the original gets 64 bits in, whatever the C says
             std::vector<Argument> args;
             std::unordered_map<uint32_t, Callee> callees;
             std::vector<uint32_t> sites;
@@ -237,6 +239,16 @@ namespace kamite::decomp_fuzz
                     s >> a.reg >> a.kind;
                     a.values = parseValues(s);
                     out.back().args.push_back(a);
+                }
+                else if (k == "wide") // after the function's own lines
+                {
+                    std::string what;
+                    uint32_t n = 0;
+                    s >> what >> std::hex >> n;
+                    if (what == "arg")
+                        out.back().wide.insert(static_cast<int>(n));
+                    else
+                        out.back().callees[n].wide = true;
                 }
                 else if (k == "ret")
                 {
@@ -368,6 +380,12 @@ namespace kamite::decomp_fuzz
         {
             return kind == "s8" ? static_cast<uint32_t>(static_cast<int8_t>(v)) : kind == "u8" ? v & 0xFFu : kind == "s16" ? static_cast<uint32_t>(static_cast<int16_t>(v)) : kind == "u16" ? v & 0xFFFFu : v;
         }
+        // A value the original may get in 64 bits: every other time its upper half is anything (else the sign's, as an int's)
+        void setWide(R5900Context *ctx, int reg, uint32_t low)
+        {
+            if (rnd() % 2u != 0u)
+                ee::setLow64(ctx, reg, static_cast<uint64_t>(rnd()) << 32 | low);
+        }
         void drawField(const Field &f)
         {
             const auto r = g_spec->regions.find(f.region);
@@ -465,6 +483,32 @@ namespace kamite::decomp_fuzz
             siglongjmp(g_out, 1);
         }
         const NativeFunction *g_self = nullptr; // the native under test
+        // KAMITE_DECOMP_FUZZ_STACK=1: the original against itself with something else below its stack pointer: what reads stack nothing has written
+        uint64_t g_below = 0;
+        constexpr uint32_t kBelow = 0x1800u;
+        uint32_t g_unset[kBelow / 4u];
+        void drawBelow()
+        {
+            const uint64_t outer = g_state;
+            g_state = g_state * 31u + g_below;
+            for (uint32_t i = 0; i < kBelow / 4u; ++i)
+                write(kStackTop - kBelow + 4u * i, g_unset[i] = rnd() % 2u ? bitsOf(rndFloat(-4.0f, 4.0f)) : rnd(), 4u);
+            g_state = outer;
+        }
+        // What a call is handed a place for, it fills: the same in both runs, and only what nothing has written yet
+        void fillPlace(uint32_t p, uint32_t sp, uint64_t seed)
+        {
+            if (p < sp || p >= g_entrySp)
+                return;
+            const uint64_t outer = g_state;
+            for (uint32_t at = std::max(p & ~3u, kStackTop - kBelow); at < std::min(p + 0x200u, g_entrySp); at += 4u)
+                if (uint32_t v; std::memcpy(&v, g_ram + at, 4), v == g_unset[(at - (kStackTop - kBelow)) / 4u])
+                {
+                    g_state = seed + at * 0x9E3779B9ull;
+                    write(at, rnd() % 2u ? bitsOf(rndFloat(-4.0f, 4.0f)) : rnd() % 8u, 4u);
+                }
+            g_state = outer;
+        }
         void stub(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
             g_busy = 1;
@@ -511,12 +555,14 @@ namespace kamite::decomp_fuzz
                 for (const Out &o : c.outs)
                     if (o.arg == i && bytes)
                         bytes = o.bytes;
-                if (bytes)
+                if (bytes && g_below == 0u) // a place to be filled holds anything
                     l.memory[i].assign(rdram + (p & (kRam - 1u)), rdram + (p & (kRam - 1u)) + bytes);
             }
             g_log.push_back(l);
             const uint64_t outer = g_state;
             g_state = g_callSeed + g_log.size() * 0x1234567ull;
+            for (int i = 0; i < 8 && g_below != 0u; ++i)
+                fillPlace(static_cast<uint32_t>(l.a[i]), l.sp, g_state);
             for (const Out &o : c.outs)
             {
                 const uint32_t p = static_cast<uint32_t>(l.a[o.arg]);
@@ -537,7 +583,11 @@ namespace kamite::decomp_fuzz
             if (c.kind == "f")
                 std::memcpy(&ctx->f[0], &v, 4);
             else
+            {
                 ee::setS32(ctx, ee::v0, v);
+                if (c.wide)
+                    setWide(ctx, ee::v0, v);
+            }
             g_state = outer;
             ee::setS32(ctx, ee::ra, raReg);
             ctx->pc = raReg;
@@ -635,8 +685,14 @@ namespace kamite::decomp_fuzz
                 if (a.reg >= 100)
                     write(kStackTop + 8u * static_cast<uint32_t>(a.reg - 100), v, 4u);
                 else
+                {
                     ee::setS32(&ctx, ee::a0 + a.reg, v);
+                    if (spec.wide.count(a.reg) != 0u)
+                        setWide(&ctx, ee::a0 + a.reg, v);
+                }
             }
+            if (g_below != 0u)
+                drawBelow();
             kamite::camera::drawStateForTests(g_ram, ee::u32(&ctx, ee::a0), &rnd);
             g_return = spec.returns.empty() ? kReturn : static_cast<uint32_t>(draw(spec.returns));
             {
@@ -1179,6 +1235,8 @@ namespace kamite::decomp_fuzz
             for (int i = 0; i < std::min(calls, spec.runs) && bad < (learn ? 200 : show); ++i)
             {
                 const uint64_t s = (seed << 32) + static_cast<uint64_t>(i) * 0x10001ull;
+                static const bool stack = env("KAMITE_DECOMP_FUZZ_STACK") != nullptr;
+                g_below = stack ? 1u : 0u;
                 const Outcome a = play(spec, s, nullptr, runtime);
                 if (!a.ended)
                 {
@@ -1189,12 +1247,21 @@ namespace kamite::decomp_fuzz
                 }
                 auto &g = kamite::decomp::g_learn;
                 std::memset(g.passes, 0, static_cast<size_t>(reinterpret_cast<const char *>(g.cases) - reinterpret_cast<const char *>(g.passes)));
-                const Outcome b = play(spec, s, &fn, runtime);
+                Outcome b = play(spec, s, &fn, runtime);
+                if (stack) // ours says what a call takes and whether there is a result
+                {
+                    const Outcome ours = std::move(b);
+                    g_below = 2u;
+                    b = play(spec, s, nullptr, runtime);
+                    b.result = ours.result;
+                    for (size_t k = 0; k < std::min(b.log.size(), ours.log.size()); ++k)
+                        b.log[k].ints = ours.log[k].ints, b.log[k].floats = ours.log[k].floats, b.log[k].onStack = ours.log[k].onStack;
+                }
                 ++done;
                 for (const Log &l : a.log)
                     ++sites[l.ra];
                 if (static const int trace = env("KAMITE_DECOMP_FUZZ_TRACE") ? std::atoi(env("KAMITE_DECOMP_FUZZ_TRACE")) : -1; i == trace)
-                    for (const Outcome *o : {&a, &b})
+                    for (const Outcome *o : {&a, &std::as_const(b)})
                         for (const Log &l : o->log)
                             std::fprintf(g_report, "T %s %06X ra %06X %llX %llX %llX %llX\n", o == &a ? "original" : "native  ", l.target, l.ra, static_cast<unsigned long long>(l.a[0]), static_cast<unsigned long long>(l.a[1]),
                                          static_cast<unsigned long long>(l.a[2]), static_cast<unsigned long long>(l.a[3]));

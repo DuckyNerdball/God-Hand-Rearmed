@@ -8,6 +8,7 @@
     decomp.py park [<case>... | all]     which of the packed functions keep save states out (hand.txt); needs a build with them in it
     decomp.py pack                       every proven function (not in hand.txt) as src/kamite/decomp/code_*.cpp
     FUZZ_GCC=1 decomp.py again           the proven ones once more, built by GCC (before a push), or with --seed n
+    decomp.py unset [<address>...]       which originals read stack nothing has written (what they do hangs on what ran before them)
     decomp.py show <address>...          the C, the original's instructions, the translation, the fuzzer's last word
     decomp.py ways [<address>...]        the calls and branches the fuzzer didn't reach: a hint (hints.txt) or a reason (ways.txt) proves it
     decomp.py check <address>...         clang's errors in our own C
@@ -242,6 +243,7 @@ def prepare(args):
         check=True,
     )
     readable(args.decomp, f'{WORK}/c')
+    subprocess.run([sys.executable, f'{HERE}/wide.py', f'{ROOT}/generated', f'{WORK}/wide.txt'], check=True)
     known = functions()
     jobs = []
     for f in sorted(os.listdir(f'{ROOT}/generated')):
@@ -363,6 +365,14 @@ def run(out, plugins, learn, args, calls=0, fps60='0'):
     hints = collections.defaultdict(list)  # hints.txt: <address> <a line of the spec>: what the C doesn't show
     for x in read_lines('hints.txt'):
         hints[x.split(' ', 1)[0]].append(x.split(' ', 1)[1])
+    wide = {tuple(x.split(' ', 1)) for x in open(f'{WORK}/wide.txt').read().split('\n') if x}  # wide.py: where the original has 64 bits
+
+    def spec_of(i):
+        text = open(f'{out}/{i}.spec').read()
+        more = list(hints[i]) if i in hints else []
+        more += [f'wide arg {n}' for n in re.findall(r'^arg (\d) ', text, re.M) if (i, f'arg {n}') in wide]
+        more += [f'wide ret {t}' for t in sorted(set(re.findall(r'^site \d+ \S+ (\S+)', text, re.M))) if (t, 'result') in wide]
+        return text.replace('\nend\n', '\n' + ''.join(h + '\n' for h in more) + 'end\n') if more else text
 
     def one(k):
         so, ids = plugins[k]
@@ -391,8 +401,7 @@ def run(out, plugins, learn, args, calls=0, fps60='0'):
         while left:
             with open(spec, 'w') as f:
                 for i in left:
-                    text_of = open(f'{out}/{i}.spec').read()
-                    f.write(text_of.replace('\nend\n', '\n' + ''.join(h + '\n' for h in hints[i]) + 'end\n') if i in hints else text_of)
+                    f.write(spec_of(i))
             open(report, 'w').close()
             r = subprocess.run(
                 [os.environ.get('GHR', f'{fuzz.BUILD}/bin/GHR'), '--headless', '--replay-case', case, '--fps60', fps60],
@@ -715,7 +724,7 @@ def tries(args):
 
 def again(args):
     """The proven ones once more, as they are packed: with another seed (--seed), or built by GCC (FUZZ_GCC=1). Says only what differs."""
-    want = {x.split()[0]: x.split()[1] for x in read_lines('proven.txt')}
+    want = {x.split()[0]: x.split()[1] for x in read_lines('proven.txt') if not args.list or x.split()[0] in args.list}
     out = f'{WORK}/again'
     log = translate(out, False, os.path.join(HERE, 'learned.txt'), sorted(want))
     ids = [i for i in sorted(want) if log.get(i, (False,))[0]]
@@ -724,6 +733,12 @@ def again(args):
     bad = [f'{i} does not compile: {broken[i]}' for i in broken] + [f'{i} {w}{t}' for i, (w, t) in sorted(said.items()) if not w.startswith('same')]
     print('\n'.join(bad))
     print(f'{len(said) - len(bad)} of {len(want)} the same')
+
+
+def unset(args):
+    """The proven ones' originals against themselves with something else below their stack pointer: those that differ read stack nothing has written."""
+    os.environ['KAMITE_DECOMP_FUZZ_STACK'] = '1'
+    again(args)
 
 
 def left(args):
@@ -866,7 +881,7 @@ def show(args):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('what', choices=['prepare', 'take', 'prove', 'tries', 'park', 'pack', 'again', 'show', 'ways', 'left', 'stale', 'trace', 'check'])
+    p.add_argument('what', choices=['prepare', 'take', 'prove', 'tries', 'park', 'pack', 'again', 'unset', 'show', 'ways', 'left', 'stale', 'trace', 'check'])
     p.add_argument('list', nargs='*')
     p.add_argument('--decomp', default=os.environ.get('DECOMP', os.path.join(ROOT, '..', 'god-hand-decomp')))
     p.add_argument('--calls', type=int, default=1000)

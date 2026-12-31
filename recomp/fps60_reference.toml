@@ -11772,3 +11772,13 @@ address = "0x00184730"
 hook = "km_fps60_gene_rate_half"
 flag = "fps60"
 replace = false
+# HUD entries that move along a way (func_002AC6E0 smooth, func_002AC878 straight): upTo[0], the way's length up to its first
+# point, is read and never set, so the way started with whatever the stack held (up to a pixel off). 0 (sw zero,0(sp) in place of a nop).
+[[patches.conditional]]
+address = "0x002AC754"
+value = "0xAFA00000"
+flag = "frame_hook"
+[[patches.conditional]]
+address = "0x002AC8CC"
+value = "0xAFA00000"
+flag = "frame_hook"
