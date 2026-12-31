@@ -12,6 +12,15 @@ namespace kamite
 {
     namespace
     {
+        // The file is there with exactly these bytes.
+        bool holds(const std::filesystem::path &path, const std::vector<uint8_t> &bytes)
+        {
+            std::ifstream in(path, std::ios::binary);
+            std::vector<char> there(bytes.size() + 1u); // one more: a longer file isn't the same
+            in.read(there.data(), static_cast<std::streamsize>(there.size()));
+            return static_cast<size_t>(in.gcount()) == bytes.size() && std::memcmp(there.data(), bytes.data(), bytes.size()) == 0;
+        }
+
         bool readWholeFile(const PS2CdImage &image, std::string_view ps2Path, std::vector<uint8_t> &out)
         {
             PS2CdImage::Entry entry{};
@@ -180,12 +189,16 @@ namespace kamite
         std::error_code error;
         std::filesystem::create_directories(cacheDir, error);
         result.bootElfPath = cacheDir / kBootElfPath;
-        std::ofstream out(result.bootElfPath, std::ios::binary | std::ios::trunc);
-        out.write(reinterpret_cast<const char *>(bootElf.data()), static_cast<std::streamsize>(bootElf.size()));
-        if (!out)
+        // Written only when it isn't there yet: a second GHR starting beside this one would read it half written.
+        if (!holds(result.bootElfPath, bootElf))
         {
-            result.error = "cannot write " + result.bootElfPath.string();
-            return result;
+            std::ofstream out(result.bootElfPath, std::ios::binary | std::ios::trunc);
+            out.write(reinterpret_cast<const char *>(bootElf.data()), static_cast<std::streamsize>(bootElf.size()));
+            if (!out)
+            {
+                result.error = "cannot write " + result.bootElfPath.string();
+                return result;
+            }
         }
         result.ok = true;
         return result;

@@ -13,6 +13,7 @@ Newest first, one line per change; the code comments say how.
 - Fix: at 60 FPS, the life bar's shake when Gene is hit was over in half the time.
 - Fix: at 60 FPS the game computes exactly the same on Windows, Linux and Android.
 - Fix: the sun's lens flare no longer changes the game's random numbers (enemies' decisions, item drops).
+- Fix: two copies started in the same moment: one could close again at once.
 - Internal: most of the game runs as native code: 8,546 of its functions are C++ written from the matching decomp's C (or from our own where it has none), each one proven to do the same as the original at 30 and 60 FPS.
 - Internal: Gene's update, the camera, the HUD and most options and 60 FPS rules are part of that code now instead of patches on the recompiled one.
 
