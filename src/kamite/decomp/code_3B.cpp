@@ -2011,7 +2011,7 @@ done:
     return c.leave();
 }
 
-// ---- src/cod/003b2cd0.c
+// ---- ours/3B7510.c
 
 // SetTimerHandler
 template <class Env>
@@ -2019,30 +2019,30 @@ bool f3B7510(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x60u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a{};
-    uint32_t b{};
-    uint32_t c_{};
-    uint32_t d{};
+    int32_t id{};
+    int64_t time{};
+    uint32_t handler{};
+    uint32_t arg{};
     int32_t state{};
-    uint32_t r{};
     int32_t t1{};
+    int32_t result_{};
     int32_t t2{};
-    uint32_t result{};
-    a = static_cast<uint32_t>(c.arg(0));
-    b = static_cast<uint32_t>(c.arg(1));
-    c_ = static_cast<uint32_t>(c.arg(2));
-    d = static_cast<uint32_t>(c.arg(3));
+    int32_t result{};
+    id = static_cast<int32_t>(c.arg(0));
+    time = static_cast<int64_t>(c.arg(1));
+    handler = static_cast<uint32_t>(c.arg(2));
+    arg = static_cast<uint32_t>(c.arg(3));
     c.call(0x3B63A0u, 0x3B7540u, {}); // DIntr
     t1 = static_cast<int32_t>(c.v0());
     state = t1;
-    c.call(0x3B7400u, 0x3B7558u, {I(a), I(b), I(c_), I(d)}); // func_003B7400
+    c.call(0x3B7400u, 0x3B7558u, {I(id), I(time), I(handler), I(arg)}); // func_003B7400
     t2 = static_cast<int32_t>(c.v0());
-    r = static_cast<uint32_t>(t2);
+    result_ = t2;
     if (state != 0)
     {
         c.call(0x3B63F0u, 0x3B7568u, {}); // EIntr
     }
-    result = r;
+    result = result_;
     goto done;
     c.noResult();
 done:
@@ -2121,7 +2121,7 @@ done:
     return c.leave();
 }
 
-// ---- src/cod/003b7768.c
+// ---- ours/3B7768.c
 
 // SetTimerAlarm
 template <class Env>
@@ -2129,7 +2129,7 @@ bool f3B7768(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x80u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t time{};
+    int64_t time{};
     uint32_t fn{};
     uint32_t common{};
     uint32_t p{};
@@ -2142,7 +2142,7 @@ bool f3B7768(Env &env, R5900Context *ctx)
     int32_t t3{};
     uint32_t p_3{};
     uint32_t old{};
-    time = static_cast<int32_t>(c.arg(0));
+    time = static_cast<int64_t>(c.arg(0));
     fn = static_cast<uint32_t>(c.arg(1));
     common = static_cast<uint32_t>(c.arg(2));
     if (fn == 0x0u)

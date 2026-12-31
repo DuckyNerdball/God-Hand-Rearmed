@@ -8384,6 +8384,7 @@ bool f2AC6E0(Env &env, R5900Context *ctx)
     num = static_cast<int32_t>(c.s16((c.u32((ent + 0x1Cu)) + 0x6Eu)));
     key = c.u32(ent);
     at = 0.0f;
+    c.putF(sp, 0.0f);
     i = 1;
     once0 = 0u;
     for (;;)
@@ -8459,6 +8460,7 @@ bool f2AC878(Env &env, R5900Context *ctx)
     num = static_cast<int32_t>(c.s16((c.u32((ent + 0x1Cu)) + 0x6Eu)));
     key = c.u32(ent);
     at = 0.0f;
+    c.putF(sp, 0.0f);
     i = 1;
     once0 = 0u;
     for (;;)

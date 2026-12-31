@@ -12291,9 +12291,9 @@ bool f31E288(Env &env, R5900Context *ctx)
     [[maybe_unused]] const uint32_t sp = c.sp;
     int64_t a0{};
     int64_t a1{};
-    int32_t result{};
-    int32_t t1{};
-    int32_t t2{};
+    int64_t result{};
+    uint32_t t1{};
+    int64_t t2{};
     a0 = static_cast<int64_t>(c.arg(0));
     a1 = static_cast<int64_t>(c.arg(1));
     c.put64((sp + 0x60u), a0);
@@ -12301,9 +12301,9 @@ bool f31E288(Env &env, R5900Context *ctx)
     c.call(0x31DFA8u, 0x31E2A8u, {I((sp + 0x60u)), I(sp)}); // __unpack_d
     c.call(0x31DFA8u, 0x31E2B8u, {I((sp + 0x68u)), I((sp + 0x20u))}); // __unpack_d
     c.call(0x31E048u, 0x31E2C8u, {I(sp), I((sp + 0x20u)), I((sp + 0x40u))}); // _fpadd_parts
-    t1 = static_cast<int32_t>(c.v0());
+    t1 = static_cast<uint32_t>(c.v0());
     c.call(0x31DE78u, 0x31E2D0u, {I(t1)}); // __pack_d
-    t2 = static_cast<int32_t>(c.v0());
+    t2 = static_cast<int64_t>(c.v0());
     result = t2;
     goto done;
     c.noResult();

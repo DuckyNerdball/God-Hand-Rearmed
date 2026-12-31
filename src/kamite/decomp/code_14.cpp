@@ -5256,7 +5256,7 @@ done:
     return c.leave();
 }
 
-// ---- src/cod/00148bd8.c
+// ---- edits/148BD8.c
 
 // func_00148BD8
 template <class Env>
@@ -5279,7 +5279,7 @@ bool f148BD8(Env &env, R5900Context *ctx)
     uint32_t o{};
     uint64_t q_{};
     uint64_t t{};
-    int32_t t2{};
+    int64_t t2{};
     a0 = static_cast<uint32_t>(c.arg(0));
     a1 = static_cast<int32_t>(c.arg(1));
     a2 = static_cast<int32_t>(c.arg(2));
@@ -5305,7 +5305,7 @@ bool f148BD8(Env &env, R5900Context *ctx)
             {
                 o = c.u32(static_cast<uint32_t>((add((add((shl(flag, 6)), static_cast<int32_t>((s3 + 0x300u)))), (mul(i, 4))))));
                 c.call(0x151368u, 0x148CC0u, {I(static_cast<int32_t>(0x4664A0u)), I(h)}); // func_00151368
-                t2 = static_cast<int32_t>(c.v0());
+                t2 = static_cast<int64_t>(c.v0());
                 q_ = static_cast<uint64_t>(t2);
                 c.put64((o + 0x20u), static_cast<int64_t>(q_));
                 t = (q_ >> 37);
@@ -7982,7 +7982,7 @@ done:
     return c.leave();
 }
 
-// ---- src/cod/0014d700.c
+// ---- ours/14D700.c
 
 // ForwardToAllNodes_14D700
 template <class Env>
@@ -7991,14 +7991,14 @@ bool f14D700(Env &env, R5900Context *ctx)
     Code<Env> c(env, ctx, 0x40u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    int32_t a1{};
-    int32_t a2{};
+    int64_t value{};
+    int32_t half{};
     uint32_t node{};
     uint32_t t1{};
     [[maybe_unused]] uint32_t once0{};
     self = static_cast<uint32_t>(c.arg(0));
-    a1 = static_cast<int32_t>(c.arg(1));
-    a2 = static_cast<int32_t>(c.arg(2));
+    value = static_cast<int64_t>(c.arg(1));
+    half = static_cast<int32_t>(c.arg(2));
     c.call(0x14B6F8u, 0x14D724u, {I(self), I(0)}); // cModel_getMeshPtr
     t1 = static_cast<uint32_t>(c.v0());
     node = t1;
@@ -8009,13 +8009,15 @@ bool f14D700(Env &env, R5900Context *ctx)
         if (once0 != 0u) c.loop();
         once0 = 1u;
         {
-            c.call(0x155D98u, 0x14D744u, {I(node), I(a1), I(a2)}); // func_00155D98
+            c.call(0x155D98u, 0x14D744u, {I(node), I(value), I(half)}); // func_00155D98
             node = c.u32((node + 0x404u));
         }
     }
 done:
     return c.leave();
 }
+
+// ---- ours/14D768.c
 
 // ForwardNodeUpdate_14D768
 template <class Env>
@@ -8024,14 +8026,14 @@ bool f14D768(Env &env, R5900Context *ctx)
     Code<Env> c(env, ctx, 0x40u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    int32_t a1{};
-    int32_t a2{};
+    int64_t value{};
+    int32_t half{};
     uint32_t node{};
     uint32_t t1{};
     [[maybe_unused]] uint32_t once0{};
     self = static_cast<uint32_t>(c.arg(0));
-    a1 = static_cast<int32_t>(c.arg(1));
-    a2 = static_cast<int32_t>(c.arg(2));
+    value = static_cast<int64_t>(c.arg(1));
+    half = static_cast<int32_t>(c.arg(2));
     c.call(0x14B6F8u, 0x14D78Cu, {I(self), I(0)}); // cModel_getMeshPtr
     t1 = static_cast<uint32_t>(c.v0());
     node = t1;
@@ -8042,7 +8044,7 @@ bool f14D768(Env &env, R5900Context *ctx)
         if (once0 != 0u) c.loop();
         once0 = 1u;
         {
-            c.call(0x155D60u, 0x14D7ACu, {I(node), I(static_cast<int64_t>(a1)), I(a2)}); // func_00155D60
+            c.call(0x155D60u, 0x14D7ACu, {I(node), I(value), I(half)}); // func_00155D60
             node = c.u32((node + 0x404u));
         }
     }

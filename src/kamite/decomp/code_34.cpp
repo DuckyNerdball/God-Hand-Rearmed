@@ -9331,7 +9331,7 @@ done:
     return c.leave();
 }
 
-// ---- src/cod/00201a50.c
+// ---- ours/34B0F0.c
 
 // sfadxt_GetTimeTst
 template <class Env>
@@ -9344,8 +9344,8 @@ bool f34B0F0(Env &env, R5900Context *ctx)
     uint32_t ptmr{};
     uint32_t ptunit{};
     int32_t t1{};
-    int32_t t2{};
-    int32_t t3{};
+    int64_t t2{};
+    int64_t t3{};
     tst = static_cast<uint32_t>(c.arg(0));
     hn = static_cast<uint32_t>(c.arg(1));
     ptmr = static_cast<uint32_t>(c.arg(2));
@@ -9357,11 +9357,11 @@ bool f34B0F0(Env &env, R5900Context *ctx)
     c.put64(sp, static_cast<int64_t>(c.s32((sp + 0x30u))));
     c.put64((sp + 0x8u), static_cast<int64_t>(c.s32((sp + 0x34u))));
     c.call(0x360B18u, 0x34B14Cu, {}); // UTY_GetTmr
-    t2 = static_cast<int32_t>(c.v0());
-    c.put64((sp + 0x10u), static_cast<int64_t>(t2));
+    t2 = static_cast<int64_t>(c.v0());
+    c.put64((sp + 0x10u), t2);
     c.call(0x360C58u, 0x34B154u, {}); // Obj0000_Get_D_003EEA70_360C58
-    t3 = static_cast<int32_t>(c.v0());
-    c.put64((sp + 0x18u), static_cast<int64_t>(t3));
+    t3 = static_cast<int64_t>(c.v0());
+    c.put64((sp + 0x18u), t3);
     c.call(0x35C5A0u, 0x34B16Cu, {I(tst), I(sp), I((sp + 0x10u)), I((sp + 0x20u))}); // SFTST_Calc
     c.put32(ptmr, static_cast<int32_t>(c.s64((sp + 0x20u))));
     c.put32(ptunit, static_cast<int32_t>(c.s64((sp + 0x28u))));

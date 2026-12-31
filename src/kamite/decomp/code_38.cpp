@@ -5433,7 +5433,7 @@ done:
     return c.leave();
 }
 
-// ---- src/cod/0038a4b8.c
+// ---- edits/38A4B8.c
 
 // func_0038A4B8
 template <class Env>
@@ -5443,11 +5443,11 @@ bool f38A4B8(Env &env, R5900Context *ctx)
     [[maybe_unused]] const uint32_t sp = c.sp;
     int32_t a0{};
     int32_t result{};
-    int32_t t1{};
+    uint64_t t1{};
     int32_t t2{};
     a0 = static_cast<int32_t>(c.arg(0));
     c.call(0x31EDD0u, 0x38A4CCu, {I(a0)}); // fptodp
-    t1 = static_cast<int32_t>(c.v0());
+    t1 = static_cast<uint64_t>(c.v0());
     c.call(0x388D18u, 0x38A4D8u, {I(a0), I(t1)}); // __ls__7ostreamd
     t2 = static_cast<int32_t>(c.v0());
     result = t2;
@@ -6623,20 +6623,22 @@ done:
     return c.leave();
 }
 
+// ---- ours/38BA68.c
+
 // func_0038BA68
 template <class Env>
 bool f38BA68(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    int32_t a1{};
-    int32_t result{};
-    int32_t t1{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    a1 = static_cast<int32_t>(c.arg(1));
-    c.call(0x38E138u, 0x38BA7Cu, {I(a0), I(static_cast<int32_t>(static_cast<int8_t>(a1)))}); // _IO_padn
-    t1 = static_cast<int32_t>(c.v0());
+    uint32_t stream{};
+    int32_t pad{};
+    int64_t result{};
+    int64_t t1{};
+    stream = static_cast<uint32_t>(c.arg(0));
+    pad = static_cast<int32_t>(c.arg(1));
+    c.call(0x38E138u, 0x38BA7Cu, {I(stream), I(static_cast<int32_t>(static_cast<int8_t>(pad)))}); // _IO_padn
+    t1 = static_cast<int64_t>(c.v0());
     result = t1;
     goto done;
     c.noResult();
@@ -6644,6 +6646,8 @@ done:
     c.returnI(result);
     return c.leave();
 }
+
+// ---- src/cod/0038b8.c
 
 // sputn__9streambufPCcl
 template <class Env>
@@ -9688,7 +9692,7 @@ done:
     return c.leave();
 }
 
-// ---- src/cod/0038f0.c
+// ---- ours/38F000.c
 
 // func_0038F000
 template <class Env>
@@ -9696,10 +9700,10 @@ bool f38F000(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t result{};
-    int32_t t1{};
+    int64_t result{};
+    int64_t t1{};
     c.call(0x392F00u, 0x38F010u, {}); // func_00392F00
-    t1 = static_cast<int32_t>(c.v0());
+    t1 = static_cast<int64_t>(c.v0());
     result = t1;
     goto done;
     c.noResult();
@@ -9773,16 +9777,18 @@ done:
     return c.leave();
 }
 
+// ---- ours/38F090.c
+
 // func_0038F090
 template <class Env>
 bool f38F090(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t result{};
-    int32_t t1{};
+    int64_t result{};
+    int64_t t1{};
     c.call(0x3932B8u, 0x38F0A0u, {}); // func_003932B8
-    t1 = static_cast<int32_t>(c.v0());
+    t1 = static_cast<int64_t>(c.v0());
     result = t1;
     goto done;
     c.noResult();
@@ -9790,6 +9796,8 @@ done:
     c.returnI(result);
     return c.leave();
 }
+
+// ---- src/cod/0038f0.c
 
 // func_0038F0B0
 template <class Env>
@@ -9827,16 +9835,18 @@ done:
     return c.leave();
 }
 
+// ---- ours/38F120.c
+
 // func_0038F120
 template <class Env>
 bool f38F120(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t result{};
-    int32_t t1{};
+    int64_t result{};
+    int64_t t1{};
     c.call(0x38B138u, 0x38F130u, {}); // xsgetn__9streambufPcl
-    t1 = static_cast<int32_t>(c.v0());
+    t1 = static_cast<int64_t>(c.v0());
     result = t1;
     goto done;
     c.noResult();

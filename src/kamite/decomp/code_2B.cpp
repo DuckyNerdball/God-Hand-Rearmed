@@ -17529,7 +17529,7 @@ done:
     return c.leave();
 }
 
-// ---- src/cod/002bb1f0.c
+// ---- edits/2BED60.c
 
 // ForwardCheckedRequest_2BED60
 template <class Env>
@@ -17539,14 +17539,14 @@ bool f2BED60(Env &env, R5900Context *ctx)
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
     int32_t room{};
-    int32_t key{};
+    uint64_t key{};
     uint32_t saved{};
     int32_t found{};
     int32_t result{};
     int32_t t1{};
     self = static_cast<uint32_t>(c.arg(0));
     room = static_cast<int32_t>(c.arg(1));
-    key = static_cast<int32_t>(c.arg(2));
+    key = static_cast<uint64_t>(c.arg(2));
     room = (room & 0xFFFF);
     if (static_cast<uint32_t>(c.u8(0x747A51u)) != (static_cast<uint32_t>(room) >> 8))
     {
@@ -17555,7 +17555,7 @@ bool f2BED60(Env &env, R5900Context *ctx)
     }
     saved = c.u32(self);
     c.call(0x2BEBC8u, 0x2BED98u, {I(self), I16(static_cast<uint16_t>(room))}); // func_002BEBC8
-    c.call(0x2BED08u, 0x2BEDA4u, {I(self), I(static_cast<uint64_t>(key))}); // func_002BED08
+    c.call(0x2BED08u, 0x2BEDA4u, {I(self), I(key)}); // func_002BED08
     t1 = static_cast<int32_t>(c.v0());
     found = t1;
     c.put32(self, saved);
