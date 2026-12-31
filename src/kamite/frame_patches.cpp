@@ -74,6 +74,7 @@
 #include <bit>
 #include <cstdlib>
 #include <cstring>
+#include <random>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -443,10 +444,25 @@ namespace kamite
             std::memcpy(&ra, &ram8(rdram, GPR_U32(ctx, 29)), sizeof(ra));
             return game::guest::siteOf(ra); // a native's roll: its original site (batch C)
         }
+        // The sun's flare (func_002F12B8) rolls once for each of its parts while the sun is seen, and whether it is seen is the graphics
+        // card's word (sun_flare.cpp): the game's one stream of numbers, the enemies' decisions and the drops with it, went on by the
+        // picture. The number goes back (the twister's place, one less) and the flare gets one that is nobody else's.
+        constexpr uint32_t kFlareRoll = 0x2F15C4u, kTwisterPlace = 0x3C3D08u;
+        uint32_t flareRoll(uint8_t *rdram)
+        {
+            int32_t place = 0;
+            std::memcpy(&place, &ram8(rdram, kTwisterPlace), sizeof(place));
+            --place;
+            std::memcpy(&ram8(rdram, kTwisterPlace), &place, sizeof(place));
+            static std::mt19937 own;
+            return own();
+        }
         // Every roll (the hooks are always on): a case's roll track first (test_mode: a replay at the other frame rate
         // takes the recorded value, a recording keeps the value the game gets), the 60 FPS pairing between.
         uint32_t rollValue(uint8_t *rdram, uint32_t ra, uint32_t drawn, bool real = false)
         {
+            if (ra == kFlareRoll)
+                return flareRoll(rdram);
             uint32_t value = test_mode::rollBefore(ra, g_randObject, drawn, real);
             if (ram8(rdram, game::GameWork::address(game::GameWork::kVblankDivider)) == 1u && randSite(ra))
                 value = randPaired(rdram, ra, value);
