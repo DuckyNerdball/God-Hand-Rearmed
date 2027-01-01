@@ -1301,6 +1301,7 @@ int main(int argc, char *argv[])
                                                   << (std::getenv("PS2X_DUMP_RAM_ON_MISSING") ? std::getenv("PS2X_DUMP_RAM_ON_MISSING") : "(off)"));
         kamite::FunctionHooks::instance().attach(runtime);
         kamite::copies::watch(runtime); // the recompiled copies of what runs from C say so when they are entered (before any hook)
+        kamite::decomp::install(runtime); // the decomp's functions: under every hook and every native by hand
         kamite::FunctionHooks::instance().observeEntry(runtime.cpu().pc, "boot_entry", [](uint8_t *, R5900Context *, PS2Runtime *) {
             applyEeFloatingPointMode(); // on the game thread
             KM_INFO(Ee, "EE FPU host mode: round toward zero, denormals flushed");
@@ -1369,7 +1370,6 @@ int main(int argc, char *argv[])
         kamite::calltrace::installFromEnvironment(runtime);
         kamite::pcsampler::installFromEnvironment(runtime);
         kamite::native::installFromEnvironment(runtime); // native EE functions + dev replays' shadow checks: wraps the slots as they are
-        kamite::decomp::install(runtime); // the decomp's functions, where no native or hook of ours is
         kamite::FunctionHooks::instance().logBindings();
         kamite::callprofile::installFromEnvironment(runtime); // last: wraps whatever the slots hold now
 

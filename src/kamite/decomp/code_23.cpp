@@ -610,7 +610,7 @@ done:
 }
 
 extern const Function kCode23[2] = {
-    {"func_002376C0", 0x2376C0u, &leafEntry<&f2376C0<kamite::native::RealEnv>>, &g_held<&f2376C0<kamite::native::RealEnv>>},
-    {"cEm00_GetPlMotion", 0x23A300u, &callEntry<&f23A300<kamite::native::RealEnv>>, &g_held<&f23A300<kamite::native::RealEnv>>},
+    {"func_002376C0", 0x2376C0u, &leafEntry<&f2376C0<kamite::native::RealEnv>>},
+    {"cEm00_GetPlMotion", 0x23A300u, &callEntry<&f23A300<kamite::native::RealEnv>>},
 };
 }

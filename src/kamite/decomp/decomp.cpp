@@ -32,41 +32,25 @@ namespace kamite::decomp
 #endif
     }
 
-    bool holds(uint32_t address)
+    bool has(uint32_t address)
     {
         for (const std::span<const Function> &list : kLists)
             for (const Function &f : list)
                 if (f.address == address)
-                    return chosen(address);
+                    return true;
         return false;
     }
+    bool holds(uint32_t address) { return has(address) && chosen(address); }
 
     void install(PS2Runtime &runtime)
     {
-        size_t in = 0, ours = 0, off = 0;
+        size_t in = 0, off = 0;
         for (const std::span<const Function> &list : kLists)
             for (const Function &f : list)
             {
-                if (!chosen(f.address))
-                {
-                    ++off;
-                    continue;
-                }
-                // A hook, a native by hand: theirs is the function's place.
-                if (!runtime.hasFunction(f.address) || FunctionHooks::instance().hasNative(f.address) || !FunctionHooks::instance().replacedBy(f.address).empty())
-                {
-                    ++ours;
-                    continue;
-                }
-                const PS2Runtime::RecompiledFunction held = FunctionHooks::instance().replaceBehindObservers(f.address, f.name, f.entry, ReplacementStatus::Native, "decomp");
-                if (!held)
-                {
-                    ++ours;
-                    continue;
-                }
-                *f.held = held;
-                ++in;
+                const bool on = chosen(f.address) && FunctionHooks::instance().replaceBehindObservers(f.address, f.name, f.entry, ReplacementStatus::Native, "decomp");
+                ++(on ? in : off);
             }
-        std::fprintf(stderr, "[native] the decomp's functions: %zu in place, %zu left to ours, %zu off\n", in, ours, off);
+        std::fprintf(stderr, "[native] the decomp's functions: %zu in place, %zu off\n", in, off);
     }
 }

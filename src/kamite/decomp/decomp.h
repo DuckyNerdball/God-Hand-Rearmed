@@ -17,13 +17,13 @@ namespace kamite::decomp
         const char *name;
         uint32_t address;
         PS2Runtime::RecompiledFunction entry;
-        PS2Runtime::RecompiledFunction *held; // what the entry runs if it can't: the recompiled function
     };
-    // Each function in its place, except where a hook of ours or a native by hand is. After native::installFromEnvironment.
+    // Each function in its place, before any hook of ours and any native by hand: what those keep as "the original" is the C then.
     // Dev builds: KAMITE_DECOMP=0 off, =<from>-<to>[,...] only those addresses (hex), to find one that differs.
     void install(PS2Runtime &runtime);
     // KAMITE_DECOMP leaves this one on (released builds: always).
     bool chosen(uint32_t address);
-    // One of them is at this address and on: a wrapper of ours whose rule its C holds too (cCamera_update, 0x138740) stays away.
+    bool has(uint32_t address); // one of them is at this address
+    // ... and on: a wrapper of ours whose rule its C holds too (cCamera_update, 0x138740) stays away.
     bool holds(uint32_t address);
 }

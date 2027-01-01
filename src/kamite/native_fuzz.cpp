@@ -854,7 +854,7 @@ namespace kamite::native_fuzz
         for (uint32_t i = 0; i < slots; ++i)
         {
             const uint32_t address = g_ps2RecompiledFunctionTableBase + 4u * i;
-            if (g_ps2RecompiledFunctionTable[i] && (address < game::guest::kTrampolineBase || address >= game::guest::kTrampolineBase + 4u * game::guest::kTrampolines))
+            if (g_ps2RecompiledFunctionTable[i] && address != game::guest::kTrampoline)
                 g_ps2RecompiledFunctionTable[i] = &stub;
         }
 

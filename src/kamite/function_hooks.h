@@ -57,11 +57,12 @@ namespace kamite
         // Runs the entry observers of `address`, if any (a native that runs an observed function inline calls this
         // where the guest call would have entered it). Cheap when the address has none.
         static void runEntryObservers(uint32_t address, uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime);
-        GuestFunction original(uint32_t address) const;
+        GuestFunction original(uint32_t address) const; // the recompiled one
+        // What runs at `address` behind its entry observers: a native there, or the recompiled one.
+        GuestFunction behindObservers(uint32_t address) const;
         // The feature whose replace() holds the slot of `address`, "" when none does (or the address is kept under its
         // hooks): a native put there would take the feature out.
         std::string replacedBy(uint32_t address) const;
-        bool hasNative(uint32_t address) const; // replaceBehindObservers put one there
         void logBindings() const;
 
     private:

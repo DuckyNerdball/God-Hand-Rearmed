@@ -287,6 +287,6 @@ done:
 }
 
 extern const Function kCode25[1] = {
-    {"func_0025FE30", 0x25FE30u, &callEntry<&f25FE30<kamite::native::RealEnv>>, &g_held<&f25FE30<kamite::native::RealEnv>>},
+    {"func_0025FE30", 0x25FE30u, &callEntry<&f25FE30<kamite::native::RealEnv>>},
 };
 }

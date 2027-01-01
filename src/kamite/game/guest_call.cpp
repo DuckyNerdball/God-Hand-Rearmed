@@ -6,13 +6,16 @@
 #include "runtime/ee_scheduler.h"
 
 #include <algorithm>
-#include <array>
 #include <atomic>
 #include <cstdio>
 #include <cstdlib>
 #include <exception>
+#include <iterator>
 #include <map>
+#include <memory>
+#include <unordered_map>
 #include <utility>
+#include <vector>
 #include <xmmintrin.h>
 
 // minicoro (thirdparty/minicoro, Unlicense / MIT-0). Windows: its fibers mode (C++ exceptions such as
@@ -47,7 +50,7 @@ namespace kamite::game::guest
         {
             Idle,    // free
             Running, // on its fiber now
-            Parked,  // waiting for its trampoline
+            Parked,  // waiting for its thread to come back (cameBack)
             Done,    // the body returned (the resumer reads the result and frees it)
         };
 
@@ -56,11 +59,8 @@ namespace kamite::game::guest
         {
             mco_coro *co = nullptr;
             State state = State::Idle;
-            int index = 0;
-            uint32_t trampoline = 0;
-            uint32_t site = 0;         // parked in a callee: the original's return address for that call, whose slot holds the trampoline
-            uint32_t sp = 0;           // ... and the stack pointer there: the return that is ours
-            PS2Runtime::RecompiledFunction under = nullptr; // ... and what the slot held: the original's code after the call
+            uint32_t site = 0; // parked in a callee: the original's return address for that call (0: at a back-edge)
+            uint32_t sp = 0;   // ... and the stack pointer there: the return that is ours
             Body body = nullptr;
             RealEnv env{nullptr, nullptr};
             R5900Context *ctx = nullptr;
@@ -75,10 +75,17 @@ namespace kamite::game::guest
             std::exception_ptr error;   // a throw on the fiber, rethrown on the resumer's stack
         };
 
-        std::array<Worker, kTrampolines> g_workers;
+        std::vector<std::unique_ptr<Worker>> g_workers; // as many as were ever needed at once
+        std::vector<Worker *> g_idle;                   // the free ones
+        std::vector<Worker *> g_parked;                 // the waiting ones, the last parked last
+        struct Site
+        {
+            PS2Runtime::RecompiledFunction under = nullptr; // what its slot holds without us: the original's code after the call
+            int parked = 0;                                 // how many natives wait for a return there
+        };
+        std::unordered_map<uint32_t, Site> g_sites;
         PS2Runtime *g_runtime = nullptr;
         bool g_begun = false;
-        int g_parked = 0;
         Worker *g_current = nullptr; // the worker whose fiber runs now (EE thread only)
 #if !defined(KAMITE_RELEASE)
         // KAMITE_GUEST_PARK=1 (dev, K's round 2 Q3: the forced-park replay, its own run): every guest call of a
@@ -97,36 +104,37 @@ namespace kamite::game::guest
             constexpr uint64_t kFrame = 5'000'000u; // about: a longer gap between two looks is another save state's
             const uint64_t now = g_runtime ? g_runtime->eeScheduler().currentCycle() : 0u, since = now - g_lookedAt < kFrame ? now - g_lookedAt : 0u;
             g_lookedAt = now, g_looked += since;
-            for (const Worker &w : g_workers)
-                for (int i = 0; w.state == State::Parked && i < std::min(w.depth, kChain); ++i)
-                    g_blocking[w.chain[i]] += std::min(since, now - w.parkedAt);
+            for (const Worker *w : g_parked)
+                for (int i = 0; i < std::min(w->depth, kChain); ++i)
+                    g_blocking[w->chain[i]] += std::min(since, now - w->parkedAt);
 #endif
-            if (g_parked == 0)
+            if (g_parked.empty())
                 return nullptr;
             return "a native is parked on a fiber (guest call)";
         }
 
-        template <int I>
-        void trampoline(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime);
-        PS2Runtime::RecompiledFunction trampolineOf(int index);
+        void cameBack(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime);
 
         // Parked in a callee: the thread will come back to the original's own return address, so that slot leads here until then.
-        void takeSite(Worker &w)
+        void takeSite(const Worker &w)
         {
-            w.under = g_runtime->hasFunction(w.site) ? g_runtime->lookupFunction(w.site) : nullptr;
-            g_runtime->replaceFunction(w.site, trampolineOf(w.index));
+            Site &site = g_sites[w.site];
+            ++site.parked;
+            const PS2Runtime::RecompiledFunction there = g_runtime->hasFunction(w.site) ? g_runtime->lookupFunction(w.site) : nullptr;
+            if (there == &cameBack)
+                return; // another one waits there already
+            site.under = there;
+            g_runtime->replaceFunction(w.site, &cameBack);
         }
         void leaveSite(Worker &w)
         {
-            const PS2Runtime::RecompiledFunction own = trampolineOf(w.index);
-            if (g_runtime->lookupFunction(w.site) == own)
-                g_runtime->replaceFunction(w.site, w.under);
-            else // another parked native took the same site after it
-                for (Worker &o : g_workers)
-                    if (o.site == w.site && o.under == own)
-                        o.under = w.under;
+            const auto site = g_sites.find(w.site);
             w.site = 0u;
-            w.under = nullptr;
+            if (--site->second.parked != 0)
+                return;
+            if (g_runtime->hasFunction(site->first) && g_runtime->lookupFunction(site->first) == &cameBack) // (a room's slots go with the room)
+                g_runtime->replaceFunction(site->first, site->second.under);
+            g_sites.erase(site);
         }
 
         void park(Worker &w)
@@ -135,9 +143,9 @@ namespace kamite::game::guest
             w.parkedOnce = true;
             ++w.parks;
             w.parkedAt = g_runtime->eeScheduler().currentCycle();
-            ++g_parked;
+            g_parked.push_back(&w);
             mco_yield(w.co);
-            // resumed by the trampoline (State::Running set there); the float mode is the fiber's own on Windows
+            // resumed by cameBack (State::Running set there); the float mode is the fiber's own on Windows
             _mm_setcsr(w.mxcsr);
         }
 
@@ -163,32 +171,13 @@ namespace kamite::game::guest
             }
         }
 
-        template <int... I>
-        constexpr std::array<PS2Runtime::RecompiledFunction, sizeof...(I)> trampolines(std::integer_sequence<int, I...>)
-        {
-            return {&trampoline<I>...};
-        }
-        PS2Runtime::RecompiledFunction trampolineOf(int index)
-        {
-            static constexpr auto all = trampolines(std::make_integer_sequence<int, kTrampolines>{});
-            return all[static_cast<size_t>(index)];
-        }
-
-        template <int... I>
-        void registerTrampolines(PS2Runtime &runtime, std::integer_sequence<int, I...>)
-        {
-            ((g_workers[I].index = I, g_workers[I].trampoline = kTrampolineBase + 4u * I,
-              runtime.registerFunction(kTrampolineBase + 4u * I, &trampoline<I>)),
-             ...);
-        }
-
         void begin(PS2Runtime *runtime)
         {
             if (g_begun)
                 return;
             g_begun = true;
             g_runtime = runtime;
-            registerTrampolines(*runtime, std::make_integer_sequence<int, kTrampolines>{});
+            runtime->registerFunction(kTrampoline, &cameBack);
             g_ps2xSaveStateBlocker = &stateBlocker;
 #if !defined(KAMITE_RELEASE)
             const char *force = std::getenv("KAMITE_GUEST_PARK");
@@ -198,31 +187,26 @@ namespace kamite::game::guest
 #endif
         }
 
+        // A free worker, or one more: a native in the original's place never has to leave the call to the original. nullptr: no memory for a
+        // fiber, and the game stops.
         Worker *acquire()
         {
-            for (Worker &w : g_workers)
+            if (!g_idle.empty())
             {
-                if (w.state != State::Idle)
-                    continue;
-                if (!w.co)
-                {
-                    mco_desc desc = mco_desc_init(&workerMain, 0u);
-                    desc.user_data = &w;
-                    if (mco_create(&w.co, &desc) != MCO_SUCCESS)
-                    {
-                        w.co = nullptr;
-                        std::fprintf(stderr, "[guest_call] can't create a fiber\n");
-                        return nullptr;
-                    }
-                }
-                return &w;
+                Worker *const w = g_idle.back();
+                g_idle.pop_back();
+                return w;
             }
-            static bool told = false;
-            if (!told)
-                std::fprintf(stderr, "[guest_call] all %d trampolines hold parked natives: the original runs instead\n",
-                             kTrampolines);
-            told = true;
-            return nullptr;
+            auto w = std::make_unique<Worker>();
+            mco_desc desc = mco_desc_init(&workerMain, 0u);
+            desc.user_data = w.get();
+            if (mco_create(&w->co, &desc) != MCO_SUCCESS)
+            {
+                std::fprintf(stderr, "[guest_call] out of memory: no fiber for a native (%zu there, %zu of them parked): the game stops\n", g_workers.size(), g_parked.size());
+                g_runtime->requestStop();
+                return nullptr;
+            }
+            return g_workers.emplace_back(std::move(w)).get();
         }
 
         // Switch to w's fiber; back here once it finishes or parks. true = ran (finished or parked), false = declined.
@@ -239,6 +223,7 @@ namespace kamite::game::guest
                 std::exception_ptr error = w.error;
                 w.error = nullptr;
                 w.state = State::Idle;
+                g_idle.push_back(&w);
                 if (error)
                     std::rethrow_exception(error);
                 if (!result && parkedOnce)
@@ -255,29 +240,27 @@ namespace kamite::game::guest
             return true;
         }
 
-        template <int I>
-        void trampoline(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        // Where a parked native's thread comes back: at a call site, or at kTrampoline for a back-edge. Its own is the one of this thread
+        // that waits for just this return (the last parked first).
+        void cameBack(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
-            Worker &w = g_workers[I];
             const int thread = runtime->eeScheduler().currentThreadId();
-            if (w.site != 0u && ctx->pc == w.site)
+            const uint32_t site = ctx->pc == kTrampoline ? 0u : ctx->pc;
+            const auto own = std::find_if(g_parked.rbegin(), g_parked.rend(), [&](const Worker *w) {
+                return w->site == site && w->ctx == ctx && w->threadId == thread && (site == 0u || w->sp == ee::u32(ctx, ee::sp));
+            });
+            if (own == g_parked.rend())
             {
-                if (ctx != w.ctx || thread != w.threadId || ee::u32(ctx, ee::sp) != w.sp) // the original's own return there (another thread's, or deeper)
-                {
-                    w.under(rdram, ctx, runtime);
-                    return;
-                }
-                leaveSite(w);
-            }
-            if (w.state != State::Parked || ctx != w.ctx || thread != w.threadId)
-            {
-                std::fprintf(stderr, "[guest_call] trampoline 0x%08X entered with no native parked for it (state %d, "
-                                     "thread %d / %d)\n",
-                             w.trampoline, static_cast<int>(w.state), thread, w.threadId);
+                if (const auto there = g_sites.find(site); there != g_sites.end() && there->second.under)
+                    return there->second.under(rdram, ctx, runtime); // the original's own return there (another thread's, or deeper)
+                std::fprintf(stderr, "[guest_call] 0x%08X entered on thread %d with no native parked for it (%zu parked): the game stops\n", ctx->pc, thread, g_parked.size());
                 runtime->requestStop();
                 return;
             }
-            --g_parked;
+            Worker &w = **own;
+            g_parked.erase(std::next(own).base());
+            if (site != 0u)
+                leaveSite(w);
             w.state = State::Running;
             resume(w);
         }
@@ -321,7 +304,7 @@ namespace kamite::game::guest
         }
         Worker *w = acquire();
         if (!w)
-            return false;
+            return true; // (the game stops)
         w->body = body;
         w->env = env;
         w->env.fiber = true;
@@ -336,7 +319,7 @@ namespace kamite::game::guest
         return resume(*w);
     }
 
-    int parked() { return g_parked; }
+    int parked() { return static_cast<int>(g_parked.size()); }
 
 #if !defined(KAMITE_RELEASE)
     void parkReport(std::FILE *out)
@@ -349,17 +332,13 @@ namespace kamite::game::guest
 
     void abandonParked()
     {
-        for (Worker &w : g_workers)
-            if (w.state == State::Parked)
-            {
-                mco_destroy(w.co);
-                w.co = nullptr;
-                w.error = nullptr;
-                w.state = State::Idle;
-                if (w.site != 0u)
-                    leaveSite(w);
-            }
-        g_parked = 0;
+        for (Worker *const w : std::exchange(g_parked, {}))
+        {
+            if (w->site != 0u)
+                leaveSite(*w);
+            mco_destroy(w->co);
+            std::erase_if(g_workers, [w](const std::unique_ptr<Worker> &x) { return x.get() == w; });
+        }
     }
 
     void call(RealEnv &env, R5900Context *ctx, uint32_t target, kamite::native::Ra ra, bool indirect)
@@ -447,7 +426,7 @@ namespace kamite::game::guest
             return;
         }
         Worker &w = *g_current;
-        env.ctx->pc = w.trampoline;
+        env.ctx->pc = kTrampoline;
         env.ctx->in_delay_slot = false;
         park(w);
     }
@@ -459,7 +438,7 @@ namespace kamite::game::guest
         if (env.runtime->eeCheckpointDue(cycles))
         {
             Worker &w = *g_current;
-            env.ctx->pc = w.trampoline; // the scheduler dispatches it as it would the original's loop head
+            env.ctx->pc = kTrampoline; // the scheduler dispatches it as it would the original's loop head
             env.ctx->in_delay_slot = false;
             park(w);
         }

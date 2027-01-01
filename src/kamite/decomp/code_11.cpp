@@ -307,7 +307,7 @@ done:
 }
 
 extern const Function kCode11[2] = {
-    {"func_00114608", 0x114608u, &callEntry<&f114608<kamite::native::RealEnv>>, &g_held<&f114608<kamite::native::RealEnv>>},
-    {"cEm00_startRoomHitAim", 0x1169D8u, &callEntry<&f1169D8<kamite::native::RealEnv>>, &g_held<&f1169D8<kamite::native::RealEnv>>},
+    {"func_00114608", 0x114608u, &callEntry<&f114608<kamite::native::RealEnv>>},
+    {"cEm00_startRoomHitAim", 0x1169D8u, &callEntry<&f1169D8<kamite::native::RealEnv>>},
 };
 }

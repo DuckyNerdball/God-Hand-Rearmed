@@ -164,7 +164,6 @@ namespace kamite::npc_poses
         std::string g_status;
         bool g_dragging = false; // a slider of the NPCs tab was held last frame
         std::optional<std::chrono::steady_clock::time_point> g_stepCommit; // when the last slider steps count as done
-        GuestFunction g_start = nullptr; // func_002A8578 as recompiled (the observer is in front of it)
 
         uint32_t read32(const uint8_t *rdram, uint32_t address)
         {
@@ -1210,8 +1209,6 @@ namespace kamite::npc_poses
             load();
         }
         const bool hooked = FunctionHooks::instance().observeEntry(kStartMotion, "npc_poses_start_motion", &onStartMotion);
-        if (hooked)
-            g_start = FunctionHooks::instance().original(kStartMotion);
         KM_INFO(Game, "NPC poses: " << g_poses.size() << " set in npc_poses.txt" << (hooked ? "" : " (could not hook the motion start)"));
         ps2x::menu::addPanel("NPCs", &drawPanel);
     }
@@ -1230,7 +1227,7 @@ namespace kamite::npc_poses
         {
             if (npc.dirty)
                 writeSlot(rdram, actor, npc, false);
-            if (!npc.restart || !g_start || !ctx || !runtime)
+            if (!npc.restart || !ctx || !runtime)
                 continue;
             npc.restart = false;
             // Only while the actor is still the one that started the idle and still in that state (not hit, not
@@ -1256,7 +1253,7 @@ namespace kamite::npc_poses
             ctx->f[13] = npc.fargs[1];
             ctx->f[14] = npc.fargs[2];
             runtime->eeScheduler().beginHostCall(); // run to its end, never unwound part-way (EeScheduler::beginHostCall)
-            g_start(rdram, ctx, runtime);
+            FunctionHooks::instance().behindObservers(kStartMotion)(rdram, ctx, runtime); // not seen by onStartMotion again
             runtime->eeScheduler().endHostCall();
             *ctx = saved;
         }

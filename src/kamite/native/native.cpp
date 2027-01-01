@@ -11,6 +11,7 @@
 #include "kamite/audio/snd_native.h"
 #include "kamite/sio/pad_native.h"
 
+#include "kamite/decomp/decomp.h"
 #include "kamite/frame_patches.h"
 #include "kamite/function_hooks.h"
 #include "ps2_iop_transport.h"
@@ -368,8 +369,11 @@ namespace kamite::native
         const char *fillValue = std::getenv("KAMITE_NATIVE_FILL");
         const std::string fillList = fillValue && *fillValue ? lower(fillValue) : "";
 #endif
-        for (const NativeFunction &fn : registry())
+        for (NativeFunction fn : registry())
         {
+            // One that the decomp has too never stops in the middle outside a fiber: only the recompiled copy, which is to go, could go on there.
+            if ((fn.flags & (NativeFunction::kGuestCalls | NativeFunction::kChargeAtEnd)) == 0u && decomp::has(fn.address))
+                fn.flags |= NativeFunction::kChargeAtEnd;
 #if !defined(KAMITE_RELEASE)
             if (!offList.empty() && listed(offList, fn))
             {
@@ -398,7 +402,7 @@ namespace kamite::native
                 continue;
             }
             // Every native goes in the function's place behind its entry observers (K, Nov 21): observers keep running
-            // first; `held` is what a declined call runs (the recompiled function, or a hook's replacement).
+            // first; `held` is what a declined call runs (the decomp's C, the recompiled function, or a hook's replacement).
 #if !defined(KAMITE_RELEASE)
             if (shadowed && std::find(shadowedAddresses.begin(), shadowedAddresses.end(), fn.address) != shadowedAddresses.end())
             {

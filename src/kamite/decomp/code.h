@@ -465,9 +465,7 @@ namespace kamite::decomp
 
     // A translated function in the recompiled one's place. One with calls or loops runs on a fiber (guest_call.h), its caller's when that is a native
     // too: where the original gives way, it does; one that only loops counts its back-edges while nothing is due (RealEnv::lazy). One without
-    // either has its few cycles at its end.
-    template <kamite::game::guest::Body Run>
-    inline PS2Runtime::RecompiledFunction g_held = nullptr;
+    // either has its few cycles at its end. None of them ever leaves a call to the recompiled one.
     template <kamite::game::guest::Body Run>
     void leafEntry(uint8_t *ram, R5900Context *ctx, PS2Runtime *runtime)
     {
@@ -482,15 +480,13 @@ namespace kamite::decomp
         kamite::native::RealEnv env{ram, runtime};
         env.lazy = true;
         env.quiet = kamite::game::guest::quietRounds(*runtime);
-        if (!kamite::game::guest::run(Run, env, ctx))
-            g_held<Run>(ram, ctx, runtime);
+        (void)kamite::game::guest::run(Run, env, ctx);
     }
     template <kamite::game::guest::Body Run>
     void callEntry(uint8_t *ram, R5900Context *ctx, PS2Runtime *runtime)
     {
         kamite::native::RealEnv env{ram, runtime};
-        if (!kamite::game::guest::run(Run, env, ctx))
-            g_held<Run>(ram, ctx, runtime);
+        (void)kamite::game::guest::run(Run, env, ctx);
     }
 
     // A translated function's entry in the fuzzer's plugins.

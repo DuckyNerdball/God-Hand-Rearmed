@@ -13,6 +13,7 @@ Newest first, one line per change; the code comments say how.
 - Fix: a replaced file (the women's more detailed bodies, a mod's) was now and then left out for the game's own.
 - Internal: 13 more of the game's functions are native code.
 - Internal: the log names each recompiled function that still runs although its native is there.
+- Internal: nothing leads to those recompiled functions any more but a save state that was paused in one.
 
 ## December 31, 2026
 

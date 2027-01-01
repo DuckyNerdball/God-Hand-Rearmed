@@ -784,7 +784,7 @@ def pack(args):
             text.append('\n' + t[: m.start()].rstrip() + '\n')
             loops = 'c.loop()' in t or any(int(x, 16) > 64 for x in re.findall(r'c\.copy\(.*, 0x(\w+)u\);', t))
             kind, f = 'callEntry' if 'kGuestCalls' in m[2] else 'loopEntry' if loops else 'leafEntry', f'f{i}<kamite::native::RealEnv>'
-            rows.append(f'    {{"{m[1]}", 0x{i}u, &{kind}<&{f}>, &g_held<&{f}>}},\n')
+            rows.append(f'    {{"{m[1]}", 0x{i}u, &{kind}<&{f}>}},\n')
         text.append(f'}}\n\nextern const Function kCode{p}[{len(ids)}] = {{\n' + ''.join(rows) + '};\n}\n')
         if 'km_' in ''.join(text[3:]):
             text[1] = text[1].replace('decomp/functions.h"\n', 'decomp/functions.h"\n#include "kamite/decomp/ours.h"\n')

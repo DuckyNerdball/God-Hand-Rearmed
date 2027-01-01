@@ -125,11 +125,11 @@ namespace kamite
         return it == g_hooks.end() || it->second.under ? std::string() : it->second.replacedBy;
     }
 
-    bool FunctionHooks::hasNative(uint32_t address) const
+    GuestFunction FunctionHooks::behindObservers(uint32_t address) const
     {
         std::lock_guard<std::mutex> lock(g_mutex);
         const auto it = g_hooks.find(address);
-        return it != g_hooks.end() && it->second.behind != nullptr;
+        return it == g_hooks.end() ? nullptr : it->second.behind ? it->second.behind : it->second.original;
     }
 
     bool FunctionHooks::observeEntry(uint32_t address, std::string name, EntryObserver observer)
@@ -163,9 +163,15 @@ namespace kamite
         }
         else if (it->second.behind && it->second.observers.empty() && !it->second.under)
         {
+            if (!it->second.replacedBy.empty()) // the slot is that feature's: an observer would never run
+            {
+                KM_ERROR(Hook, "cannot observe 0x" << std::hex << address << " (" << name << "): \"" << it->second.replacedBy << "\" replaces it");
+                return false;
+            }
             // A function replaced behind its observers before it had any: the trampoline goes in front of it now.
             if (!m_runtime->replaceFunction(address, &FunctionHooks::observedTrampoline))
                 return false;
+            it->second.binding.reason += " (behind its entry observers)";
         }
         it->second.observers.push_back(std::move(observer));
         publishObservedTable();

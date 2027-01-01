@@ -1159,7 +1159,7 @@ namespace kamite::decomp_fuzz
         for (uint32_t i = 0; i < slots; ++i)
         {
             const uint32_t address = g_ps2RecompiledFunctionTableBase + 4u * i;
-            if (address >= kamite::game::guest::kTrampolineBase && address < kamite::game::guest::kTrampolineBase + 4u * kamite::game::guest::kTrampolines)
+            if (address == kamite::game::guest::kTrampoline)
                 continue;
             if (table[i] && g_functions.size() < 6u && address > 0x100400u && i % 7u == 0u)
                 g_functions.push_back(address);

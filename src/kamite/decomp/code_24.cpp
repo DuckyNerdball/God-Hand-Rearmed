@@ -346,10 +346,10 @@ done:
 }
 
 extern const Function kCode24[5] = {
-    {"InitStateBytes_2478B8", 0x2478B8u, &leafEntry<&f2478B8<kamite::native::RealEnv>>, &g_held<&f2478B8<kamite::native::RealEnv>>},
-    {"cEm00_orbitAnchorBlend", 0x2495E0u, &callEntry<&f2495E0<kamite::native::RealEnv>>, &g_held<&f2495E0<kamite::native::RealEnv>>},
-    {"func_00249770", 0x249770u, &callEntry<&f249770<kamite::native::RealEnv>>, &g_held<&f249770<kamite::native::RealEnv>>},
-    {"cGameObj_placeBeforeAnchor", 0x2498A8u, &callEntry<&f2498A8<kamite::native::RealEnv>>, &g_held<&f2498A8<kamite::native::RealEnv>>},
-    {"func_0024BF20", 0x24BF20u, &callEntry<&f24BF20<kamite::native::RealEnv>>, &g_held<&f24BF20<kamite::native::RealEnv>>},
+    {"InitStateBytes_2478B8", 0x2478B8u, &leafEntry<&f2478B8<kamite::native::RealEnv>>},
+    {"cEm00_orbitAnchorBlend", 0x2495E0u, &callEntry<&f2495E0<kamite::native::RealEnv>>},
+    {"func_00249770", 0x249770u, &callEntry<&f249770<kamite::native::RealEnv>>},
+    {"cGameObj_placeBeforeAnchor", 0x2498A8u, &callEntry<&f2498A8<kamite::native::RealEnv>>},
+    {"func_0024BF20", 0x24BF20u, &callEntry<&f24BF20<kamite::native::RealEnv>>},
 };
 }
