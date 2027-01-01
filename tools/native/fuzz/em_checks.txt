@@ -66,8 +66,7 @@ i 2C2B58 1 16
 q 2DA1F8 f0 f0.1 f-0.1 f0.78539806 f0.7853981 f0.78539813 f0.78539824 f-0.78539806 f-0.78539813 f-0.78539824 f0.9 f-0.9 f-3.2..3.2 f0.7..0.8 f-0.8..-0.7
 
 fn func_00271EB0 0x271EB0 em
-# its original: the function enemy_steps.cpp hitWall wraps (the native goes under the wrapper in play)
-inner
+# its original with the 60 FPS rule round it (enemy_steps.cpp hitWall: asked once a 30 FPS frame)
 F 564:4 264 264 264 265 265 265 223 223 223 21F 220 221 222 223 200 201 20F 224 22F 240 264 265 26A 27E 27F 200 205 20A 20F 214 219 21E 223 228 22D 232 237 23C 241 246 24B 250 255 25A 25F 264 269 26E 273 278 27D
 f 17D0 0..7
 F F0:4 @self+5D0

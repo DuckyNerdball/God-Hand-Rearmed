@@ -14,8 +14,6 @@
 //                                                    caller's frame: 12 bytes unless said)
 //     ra <values>                                    the entry's return address (default 0x100008): for code that tells
 //                                                    its callers apart
-//     inner                                          the original is the function a C++ replace() wraps at the address
-//                                                    (its native goes under the wrapper: native.cpp kUnderHooks)
 //     hold                                           an enemy dispatcher: the step hold's records seeded (seedHold)
 //     objhold                                        an object's update: the objects' step hold seeded (seedObjectHold)
 //     kind                                           an enemy kind's handler: run inside its kind's dispatch (batch E)
@@ -114,7 +112,6 @@ namespace kamite::native_fuzz
             std::vector<Field> fields;
             std::vector<std::pair<int, std::vector<Value>>> args;
             std::vector<Value> ra;
-            bool inner = false;
             // `hold`: an enemy dispatcher's step hold, its records seeded as the update before left them (batch E, Dec 11: the
             // kinds' updates call their mode as a stub, so no handler of theirs changes the state between the halves)
             bool objHold = false;
@@ -218,11 +215,6 @@ namespace kamite::native_fuzz
                 if (k == "leaf" && !out.empty())
                 {
                     out.back().leaf = true;
-                    continue;
-                }
-                if (k == "inner" && !out.empty())
-                {
-                    out.back().inner = true;
                     continue;
                 }
                 if (k == "hold" && !out.empty())
@@ -684,8 +676,6 @@ namespace kamite::native_fuzz
                     kamite::native::RealEnv env{g_ram, &runtime};
                     o.ran = kamite::native::runNative(*native, native->runReal, env, &ctx) && o.ran;
                 }
-                else if (const auto wrapped = spec.inner ? FunctionHooks::instance().original(spec.address) : nullptr)
-                    wrapped(g_ram, &ctx, &runtime);
                 else
                     g_table[(spec.address - g_ps2RecompiledFunctionTableBase) >> 2](g_ram, &ctx, &runtime);
                 o.shared |= kamite::game::rate::halved::motionSharedIn(kSelf, even + static_cast<uint32_t>(half)) ? 1u << half : 0u;

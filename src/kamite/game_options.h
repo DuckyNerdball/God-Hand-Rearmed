@@ -45,6 +45,13 @@ namespace kamite
     // tensionPressDone, which says once more whether it does.
     bool tensionEnds(uint32_t mode, uint32_t flags);
     bool tensionPressDone();
+    // cActionButton_setCommandList's list (game/events/action_buttons.cpp), before it is taken over: Ball Buster's plate for the roulette's
+    // target. True: Cycle Roulette Target only wanted the wheel's greying from it, which is done; no prompt is made.
+    bool wheelCommands(uint8_t *rdram, uint32_t kind, uint32_t list, uint32_t count);
+    // cHeatSys_GetHeatLv's caller at `ra` is that press: yes at once for one that ends the unleash; else its level, and with Off the Cuff one
+    // for any tension (`gauge`).
+    bool tensionPlaces(uint32_t ra);
+    uint32_t tensionLevel(uint8_t *rdram, uint32_t ra, uint32_t level, float gauge);
     // ... Gene's update 0x108AB0 (its hook and its C): cHeatSys's mode as his guard sees it, 0 for an Off the Cuff unleash from below full.
     uint32_t tensionGuardMode(const uint8_t *rdram, uint32_t mode);
     // ... inside func_0030FE68, the object factory: the number whose class an object gets (LiftChairs: a chair, bar stool or sign is built as a crate).

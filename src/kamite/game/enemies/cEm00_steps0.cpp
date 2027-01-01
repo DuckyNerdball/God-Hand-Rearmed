@@ -13,6 +13,7 @@
 
 #include "kamite/enemy_view.h"
 #include "kamite/game/enemies/enemy_handler.h"
+#include "kamite/npc_tools.h"
 
 #include <bit>
 
@@ -2444,6 +2445,7 @@ namespace kamite::game::enemies
 
             void run()
             {
+                const npc_tools::StandsStill dummy(B::kReal ? this->env.ram : nullptr, this->self); // F2 > NPCs: AI off, the locked target
                 const uint32_t flags = this->u32(0x16D0u);
                 const uint32_t current = this->u8(0x2F6u);
                 this->u32(0x16D0u) = flags | 0x400u;

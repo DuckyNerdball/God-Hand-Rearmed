@@ -18,7 +18,7 @@
 //     matrix: it stands on its origin.
 //   The preview's colours: give red (0x808080FF), take green; here attack red, hurt blue, inactive dimmed.
 //
-// Collection: the hook km_hitbox_collect at 0x30EF34, the instruction after Move()'s call of func_002B9D58, on the
+// Collection: in Move() (0x30EEE8; its C: km_hitbox_collect), right after its call of func_002B9D58, on the
 // game thread. Each shape becomes line segments in world space, projected with the last world-to-screen matrix
 // cCamera_update built (camera.cpp's km_cam_matrix hook: the previous frame's, which is the camera that drew the
 // poses these shapes were built from - the game's hit tests run one frame behind its picture, and so does the
@@ -738,7 +738,7 @@ namespace kamite::hitbox_overlay
             g_sentNoLabels = false;
         }
 
-        void collect(uint8_t *rdram, R5900Context *, PS2Runtime *)
+        void collect(uint8_t *rdram)
         {
             g_collected = true;
             applyToggles(rdram);
@@ -770,6 +770,8 @@ namespace kamite::hitbox_overlay
         }
     }
 
+    void collectShapes(uint8_t *rdram) { collect(rdram); }
+
     void onFrame()
     {
         // Move() did not run last frame (title screen, a menu that stops the game): the overlay would keep the last lines.
@@ -788,7 +790,9 @@ namespace kamite::hitbox_overlay
 
     void install()
     {
-        ps2xRegisterHostHook("km_hitbox_collect", &collect);
+#ifdef KAMITE_RATE_LAB
+        ps2xRegisterHostHook("km_hitbox_collect", [](uint8_t *rdram, R5900Context *, PS2Runtime *) { collect(rdram); }); // the recompiled Move()'s
+#endif
     }
 
     void drawPanel(const Ps2xUi *ui)

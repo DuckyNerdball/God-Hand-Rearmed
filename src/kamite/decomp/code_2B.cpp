@@ -2,6 +2,7 @@
 // god-hand-decomp, its authors' work, MIT: LICENSE beside this file.
 #include "kamite/decomp/code.h"
 #include "kamite/decomp/functions.h"
+#include "kamite/decomp/ours.h"
 
 namespace kamite::decomp
 {
@@ -5428,6 +5429,65 @@ bool f2B4E48(Env &env, R5900Context *ctx)
         t = t + 172u;
     }
     result = 1;
+    goto done;
+    c.noResult();
+done:
+    c.returnI(result);
+    return c.leave();
+}
+
+// ---- edits/2B4EC8.c
+
+// cMovie_GetStatus
+template <class Env>
+bool f2B4EC8(Env &env, R5900Context *ctx)
+{
+    Code<Env> c(env, ctx, 0x10u);
+    [[maybe_unused]] const uint32_t sp = c.sp;
+    uint32_t self{};
+    uint32_t handle{};
+    uint32_t track{};
+    uint32_t t1{};
+    int32_t result{};
+    int32_t t2{};
+    int32_t t3{};
+    int32_t t4{};
+    int32_t t5{};
+    int32_t t6{};
+    int32_t t7{};
+    self = static_cast<uint32_t>(c.arg(0));
+    handle = static_cast<uint32_t>(c.arg(1));
+    c.call(0x2B4F98u, 0x2B4ED8u, {I(self), I(handle)}); // func_002B4F98
+    t1 = static_cast<uint32_t>(c.v0());
+    track = t1;
+    if (track == 0x0u)
+    {
+        t2 = km_movie_status(c, static_cast<int32_t>(handle), 0);
+        result = t2;
+        goto done;
+    }
+    c.call(0x2D4210u, 0x2B4EE8u, {I(track)}); // func_002D4210
+    t3 = static_cast<int32_t>(c.v0());
+    switch (t3)
+    {
+        case 1:;
+        t4 = km_movie_status(c, static_cast<int32_t>(handle), 1);
+        result = t4;
+        goto done;
+        case 2:;
+        t5 = km_movie_status(c, static_cast<int32_t>(handle), 2);
+        result = t5;
+        goto done;
+        case 0:;
+        case 3:;
+        case 4:;
+        case 5:;
+        t6 = km_movie_status(c, static_cast<int32_t>(handle), 3);
+        result = t6;
+        goto done;
+    }
+    t7 = km_movie_status(c, static_cast<int32_t>(handle), 0);
+    result = t7;
     goto done;
     c.noResult();
 done:
@@ -18753,7 +18813,7 @@ done:
 }
 }
 
-extern const Function kCode2B[394] = {
+extern const Function kCode2B[395] = {
     {"cMessDrawFont_execCommand", 0x2B0028u, &callEntry<&f2B0028<kamite::native::RealEnv>>, &g_held<&f2B0028<kamite::native::RealEnv>>},
     {"func_002B00A0", 0x2B00A0u, &callEntry<&f2B00A0<kamite::native::RealEnv>>, &g_held<&f2B00A0<kamite::native::RealEnv>>},
     {"func_002B0208", 0x2B0208u, &callEntry<&f2B0208<kamite::native::RealEnv>>, &g_held<&f2B0208<kamite::native::RealEnv>>},
@@ -18886,6 +18946,7 @@ extern const Function kCode2B[394] = {
     {"cMovie_Stop", 0x2B4D68u, &callEntry<&f2B4D68<kamite::native::RealEnv>>, &g_held<&f2B4D68<kamite::native::RealEnv>>},
     {"cMovie_stopAllTracks", 0x2B4DA8u, &callEntry<&f2B4DA8<kamite::native::RealEnv>>, &g_held<&f2B4DA8<kamite::native::RealEnv>>},
     {"cMovie_isIdle", 0x2B4E48u, &callEntry<&f2B4E48<kamite::native::RealEnv>>, &g_held<&f2B4E48<kamite::native::RealEnv>>},
+    {"cMovie_GetStatus", 0x2B4EC8u, &callEntry<&f2B4EC8<kamite::native::RealEnv>>, &g_held<&f2B4EC8<kamite::native::RealEnv>>},
     {"func_002B4F38", 0x2B4F38u, &loopEntry<&f2B4F38<kamite::native::RealEnv>>, &g_held<&f2B4F38<kamite::native::RealEnv>>},
     {"func_002B4F78", 0x2B4F78u, &leafEntry<&f2B4F78<kamite::native::RealEnv>>, &g_held<&f2B4F78<kamite::native::RealEnv>>},
     {"func_002B4F98", 0x2B4F98u, &loopEntry<&f2B4F98<kamite::native::RealEnv>>, &g_held<&f2B4F98<kamite::native::RealEnv>>},

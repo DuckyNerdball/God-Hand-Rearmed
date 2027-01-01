@@ -12,8 +12,9 @@ struct Ps2xUi;
 
 namespace kamite::hitbox_overlay
 {
-    // Before the game loop: registers the collection hook (km_hitbox_collect, recomp/kamite.toml).
     void install();
+    // Move() has just tested the damage shapes (its C: km_hitbox_collect): they are read as the game tested them. Game thread.
+    void collectShapes(uint8_t *rdram);
     // The Debug tab's "Hitboxes" section (debug_tools.cpp draws it between its own sections). GS thread.
     void drawPanel(const Ps2xUi *ui);
     // cCamera_update built a world-to-screen matrix (camera.cpp's km_cam_matrix hook): the one the overlay projects

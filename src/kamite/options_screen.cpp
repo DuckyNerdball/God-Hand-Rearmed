@@ -2880,14 +2880,13 @@ namespace kamite::options_screen
         template <int N>
         void openHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
-            const uint32_t self = GPR_U32(ctx, 4);
-            g_original[N][0](rdram, ctx, runtime);
-            g_screen[N] = Screen{self};
+            g_screen[N] = Screen{GPR_U32(ctx, 4)};
             g_titleSwitch = TitleSwitch{};
             if (!g_iniPath.empty() && !g_ini.load(g_iniPath))
                 KM_WARN(Game, "options screen: could not read GHR.ini");
             if (frozenView(N))
                 enterFrozen();
+            g_original[N][0](rdram, ctx, runtime);
         }
 
         // The screen goes: what waits is applied now.
@@ -3354,7 +3353,7 @@ namespace kamite::options_screen
                 patchWall(N, self);
             if (mode(self) != 0)
             {
-                g_original[N][2](rdram, ctx, runtime);
+                runWhole(g_original[N][2], rdram, ctx, runtime);
                 // The game's own modes over our wall: its row names and values (and the cursor) would float on it.
                 for (int id = 0; id <= k.hideUpTo; ++id)
                     setHidden(idEntry(self, id), true);
@@ -3741,7 +3740,7 @@ namespace kamite::options_screen
                 }
             }
             const uint32_t result = rd32(self + kResult);
-            g_pauseOriginal[3](rdram, ctx, runtime);
+            runWhole(g_pauseOriginal[3], rdram, ctx, runtime);
             if (static_cast<int8_t>(*at(self + kPauseCursor)) != kPauseExitRow || pressed)
                 g_pauseArmed = false;
             if (rd32(self + kResult) != result && g_pauseShown)
@@ -3754,7 +3753,7 @@ namespace kamite::options_screen
         void pauseUpdateHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
             const uint32_t self = GPR_U32(ctx, 4) & PS2_RAM_MASK;
-            g_pauseOriginal[2](rdram, ctx, runtime);
+            runWhole(g_pauseOriginal[2], rdram, ctx, runtime);
             if (!valid(self, 0x2A4u) || static_cast<int8_t>(*at(self + kPauseCursor)) != kPauseExitRow || caseRun())
                 return;
             writeMenuText(kQuitText, main_menu::wanted() ? "Main menu" : "Quit game", 0x20u);
@@ -3772,9 +3771,8 @@ namespace kamite::options_screen
             }
         }
 
-        void pauseDrawHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        void pauseHints()
         {
-            g_pauseOriginal[4](rdram, ctx, runtime);
             if (!g_pauseMoved)
             {
                 if (g_pauseShown)
@@ -3800,6 +3798,12 @@ namespace kamite::options_screen
                                       static_cast<uint32_t>(g_strings.size()));
             g_pauseShown = true;
             g_lineHintsShown = false;
+        }
+
+        void pauseDrawHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        {
+            pauseHints();
+            g_pauseOriginal[4](rdram, ctx, runtime);
         }
 
         template <int N>

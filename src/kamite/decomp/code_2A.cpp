@@ -5595,6 +5595,46 @@ done:
     return c.leave();
 }
 
+// ---- edits/2A9BC0.c
+
+// cHeatSys_GetHeatLv
+template <class Env>
+bool f2A9BC0(Env &env, R5900Context *ctx)
+{
+    Code<Env> c(env, ctx, 0x0u);
+    [[maybe_unused]] const uint32_t sp = c.sp;
+    uint32_t self{};
+    float cur{};
+    float threshold{};
+    int32_t t1{};
+    int32_t result{};
+    int32_t t2{};
+    self = static_cast<uint32_t>(c.arg(0));
+    cur = c.f32((self + 0x4u));
+    threshold = c.f32((self + 0xCu));
+    t1 = km_tension_places(c);
+    if (t1 != 0)
+    {
+        result = 1;
+        goto done;
+    }
+    if (flt(cur, threshold))
+    {
+        c.put32((self + 0x14u), 0);
+    }
+    else
+    {
+        c.put32((self + 0x14u), 1);
+    }
+    t2 = km_tension_level(c, c.s32((self + 0x14u)), cur);
+    result = t2;
+    goto done;
+    c.noResult();
+done:
+    c.returnI(result);
+    return c.leave();
+}
+
 // ---- src/cod/002a9bf0.c
 
 // cHeatSys_UpdateHeatMax
@@ -12306,7 +12346,7 @@ done:
 }
 }
 
-extern const Function kCode2A[232] = {
+extern const Function kCode2A[233] = {
     {"func_002A02D0", 0x2A02D0u, &callEntry<&f2A02D0<kamite::native::RealEnv>>, &g_held<&f2A02D0<kamite::native::RealEnv>>},
     {"func_002A0608", 0x2A0608u, &callEntry<&f2A0608<kamite::native::RealEnv>>, &g_held<&f2A0608<kamite::native::RealEnv>>},
     {"classCFILTER_TAG_Filter_main", 0x2A0940u, &callEntry<&f2A0940<kamite::native::RealEnv>>, &g_held<&f2A0940<kamite::native::RealEnv>>},
@@ -12408,6 +12448,7 @@ extern const Function kCode2A[232] = {
     {"cHeatSys_AddHeatGage", 0x2A9978u, &callEntry<&f2A9978<kamite::native::RealEnv>>, &g_held<&f2A9978<kamite::native::RealEnv>>},
     {"cHeatSys_SubHeatGage", 0x2A9AD0u, &callEntry<&f2A9AD0<kamite::native::RealEnv>>, &g_held<&f2A9AD0<kamite::native::RealEnv>>},
     {"cHeatSys_UpdateHeatLv", 0x2A9B50u, &callEntry<&f2A9B50<kamite::native::RealEnv>>, &g_held<&f2A9B50<kamite::native::RealEnv>>},
+    {"cHeatSys_GetHeatLv", 0x2A9BC0u, &leafEntry<&f2A9BC0<kamite::native::RealEnv>>, &g_held<&f2A9BC0<kamite::native::RealEnv>>},
     {"cHeatSys_UpdateHeatMax", 0x2A9BF0u, &callEntry<&f2A9BF0<kamite::native::RealEnv>>, &g_held<&f2A9BF0<kamite::native::RealEnv>>},
     {"cHeatSys_SetHeatGage", 0x2A9C58u, &callEntry<&f2A9C58<kamite::native::RealEnv>>, &g_held<&f2A9C58<kamite::native::RealEnv>>},
     {"func_002A9C90", 0x2A9C90u, &leafEntry<&f2A9C90<kamite::native::RealEnv>>, &g_held<&f2A9C90<kamite::native::RealEnv>>},

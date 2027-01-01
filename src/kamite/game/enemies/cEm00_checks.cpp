@@ -11,6 +11,7 @@
 // (km_rate_em_wall_from, enemy_steps.cpp hitWallFrom).
 
 #include "kamite/game/enemies/enemy_handler.h"
+#include "kamite/game/enemies/enemy_steps.h"
 
 namespace kamite::game::enemies
 {
@@ -370,6 +371,14 @@ namespace kamite::game::enemies
             ee::setS32(ctx, ee::v0, h.run());
             return h.leave();
         }
+
+        bool knockWall(RealEnv &env, R5900Context *ctx)
+        {
+            if (!wallTestLater(env.ram, ee::u32(ctx, ee::a0)))
+                return check<KnockWall>(env, ctx);
+            ee::setS32(ctx, ee::v0, 0u);
+            return returnToCaller(ctx);
+        }
     }
 
     void registerChecksNatives()
@@ -382,6 +391,6 @@ namespace kamite::game::enemies
         };
         add("func_0024BB68", 0x24BB68u, 0x238u, &guest::onFiber<&check<WallJump, RealEnv>>, &check<WallJump, ShadowEnv>);
         add("func_0024BDA0", 0x24BDA0u, 0x180u, &guest::onFiber<&check<JumpPointJump, RealEnv>>, &check<JumpPointJump, ShadowEnv>);
-        add("func_00271EB0", 0x271EB0u, 0x6C0u, &guest::onFiber<&check<KnockWall, RealEnv>>, &check<KnockWall, ShadowEnv>);
+        add("func_00271EB0", 0x271EB0u, 0x6C0u, &guest::onFiber<&knockWall>, &check<KnockWall, ShadowEnv>);
     }
 }

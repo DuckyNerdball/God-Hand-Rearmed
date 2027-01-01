@@ -436,7 +436,6 @@ G s+3CA4:4 A20..A2F
 # Gene is object A (life +54A, position pointer a+F0 -> a+400); the enemy's position is s+800; the held object (+6EC) is s+9100; the enemy
 # the probe finds is s+9400 (its vtable s+9800: the entry at +68 = {delta, function} -> the NoOp at 0x100318)
 fn func_00211C08 0x211C08 em
-inner
 f 2F6:1 0 0 0 1 1 1 2 2 2 3 3 4 FF
 f 16D0 0 400 8000 FFFFFFFF
 f 16D4 0 1 100000 8000000 8000000 4000000 8000001 FFFFFFFF
@@ -1476,7 +1475,6 @@ G s+3CA4:4 A20..A2F
 
 # the tables: steps 0 and 2, every kind
 fn func_00211C08_tables 0x211C08 em
-inner
 f 2F6:1 0 0 2 2
 f 16D0 0 400 8000 FFFFFFFF
 f 16D4 0 1 100000 8000000 8000000 4000000 8000001 FFFFFFFF

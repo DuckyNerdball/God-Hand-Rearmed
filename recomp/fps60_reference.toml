@@ -11788,3 +11788,9 @@ flag = "frame_hook"
 address = "0x002AC8CC"
 value = "0xAFA00000"
 flag = "frame_hook"
+# Move(), the instruction after its call of func_002B9D58 (the collision manager's update and hit tests): the hitbox
+# overlay reads the shapes as the game just tested them (hitbox_overlay.cpp).
+[[patches.hooks]]
+address = "0x0030EF34"
+hook = "km_hitbox_collect"
+flag = "frame_hook"

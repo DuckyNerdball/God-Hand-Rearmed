@@ -4,6 +4,7 @@
 #include "kamite/log.h"
 #include "kamite/module_registry.h"
 #include "kamite/sha256.h"
+#include "runtime/ee_scheduler.h"
 #include "runtime/ps2_save_state.h"
 // Guest RAM ranges the runtime reserves for itself (RPC/TLS/boot-mode pools, callback stacks, legacy pools); only
 // constants, checked against the DLL slot hole below.
@@ -273,6 +274,17 @@ namespace kamite
         for (const EntryObserver &observer : entry->observers)
             observer(rdram, ctx, runtime);
         entry->original(rdram, ctx, runtime);
+    }
+
+    void runWhole(GuestFunction function, uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+    {
+        struct Whole
+        {
+            EeScheduler &scheduler;
+            explicit Whole(EeScheduler &s) : scheduler(s) { scheduler.beginHostCall(); }
+            ~Whole() { scheduler.endHostCall(); } // a wait after all is a throw
+        } whole(runtime->eeScheduler());
+        function(rdram, ctx, runtime);
     }
 
     void FunctionHooks::logBindings() const

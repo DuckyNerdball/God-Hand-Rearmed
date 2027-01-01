@@ -30,8 +30,12 @@ namespace kamite::punish_fit
     inline constexpr uint32_t kRewriteArea = 0x00810000u;
     inline constexpr uint32_t kRewriteAreaEnd = 0x00860000u;
 
-    // Wraps the pair placement, observes motion starts, loads the fits; they act while [Game] BuckBreaker is on.
+    // Observes motion starts, loads the fits; they act while [Game] BuckBreaker is on.
     void install(PS2Runtime &runtime, const std::filesystem::path &exeDir);
+    // The pair's placement, inside func_001299F0 (km_punish_place, km_punish_placed: tools/decomp/edits.txt): `ra` its caller, `mode` and `turn`
+    // its arguments. Before it: the turn it is to use; once Gene stands: the fit's offsets.
+    float place(uint8_t *rdram, uint32_t ra, uint32_t gene, uint32_t enemy, uint32_t mode, float turn);
+    void placed(uint8_t *rdram);
     // Buck Breaker switched live (buck_breaker::setEnabled): a punish under way keeps the setting it began with.
     void setEnabled(bool on);
 

@@ -13,6 +13,7 @@
 
 #include "kamite/enemy_view.h"
 #include "kamite/game/enemies/enemy_handler.h"
+#include "kamite/npc_tools.h"
 
 namespace kamite::game::enemies
 {
@@ -3513,7 +3514,16 @@ namespace kamite::game::enemies
             Decide<Env> h(env, ctx);
             if (!h.begin())
                 return false;
-            ee::setS32(ctx, ee::v0, h.run());
+            uint32_t chosen = 0u;
+            if constexpr (!std::is_same_v<Env, RealEnv>)
+                chosen = h.run();
+            else if (!npc_tools::attackWithheld(env.ram, h.self)) // F2 > NPCs: AI off
+            {
+                chosen = h.run();
+                if (chosen != 0u)
+                    npc_tools::attackChosen(h.self);
+            }
+            ee::setS32(ctx, ee::v0, chosen);
             return h.leave();
         }
     } // namespace

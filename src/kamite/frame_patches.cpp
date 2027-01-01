@@ -665,23 +665,6 @@ namespace kamite
             game::rate::hold::requestMade(rdram, Fn, args);
         }
         void handlerEnd(uint8_t *rdram, R5900Context *, PS2Runtime *) { game::rate::hold::handlerEnd(rdram); }
-        // A guest function run to its end on a copy of the registers (game_options.cpp callGuest).
-        void callGuest(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t address, uint32_t a0, float f12)
-        {
-            if (!runtime || !runtime->hasFunction(address))
-                return;
-            PS2Runtime::RecompiledFunction fn = runtime->lookupFunction(address);
-            if (!fn)
-                return;
-            const R5900Context saved = *ctx;
-            SET_GPR_U32(ctx, 4, a0);
-            ctx->f[12] = f12;
-            ctx->pc = address; // a hooked function finds its hook by the pc (game_options.cpp callGuest)
-            runtime->eeScheduler().beginHostCall();
-            fn(rdram, ctx, runtime);
-            runtime->eeScheduler().endHostCall();
-            *ctx = saved;
-        }
         // moveMotion (0x157C18), the game's own 60 Hz code, at 60 (family 5b, Nov 1; case shockwave30: Shockwave's slow
         // window ended 2 frames early, the enemies' long motions 2-3 frames short in every Shockwave case).
         // 1. Speed keys: func_2C7FD0 sets +0x440 = 1.0 or the speed of the motion's key span holding frame +0x430 (u16
@@ -1652,14 +1635,15 @@ namespace kamite
                 ctx->pc = GPR_U32(ctx, 31);
                 return;
             }
-            g_origMoveBust(rdram, ctx, runtime);
-            if (live)
-                if (const uint32_t part = bustPart(rdram, obj))
-                {
-                    BustHold &h = g_bustHold[obj];
-                    std::memcpy(&h.angle, &ram8(rdram, part + 0x100u), 4);
-                    h.frame = frame30(rdram);
-                }
+            if (!live)
+                return g_origMoveBust(rdram, ctx, runtime);
+            runWhole(g_origMoveBust, rdram, ctx, runtime);
+            if (const uint32_t part = bustPart(rdram, obj))
+            {
+                BustHold &h = g_bustHold[obj];
+                std::memcpy(&h.angle, &ram8(rdram, part + 0x100u), 4);
+                h.frame = frame30(rdram);
+            }
         }
 
         // ColiseumBattle_StepResult (0x1EF180, a0 = the ring's battle object, +0x8 its sub-step): the round's end (the
@@ -1667,29 +1651,34 @@ namespace kamite
         // sub-steps 0..9 are frame-counted, so on the frames between the 30 FPS ones only the common tail runs
         // (NoOp_1F0490, the UI's move 0x1F28F0 and trans 0x1F2990 on +0x60): the UI is still drawn every frame. The
         // tally (5) still runs at once when its skip buttons (GameWork +0x1A0 trg, the mask at 0x1EF494) are pressed,
-        // so no press is lost; 10 waits for a press, so it runs every frame.
+        // so no press is lost; 10 waits for a press, so it runs every frame. In its C: km_ring_steps (ringSteps below).
+#ifdef KAMITE_RATE_LAB
+        constexpr uint32_t kRingResult = 0x1EF180u, kRingFrame = 0x60u, kRingTail = 0x1EF710u; // its stack frame, the return of its tail's first call
         GuestFunction g_origRingResult = nullptr;
-        void ringResult(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        void ringResult(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime) // round the recompiled original
         {
             const uint32_t self = GPR_U32(ctx, 4);
-            if (g_fps60 && ctx->pc == 0x1EF180u && self >= 0x100000u && self < PS2_RDRAM_SIZE - 0x100u && thinkSkipped(rdram))
+            uint32_t step = 0;
+            uint64_t trg = 0;
+            std::memcpy(&step, &ram8(rdram, self + 0x8u), sizeof(step));
+            std::memcpy(&trg, &ram8(rdram, 0x747640u), sizeof(trg));
+            if (ctx->pc != kRingResult || ringSteps(step, trg, gameFrames(rdram)))
+                return g_origRingResult(rdram, ctx, runtime);
+            // the original's own tail: its calls, return addresses and cycles
+            const uint32_t ra = GPR_U32(ctx, 31), sp = GPR_U32(ctx, 29);
+            SET_GPR_U32(ctx, 29, sp - kRingFrame);
+            constexpr uint32_t kTail[3][3] = {{0x1F0490u, 0u, kRingTail}, {0x1F28F0u, 0x60u, kRingTail + 8u}, {0x1F2990u, 0x60u, kRingTail + 16u}};
+            for (const auto &[function, offset, site] : kTail)
             {
-                uint32_t step = 0;
-                std::memcpy(&step, &ram8(rdram, self + 0x8u), sizeof(step));
-                uint64_t trg = 0;
-                std::memcpy(&trg, &ram8(rdram, 0x747640u), sizeof(trg));
-                const bool skipPressed = step == 5u && (trg & (0xF000ull << 20)) != 0u;
-                if (step < 10u && !skipPressed)
-                {
-                    callGuest(rdram, ctx, runtime, 0x1F0490u, self, 0.0f);
-                    callGuest(rdram, ctx, runtime, 0x1F28F0u, self + 0x60u, 0.0f);
-                    callGuest(rdram, ctx, runtime, 0x1F2990u, self + 0x60u, 0.0f);
-                    ctx->pc = GPR_U32(ctx, 31);
-                    return;
-                }
+                SET_GPR_U32(ctx, 4, self + offset);
+                SET_GPR_U32(ctx, 31, site);
+                (void)runtime->callGuestFunction(rdram, ctx, function, function, site);
             }
-            g_origRingResult(rdram, ctx, runtime);
+            SET_GPR_U32(ctx, 29, sp);
+            SET_GPR_U32(ctx, 31, ra);
+            ctx->pc = ra;
         }
+#endif
 
         // 60 FPS half-frame poses (Nov 8; Buck Breaker's checks: Gene's elbow in the Stinger's slam, em00 motion 815
         // bone 14 at frame 54.5, 31.6 deg off its path). The motions key each bone as three Euler angles (R = Rz Ry
@@ -3527,7 +3516,7 @@ namespace kamite
             g_origChkHit = nullptr;
             KM_WARN(Game, "fps60: cCollisionSolidManage_ChkHit is not hookable");
         }
-        // The custom ID UI animator and the ring's round end on the 30 FPS grid (customIdMain, ringResult).
+        // The custom ID UI animator on the 30 FPS grid (customIdMain).
         if (!runtime.hasFunction(0x2D5DE0u) || !(g_origCustomIdMain = runtime.lookupFunction(0x2D5DE0u)) ||
             !FunctionHooks::instance().replace(0x2D5DE0u, "CustomIDWork_Main (60 FPS UI animations)", &customIdMain,
                                                ReplacementStatus::Native, "60 FPS: one animation step per 30 FPS frame"))
@@ -3543,13 +3532,11 @@ namespace kamite
             KM_WARN(Game, "fps60: cObjSimple_MoveBust is not hookable");
         }
         game::enemies::installEnemySteps(runtime);
-        if (!runtime.hasFunction(0x1EF180u) || !(g_origRingResult = runtime.lookupFunction(0x1EF180u)) ||
-            !FunctionHooks::instance().replace(0x1EF180u, "ColiseumBattle_StepResult (60 FPS round end)", &ringResult,
-                                               ReplacementStatus::Native, "60 FPS: the round end's steps per 30 FPS frame"))
-        {
-            g_origRingResult = nullptr;
-            KM_WARN(Game, "fps60: ColiseumBattle_StepResult is not hookable");
-        }
+#ifdef KAMITE_RATE_LAB
+        if (!decomp::holds(kRingResult) && (g_origRingResult = runtime.lookupFunction(kRingResult)))
+            FunctionHooks::instance().replace(kRingResult, "ColiseumBattle_StepResult (60 FPS round end)", &ringResult, ReplacementStatus::Native,
+                                              "60 FPS: the round end's steps per 30 FPS frame");
+#endif
         // Half-frame poses on the arc between whole frames (motionPoseSmooth). Chains with game_options' wrapper of the
         // same function (the roulette's replayed opening), whichever installs first.
         if (!runtime.hasFunction(kMotionPose) || !(g_origMotionPose = runtime.lookupFunction(kMotionPose)) ||
@@ -3653,6 +3640,11 @@ namespace kamite
     uint32_t gameRoll(uint8_t *rdram, uint32_t ra, uint32_t drawn, bool real) { return rollValue(rdram, game::guest::siteOf(ra), drawn, real); }
 
     void rollingObject(uint32_t object) { g_randObject = object; }
+
+    bool ringSteps(uint32_t step, uint64_t pressed, uint32_t frame)
+    {
+        return game::rate::subStepAt(frame) == 0u || step >= 10u || (step == 5u && (pressed & (0xF000ull << 20)) != 0u);
+    }
 
 #ifdef KAMITE_RATE_LAB
     void drawFrameStateForTests(uint8_t *rdram, uint32_t gene, uint32_t second, uint32_t site, uint32_t (*random)())

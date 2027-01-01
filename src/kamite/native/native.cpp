@@ -250,12 +250,9 @@ namespace kamite::native
     namespace
     {
         // Natives that run under the features' hooks at their address (rung 4 M4, K's round 1: the pose under
-        // frame_patches', game_options' and style_pose's wrappers): the slot keeps FunctionHooks' trampoline from boot.
-        // 0x23D7D0 / 0x211C08: the enemies' idle choosers and 0x262AA8 their attack decision under npc_tools' AI off; 0x271EB0
-        // the knock-backs' wall test under enemy_steps' once-a-30-FPS-frame wrapper; 0x14F928 the motion's movement under Strafing Tiger's;
-        // 0x1F7900 the action button's command list under Cycle Roulette Target's (tools/native/hook_clash.py lists such
-        // addresses).
-        constexpr uint32_t kUnderHooks[] = {0x158328u, 0x23D7D0u, 0x262AA8u, 0x271EB0u, 0x211C08u, 0x14F928u, 0x1F7900u};
+        // frame_patches', game_options', style_pose's and strafing_tiger's wrappers): the slot keeps FunctionHooks' trampoline from boot.
+        // (tools/native/hook_clash.py lists such addresses. The others that stood here have their rule inside the native since Jan 1, 2027.)
+        constexpr uint32_t kUnderHooks[] = {0x158328u};
         template <size_t I>
         void underHooksEntry(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
@@ -268,19 +265,17 @@ namespace kamite::native
         (void)runtime;
         if (!FunctionHooks::instance().keepUnderHooks(kUnderHooks[0], "func_00158328 (motion pose)", &underHooksEntry<0>))
             std::fprintf(stderr, "[native] func_00158328: its natives can't go under its hooks\n");
-        if (!FunctionHooks::instance().keepUnderHooks(kUnderHooks[1], "cEm00_idleChooseNext", &underHooksEntry<1>))
-            std::fprintf(stderr, "[native] func_0023D7D0: its native can't go under its hooks\n");
-        if (!FunctionHooks::instance().keepUnderHooks(kUnderHooks[2], "func_00262AA8 (attack decision)", &underHooksEntry<2>))
-            std::fprintf(stderr, "[native] func_00262AA8: its native can't go under its hooks\n");
-        if (!FunctionHooks::instance().keepUnderHooks(kUnderHooks[3], "func_00271EB0 (wall test)", &underHooksEntry<3>))
-            std::fprintf(stderr, "[native] func_00271EB0: its native can't go under its hooks\n");
-        if (!FunctionHooks::instance().keepUnderHooks(kUnderHooks[4], "func_00211C08 (idle chooser)", &underHooksEntry<4>))
-            std::fprintf(stderr, "[native] func_00211C08: its native can't go under its hooks\n");
-        if (!FunctionHooks::instance().keepUnderHooks(kUnderHooks[5], "cObjBase_addNullSpeed", &underHooksEntry<5>))
-            std::fprintf(stderr, "[native] cObjBase_addNullSpeed: its native can't go under its hooks\n");
-        if (!FunctionHooks::instance().keepUnderHooks(kUnderHooks[6], "cActionButton_setCommandList", &underHooksEntry<6>))
-            std::fprintf(stderr, "[native] cActionButton_setCommandList: its native can't go under its hooks\n");
     }
+
+#ifdef KAMITE_RATE_LAB
+    bool switchedOff(const char *name, uint32_t address, const char *subsystem)
+    {
+        const char *off = std::getenv("KAMITE_NATIVE_OFF");
+        NativeFunction fn{};
+        fn.name = name, fn.address = address, fn.subsystem = subsystem;
+        return off && *off && listed(lower(off), fn);
+    }
+#endif
 
     void registerFunction(const NativeFunction &function)
     {

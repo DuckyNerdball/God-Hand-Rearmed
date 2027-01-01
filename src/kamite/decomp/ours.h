@@ -4,6 +4,7 @@
 #include "kamite/decomp/code.h"
 #include "kamite/buck_breaker.h"
 #include "kamite/debug_tools.h"
+#include "kamite/file_layer.h"
 #include "kamite/frame_patches.h"
 #include "kamite/game/camera/camera_rules.h"
 #include "kamite/game/countdown_notes.h"
@@ -11,9 +12,14 @@
 #include "kamite/game/game_native.h"
 #include "kamite/game/halved_rate.h"
 #include "kamite/game_options.h"
+#include "kamite/gene_costume.h"
+#include "kamite/hitbox_overlay.h"
 #include "kamite/hud_layout.h"
+#include "kamite/jukebox.h"
 #include "kamite/menu_buttons.h"
+#include "kamite/movie_watchdog.h"
 #include "kamite/olivia_player.h"
+#include "kamite/punish_fit.h"
 #include "kamite/sprint_traversal.h"
 #include "kamite/style_presets.h"
 #include "kamite/widescreen.h"
@@ -351,7 +357,17 @@ namespace kamite::decomp
     {
         return kamite::tensionPressDone() ? 1 : 0;
     }
-    // Buck Breaker (buck_breaker.h)
+    template <class C>
+    int32_t km_tension_places(C &c) // cHeatSys_GetHeatLv is asked by the R2 press that ends the unleash: yes
+    {
+        return kamite::tensionPlaces(c.ra) ? 1 : 0;
+    }
+    template <class C>
+    int32_t km_tension_level(C &c, int32_t level, float gauge) // ... and by one that starts it: Off the Cuff
+    {
+        return static_cast<int32_t>(kamite::tensionLevel(c.env.ram, c.ra, static_cast<uint32_t>(level), gauge));
+    }
+    // Buck Breaker (buck_breaker.h, punish_fit.h)
     template <class C>
     int32_t km_punish_number(C &c, int32_t number, uint32_t enemy)
     {
@@ -361,6 +377,16 @@ namespace kamite::decomp
     int32_t km_prompt_message(C &c, int32_t message, uint32_t entry)
     {
         return kamite::buck_breaker::promptMessage(c.env.ram, message, entry);
+    }
+    template <class C>
+    float km_punish_place(C &c, uint32_t gene, uint32_t enemy, int32_t mode, float turn) // the pair's fit: the turn to use, the enemy's size...
+    {
+        return kamite::punish_fit::place(c.env.ram, c.ra, gene, enemy, static_cast<uint32_t>(mode), turn);
+    }
+    template <class C>
+    void km_punish_placed(C &c) // ... and Gene's place once the game has put him there
+    {
+        kamite::punish_fit::placed(c.env.ram);
     }
     // Sway Bar on the bosses' bars (game_options.h)
     template <class C>
@@ -559,6 +585,79 @@ namespace kamite::decomp
     void km_rolling(C &, uint32_t object)
     {
         kamite::rollingObject(object);
+    }
+    template <class C>
+    int32_t km_ring_steps(C &, int32_t step, uint64_t pressed, int32_t frame) // the ring's round end steps in this update
+    {
+        return kamite::ringSteps(static_cast<uint32_t>(step), pressed, static_cast<uint32_t>(frame)) ? 1 : 0;
+    }
+    // The shop's radio (jukebox.h), the movies' watchdog (movie_watchdog.h), Gene's costume (gene_costume.h), the hitbox overlay
+    template <class C>
+    void km_jukebox_move(C &c)
+    {
+        kamite::jukebox::moveBegins(c.env.ram);
+    }
+    template <class C>
+    void km_jukebox_move_done(C &c)
+    {
+        kamite::jukebox::moveEnds(c.env.ram);
+    }
+    template <class C>
+    int32_t km_movie_status(C &c, int32_t handle, int32_t status)
+    {
+        return static_cast<int32_t>(kamite::movieStatus(*c.env.runtime, c.ra, static_cast<uint32_t>(handle), static_cast<uint32_t>(status)));
+    }
+    template <class C>
+    int32_t km_costume(C &, int32_t number)
+    {
+        return static_cast<int32_t>(kamite::gene_costume::seen(static_cast<uint32_t>(number)));
+    }
+    template <class C>
+    void km_hitbox_collect(C &c)
+    {
+        kamite::hitbox_overlay::collectShapes(c.env.ram);
+    }
+    // Replaced game files (file_layer.h)
+    template <class C>
+    void km_served_range(C &c, int32_t partition, int32_t index, uint32_t first, uint32_t sectors, uint32_t bytes)
+    {
+        kamite::file_layer::servedRange(c.env.ram, static_cast<uint32_t>(partition), static_cast<uint32_t>(index), first, sectors, bytes);
+    }
+    template <class C>
+    uint32_t km_served_name(C &, int32_t sector, uint32_t name)
+    {
+        return kamite::file_layer::servedName(static_cast<uint32_t>(sector), name);
+    }
+    template <class C>
+    uint32_t km_served_dir(C &, int32_t sector, uint32_t dir)
+    {
+        return kamite::file_layer::servedDir(static_cast<uint32_t>(sector), dir);
+    }
+    template <class C>
+    int32_t km_served_size(C &c, int32_t table, uint32_t entry, int32_t size)
+    {
+        return static_cast<int32_t>(kamite::file_layer::servedSize(c.env.ram, static_cast<uint32_t>(table), entry, static_cast<uint32_t>(size)));
+    }
+    template <class C>
+    int32_t km_file_block(C &c, int32_t file, int32_t size, int32_t align, uint32_t heap)
+    {
+        return kamite::file_layer::fileBlock(c.env.ram, static_cast<uint32_t>(file), static_cast<uint32_t>(size), static_cast<uint32_t>(align), heap) ? 1 : 0;
+    }
+    template <class C>
+    int32_t km_font_block(C &c, int32_t size, int32_t align, uint32_t heap)
+    {
+        return kamite::file_layer::fontBlock(c.env.ram, static_cast<uint32_t>(size), static_cast<uint32_t>(align), heap) ? 1 : 0;
+    }
+    template <class C>
+    uint32_t km_block(C &)
+    {
+        return kamite::file_layer::block();
+    }
+    template <class C>
+    uint32_t km_file_block_instead(C &c, uint32_t block, int32_t file, int32_t size, int32_t align, uint32_t heap)
+    {
+        return block != 0u ? block
+                           : kamite::file_layer::fileBlockInstead(c.env.ram, static_cast<uint32_t>(file), static_cast<uint32_t>(size), static_cast<uint32_t>(align), heap);
     }
     // cCollisionSolidManage_ChkHit: the characters push each other once a 30 FPS frame (frame_patches.h)
     template <class C>

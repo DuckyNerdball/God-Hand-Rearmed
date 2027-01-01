@@ -71,6 +71,11 @@ namespace kamite
         PS2Runtime *m_runtime = nullptr;
     };
 
+    // For a hook that goes on after the function it stands in front of: the function runs to its end first, whatever comes due in it waits.
+    // Without it an interrupt in the middle returns to the hook early. Only for one that waits for nothing itself; where we have the
+    // function's source, the rule belongs inside it instead (tools/decomp/edits.txt).
+    void runWhole(GuestFunction function, uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime);
+
     // The game's SNR2 DLL loader, observed only (no behaviour change): logs every DLL image the game links - its name,
     // base address and size - to the console ([DLL] lines) and, with KAMITE_DLL_LOG=<file>, as CSV rows.
     //

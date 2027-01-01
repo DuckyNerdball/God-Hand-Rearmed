@@ -9,6 +9,9 @@ Newest first, one line per change; the code comments say how.
 - The start bark with the whip crack is left out of the new main menu.
 - New main menu, OPTIONS: Window Size (at once), Intro Skipper, Hard-On and a HOTKEYS page under CONTROLS; the pause menu's OPTIONS lies over the frozen game, so a change shows at once.
 - Modern: the free camera moves by the game's time instead of the PC's clock: the same on every device, no jump after a pause or a close-up.
+- Fix: a few options and 60 FPS fixes could now and then act too early in a frame (Tension is Placable, Buck Breaker, Strafing Tiger, the picked costume, the bust's jiggle, the coliseum's round end, AI off).
+- Fix: a replaced file (the women's more detailed bodies, a mod's) was now and then left out for the game's own.
+- Internal: 13 more of the game's functions are native code.
 
 ## December 31, 2026
 

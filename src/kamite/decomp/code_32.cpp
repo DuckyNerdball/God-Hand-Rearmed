@@ -2,6 +2,7 @@
 // god-hand-decomp, its authors' work, MIT: LICENSE beside this file.
 #include "kamite/decomp/code.h"
 #include "kamite/decomp/functions.h"
+#include "kamite/decomp/ours.h"
 
 namespace kamite::decomp
 {
@@ -3175,6 +3176,110 @@ done:
     return c.leave();
 }
 
+// ---- edits/324640.c
+
+// adxf_GetFnameRangeEx
+template <class Env>
+bool f324640(Env &env, R5900Context *ctx)
+{
+    Code<Env> c(env, ctx, 0x60u);
+    [[maybe_unused]] const uint32_t sp = c.sp;
+    int32_t ptid{};
+    int32_t flid{};
+    uint32_t fname{};
+    uint32_t dir{};
+    uint32_t ofst{};
+    uint32_t fnsct{};
+    uint32_t fsize{};
+    uint32_t pt{};
+    uint32_t tbl16{};
+    uint32_t tbl32{};
+    int32_t ret{};
+    int32_t ofs{};
+    int32_t i{};
+    int32_t t1{};
+    int32_t result{};
+    int32_t t2{};
+    [[maybe_unused]] uint32_t once0{};
+    int32_t t3{};
+    int32_t t4{};
+    [[maybe_unused]] uint32_t once1{};
+    ptid = static_cast<int32_t>(c.arg(0));
+    flid = static_cast<int32_t>(c.arg(1));
+    fname = static_cast<uint32_t>(c.arg(2));
+    dir = static_cast<uint32_t>(c.arg(3));
+    ofst = static_cast<uint32_t>(c.arg(4));
+    fnsct = static_cast<uint32_t>(c.arg(5));
+    fsize = static_cast<uint32_t>(c.arg(6));
+    c.call(0x324530u, 0x32468Cu, {I(ptid), I(flid)}); // adxf_ChkPrmGfr
+    t1 = static_cast<int32_t>(c.v0());
+    ret = t1;
+    if (ret < 0)
+    {
+        c.put32(dir, 0x0u);
+        c.put32(ofst, (-1));
+        c.put32(fnsct, (-1));
+        c.put32(fsize, (-1));
+        result = ret;
+        goto done;
+    }
+    pt = c.u32((0x3EB308u + static_cast<uint32_t>(ptid) * 4u));
+    if (static_cast<int32_t>(c.s8((pt + 0xFu))) == 1)
+    {
+        tbl32 = (pt + 0x11Cu);
+        c.call(0x324858u, 0x3246E0u, {I(c.s32((pt + 0x118u)))}); // ADXF_CALC_BYTE2SCT
+        t2 = static_cast<int32_t>(c.v0());
+        ofs = t2;
+        i = 0;
+        once0 = 0u;
+        for (;;)
+        {
+            if (!(i < flid)) break;
+            if (once0 != 0u) c.loop();
+            once0 = 1u;
+            {
+                c.call(0x324858u, 0x324700u, {I(c.s32((tbl32 + static_cast<uint32_t>(i) * 4u)))}); // ADXF_CALC_BYTE2SCT
+                t3 = static_cast<int32_t>(c.v0());
+                ofs = add(ofs, t3);
+            }
+            i = add(i, 1);
+        }
+        c.call(0x324858u, 0x324718u, {I(c.s32((tbl32 + static_cast<uint32_t>(flid) * 4u)))}); // ADXF_CALC_BYTE2SCT
+        t4 = static_cast<int32_t>(c.v0());
+        c.put32(fnsct, t4);
+        c.put32(fsize, c.s32((tbl32 + static_cast<uint32_t>(flid) * 4u)));
+    }
+    else
+    {
+        ofs = static_cast<int32_t>(c.u16((pt + 0x118u)));
+        tbl16 = (pt + 0x11Au);
+        i = 0;
+        once1 = 0u;
+        for (;;)
+        {
+            if (!(i < flid)) break;
+            if (once1 != 0u) c.loop();
+            once1 = 1u;
+            {
+                ofs = add(ofs, static_cast<int32_t>(c.u16((tbl16 + static_cast<uint32_t>(i) * 2u))));
+            }
+            i = add(i, 1);
+        }
+        c.put32(fnsct, static_cast<int32_t>(c.u16((tbl16 + static_cast<uint32_t>(flid) * 2u))));
+        c.put32(fsize, (shl(static_cast<int32_t>(c.u16((tbl16 + static_cast<uint32_t>(flid) * 2u))), 11)));
+    }
+    c.call(0x3A5DA0u, 0x32477Cu, {I(fname), I((pt + 0x10u)), I(256)}); // func_003A5DA0
+    c.put32(dir, c.u32((pt + 0x110u)));
+    c.put32(ofst, (add(c.s32((pt + 0x114u)), ofs)));
+    km_served_range(c, ptid, flid, ofst, fnsct, fsize);
+    result = ret;
+    goto done;
+    c.noResult();
+done:
+    c.returnI(result);
+    return c.leave();
+}
+
 // ---- src/cod/00320388.c
 
 // func_003247D0
@@ -5884,6 +5989,40 @@ bool f327E18(Env &env, R5900Context *ctx)
     c.call(0x329070u, 0x327E4Cu, {}); // Obj3290_Tramp_0033E6A8_9070
     c.call(0x327E88u, 0x327E64u, {I(stm), I(fname), I(dir), I(ofst), I(nsct)}); // adxstm_BindFileNw
     c.tail(0x329088u, {}); // Obj3290_Tramp_0033E6B0_9088
+done:
+    return c.leave();
+}
+
+// ---- edits/327E88.c
+
+// adxstm_BindFileNw
+template <class Env>
+bool f327E88(Env &env, R5900Context *ctx)
+{
+    Code<Env> c(env, ctx, 0x30u);
+    [[maybe_unused]] const uint32_t sp = c.sp;
+    uint32_t stm{};
+    uint32_t fname{};
+    uint32_t dir{};
+    int32_t ofst{};
+    int32_t nsct{};
+    uint32_t t1{};
+    uint32_t t2{};
+    stm = static_cast<uint32_t>(c.arg(0));
+    fname = static_cast<uint32_t>(c.arg(1));
+    dir = static_cast<uint32_t>(c.arg(2));
+    ofst = static_cast<int32_t>(c.arg(3));
+    nsct = static_cast<int32_t>(c.arg(4));
+    c.call(0x329028u, 0x327EBCu, {}); // Obj3290_Tramp_0033E678_9028
+    c.put32((stm + 0xCu), ofst);
+    c.put32((stm + 0x10u), (shl(nsct, 11)));
+    c.put32((stm + 0x14u), nsct);
+    t1 = km_served_name(c, ofst, fname);
+    c.put32((stm + 0x50u), t1);
+    t2 = km_served_dir(c, ofst, dir);
+    c.put32((stm + 0x54u), t2);
+    c.put8((stm + 0x45u), 1);
+    c.tail(0x329040u, {}); // Obj3290_Tramp_0033E690_9040
 done:
     return c.leave();
 }
@@ -12905,7 +13044,7 @@ done:
 }
 }
 
-extern const Function kCode32[450] = {
+extern const Function kCode32[452] = {
     {"__ptmd_type_info__dtor", 0x320010u, &callEntry<&f320010<kamite::native::RealEnv>>, &g_held<&f320010<kamite::native::RealEnv>>},
     {"__ptmf_type_info__tf", 0x320030u, &callEntry<&f320030<kamite::native::RealEnv>>, &g_held<&f320030<kamite::native::RealEnv>>},
     {"__ptmf_type_info__dtor", 0x320080u, &callEntry<&f320080<kamite::native::RealEnv>>, &g_held<&f320080<kamite::native::RealEnv>>},
@@ -13003,6 +13142,7 @@ extern const Function kCode32[450] = {
     {"func_00324500", 0x324500u, &callEntry<&f324500<kamite::native::RealEnv>>, &g_held<&f324500<kamite::native::RealEnv>>},
     {"adxf_ChkPrmGfr", 0x324530u, &callEntry<&f324530<kamite::native::RealEnv>>, &g_held<&f324530<kamite::native::RealEnv>>},
     {"ADXF_GetFnameRangeEx", 0x3245B0u, &callEntry<&f3245B0<kamite::native::RealEnv>>, &g_held<&f3245B0<kamite::native::RealEnv>>},
+    {"adxf_GetFnameRangeEx", 0x324640u, &callEntry<&f324640<kamite::native::RealEnv>>, &g_held<&f324640<kamite::native::RealEnv>>},
     {"func_003247D0", 0x3247D0u, &callEntry<&f3247D0<kamite::native::RealEnv>>, &g_held<&f3247D0<kamite::native::RealEnv>>},
     {"Obj0000_Get_D_003EB308_Plus10_By_Index_324808", 0x324808u, &leafEntry<&f324808<kamite::native::RealEnv>>, &g_held<&f324808<kamite::native::RealEnv>>},
     {"ADXF_CALC_BYTE2SCT", 0x324858u, &leafEntry<&f324858<kamite::native::RealEnv>>, &g_held<&f324858<kamite::native::RealEnv>>},
@@ -13124,6 +13264,7 @@ extern const Function kCode32[450] = {
     {"ADXSTM_Destroy", 0x327D90u, &callEntry<&f327D90<kamite::native::RealEnv>>, &g_held<&f327D90<kamite::native::RealEnv>>},
     {"adxstm_Destroy", 0x327DC0u, &callEntry<&f327DC0<kamite::native::RealEnv>>, &g_held<&f327DC0<kamite::native::RealEnv>>},
     {"ADXSTM_BindFileNw", 0x327E18u, &callEntry<&f327E18<kamite::native::RealEnv>>, &g_held<&f327E18<kamite::native::RealEnv>>},
+    {"adxstm_BindFileNw", 0x327E88u, &callEntry<&f327E88<kamite::native::RealEnv>>, &g_held<&f327E88<kamite::native::RealEnv>>},
     {"ADXSTM_BindFile", 0x327F00u, &callEntry<&f327F00<kamite::native::RealEnv>>, &g_held<&f327F00<kamite::native::RealEnv>>},
     {"adxstm_BindFile", 0x327F70u, &callEntry<&f327F70<kamite::native::RealEnv>>, &g_held<&f327F70<kamite::native::RealEnv>>},
     {"ADXSTM_ReleaseFileNw", 0x327FA8u, &callEntry<&f327FA8<kamite::native::RealEnv>>, &g_held<&f327FA8<kamite::native::RealEnv>>},

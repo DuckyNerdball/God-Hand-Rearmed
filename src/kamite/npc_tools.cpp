@@ -6,15 +6,14 @@
 // Spawning enemies (with a test room, 002) was tried on Oct 29 and cut the same day: the game's loading calls made from here never all came back (claude/
 // dev-menu.md LESSONS keeps what was learned).
 //
-// Calls into the game (Kill all) run from the game's frame update, Move, as guest code (see queueCall).
-//
 // AI off (every enemy, kinds 0x200..0x27F): func_00262AA8 (the "attack now?" every common enemy state
 // asks, from the idle, the walks and the hit reactions) answers no; the idle choosers (sub-step 0 func_00211C08, the
 // common one, and 111 cEm00_idleChooseNext, the bosses' and special kinds') run, then any sub-step change they made is
 // undone and the enemy is put back where it stood. Hits, falls and getting up are other sub-steps: they play as ever.
 // The locked target (Lock): the same undo and the same standing still, but its "attack now?" is its own (and an idle
 // chooser's change stands when that check said yes during it), and it turns to face Gene: it fights from where it
-// stands. After a lunge it stays where the lunge ended.
+// stands. After a lunge it stays where the lunge ended. The natives of the three ask here themselves (attackWithheld, attackChosen,
+// StandsStill: game/enemies/cEm00_decide.cpp, cEm00_steps0.cpp, act_e.cpp).
 //
 #include "kamite/game/same_math.h"
 #include "kamite/npc_tools.h"
@@ -22,7 +21,7 @@
 #include "kamite/function_hooks.h"
 #include "kamite/game_layout.h"
 #include "kamite/log.h"
-#include "ps2_runtime_macros.h" // GPR_U32 / SET_GPR_U32
+#include "runtime/ee_scheduler.h"
 #include "runtime/ps2_memory.h"
 
 #include "runtime/ps2_game_menu.h"
@@ -31,13 +30,9 @@
 
 #include <algorithm>
 #include <atomic>
-#include <chrono>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <deque>
-#include <functional>
-#include <initializer_list>
 #include <map>
 #include <mutex>
 #include <string>
@@ -48,15 +43,13 @@ namespace kamite::npc_tools
     namespace
     {
         using namespace kamite::game;
-        using Clock = std::chrono::steady_clock;
 
         constexpr uint32_t kEmManage = 0x005864F0u, kEmList = kEmManage + 0x500u;
         constexpr uint32_t kDefeatAll = 0x001EF978u; // ColiseumBattle_DefeatAllEnemies (no args)
-        constexpr uint32_t kAttackNow = 0x00262AA8u, kIdleCommon = 0x00211C08u, kIdleBoss = 0x0023D7D0u;
 
         // cGameObj / cEm00 fields used here.
         constexpr uint32_t kObjPos = 0x0F0u, kObjHeading = 0x104u, kObjFlags = 0x250u, kObjKind = 0x2FEu;
-        constexpr uint32_t kSubStep = 0x2F5u, kSubStep2 = 0x2F6u, kSubStep3 = 0x2F7u, kObjData = 0x304u;
+        constexpr uint32_t kSubStep = 0x2F5u, kSubStep2 = 0x2F6u, kSubStep3 = 0x2F7u;
         constexpr uint32_t kObjHpMax = 0x548u, kObjHp = 0x54Au;
 
         // ---- UI thread -> game thread
@@ -91,7 +84,6 @@ namespace kamite::npc_tools
         std::map<uint32_t, uint8_t> g_steady; // per enemy: the chooser's own resting step (+0x2F6)
 
         PS2Runtime *g_runtime = nullptr;
-        GuestFunction g_origAttack = nullptr, g_origIdleCommon = nullptr, g_origIdleBoss = nullptr;
 
         uint32_t rd32(const uint8_t *r, uint32_t a)
         {
@@ -113,7 +105,6 @@ namespace kamite::npc_tools
             std::memcpy(&v, r + (a & PS2_RAM_MASK), 4);
             return v;
         }
-        void wr32(uint8_t *r, uint32_t a, uint32_t v) { std::memcpy(r + (a & PS2_RAM_MASK), &v, 4); }
         void wr16(uint8_t *r, uint32_t a, uint16_t v) { std::memcpy(r + (a & PS2_RAM_MASK), &v, 2); }
         void wr8(uint8_t *r, uint32_t a, uint8_t v) { r[a & PS2_RAM_MASK] = v; }
         void wrf(uint8_t *r, uint32_t a, float v) { std::memcpy(r + (a & PS2_RAM_MASK), &v, 4); }
@@ -121,123 +112,6 @@ namespace kamite::npc_tools
         {
             const uint32_t x = a & 0x1FFFFFFFu;
             return x >= 0x100000u && x + size <= PS2_RDRAM_SIZE;
-        }
-
-        GuestFunction resolve(uint32_t address)
-        {
-            if (GuestFunction o = FunctionHooks::instance().original(address))
-                return o;
-            return g_runtime && g_runtime->hasFunction(address) ? g_runtime->lookupFunction(address) : nullptr;
-        }
-
-        // Calls into the game's code go through the game's own frame update (Move 0x30EEE8, called once a frame by
-        // cGame_gameLoop): at its entry, a queued call is tail-called with ra = Move's entry, so it runs as guest code
-        // on the game's thread; when it returns (Move entered with ra still Move), the next one goes, then Move itself
-        // with its caller's ra. Run from host code instead (up to f58e712), a call that switches threads part-way
-        // (the disc read: cDvd_ReadAlloc -> the CRI file system's svm lock, ChangeThreadPriority/SuspendThread) was
-        // cut off and left the sound threads locked: the game hung. `done` gets $v0 and the registers on return.
-        struct Call
-        {
-            uint32_t address = 0;
-            uint32_t args[8] = {};
-            int count = 0;
-            bool hasF12 = false;
-            float f12 = 0.0f;
-            std::function<void(uint32_t, R5900Context &)> done;
-        };
-        std::deque<Call> g_calls;     // game thread only (onFrame and Move)
-        Call g_running;
-        bool g_callActive = false;
-        uint32_t g_moveRa = 0;        // Move's caller, given back before Move runs
-        int g_moveQuiet = 0;          // frames with calls waiting and no Move seen
-        constexpr uint32_t kMove = 0x0030EEE8u;
-        GuestFunction g_origMove = nullptr;
-
-        void queueCall(const R5900Context &, uint32_t address, std::initializer_list<uint32_t> args,
-                       std::function<void(uint32_t, R5900Context &)> done = {}, const float *f12 = nullptr)
-        {
-            Call c;
-            c.address = address;
-            for (uint32_t a : args)
-                if (c.count < 8)
-                    c.args[c.count++] = a;
-            if (f12)
-            {
-                c.hasF12 = true;
-                c.f12 = *f12;
-            }
-            c.done = std::move(done);
-            g_calls.push_back(std::move(c));
-        }
-
-        void startCall(uint8_t *rdram, R5900Context *ctx)
-        {
-            g_running = std::move(g_calls.front());
-            g_calls.pop_front();
-            GuestFunction f = resolve(g_running.address);
-            if (!f)
-            {
-                KM_ERROR(Game, "npc tools: no function at 0x" << std::hex << g_running.address << std::dec);
-                return;
-            }
-            for (int i = 0; i < g_running.count; ++i)
-            {
-                const int r = 4 + i; // SET_GPR_U32 evaluates its index twice: never pass it reg++ (every argument
-                SET_GPR_U32(ctx, r, g_running.args[i]); // landed two registers on up to e6f98f4)
-            }
-            if (g_running.hasF12)
-                ctx->f[12] = g_running.f12;
-            SET_GPR_U32(ctx, 31, kMove);
-            g_callActive = true;
-            ctx->pc = g_running.address;
-            f(rdram, ctx, g_runtime); // an unwind inside resumes from ctx->pc, as in any guest code
-        }
-
-        void moveHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
-        {
-            if (ctx->pc != kMove)
-                return g_origMove(rdram, ctx, runtime); // a resume inside Move
-            g_moveQuiet = 0;
-            const bool back = g_callActive && GPR_U32(ctx, 31) == kMove;
-            if (g_callActive && !back)
-            {
-                // Move called by the game while ours was out: a save state loaded, or the room changed, mid-call.
-                KM_WARN(Game, "npc tools: a call to 0x" << std::hex << g_running.address << std::dec << " never came back");
-                g_callActive = false;
-                g_running = Call{};
-                g_calls.clear();
-            }
-            if (back)
-            {
-                g_callActive = false;
-                Call done = std::move(g_running);
-                g_running = Call{};
-                if (done.done)
-                {
-                    R5900Context after = *ctx;
-                    done.done(GPR_U32(ctx, 2), after); // may queue more
-                }
-            }
-            else
-                g_moveRa = GPR_U32(ctx, 31);
-            if (!g_calls.empty())
-                return startCall(rdram, ctx);
-            SET_GPR_U32(ctx, 31, g_moveRa);
-            g_origMove(rdram, ctx, runtime);
-        }
-
-        // Inside a replaced guest function: hand over to another function as if it had been jumped to (its return goes
-        // where ours would). A scheduler unwind inside it resumes properly, as in any guest code.
-        void tailCall(uint8_t *rdram, R5900Context *ctx, GuestFunction f, uint32_t address)
-        {
-            ctx->pc = address;
-            f(rdram, ctx, g_runtime);
-        }
-
-        void returnNow(R5900Context *ctx, uint32_t v0)
-        {
-            SET_GPR_U32(ctx, 2, v0);
-            ctx->pc = GPR_U32(ctx, 31);
         }
 
         uint32_t player(const uint8_t *rdram) { return rd32(rdram, GameWork::address(GameWork::kPlayerObj)); }
@@ -292,59 +166,6 @@ namespace kamite::npc_tools
         bool dummy(const uint8_t *rdram, uint32_t em)
         {
             return (g_aiOff.load(std::memory_order_relaxed) && isEnemy(rdram, em)) || (em != 0u && em == g_target);
-        }
-
-        // ---- the hooks (game thread, inside the enemies' update). A call that does not come in at the entry is the
-        // scheduler resuming the function after an unwind: straight to the original.
-        void attackNowHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
-        {
-            const uint32_t em = GPR_U32(ctx, 4);
-            if (ctx->pc == kAttackNow && em != g_target && dummy(rdram, em))
-                return returnNow(ctx, 0u);
-            const uint32_t ra = GPR_U32(ctx, 31);
-            g_origAttack(rdram, ctx, runtime);
-            if (em == g_target && em != 0u && ctx->pc == ra && GPR_U32(ctx, 2) != 0u)
-                g_targetAttacked = true;
-        }
-
-        template <uint32_t Entry, GuestFunction *Original>
-        void idleHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
-        {
-            const uint32_t em = GPR_U32(ctx, 4);
-            if (ctx->pc != Entry || !inRam(em, 0x1800u) || !dummy(rdram, em))
-                return (*Original)(rdram, ctx, runtime);
-            const bool target = em == g_target;
-            if (target)
-            {
-                g_targetAttacked = false;
-                faceGene(rdram, em);
-            }
-            const uint32_t ra = GPR_U32(ctx, 31);
-            const uint8_t step = rd8(rdram, em + kSubStep), step2 = rd8(rdram, em + kSubStep2), step3 = rd8(rdram, em + kSubStep3);
-            float pos[3];
-            const bool hasPos = position(rdram, em, pos);
-            ctx->pc = Entry;
-            (*Original)(rdram, ctx, runtime);
-            if (ctx->pc != ra)
-                return; // unwound part-way (it resumes on its own): no undo this frame
-            if (target && g_targetAttacked)
-                return; // the target decided to attack: let it
-            if (rd8(rdram, em + kSubStep) != step)
-            {
-                // A decision (a walk, a taunt, a move): undone. Back to the idle's resting step.
-                const auto it = g_steady.find(em);
-                wr8(rdram, em + kSubStep, step);
-                wr8(rdram, em + kSubStep2, step2 != 0 ? step2 : (it != g_steady.end() ? it->second : 1));
-                wr8(rdram, em + kSubStep3, step3);
-            }
-            else if (step2 != 0 && rd8(rdram, em + kSubStep2) == step2)
-                g_steady[em] = step2;
-            if (hasPos)
-            {
-                const uint32_t p = rd32(rdram, em + kObjPos);
-                wrf(rdram, p, pos[0]); // where it stood (the height is the game's: it may land or fall)
-                wrf(rdram, p + 8u, pos[2]);
-            }
         }
 
         uint32_t nearestEnemy(const uint8_t *rdram, float &distance)
@@ -432,6 +253,46 @@ namespace kamite::npc_tools
         }
     }
 
+    // ---- inside the enemies' natives (game thread) ----
+    bool attackWithheld(const uint8_t *rdram, uint32_t em) { return em != g_target && dummy(rdram, em); }
+    void attackChosen(uint32_t em) { g_targetAttacked |= em != 0u && em == g_target; }
+
+    StandsStill::StandsStill(uint8_t *rdram, uint32_t em)
+    {
+        if (!rdram || !inRam(em, 0x1800u) || !dummy(rdram, em))
+            return;
+        m_ram = rdram, m_em = em;
+        m_target = em == g_target;
+        if (m_target)
+        {
+            g_targetAttacked = false;
+            faceGene(rdram, em);
+        }
+        m_step = rd8(rdram, em + kSubStep), m_step2 = rd8(rdram, em + kSubStep2), m_step3 = rd8(rdram, em + kSubStep3);
+        m_placed = position(rdram, em, m_at);
+    }
+    StandsStill::~StandsStill()
+    {
+        if (!m_ram || (m_target && g_targetAttacked)) // the target decided to attack: let it
+            return;
+        if (rd8(m_ram, m_em + kSubStep) != m_step)
+        {
+            // A decision (a walk, a taunt, a move): undone. Back to the idle's resting step.
+            const auto it = g_steady.find(m_em);
+            wr8(m_ram, m_em + kSubStep, m_step);
+            wr8(m_ram, m_em + kSubStep2, m_step2 != 0 ? m_step2 : (it != g_steady.end() ? it->second : 1));
+            wr8(m_ram, m_em + kSubStep3, m_step3);
+        }
+        else if (m_step2 != 0 && rd8(m_ram, m_em + kSubStep2) == m_step2)
+            g_steady[m_em] = m_step2;
+        if (m_placed)
+        {
+            const uint32_t p = rd32(m_ram, m_em + kObjPos);
+            wrf(m_ram, p, m_at[0]); // where it stood (the height is the game's: it may land or fall)
+            wrf(m_ram, p + 8u, m_at[2]);
+        }
+    }
+
     bool aiOff() { return g_aiOff.load(); }
     void setAiOff(bool on) { g_aiOff = on; }
 
@@ -457,43 +318,31 @@ namespace kamite::npc_tools
     void install(PS2Runtime &runtime)
     {
         g_runtime = &runtime;
-        auto replace = [&](uint32_t address, const char *name, GuestFunction hook, GuestFunction &original) {
-            if (!runtime.hasFunction(address) || !(original = runtime.lookupFunction(address)) ||
-                !FunctionHooks::instance().replace(address, name, hook, ReplacementStatus::Native, "F2 NPCs tab (AI off, target)"))
-            {
-                original = nullptr;
-                KM_WARN(Game, "npc tools: 0x" << std::hex << address << " (" << name << ") is not hookable");
-                return false;
-            }
-            return true;
-        };
-        bool ok = replace(kAttackNow, "enemy attack-now check (AI off)", &attackNowHook, g_origAttack);
-        ok = replace(kIdleCommon, "enemy idle chooser (AI off)", &idleHook<kIdleCommon, &g_origIdleCommon>, g_origIdleCommon) && ok;
-        ok = replace(kIdleBoss, "cEm00_idleChooseNext (AI off)", &idleHook<kIdleBoss, &g_origIdleBoss>, g_origIdleBoss) && ok;
-        ok = replace(kMove, "Move (the NPCs tab's calls)", &moveHook, g_origMove) && ok;
-        if (!ok)
-            KM_WARN(Game, "npc tools: some hooks missing");
         ps2x::menu::addPanel("NPCs", &drawPanel);
     }
 
     void onFrame(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
     {
-        if (!ctx || !runtime || !g_origAttack || !g_origMove)
+        if (!ctx || !runtime)
             return;
         g_runtime = runtime;
         const uint16_t room = rd16(rdram, GameWork::address(GameWork::kRoom));
         if (room != g_room)
         {
             g_room = room;
-            g_calls.clear(); // not started: for the old room
             g_steady.clear();
             g_target = 0;
         }
-        if (!g_calls.empty() && ++g_moveQuiet == 300)
-            KM_WARN(Game, "npc tools: " << g_calls.size() << " calls waiting and no Move (the game's frame update) for 300 frames");
         if (g_killRequest.exchange(false))
         {
-            queueCall(*ctx, kDefeatAll, {});
+            // It marks each enemy in turn and waits for nothing: run to its end here (a call that waits for another thread, as a file's
+            // read does, would be cut off and leave the game hanging: claude/dev-menu.md).
+            const R5900Context saved = *ctx;
+            ctx->pc = kDefeatAll;
+            runtime->eeScheduler().beginHostCall();
+            runtime->lookupFunction(kDefeatAll)(rdram, ctx, runtime);
+            runtime->eeScheduler().endHostCall();
+            *ctx = saved;
             setStatus("Every enemy defeated.");
         }
 

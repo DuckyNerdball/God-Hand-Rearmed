@@ -1,5 +1,7 @@
 #include "kamite/gene_costume.h"
 
+#include "kamite/decomp/decomp.h"
+#include "kamite/decomp_fuzz.h"
 #include "kamite/function_hooks.h"
 #include "kamite/log.h"
 #include "ps2_runtime_macros.h"
@@ -19,7 +21,7 @@ namespace kamite::gene_costume
         // The odd numbers (1 pl02, 3, 5, 7) are the even ones' outfits with the same three motions swapped (pack entries
         // 3..8, identical in all four; pl02 also bares the tattooed arm): K, Nov 29: likely the last level's, not
         // costumes. So the pick replaces the outfit and keeps the save's odd bit (a last-level switch stays one).
-        constexpr uint32_t kGetCostumeNo = 0x001FC0A8u;
+        [[maybe_unused]] constexpr uint32_t kGetCostumeNo = 0x001FC0A8u;
         // cCoreSave_setCostumeNo (0x1FC0D8): called by no ELF code; in the rel modules by r000 (the shop room: the
         // costume seller, after message 0x102F's choice, when getCostumeNo differs from it, returning to 0x79C524), r801
         // (0 at 0x79953C) and r806 (the last level's odd switch). K (Nov 29): a costume bought from the seller is worn
@@ -27,7 +29,6 @@ namespace kamite::gene_costume
         constexpr uint32_t kSetCostumeNo = 0x001FC0D8u;
         constexpr uint32_t kSellerSetReturn = 0x0079C524u;
         int g_picked = -2; // -2: not read yet
-        PS2Runtime::RecompiledFunction g_inner = nullptr;
 
         void onSetCostumeNo(uint8_t *, R5900Context *ctx, PS2Runtime *)
         {
@@ -38,13 +39,17 @@ namespace kamite::gene_costume
             g_picked = -1;
         }
 
+#ifdef KAMITE_RATE_LAB
+        // The pick round the recompiled original: what the C with the rule in it (km_costume) is compared with.
+        PS2Runtime::RecompiledFunction g_inner = nullptr;
         void getCostumeNo(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
             const uint32_t ra = GPR_U32(ctx, 31);
-            g_inner(rdram, ctx, runtime); // the save's own (0 with no save data)
+            runWhole(g_inner, rdram, ctx, runtime); // the save's own (0 with no save data)
             SET_GPR_U32(ctx, 2, seen(GPR_U32(ctx, 2) & 0xFFu));
             ctx->pc = ra;
         }
+#endif
     }
 
     int picked()
@@ -70,16 +75,19 @@ namespace kamite::gene_costume
 
     void install(PS2Runtime &runtime)
     {
+#ifdef KAMITE_RATE_LAB
+        if (!decomp::holds(kGetCostumeNo) && (picked() >= 0 || decomp_fuzz::on()) && (g_inner = runtime.lookupFunction(kGetCostumeNo)))
+            FunctionHooks::instance().replace(kGetCostumeNo, "cCoreSave_getCostumeNo (Gene's costume)", &getCostumeNo, ReplacementStatus::Native,
+                                              "[Mods] Costume: the launcher's pick for Gene");
+        decomp_fuzz::addRule({kGetCostumeNo,
+                              [](uint8_t *, uint32_t (*random)()) {
+                                  static const int start = picked();
+                                  g_picked = random ? static_cast<int>(random() % 9u) - 1 : start;
+                              },
+                              [] { return std::vector<uint32_t>{}; }});
+#endif
         if (picked() < 0)
             return;
-        if (!runtime.hasFunction(kGetCostumeNo) || !(g_inner = runtime.lookupFunction(kGetCostumeNo)) ||
-            !FunctionHooks::instance().replace(kGetCostumeNo, "cCoreSave_getCostumeNo (Gene's costume)", &getCostumeNo,
-                                               ReplacementStatus::Native, "[Mods] Costume: the launcher's pick for Gene"))
-        {
-            KM_WARN(Boot, "Gene's costume: cCoreSave_getCostumeNo (0x1FC0A8) is not hookable: the save's own");
-            g_picked = -1;
-            return;
-        }
         if (!FunctionHooks::instance().observeEntry(kSetCostumeNo, "cCoreSave_setCostumeNo (the costume seller)", &onSetCostumeNo))
             KM_WARN(Boot, "Gene's costume: cCoreSave_setCostumeNo (0x1FC0D8) is not hookable: the seller's costumes stay under the pick");
         KM_INFO(Boot, "Gene's costume: " << picked() << " (the launcher's pick; the save's own number unchanged)");

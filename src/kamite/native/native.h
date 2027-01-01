@@ -18,9 +18,14 @@ namespace kamite::native
     void installFromEnvironment(PS2Runtime &runtime);
 
     // Right after FunctionHooks::attach, before any feature hook: the addresses whose natives (and entry observers) run
-    // under the hooks added later (the pose 0x158328: its three wrappers call the trampoline as their inner function).
+    // under the hooks added later (the pose 0x158328: its wrappers call the trampoline as their inner function).
     // In every build, native or not: the observers there run as they would at an unhooked address.
     void reserveUnderHooks(PS2Runtime &runtime);
+
+#ifdef KAMITE_RATE_LAB
+    // KAMITE_NATIVE_OFF lists this native: a rule of ours that it has inside goes round the recompiled original then, to compare with.
+    bool switchedOff(const char *name, uint32_t address, const char *subsystem);
+#endif
 
     // At exit: writes the shadow harness's summary (nothing to do without it).
     void flush();

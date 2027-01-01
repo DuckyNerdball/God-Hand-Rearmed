@@ -105,3 +105,24 @@
 148BD8     int h;\n    int i; =>     extern long long func_00151368(int, int); /* TEX0: 64 bits */\n    int h;\n    int i;
 38A4B8     return __ls__7ostreamd(a0, fptodp(a0)); =>     extern int __ls__7ostreamd(int, unsigned long long);\n    extern unsigned long long fptodp(int); /* a double: 64 bits */\n    return __ls__7ostreamd(a0, fptodp(a0));
 2BED60 int room, int key) => int room, unsigned long long key) /* a name packed into 64 bits */
+1FC0A8 return 0; => return km_costume(0);
+1FC0A8 return data->costumeNo; => return km_costume(data->costumeNo);
+2A9BC0     if (cur < threshold) { =>     if (km_tension_places())\n        return 1;\n    if (cur < threshold) {
+2A9BC0 return self->lv; => return km_tension_level(self->lv, cur);
+1EF180     switch (self->state) { =>     if (km_ring_steps(self->state, D_00747640, km_frame_007476B0)) switch (self->state) {
+100530     if (*(unsigned short *)(s0 + 0x2FE) == 0x101) goto chk101; =>     km_jukebox_move();\n    if (*(unsigned short *)(s0 + 0x2FE) == 0x101) goto chk101;
+100530         *(int *)(g + 0x658) = 0;\n    } =>         *(int *)(g + 0x658) = 0;\n    }\n    km_jukebox_move_done();
+2B4EC8 return 0; => return km_movie_status(handle, 0);
+2B4EC8 return 1; => return km_movie_status(handle, 1);
+2B4EC8 return 2; => return km_movie_status(handle, 2);
+2B4EC8 return 3; => return km_movie_status(handle, 3);
+200CB0 void *r = _MemoryAlloc(job->blockNum << 11, 0x80, heap); => void *r;\n        if (km_file_block(job->fileNo, job->blockNum << 11, 0x80, heap))\n            r = km_block();\n        else\n            r = km_file_block_instead(_MemoryAlloc(job->blockNum << 11, 0x80, heap), job->fileNo, job->blockNum << 11, 0x80, heap);
+200DF8 buf = _MemoryAlloc(job->blockNum << 11, 0x80, heap); => if (km_file_block(job->fileNo, job->blockNum << 11, 0x80, heap))\n        buf = km_block();\n    else\n        buf = km_file_block_instead(_MemoryAlloc(job->blockNum << 11, 0x80, heap), job->fileNo, job->blockNum << 11, 0x80, heap);
+2E1348 fb->buf = _MemoryAlloc(0x1000, 0x40, &D_00754200); => if (km_font_block(0x1000, 0x40, &D_00754200))\n        fb->buf = km_block();\n    else\n        fb->buf = _MemoryAlloc(0x1000, 0x40, &D_00754200);
+324640 *ofst = pt->ofst + ofs; => *ofst = pt->ofst + ofs;\n    km_served_range(ptid, flid, ofst, fnsct, fsize);
+327E88 stm->fname = fname; => stm->fname = km_served_name(ofst, fname);
+327E88 stm->dir = dir; => stm->dir = km_served_dir(ofst, dir);
+1FFD98 return ((unsigned int)v0 + (v1 << 16)) << 4; => return km_served_size(a0, a1, ((unsigned int)v0 + (v1 << 16)) << 4);
+1299F0     switch (how) { =>     turn = km_punish_place(self, held, how, turn);\n    switch (how) {
+1299F0     self->vel.z = 0.0f; =>     self->vel.z = 0.0f;\n    km_punish_placed();
+30EEE8 func_002B9D58(&D_005E8040); => func_002B9D58(&D_005E8040);\n    km_hitbox_collect();

@@ -61,6 +61,8 @@ int km_roulette_ok(void);                      /* the menu style's OK: command b
 int km_dead_pan_language(int language, int clears, int debug); /* the language, or 0 (Japanese: its Dead Pan reel) once that is earned */
 int km_tension_ends(int mode, int flags);      /* this R2 press ends the unleash (cHeatSys_GetHeatLv is told, until km_tension_press_done) */
 int km_tension_press_done(void);               /* after cHeatSys_GetHeatLv: did this press end it? */
+int km_tension_places(void);                   /* cHeatSys_GetHeatLv: that press ends the unleash: yes, whatever the gauge says */
+int km_tension_level(int level, float gauge);  /* ... its answer otherwise: Off the Cuff unleashes with any tension */
 int km_punish_number(int number, void *enemy); /* the enemy number whose punish this enemy gets: the picked one's, or its own */
 int km_prompt_message(int message, void *entry); /* a prompt's message, or our own text's */
 int km_boss_gauge(void *bar);                  /* the bar's entries are set up as its stun gauge: draw it once more, then km_boss_gauge_done */
@@ -101,6 +103,23 @@ void km_own_divider(int divider);              /* the slot machines write the fr
 int km_roll(int number);                       /* a number of the twister as the caller gets it: a test case's own; at 60 the frame's */
 float km_roll_float(float number);
 void km_rolling(void *object);                 /* the object whose update runs, for the rolls made in it; 0 after it */
+float km_punish_place(void *gene, void *enemy, int mode, float turn); /* Buck Breaker's fit, before Gene is put in front of the enemy: the turn to use... */
+void km_punish_placed(void);                   /* ... and the fit's offsets, once he stands there */
+int km_ring_steps(int step, unsigned long pressed, int frame); /* the ring's round end: this update runs its step, else only the UI goes on */
+void km_jukebox_move(void);                    /* Gene moves while the shop's radio is open: the flags that keep him still are off... */
+void km_jukebox_move_done(void);               /* ... until here */
+int km_movie_status(int handle, int status);   /* a movie's state; 0, finished, for one that has stood still for 20 s */
+int km_costume(int number);                    /* the costume the game sees: the launcher's pick, or the save's */
+void km_hitbox_collect(void);                  /* F2 > Debug: the hitbox overlay reads the shapes just tested */
+/* Replaced game files (src/kamite/file_layer.h): without one, everything stays as the game has it */
+void km_served_range(int partition, int index, void *first, void *sectors, void *bytes); /* where a replaced file lies: the three results */
+void *km_served_name(int sector, void *name);  /* a stream's file: the whole disc for a sector of a replaced file... */
+void *km_served_dir(int sector, void *dir);    /* ... and its folder: none */
+int km_served_size(int table, void *entry, int size); /* a file's size */
+int km_file_block(int file, int size, int align, void *heap); /* a bigger file's buffer is taken from the extension heap: km_block */
+int km_font_block(int size, int align, void *heap); /* the same for the fonts */
+void *km_block(void);
+void *km_file_block_instead(void *block, int file, int size, int align, void *heap); /* the game's own buffer; the extension's if its heap had no room */
 int km_body_push(void *owner, int frame);      /* the characters push each other once a 30 FPS frame: 0 = not in this update; `owner` may stand where he was at the tick... */
 void km_body_push_done(void);                  /* ... until here */
 #endif

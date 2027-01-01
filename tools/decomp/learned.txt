@@ -1,5 +1,6 @@
 # What C can't say about the originals, found out by the fuzzer (decomp.py prove): <address> loop <n> <form> | jump <n> | block <n> | ra <call> <address> |
 # slot <ours> <the original's> | knob <name>
+100530 loop 0 0
 100870 ra 2 100B98
 100870 ra 3 100B98
 102418 ra 10 102614
@@ -1373,6 +1374,8 @@
 1EE1C0 loop 1 0
 1EE9C8 loop 0 0
 1EEA38 loop 0 0
+1EF180 loop 0 3
+1EF180 loop 1 3
 1EF8B8 loop 0 0
 1EF978 loop 0 0
 1EFA50 loop 0 0
@@ -3183,6 +3186,8 @@
 323CF0 ra 2 323D68
 323CF0 ra 3 323D68
 3241F8 loop 0 0
+324640 loop 0 0
+324640 loop 1 0
 324EB0 loop 0 0
 324F08 loop 0 0
 325010 loop 0 0

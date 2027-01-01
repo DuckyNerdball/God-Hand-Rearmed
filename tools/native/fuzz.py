@@ -4,8 +4,8 @@
     fuzz.py <source.cpp> <register function> <spec.txt> [--case <file.case>] [--calls 4000] [--only <name>]
     fuzz.py <source.cpp> <register function> <spec.txt> --plants 60        as many planted bugs, one a plugin: each must be caught
 
-    fuzz.py all [--calls n]                                                every spec in tools/native/fuzz (its first line names the source and the
-                                                                           register function): after every rebase and every toml change
+    FUZZ_JOBS=n fuzz.py all [--calls n]                                    every spec in tools/native/fuzz (its first line names the source and the
+                                                                           register function), n at once: after every rebase and every toml change
 
     FUZZ_GCC=1 fuzz.py ...                                                 the plugin built by GCC: for a new family, and before a push
 
@@ -145,15 +145,19 @@ def main():
     p.add_argument('--only')
     p.add_argument('--plants', type=int, default=0)
     if sys.argv[1:2] == ['all']:
-        bad = []
         folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fuzz')
-        for name in sorted(os.listdir(folder)):
+
+        def spec(name):
             _, source, register = open(os.path.join(folder, name)).readline().split()
             r = subprocess.run([sys.executable, '-I', os.path.abspath(__file__), source, register, os.path.join(folder, name), *sys.argv[2:]], capture_output=True, text=True, cwd=ROOT)
-            print(f'{name}: {"ok" if r.returncode == 0 else "FAILED"}, {len(re.findall(": ok, ", r.stdout))} function runs', flush=True)
-            if r.returncode:
-                bad.append(name)
-                print('\n'.join(x for x in (r.stdout + r.stderr).splitlines() if ': ok, ' not in x)[:3000], flush=True)
+            said = f'{name}: {"ok" if r.returncode == 0 else "FAILED"}, {len(re.findall(": ok, ", r.stdout))} function runs'
+            return r.returncode, said if not r.returncode else said + '\n' + '\n'.join(x for x in (r.stdout + r.stderr).splitlines() if ': ok, ' not in x)[:3000]
+
+        bad = 0
+        with ThreadPoolExecutor(int(os.environ.get('FUZZ_JOBS', '2'))) as pool:
+            for code, said in pool.map(spec, sorted(os.listdir(folder))):
+                bad |= code
+                print(said, flush=True)
         sys.exit(1 if bad else 0)
     args = p.parse_args()
     if not os.path.exists(os.path.join(ROOT, 'generated', 'FPS60_REFERENCE')):  # the originals' 60 FPS patches (fps60_reference.py)

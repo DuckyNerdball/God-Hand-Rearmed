@@ -5792,6 +5792,116 @@ done:
     return c.leave();
 }
 
+// ---- edits/1299F0.c
+
+// func_001299F0
+template <class Env>
+bool f1299F0(Env &env, R5900Context *ctx)
+{
+    Code<Env> c(env, ctx, 0xD0u);
+    [[maybe_unused]] const uint32_t sp = c.sp;
+    uint32_t self{};
+    uint32_t held{};
+    uint32_t offset{};
+    int32_t how{};
+    float turn{};
+    float t1{};
+    float t2{};
+    float t3{};
+    float t4{};
+    float t5{};
+    float t6{};
+    uint32_t dst{};
+    uint32_t v{};
+    uint32_t m{};
+    uint32_t d{};
+    uint32_t s{};
+    uint32_t t7{};
+    __m128 vf0 = c.vf(0);
+    __m128 vf4 = c.vf(4);
+    __m128 vf5 = c.vf(5);
+    self = static_cast<uint32_t>(c.arg(0));
+    held = static_cast<uint32_t>(c.arg(1));
+    offset = static_cast<uint32_t>(c.arg(2));
+    how = static_cast<int32_t>(c.arg(3));
+    turn = c.argF(0);
+    if (held == 0x0u)
+    {
+        goto done;
+    }
+    t1 = km_punish_place(c, self, held, how, turn);
+    turn = t1;
+    switch (how)
+    {
+        default:;
+        case 0:;
+        c.call(0x2DA038u, 0x129A54u, {I(c.u32((self + 0xF0u))), I(c.u32((held + 0xF0u)))}, {c.f32((self + 0x104u)), 3.1415927f}); // Turn_dest
+        t2 = c.f0();
+        c.putF((self + 0x104u), fadd(c.f32((self + 0x104u)), t2));
+        c.call(0x1F7D48u, 0x129A68u, {}, {c.f32((self + 0x104u))}); // Adjust_theta
+        t3 = c.f0();
+        c.putF((self + 0x104u), t3);
+        c.putF((held + 0x104u), (fadd(c.f32((self + 0x104u)), 3.1415927f)));
+        c.call(0x1F7D48u, 0x129A7Cu, {}, {c.f32((held + 0x104u))}); // Adjust_theta
+        t4 = c.f0();
+        c.putF((held + 0x104u), t4);
+        c.putF((self + 0x104u), fadd(c.f32((self + 0x104u)), turn));
+        c.call(0x1F7D48u, 0x129A94u, {}, {c.f32((self + 0x104u))}); // Adjust_theta
+        t5 = c.f0();
+        c.putF((self + 0x104u), t5);
+        break;
+        case 1:;
+        c.putF((held + 0x104u), (fadd(c.f32((self + 0x104u)), 3.1415927f)));
+        c.call(0x1F7D48u, 0x129ABCu, {}, {c.f32((held + 0x104u))}); // Adjust_theta
+        t6 = c.f0();
+        c.putF((held + 0x104u), t6);
+        break;
+    }
+    c.putQuad((sp + 0x40u), vf0);
+    c.call(0x147988u, 0x129AD0u, {I(sp)}, {c.f32((held + 0x104u))}); // MtxInitRotY
+    c.putF((sp + 0x40u), (fmul(c.f32(offset), c.f32((held + 0x110u)))));
+    c.putF((sp + 0x44u), 0.0f);
+    c.putF((sp + 0x48u), (fmul(c.f32((offset + 0x8u)), c.f32((held + 0x118u)))));
+    dst = (sp + 0x50u);
+    v = (sp + 0x40u);
+    m = sp;
+    {
+        vf4 = c.quad(v);
+        c.putQuad((sp + 0x60u), vf4);
+        c.call(0x30A2B0u, 0x129B14u, {I((sp + 0x60u)), I(m), I((sp + 0x60u))}); // sceVu0ApplyMatrix
+        vf4 = c.quad((sp + 0x60u));
+        c.putQuad(dst, vf4);
+    }
+    d = (sp + 0x40u);
+    s = (sp + 0x50u);
+    {
+        if (d != s)
+        {
+            c.putF(d, c.f32(s));
+            c.putF((d + 0x4u), c.f32((s + 0x4u)));
+            c.putF((d + 0x8u), c.f32((s + 0x8u)));
+        }
+    }
+    t7 = c.u32((held + 0xF0u));
+    vf4 = c.quad((sp + 0x40u));
+    vf5 = c.quad(t7);
+    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+    c.putQuad((sp + 0x40u), vf4);
+    c.putF(c.u32((self + 0xF0u)), c.f32((sp + 0x40u)));
+    c.putF((c.u32((self + 0xF0u)) + 0x8u), c.f32((sp + 0x48u)));
+    c.putF((held + 0x550u), 0.0f);
+    c.putF((held + 0x554u), 0.0f);
+    c.putF((held + 0x558u), 0.0f);
+    c.putF((self + 0x550u), 0.0f);
+    c.putF((self + 0x554u), 0.0f);
+    c.putF((self + 0x558u), 0.0f);
+    km_punish_placed(c);
+done:
+    c.setVf(4, vf4);
+    c.setVf(5, vf5);
+    return c.leave();
+}
+
 // ---- src/cod/00129ba0.c
 
 // Owner_spawnEffect
@@ -11997,7 +12107,7 @@ done:
 }
 }
 
-extern const Function kCode12[99] = {
+extern const Function kCode12[100] = {
     {"StepPlayerMode2ByPhase_122C48", 0x122C48u, &callEntry<&f122C48<kamite::native::RealEnv>>, &g_held<&f122C48<kamite::native::RealEnv>>},
     {"func_00123160", 0x123160u, &callEntry<&f123160<kamite::native::RealEnv>>, &g_held<&f123160<kamite::native::RealEnv>>},
     {"func_001236E8", 0x1236E8u, &callEntry<&f1236E8<kamite::native::RealEnv>>, &g_held<&f1236E8<kamite::native::RealEnv>>},
@@ -12023,6 +12133,7 @@ extern const Function kCode12[99] = {
     {"func_00129578", 0x129578u, &callEntry<&f129578<kamite::native::RealEnv>>, &g_held<&f129578<kamite::native::RealEnv>>},
     {"func_00129630", 0x129630u, &callEntry<&f129630<kamite::native::RealEnv>>, &g_held<&f129630<kamite::native::RealEnv>>},
     {"func_00129718", 0x129718u, &callEntry<&f129718<kamite::native::RealEnv>>, &g_held<&f129718<kamite::native::RealEnv>>},
+    {"func_001299F0", 0x1299F0u, &callEntry<&f1299F0<kamite::native::RealEnv>>, &g_held<&f1299F0<kamite::native::RealEnv>>},
     {"Owner_spawnEffect", 0x129BA0u, &callEntry<&f129BA0<kamite::native::RealEnv>>, &g_held<&f129BA0<kamite::native::RealEnv>>},
     {"func_00129CC8", 0x129CC8u, &callEntry<&f129CC8<kamite::native::RealEnv>>, &g_held<&f129CC8<kamite::native::RealEnv>>},
     {"func_00129EB0", 0x129EB0u, &callEntry<&f129EB0<kamite::native::RealEnv>>, &g_held<&f129EB0<kamite::native::RealEnv>>},

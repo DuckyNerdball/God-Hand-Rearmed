@@ -627,6 +627,11 @@ namespace kamite::decomp_fuzz
         }
 
         uint32_t g_return = kReturn; // where this call returns to
+        std::vector<Rule> &rules()
+        {
+            static std::vector<Rule> list;
+            return list;
+        }
         // KAMITE_DECOMP_FUZZ_CAMERA=start (camera.cpp): every call from a new game's state of ours, and what is remembered isn't compared
         bool fromTheStart()
         {
@@ -700,6 +705,8 @@ namespace kamite::decomp_fuzz
                 uint32_t (*const random)() = fromTheStart() ? nullptr : &rnd;
                 kamite::drawFrameStateForTests(g_ram, ee::u32(&ctx, ee::a0), ee::u32(&ctx, ee::a0 + 1), g_return, random);
                 kamite::sprint_traversal::drawStateForTests(random);
+                for (const Rule &rule : rules())
+                    rule.draw(g_ram, rule.address == spec.address ? random : nullptr);
                 g_state = outer;
             }
             g_callSeed = seed * 31u + 7u;
@@ -776,6 +783,10 @@ namespace kamite::decomp_fuzz
             if (!fromTheStart())
                 for (const auto &more : {kamite::frameStateForTests(), kamite::sprint_traversal::stateForTests()})
                     o.camera.insert(o.camera.end(), more.begin(), more.end());
+            for (const Rule &rule : rules())
+                if (rule.address == spec.address && !fromTheStart())
+                    for (const uint32_t value : rule.state())
+                        o.camera.emplace_back("the rule's", value);
             takePages(&o.pages);
             return o;
         }
@@ -1095,6 +1106,7 @@ namespace kamite::decomp_fuzz
         }
     }
 
+    void addRule(const Rule &rule) { rules().push_back(rule); }
     bool on()
     {
         static const bool yes = env("KAMITE_DECOMP_FUZZ") != nullptr;

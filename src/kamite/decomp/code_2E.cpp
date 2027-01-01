@@ -2,6 +2,7 @@
 // god-hand-decomp, its authors' work, MIT: LICENSE beside this file.
 #include "kamite/decomp/code.h"
 #include "kamite/decomp/functions.h"
+#include "kamite/decomp/ours.h"
 
 namespace kamite::decomp
 {
@@ -511,7 +512,7 @@ done:
     return c.leave();
 }
 
-// ---- src/cod/00140c88.c
+// ---- edits/2E1348.c
 
 // FileBuf_init
 template <class Env>
@@ -520,14 +521,25 @@ bool f2E1348(Env &env, R5900Context *ctx)
     Code<Env> c(env, ctx, 0x20u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t fb{};
-    uint32_t t1{};
+    int32_t t1{};
+    uint32_t t2{};
+    uint32_t t3{};
     fb = 0x61B280u;
     c.put16((fb + 0xAu), 0);
     c.put8((fb + 0x8u), 8u);
     c.put8((fb + 0x9u), 8u);
-    c.call(0x30EE08u, 0x2E1380u, {I(0x1000u), I(0x40u), I(0x754200u)}); // _MemoryAlloc
-    t1 = static_cast<uint32_t>(c.v0());
-    c.put32((fb + 0x14u), t1);
+    t1 = km_font_block(c, 0x1000, 64, 0x754200u);
+    if (t1 != 0)
+    {
+        t2 = km_block(c);
+        c.put32((fb + 0x14u), t2);
+    }
+    else
+    {
+        c.call(0x30EE08u, 0x2E1380u, {I(0x1000u), I(0x40u), I(0x754200u)}); // _MemoryAlloc
+        t3 = static_cast<uint32_t>(c.v0());
+        c.put32((fb + 0x14u), t3);
+    }
     if ((c.u32(0x747A34u) & 0x4000u) == 0u)
     {
         c.call(0x1FFD00u, 0x2E13ACu, {I(0x580D40u), I(0x44E030u), I(c.u32((fb + 0x14u)))}); // LoadEntryByValue_1FFD00

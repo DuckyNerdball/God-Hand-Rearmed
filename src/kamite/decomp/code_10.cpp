@@ -246,6 +246,250 @@ done:
     return c.leave();
 }
 
+// ---- edits/100530.c
+
+// cGameObj_followTarget
+template <class Env>
+bool f100530(Env &env, R5900Context *ctx)
+{
+    Code<Env> c(env, ctx, 0x60u);
+    [[maybe_unused]] const uint32_t sp = c.sp;
+    uint32_t a0{};
+    uint32_t s0{};
+    uint32_t vt{};
+    uint32_t o1{};
+    uint32_t o2{};
+    uint32_t o3{};
+    uint32_t part0{};
+    uint32_t partN{};
+    uint32_t part0b{};
+    uint32_t partNb{};
+    uint32_t p{};
+    uint32_t d1{};
+    uint32_t s1{};
+    uint32_t d2{};
+    uint32_t s2{};
+    uint32_t d3{};
+    uint32_t s3{};
+    int32_t n1{};
+    int32_t n2{};
+    int32_t n3{};
+    int32_t n4{};
+    int32_t i1{};
+    int32_t i2{};
+    int32_t i3{};
+    uint8_t ok1{};
+    uint8_t ok2{};
+    uint8_t ok3{};
+    uint8_t ok4{};
+    int32_t t1{};
+    int32_t t2{};
+    uint32_t t3{};
+    uint32_t t4{};
+    int32_t t5{};
+    int32_t t6{};
+    uint32_t g{};
+    uint32_t t7{};
+    __m128 vf0 = c.vf(0);
+    __m128 vf4 = c.vf(4);
+    __m128 vf5 = c.vf(5);
+    a0 = static_cast<uint32_t>(c.arg(0));
+    s0 = a0;
+    km_jukebox_move(c);
+    if (static_cast<int32_t>(c.u16((s0 + 0x2FEu))) == 257)
+    {
+        goto L1_chk101;
+    }
+    if ((c.s32(0x747A78u) & 0x40000000) == 0)
+    {
+        goto L2_joined;
+    }
+    goto done;
+    L1_chk101:;
+    if (c.s32(0x747A78u) >= 0)
+    {
+        goto L2_joined;
+    }
+    if ((c.s32(0x747A84u) & 0x20000000) == 0)
+    {
+        goto done;
+    }
+    L2_joined:;
+    switch (static_cast<int32_t>(c.u8((s0 + 0x2F4u))))
+    {
+        case 0:;
+        case 1:;
+        case 2:;
+        case 3:;
+        break;
+        case 4:;
+        vt = c.u32((s0 + 0x214u));
+        c.callAt(c.u32((vt + 0x5Cu)), 0x1005C4u, {I((s0 + static_cast<uint32_t>(static_cast<int32_t>(c.s16((vt + 0x58u))))))});
+        break;
+    }
+    if ((c.s32((s0 + 0x2F0u)) & 2) != 0)
+    {
+        if (c.s32((s0 + 0x20D0u)) == 0)
+        {
+            goto L3_tail;
+        }
+        c.putQuad(sp, vf0);
+        t1 = static_cast<int32_t>(c.u8((s0 + 0x2B4u)));
+        n1 = t1;
+        c.put32((sp + 0x10u), t1);
+        ok1 = static_cast<uint8_t>(static_cast<int32_t>(((1 != 0) && (0 < n1))));
+        if (ok1 != 0)
+        {
+            part0 = c.u32(static_cast<uint32_t>((add(c.s32((s0 + 0x278u)), 0))));
+        }
+        else
+        {
+            part0 = 0x0u;
+        }
+        o1 = c.u32((s0 + 0x20D0u));
+        i1 = c.s32((s0 + 0x20D4u));
+        t2 = static_cast<int32_t>(c.u8((o1 + 0x2B4u)));
+        n2 = t2;
+        c.put32((sp + 0x10u), t2);
+        ok2 = static_cast<uint8_t>(static_cast<int32_t>(((i1 >= 0) && (i1 < n2))));
+        if (ok2 != 0)
+        {
+            partN = c.u32(static_cast<uint32_t>((add(c.s32((o1 + 0x278u)), (mul(i1, 4))))));
+        }
+        else
+        {
+            partN = 0x0u;
+        }
+        if (part0 != 0x0u)
+        {
+            o1 = (sp + 0x20u);
+            if (partN != 0x0u)
+            {
+                i1 = c.s32((partN + 0xF0u));
+                n2 = c.s32((part0 + 0xF0u));
+                c.putQuad((sp + 0x30u), vf0);
+                t3 = static_cast<uint32_t>(i1);
+                vf4 = c.quad(t3);
+                t4 = static_cast<uint32_t>(n2);
+                vf5 = c.quad(t4);
+                vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                c.putQuad((sp + 0x30u), vf4);
+                vf4 = c.quad((sp + 0x30u));
+                c.putQuad((sp + 0x20u), vf4);
+                if (sp != o1)
+                {
+                    c.putF(sp, c.f32((sp + 0x20u)));
+                    c.putF((sp + 0x4u), c.f32((sp + 0x24u)));
+                    c.putF((sp + 0x8u), c.f32((sp + 0x28u)));
+                }
+                i2 = 0;
+                p = c.u32((s0 + 0x144u));
+                if (static_cast<int32_t>(c.u8((s0 + 0x2B4u))) != 0)
+                {
+                    for (;;)
+                    {
+                        {
+                            i2 = add(i2, 1);
+                            c.putF((p + 0xB0u), (fadd(c.f32((p + 0xB0u)), c.f32(sp))));
+                            c.putF((p + 0xB4u), (fadd(c.f32((p + 0xB4u)), c.f32((sp + 0x4u)))));
+                            c.putF((p + 0xB8u), (fadd(c.f32((p + 0xB8u)), c.f32((sp + 0x8u)))));
+                            p = c.u32((p + 0x144u));
+                        }
+                        if (!(i2 < static_cast<int32_t>(c.u8((s0 + 0x2B4u))))) break;
+                        c.loop();
+                    }
+                }
+                c.call(0x107C68u, 0x1006F4u, {I(s0), I((s0 + 0x2050u)), I((s0 + 0x4D0u))}); // func_00107C68
+            }
+        }
+    }
+    o2 = c.u32((s0 + 0x20D0u));
+    if (o2 != 0x0u)
+    {
+        i3 = c.s32((s0 + 0x20D4u));
+        t5 = static_cast<int32_t>(c.u8((o2 + 0x2B4u)));
+        n3 = t5;
+        c.put32(sp, t5);
+        ok3 = static_cast<uint8_t>(static_cast<int32_t>(((i3 >= 0) && (i3 < n3))));
+        if (ok3 != 0)
+        {
+            partNb = c.u32(static_cast<uint32_t>((add(c.s32((o2 + 0x278u)), (mul(i3, 4))))));
+        }
+        else
+        {
+            partNb = 0x0u;
+        }
+        d1 = c.u32((s0 + 0xF0u));
+        s1 = c.u32((c.u32((s0 + 0x20D0u)) + 0xF0u));
+        if (d1 != s1)
+        {
+            c.putF(d1, c.f32(s1));
+            c.putF((d1 + 0x4u), c.f32((s1 + 0x4u)));
+            c.putF((d1 + 0x8u), c.f32((s1 + 0x8u)));
+        }
+        if (partNb != 0x0u)
+        {
+            t6 = static_cast<int32_t>(c.u8((s0 + 0x2B4u)));
+            n4 = t6;
+            c.put32(sp, t6);
+            ok4 = static_cast<uint8_t>(static_cast<int32_t>(((1 != 0) && (0 < n4))));
+            if (ok4 != 0)
+            {
+                part0b = c.u32(static_cast<uint32_t>((add(c.s32((s0 + 0x278u)), 0))));
+            }
+            else
+            {
+                part0b = 0x0u;
+            }
+            d2 = c.u32((part0b + 0xF0u));
+            s2 = c.u32((partNb + 0xF0u));
+            if (d2 != s2)
+            {
+                c.putF(d2, c.f32(s2));
+                c.putF((d2 + 0x4u), c.f32((s2 + 0x4u)));
+                c.putF((d2 + 0x8u), c.f32((s2 + 0x8u)));
+            }
+        }
+        d3 = (s0 + 0x100u);
+        s3 = (partNb + 0x100u);
+        if (d3 != s3)
+        {
+            c.putF(d3, c.f32(s3));
+            c.putF((d3 + 0x4u), c.f32((s3 + 0x4u)));
+            c.putF((d3 + 0x8u), c.f32((s3 + 0x8u)));
+        }
+        o3 = c.u32((s0 + 0x20D0u));
+        c.putF((s0 + 0x24Cu), c.f32((o3 + 0x24Cu)));
+        c.put32((s0 + 0x250u), c.u32((s0 + 0x250u)) & 0xFFFFFFEFu);
+        c.put32((s0 + 0x250u), c.u32((s0 + 0x250u)) | (c.u32((o3 + 0x250u)) & 0x10u));
+        if ((c.u32((o3 + 0x250u)) & 0x10000u) != 0)
+        {
+            c.put32((s0 + 0x250u), c.u32((s0 + 0x250u)) | 0x10000u);
+        }
+        else
+        {
+            c.put32((s0 + 0x250u), c.u32((s0 + 0x250u)) & 0xFFFEFFFFu);
+        }
+    }
+    L3_tail:;
+    c.call(0x149EB8u, 0x100830u, {I(s0)}); // cModel_calcParts
+    c.call(0x100CE0u, 0x100838u, {I(s0)}); // cPartner_moveHover
+    if (static_cast<int32_t>(c.u16((s0 + 0x2FEu))) == 257)
+    {
+        c.call(0x2DB6B0u, 0x100850u, {}); // Getplayer
+        t7 = static_cast<uint32_t>(c.v0());
+        g = t7;
+        c.put32((g + 0x650u), 0);
+        c.put32((g + 0x654u), 0);
+        c.put32((g + 0x658u), 0);
+    }
+    km_jukebox_move_done(c);
+done:
+    c.setVf(4, vf4);
+    c.setVf(5, vf5);
+    return c.leave();
+}
+
 // ---- src/cod/00100870.c
 
 // func_00100870
@@ -8315,7 +8559,7 @@ done:
 }
 }
 
-extern const Function kCode10[62] = {
+extern const Function kCode10[63] = {
     {"_exit", 0x100248u, &leafEntry<&f100248<kamite::native::RealEnv>>, &g_held<&f100248<kamite::native::RealEnv>>},
     {"cPlBase", 0x100280u, &callEntry<&f100280<kamite::native::RealEnv>>, &g_held<&f100280<kamite::native::RealEnv>>},
     {"cPlBase__dtor", 0x1002C0u, &callEntry<&f1002C0<kamite::native::RealEnv>>, &g_held<&f1002C0<kamite::native::RealEnv>>},
@@ -8325,6 +8569,7 @@ extern const Function kCode10[62] = {
     {"pl01_Initialize", 0x100378u, &callEntry<&f100378<kamite::native::RealEnv>>, &g_held<&f100378<kamite::native::RealEnv>>},
     {"IsTargetVisibleOrForced_1004C8", 0x1004C8u, &callEntry<&f1004C8<kamite::native::RealEnv>>, &g_held<&f1004C8<kamite::native::RealEnv>>},
     {"InitVtableAndForwardSetup_100508", 0x100508u, &callEntry<&f100508<kamite::native::RealEnv>>, &g_held<&f100508<kamite::native::RealEnv>>},
+    {"cGameObj_followTarget", 0x100530u, &callEntry<&f100530<kamite::native::RealEnv>>, &g_held<&f100530<kamite::native::RealEnv>>},
     {"func_00100870", 0x100870u, &callEntry<&f100870<kamite::native::RealEnv>>, &g_held<&f100870<kamite::native::RealEnv>>},
     {"pl01__SetParent", 0x100ED8u, &callEntry<&f100ED8<kamite::native::RealEnv>>, &g_held<&f100ED8<kamite::native::RealEnv>>},
     {"func_00100FB8", 0x100FB8u, &callEntry<&f100FB8<kamite::native::RealEnv>>, &g_held<&f100FB8<kamite::native::RealEnv>>},

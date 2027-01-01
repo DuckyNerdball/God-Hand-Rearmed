@@ -12,6 +12,7 @@
 16B1F8 --seed 7 --learn-calls 3000
 1D79D8 --seed 7 --learn-calls 3000
 1EE780 --seed 7 --learn-calls 3000
+1EF180 --learn-calls 15000
 2022D0 --seed 7 --learn-calls 15000
 20E480 --seed 7 --learn-calls 3000
 2897F0 --seed 7 --learn-calls 3000

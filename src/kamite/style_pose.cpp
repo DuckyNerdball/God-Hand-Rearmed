@@ -121,7 +121,7 @@ namespace kamite::style_pose
             for (uint32_t i = kFirstBone; i <= kLastBone; ++i)
                 if (!inRam(part[i] = rd32(parts + 4u * i), 0x10Cu))
                     return g_inner(rdram, ctx, runtime);
-            g_inner(rdram, ctx, runtime); // the game's pose, untouched
+            runWhole(g_inner, rdram, ctx, runtime); // the game's pose, untouched
 
             const float swingClock = std::min(from + t / 1000.0f * 30.0f * speed, to);
             for (uint32_t i = kFirstBone; i <= kLastBone; ++i)

@@ -11207,7 +11207,7 @@ done:
     return c.leave();
 }
 
-// ---- src/cod/system/cCoreSave.c
+// ---- edits/1FC0A8.c
 
 // cCoreSave_getCostumeNo
 template <class Env>
@@ -11218,14 +11218,18 @@ bool f1FC0A8(Env &env, R5900Context *ctx)
     uint32_t self{};
     uint32_t data{};
     uint8_t result{};
+    int32_t t1{};
+    int32_t t2{};
     self = static_cast<uint32_t>(c.arg(0));
     data = c.u32(self);
     if (!(data != 0))
     {
-        result = 0u;
+        t1 = km_costume(c, 0);
+        result = static_cast<uint8_t>(t1);
         goto done;
     }
-    result = c.u8((data + 0xAEu));
+    t2 = km_costume(c, static_cast<int32_t>(c.u8((data + 0xAEu))));
+    result = static_cast<uint8_t>(t2);
     goto done;
     c.noResult();
 done:
@@ -16550,6 +16554,33 @@ done:
     return c.leave();
 }
 
+// ---- edits/1FFD98.c
+
+// BuildPackedAddr_1FFD98
+template <class Env>
+bool f1FFD98(Env &env, R5900Context *ctx)
+{
+    Code<Env> c(env, ctx, 0x0u);
+    [[maybe_unused]] const uint32_t sp = c.sp;
+    int32_t a0{};
+    uint32_t a1{};
+    uint32_t v1{};
+    uint16_t v0{};
+    int32_t result{};
+    int32_t t1{};
+    a0 = static_cast<int32_t>(c.arg(0));
+    a1 = static_cast<uint32_t>(c.arg(1));
+    v1 = static_cast<uint32_t>(c.u8((a1 + 0x1u)));
+    v0 = c.u16((a1 + 0x2u));
+    t1 = km_served_size(c, a0, a1, static_cast<int32_t>(((static_cast<uint32_t>(v0) + (v1 << 16)) << 4)));
+    result = t1;
+    goto done;
+    c.noResult();
+done:
+    c.returnI(result);
+    return c.leave();
+}
+
 // ---- src/cod/00150608.c
 
 // func_001FFDB0
@@ -16818,7 +16849,7 @@ done:
 }
 }
 
-extern const Function kCode1F[417] = {
+extern const Function kCode1F[418] = {
     {"func_001F00E8", 0x1F00E8u, &callEntry<&f1F00E8<kamite::native::RealEnv>>, &g_held<&f1F00E8<kamite::native::RealEnv>>},
     {"NamedHit_applyLevel", 0x1F0360u, &callEntry<&f1F0360<kamite::native::RealEnv>>, &g_held<&f1F0360<kamite::native::RealEnv>>},
     {"ColiseumBattle_findNearEnemy", 0x1F03E8u, &callEntry<&f1F03E8<kamite::native::RealEnv>>, &g_held<&f1F03E8<kamite::native::RealEnv>>},
@@ -17227,6 +17258,7 @@ extern const Function kCode1F[417] = {
     {"LoadAndWaitReady_1FFBF0", 0x1FFBF0u, &callEntry<&f1FFBF0<kamite::native::RealEnv>>, &g_held<&f1FFBF0<kamite::native::RealEnv>>},
     {"AllocSlotEntry_1FFC60", 0x1FFC60u, &callEntry<&f1FFC60<kamite::native::RealEnv>>, &g_held<&f1FFC60<kamite::native::RealEnv>>},
     {"LoadEntryByValue_1FFD00", 0x1FFD00u, &callEntry<&f1FFD00<kamite::native::RealEnv>>, &g_held<&f1FFD00<kamite::native::RealEnv>>},
+    {"BuildPackedAddr_1FFD98", 0x1FFD98u, &leafEntry<&f1FFD98<kamite::native::RealEnv>>, &g_held<&f1FFD98<kamite::native::RealEnv>>},
     {"func_001FFDB0", 0x1FFDB0u, &callEntry<&f1FFDB0<kamite::native::RealEnv>>, &g_held<&f1FFDB0<kamite::native::RealEnv>>},
     {"func_001FFDE0", 0x1FFDE0u, &callEntry<&f1FFDE0<kamite::native::RealEnv>>, &g_held<&f1FFDE0<kamite::native::RealEnv>>},
     {"NoOp_1FFE00", 0x1FFE00u, &leafEntry<&f1FFE00<kamite::native::RealEnv>>, &g_held<&f1FFE00<kamite::native::RealEnv>>},

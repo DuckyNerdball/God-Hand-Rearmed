@@ -2,6 +2,7 @@
 // god-hand-decomp, its authors' work, MIT: LICENSE beside this file.
 #include "kamite/decomp/code.h"
 #include "kamite/decomp/functions.h"
+#include "kamite/decomp/ours.h"
 
 namespace kamite::decomp
 {
@@ -647,6 +648,216 @@ bool f200B88(Env &env, R5900Context *ctx)
     if (c.u32(self) == 0x0u)
     {
         c.call(0x201290u, 0x200C80u, {I(self)}); // func_00201290
+    }
+    result = c.s32((job + 0x4u));
+    goto done;
+    c.noResult();
+done:
+    c.returnI(result);
+    return c.leave();
+}
+
+// ---- edits/200CB0.c
+
+// cDvd_ReadAlloc
+template <class Env>
+bool f200CB0(Env &env, R5900Context *ctx)
+{
+    Code<Env> c(env, ctx, 0xA0u);
+    [[maybe_unused]] const uint32_t sp = c.sp;
+    uint32_t self{};
+    uint32_t name{};
+    uint32_t outBuf{};
+    uint32_t heap{};
+    int32_t id{};
+    uint32_t size{};
+    uint32_t arg70{};
+    uint32_t arg6C{};
+    uint32_t job{};
+    int32_t t1{};
+    int32_t result{};
+    int32_t fileNo{};
+    int32_t t2{};
+    int32_t t3{};
+    uint32_t r{};
+    int32_t t4{};
+    uint32_t t5{};
+    uint32_t t6{};
+    uint32_t t7{};
+    self = static_cast<uint32_t>(c.arg(0));
+    name = static_cast<uint32_t>(c.arg(1));
+    outBuf = static_cast<uint32_t>(c.arg(2));
+    heap = static_cast<uint32_t>(c.arg(3));
+    id = static_cast<int32_t>(c.arg(4));
+    size = static_cast<uint32_t>(c.arg(5));
+    arg70 = static_cast<uint32_t>(c.arg(6));
+    arg6C = static_cast<uint32_t>(c.arg(7));
+    c.put32(outBuf, 0x0u);
+    c.call(0x2017A8u, 0x200D04u, {I(self)}); // cDvd_takeFreeJob
+    t1 = static_cast<int32_t>(c.v0());
+    job = static_cast<uint32_t>(t1);
+    if (job == 0x0u)
+    {
+        result = 0;
+        goto done;
+    }
+    c.call(0x1FF9C0u, 0x200D24u, {I(0x580D40u), I(name), I((job + 0x78u)), I((job + 0xCu))}); // FindEntryValue_1FF9C0
+    t2 = static_cast<int32_t>(c.v0());
+    fileNo = t2;
+    c.put32((job + 0x8u), fileNo);
+    c.put32((job + 0x7Cu), static_cast<int32_t>(heap));
+    c.put32((job + 0x74u), static_cast<int32_t>((static_cast<uint32_t>((add(c.s32((job + 0x78u)), 2047))) >> 11)));
+    if (fileNo < 0)
+    {
+        result = 0;
+        goto done;
+    }
+    c.put32(job, 1);
+    if (id == 0)
+    {
+        c.call(0x201788u, 0x200D54u, {I(self)}); // func_00201788
+        t3 = static_cast<int32_t>(c.v0());
+        c.put32((job + 0x4u), t3);
+    }
+    else
+    {
+        c.put32((job + 0x4u), id);
+    }
+    c.put32((job + 0x6Cu), arg6C);
+    c.put32((job + 0x70u), static_cast<int32_t>(arg70));
+    c.put32((job + 0x80u), 0x0u);
+    if (size != 0u)
+    {
+        c.put32((job + 0x74u), static_cast<int32_t>(((size + 0x7FFu) >> 11)));
+    }
+    t4 = km_file_block(c, c.s32((job + 0x8u)), (shl(c.s32((job + 0x74u)), 11)), 128, heap);
+    if (t4 != 0)
+    {
+        t5 = km_block(c);
+        r = t5;
+    }
+    else
+    {
+        c.call(0x30EE08u, 0x200D90u, {I(static_cast<uint32_t>((shl(c.s32((job + 0x74u)), 11)))), I(0x80u), I(heap)}); // _MemoryAlloc
+        t6 = static_cast<uint32_t>(c.v0());
+        t7 = km_file_block_instead(c, t6, c.s32((job + 0x8u)), (shl(c.s32((job + 0x74u)), 11)), 128, heap);
+        r = t7;
+    }
+    c.put32((job + 0x80u), r);
+    if (r == 0x0u)
+    {
+        c.call(0x201228u, 0x200DA4u, {I(self), I(job)}); // func_00201228
+        result = 0;
+        goto done;
+    }
+    c.put32(outBuf, r);
+    if (c.u32(self) == 0x0u)
+    {
+        c.call(0x201290u, 0x200DC4u, {I(self)}); // func_00201290
+    }
+    result = c.s32((job + 0x4u));
+    goto done;
+    c.noResult();
+done:
+    c.returnI(result);
+    return c.leave();
+}
+
+// ---- edits/200DF8.c
+
+// cDvd_ReadAllocSized
+template <class Env>
+bool f200DF8(Env &env, R5900Context *ctx)
+{
+    Code<Env> c(env, ctx, 0xA0u);
+    [[maybe_unused]] const uint32_t sp = c.sp;
+    uint32_t self{};
+    uint32_t name{};
+    uint32_t outBuf{};
+    uint32_t heap{};
+    int32_t id{};
+    uint32_t outSize{};
+    int32_t arg70{};
+    int32_t arg6C{};
+    uint32_t job{};
+    uint32_t buf{};
+    int32_t t1{};
+    int32_t result{};
+    int32_t t2{};
+    int32_t t3{};
+    int32_t t4{};
+    uint32_t t5{};
+    uint32_t t6{};
+    uint32_t t7{};
+    self = static_cast<uint32_t>(c.arg(0));
+    name = static_cast<uint32_t>(c.arg(1));
+    outBuf = static_cast<uint32_t>(c.arg(2));
+    heap = static_cast<uint32_t>(c.arg(3));
+    id = static_cast<int32_t>(c.arg(4));
+    outSize = static_cast<uint32_t>(c.arg(5));
+    arg70 = static_cast<int32_t>(c.arg(6));
+    arg6C = static_cast<int32_t>(c.arg(7));
+    c.put32(outBuf, 0x0u);
+    c.call(0x2017A8u, 0x200E4Cu, {I(self)}); // cDvd_takeFreeJob
+    t1 = static_cast<int32_t>(c.v0());
+    job = static_cast<uint32_t>(t1);
+    if (job == 0x0u)
+    {
+        result = 0;
+        goto done;
+    }
+    c.call(0x1FF9C0u, 0x200E6Cu, {I(0x580D40u), I(name), I((job + 0x78u)), I((job + 0xCu))}); // FindEntryValue_1FF9C0
+    t2 = static_cast<int32_t>(c.v0());
+    c.put32((job + 0x8u), t2);
+    c.put32((job + 0x7Cu), static_cast<int32_t>(heap));
+    c.put32((job + 0x74u), static_cast<int32_t>((static_cast<uint32_t>((add(c.s32((job + 0x78u)), 2047))) >> 11)));
+    if (c.s32((job + 0x8u)) < 0)
+    {
+        result = 0;
+        goto done;
+    }
+    c.put32(job, 1);
+    if (id == 0)
+    {
+        c.call(0x201788u, 0x200E9Cu, {I(self)}); // func_00201788
+        t3 = static_cast<int32_t>(c.v0());
+        c.put32((job + 0x4u), t3);
+    }
+    else
+    {
+        c.put32((job + 0x4u), id);
+    }
+    c.put32((job + 0x6Cu), static_cast<uint32_t>(arg6C));
+    c.put32((job + 0x70u), arg70);
+    c.put32((job + 0x80u), 0x0u);
+    t4 = km_file_block(c, c.s32((job + 0x8u)), (shl(c.s32((job + 0x74u)), 11)), 128, heap);
+    if (t4 != 0)
+    {
+        t5 = km_block(c);
+        buf = t5;
+    }
+    else
+    {
+        c.call(0x30EE08u, 0x200EC8u, {I(static_cast<uint32_t>((shl(c.s32((job + 0x74u)), 11)))), I(0x80u), I(heap)}); // _MemoryAlloc
+        t6 = static_cast<uint32_t>(c.v0());
+        t7 = km_file_block_instead(c, t6, c.s32((job + 0x8u)), (shl(c.s32((job + 0x74u)), 11)), 128, heap);
+        buf = t7;
+    }
+    c.put32((job + 0x80u), buf);
+    if (buf == 0x0u)
+    {
+        c.call(0x201228u, 0x200EDCu, {I(self), I(job)}); // func_00201228
+        result = 0;
+        goto done;
+    }
+    if (outSize != 0x0u)
+    {
+        c.put32(outSize, static_cast<uint32_t>((shl(c.s32((job + 0x74u)), 11))));
+    }
+    c.put32(outBuf, c.u32((job + 0x80u)));
+    if (c.u32(self) == 0x0u)
+    {
+        c.call(0x201290u, 0x200F14u, {I(self)}); // func_00201290
     }
     result = c.s32((job + 0x4u));
     goto done;
@@ -13000,7 +13211,7 @@ done:
 }
 }
 
-extern const Function kCode20[57] = {
+extern const Function kCode20[59] = {
     {"func_002000F8", 0x2000F8u, &callEntry<&f2000F8<kamite::native::RealEnv>>, &g_held<&f2000F8<kamite::native::RealEnv>>},
     {"cDoor_getJumpData", 0x2004C8u, &callEntry<&f2004C8<kamite::native::RealEnv>>, &g_held<&f2004C8<kamite::native::RealEnv>>},
     {"func_00200638", 0x200638u, &callEntry<&f200638<kamite::native::RealEnv>>, &g_held<&f200638<kamite::native::RealEnv>>},
@@ -13015,6 +13226,8 @@ extern const Function kCode20[57] = {
     {"cDvd_init", 0x200AC0u, &callEntry<&f200AC0<kamite::native::RealEnv>>, &g_held<&f200AC0<kamite::native::RealEnv>>},
     {"cDvd_step", 0x200B20u, &callEntry<&f200B20<kamite::native::RealEnv>>, &g_held<&f200B20<kamite::native::RealEnv>>},
     {"cDvd_ReadToBuffer", 0x200B88u, &callEntry<&f200B88<kamite::native::RealEnv>>, &g_held<&f200B88<kamite::native::RealEnv>>},
+    {"cDvd_ReadAlloc", 0x200CB0u, &callEntry<&f200CB0<kamite::native::RealEnv>>, &g_held<&f200CB0<kamite::native::RealEnv>>},
+    {"cDvd_ReadAllocSized", 0x200DF8u, &callEntry<&f200DF8<kamite::native::RealEnv>>, &g_held<&f200DF8<kamite::native::RealEnv>>},
     {"cDvd_cancel", 0x200F50u, &callEntry<&f200F50<kamite::native::RealEnv>>, &g_held<&f200F50<kamite::native::RealEnv>>},
     {"cDvd_cancelAll", 0x201018u, &callEntry<&f201018<kamite::native::RealEnv>>, &g_held<&f201018<kamite::native::RealEnv>>},
     {"cDvd_Check", 0x201098u, &loopEntry<&f201098<kamite::native::RealEnv>>, &g_held<&f201098<kamite::native::RealEnv>>},

@@ -53,6 +53,8 @@ namespace kamite
     uint32_t gameRoll(uint8_t *rdram, uint32_t ra, uint32_t drawn, bool real);
     // ... the object that MoveObj updates while they are rolled (0: none).
     void rollingObject(uint32_t object);
+    // ColiseumBattle_StepResult, the ring's round end: this update runs its sub-step `step` (`pressed`: the pad's new buttons), not only the UI.
+    bool ringSteps(uint32_t step, uint64_t pressed, uint32_t frame);
 #ifdef KAMITE_RATE_LAB
     // The fuzzer (decomp_fuzz.cpp): what these remember, drawn before a call (gene: its first argument, site: where it returns), named after it.
     void drawFrameStateForTests(uint8_t *rdram, uint32_t gene, uint32_t second, uint32_t site, uint32_t (*random)());

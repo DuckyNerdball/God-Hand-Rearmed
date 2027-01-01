@@ -71,7 +71,10 @@ namespace kamite::strafing_tiger
     float readPace();
     float readSteps();
 
-    // Hooks cObjBase_addNullSpeed (0x14F928) and the motion pose (0x158328). Install before every other wrapper of
+    // cObjBase_addNullSpeed (game/objects/object_base.cpp), before it moves `obj`: its root's delta for this update (x and z, its own space),
+    // turned for the strafe when it is Gene walking under Tiger.
+    void turnStep(uint8_t *rdram, uint32_t obj, float &x, float &z);
+    // Hooks moveMotion (0x157C18) and the motion pose (0x158328). Install before every other wrapper of
     // the pose (main.cpp: before style_presets), so its wrapper is the innermost: the arm swing stays on top and the
     // 60 FPS half frames smooth the blend. Builds the side motions from the disc (after PS2Runtime::setIoPaths).
     void install(PS2Runtime &runtime);

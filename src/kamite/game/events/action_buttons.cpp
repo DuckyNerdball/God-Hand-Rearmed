@@ -5,6 +5,7 @@
 // and the stick's swing step once a 30 FPS frame, the bounces take a share of their step an update.
 
 #include "kamite/game/handler.h"
+#include "kamite/game_options.h"
 
 namespace kamite::game::events
 {
@@ -68,8 +69,14 @@ namespace kamite::game::events
         void cActionButton_setCommandList(Request<Env> &h)
         {
             constexpr uint32_t kCommandTable = 0x5685B0u, kIdTable = 0x568650u, kArgumentTable = 0x5686A0u, kListEntry = 0xCu;
-            h.note(0x1F7900u);
             const uint32_t priority = h.argument(1), matrix = h.argument(2), list = h.argument(3), number = h.argument(4);
+            if constexpr (Request<Env>::kReal)
+                if (kamite::wheelCommands(h.env.ram, priority, list, number))
+                {
+                    ee::setS32(h.ctx, ee::v0, 0u);
+                    return;
+                }
+            h.note(0x1F7900u);
             const uint32_t entry = h.call(kFreeEntry, 0x1F7938u, {h.s()});
             if (entry != 0u)
             {

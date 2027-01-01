@@ -28,7 +28,7 @@ namespace kamite::strafing_tiger
 {
     namespace
     {
-        // cObjBase_addNullSpeed (obj in a0): position *(+0xF0) += the motion's root delta (+0x330 / +0x334 / +0x338,
+        // cObjBase_addNullSpeed (0x14F928; obj in a0): position *(+0xF0) += the motion's root delta (+0x330 / +0x334 / +0x338,
         // the model's own space) x scale (+0x110..) x rate (f12), turned by the rotation +0x100 (yaw +0x104). The
         // walking steps run it every frame after moveMotion filled the delta (frame_patches' held vblank too).
         // The pose 0x158328 (obj in a0, from moveMotion before the clock steps): the motion at +0x428 at the clock
@@ -38,12 +38,12 @@ namespace kamite::strafing_tiger
         // 0x157568) x +0x440 x the frame's share (half at 60 FPS), read at 0x157C98 before the pose (0x157D5C); the
         // root delta +0x330 = the pose's root output +0x310 - the last one (+0x320). His run (phase 2) steps 1.3 / 1.6
         // (0x10C748..), his walk 1.3 / 1.6 (0x10C338..), his back-pedal 1.5 (0x10C954).
-        constexpr uint32_t kAddNullSpeed = 0x0014F928u, kMotionPose = 0x00158328u, kMoveMotion = 0x00157C18u;
+        constexpr uint32_t kMotionPose = 0x00158328u, kMoveMotion = 0x00157C18u;
         constexpr uint32_t kMotionStep = 0x444u;
         constexpr float kBackPedalStep = 1.5f;
         constexpr uint32_t kPlayerPointer = game::GameWork::address(game::GameWork::kPlayerObj);
         constexpr uint32_t kMajor = 0x2F4u, kSub = 0x2F5u, kParts = 0x278u, kPartCount = 0x2B4u, kPack = 0x304u,
-                           kMotion = 0x428u, kClock = 0x430u, kDelta = 0x330u;
+                           kMotion = 0x428u, kClock = 0x430u;
         constexpr uint32_t kPartRotation = 0x100u, kPartAnchor = 0xD0u;
         constexpr float kHalfTurn = 3.14159265f, kQuarterTurn = 1.57079633f;
         // The side-steps' speeds as built (strafe_motions): on his walk's grid, his run's, his back-pedal's.
@@ -124,7 +124,7 @@ namespace kamite::strafing_tiger
         std::atomic<bool> g_slide{false};
         std::atomic<bool> g_sprint{false};
         std::atomic<float> g_angle{0.0f};
-        PS2Runtime::RecompiledFunction g_inner = nullptr, g_poseInner = nullptr, g_moveInner = nullptr;
+        PS2Runtime::RecompiledFunction g_poseInner = nullptr, g_moveInner = nullptr;
         RunStrafe g_runStrafe;
         // The split for a tier (K, Nov 29): walking at kBackFrom (entered 10 deg past it, left 10 before); running 22.5
         // deg past the side-run's turn on past 3 / 9 (RunStrafe::backTurn), at most 160. Its speed reaches his
@@ -1014,10 +1014,11 @@ namespace kamite::strafing_tiger
             const bool pose = ctx->pc == kMotionPose;
             if (!pose || !isPlayer(rdram, obj))
             {
-                g_poseInner(rdram, ctx, runtime);
+                if (!pose || !inRam(obj, 0x600u) || obj != rd32(rdram, kPlayerPointer))
+                    return g_poseInner(rdram, ctx, runtime);
+                runWhole(g_poseInner, rdram, ctx, runtime);
                 // Tiger turned off with ours still in his parts: the game's back once
-                if (pose && inRam(obj, 0x600u) && obj == rd32(rdram, kPlayerPointer))
-                    restoreOurs(rdram, obj), g_beforeValid = false;
+                restoreOurs(rdram, obj), g_beforeValid = false;
                 return;
             }
             g_beforeValid = false;
@@ -1033,7 +1034,7 @@ namespace kamite::strafing_tiger
             {
                 g_pace = 1.0f;
                 g_drawnSide = nullptr;
-                g_poseInner(rdram, ctx, runtime);
+                runWhole(g_poseInner, rdram, ctx, runtime);
                 restoreOurs(rdram, obj);
                 if (g_ready && !g_sprint.load(std::memory_order_relaxed))
                     stopFade(rdram, obj);
@@ -1050,7 +1051,7 @@ namespace kamite::strafing_tiger
             g_lastRun = state;
             if (g_held.valid && now - g_held.ms >= 8) // a new frame (the pose runs up to three times one)
                 g_heldPrev = g_held;
-            g_poseInner(rdram, ctx, runtime); // his pose, root outputs and caches: the game's
+            runWhole(g_poseInner, rdram, ctx, runtime); // his pose, root outputs and caches: the game's
             restoreOurs(rdram, obj);
             if (b.presence < 1e-3f || (b.front && b.ws < 1e-3f && std::fabs(b.phi) < 1e-4f && std::fabs(b.his - 1.0f) < 1e-3f) ||
                 (!b.front && b.u >= 1.0f && std::fabs(b.his - 1.0f) < 1e-3f && std::fabs(b.phi) < 1e-4f))
@@ -1395,7 +1396,7 @@ namespace kamite::strafing_tiger
         }
 
         // Step 1's slide (his loop not one the motions lock onto, e.g. a start): his delta turned by the stick's angle.
-        void slide(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime, uint32_t obj)
+        void slide(const uint8_t *rdram, uint32_t obj, float &x, float &z)
         {
             // The yaw turns the model's +z (his facing) to (sin yaw, cos yaw) (Ry, frame_patches' eulerMatrix), so
             // turning the delta by Ry(angle) first sends him toward his yaw + angle.
@@ -1403,12 +1404,8 @@ namespace kamite::strafing_tiger
             const float angle = rdram[obj + kSub] == 3u ? wrapAngle(g_angle.load(std::memory_order_relaxed) - kHalfTurn)
                                                          : g_angle.load(std::memory_order_relaxed);
             const float c = same::cos(angle), s = same::sin(angle);
-            const float x = rdF(rdram, obj + kDelta), z = rdF(rdram, obj + kDelta + 8u);
-            wrF(rdram, obj + kDelta, x * c + z * s);
-            wrF(rdram, obj + kDelta + 8u, -x * s + z * c);
-            g_inner(rdram, ctx, runtime);
-            wrF(rdram, obj + kDelta, x);
-            wrF(rdram, obj + kDelta + 8u, z);
+            const float turned = x * c + z * s;
+            z = -x * s + z * c, x = turned;
         }
 
         // Before moveMotion steps: a walk / run <-> back-pedal flip that setMotionInfo has just started (its blend still
@@ -1487,7 +1484,7 @@ namespace kamite::strafing_tiger
             wrF(rdram, obj + kClock, c.clock);
             const float v = rdF(rdram, obj + kMotionStep), step = c.step / rate;
             wrF(rdram, obj + kMotionStep, step);
-            g_moveInner(rdram, ctx, runtime);
+            runWhole(g_moveInner, rdram, ctx, runtime);
             if (rdF(rdram, obj + kMotionStep) == step)
                 wrF(rdram, obj + kMotionStep, v);
             // ... and follows his hands: part 0 (func_001C8020's: its list +0x278, count +0x2B4; the pose has just written
@@ -1529,35 +1526,32 @@ namespace kamite::strafing_tiger
             const float k = g_pace;
             if (std::fabs(k - 1.0f) < 1e-4f)
             {
-                g_moveInner(rdram, ctx, runtime);
+                runWhole(g_moveInner, rdram, ctx, runtime);
                 return noteMove(rdram, obj);
             }
             const float v = rdF(rdram, obj + kMotionStep), scaled = v * k;
             wrF(rdram, obj + kMotionStep, scaled);
             g_paceApplied = k;
-            g_moveInner(rdram, ctx, runtime);
+            runWhole(g_moveInner, rdram, ctx, runtime);
             g_paceApplied = 1.0f;
             if (rdF(rdram, obj + kMotionStep) == scaled)
                 wrF(rdram, obj + kMotionStep, v);
             noteMove(rdram, obj);
         }
 
-        void addNullSpeedWrapped(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        // His root's delta for this update (x and z, his own space), turned for the strafe.
+        void turnDelta(uint8_t *rdram, uint32_t obj, float &x, float &z)
         {
-            const uint32_t obj = GPR_U32(ctx, 4);
-            if (!moving(rdram, obj))
-                return g_inner(rdram, ctx, runtime);
             Blend b;
             if (!blendFor(rdram, obj, b))
             {
                 g_track.valid = false;
-                if (g_sprint.load(std::memory_order_relaxed))
-                    return g_inner(rdram, ctx, runtime); // sprinting outside his run loop: straight, as the game's
-                return slide(rdram, ctx, runtime, obj);
+                if (!g_sprint.load(std::memory_order_relaxed)) // sprinting outside his run loop: straight, as the game's
+                    slide(rdram, obj, x, z);
+                return;
             }
             // The side's root delta between the grid clocks of this call and the last (the step moveMotion just made).
             const float sigma = gridClock(*b.loop, rdF(rdram, obj + kClock), b.grid);
-            const float x = rdF(rdram, obj + kDelta), z = rdF(rdram, obj + kDelta + 8u);
             const strafe_motions::Motion &sm = *b.sideMotion;
             float side = 0.0f;
             bool measured = false;
@@ -1584,11 +1578,8 @@ namespace kamite::strafing_tiger
                 const float psi = b.psi * b.cross;
                 nx = b.his * xr + b.sd * side * same::cos(psi), nz = b.his * zr - b.sd * side * same::sin(psi);
             }
-            wrF(rdram, obj + kDelta, x + (nx - x) * b.presence);
-            wrF(rdram, obj + kDelta + 8u, z + (nz - z) * b.presence);
-            g_inner(rdram, ctx, runtime);
-            wrF(rdram, obj + kDelta, x);
-            wrF(rdram, obj + kDelta + 8u, z);
+            x += (nx - x) * b.presence;
+            z += (nz - z) * b.presence;
         }
 
         // A .dat's table off the disc: entry i from its offset to the next one.
@@ -1648,6 +1639,12 @@ namespace kamite::strafing_tiger
         }
     }
 
+    void turnStep(uint8_t *rdram, uint32_t obj, float &x, float &z)
+    {
+        if (moving(rdram, obj))
+            turnDelta(rdram, obj, x, z);
+    }
+
     std::atomic<bool> &setting() { return g_setting; }
     bool enabled() { return g_setting.load(std::memory_order_relaxed); }
 
@@ -1698,15 +1695,6 @@ namespace kamite::strafing_tiger
     {
         const char *env = std::getenv("KAMITE_STRAFING_TIGER");
         g_setting = env && std::string_view(env) == "1";
-        if (!runtime.hasFunction(kAddNullSpeed) || !(g_inner = runtime.lookupFunction(kAddNullSpeed)) ||
-            !FunctionHooks::instance().replace(kAddNullSpeed, "cObjBase_addNullSpeed (Strafing Tiger)", &addNullSpeedWrapped,
-                                               ReplacementStatus::Native, "Strafing Tiger's root delta; off: the original"))
-        {
-            g_inner = nullptr;
-            g_setting = false;
-            KM_WARN(Game, "Strafing Tiger: cObjBase_addNullSpeed (0x14F928) is not hookable: off");
-            return;
-        }
         g_ready = buildSides();
         // Behind its entry observers (Olivia's root base, olivia_player.cpp, observes it later: a plain replace left
         // her observer out of the slot).

@@ -8,7 +8,7 @@
 #include "kamite/function_hooks.h"
 #include "kamite/game/frame_rate.h"
 #include "kamite/game/step_hold.h"
-#include "kamite/log.h"
+#include "kamite/native/native.h"
 #include "ps2_runtime.h"
 #include "ps2_runtime_macros.h"
 
@@ -136,18 +136,16 @@ namespace kamite::game::enemies
         // the frame's last update (by the step hold when his handler is held there), and from where the 30 FPS frame began: a
         // corner is in the way of one trace and not of the shorter one (the rate lab: Elvis slid along the wall, no slam).
         constexpr uint32_t kHitWall = 0x271EB0u;
+#ifdef KAMITE_RATE_LAB
         kamite::GuestFunction g_hitWall = nullptr;
         void hitWall(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
-            if (ctx->pc == kHitWall && rate::subStep(rdram) + 1u != rate::k())
-            {
-                rate::hold::askLater(rdram, GPR_U32(ctx, 4), kHitWall);
-                SET_GPR_U32(ctx, 2, 0u);
-                ctx->pc = GPR_U32(ctx, 31);
-                return;
-            }
-            g_hitWall(rdram, ctx, runtime);
+            if (ctx->pc != kHitWall || !wallTestLater(rdram, GPR_U32(ctx, 4)))
+                return g_hitWall(rdram, ctx, runtime);
+            SET_GPR_U32(ctx, 2, 0u);
+            ctx->pc = GPR_U32(ctx, 31);
         }
+#endif
         // Mode 0 phase 103 heals 1 HP a frame (0x23ABF0: addiu a2, a2, 1); phase 43 rolls its second blow (1 in 2) once a frame of the
         // mark 0x10 (0x228BEC: slti v0, v0, 2, taken = no roll). Both native (act_e.cpp, act_c.cpp): these are for the fuzzer.
         void selfHeal(uint8_t *rdram, R5900Context *ctx, PS2Runtime *) { SET_GPR_S32(ctx, 6, GPR_S32(ctx, 6) + (rate::tick(rdram) ? 1 : 0)); }
@@ -168,16 +166,22 @@ namespace kamite::game::enemies
         }
     }
 
+    bool wallTestLater(uint8_t *rdram, uint32_t enemy)
+    {
+        if (rate::subStep(rdram) + 1u == rate::k())
+            return false;
+        rate::hold::askLater(rdram, enemy, kHitWall);
+        return true;
+    }
+
+#ifdef KAMITE_RATE_LAB
     void installEnemySteps(PS2Runtime &runtime)
     {
-        if (!runtime.hasFunction(kHitWall) || !(g_hitWall = runtime.lookupFunction(kHitWall)) ||
-            !FunctionHooks::instance().replace(kHitWall, "func_00271EB0 (the knock-backs' wall test)", &hitWall,
-                                               ReplacementStatus::Native, "60 FPS: asked once a 30 FPS frame, at its end"))
-        {
-            g_hitWall = nullptr;
-            KM_WARN(Game, "fps60: func_00271EB0 is not hookable");
-        }
+        if (kamite::native::switchedOff("func_00271EB0", kHitWall, "em_decision") && (g_hitWall = runtime.lookupFunction(kHitWall)))
+            FunctionHooks::instance().replace(kHitWall, "func_00271EB0 (the knock-backs' wall test)", &hitWall, ReplacementStatus::Native,
+                                              "60 FPS: asked once a 30 FPS frame, at its end");
     }
+#endif
 
     void registerEnemySteps()
     {

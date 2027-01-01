@@ -143,6 +143,7 @@
 #include "kamite/game_options.h"
 #include "kamite/audio/spu2.h"
 #include "kamite/punter_plate.inc"
+#include "kamite/decomp/decomp.h"
 #include "kamite/decomp_fuzz.h"
 #include "kamite/frame_patches.h"
 #include "kamite/game/frame_rate.h"
@@ -868,24 +869,17 @@ namespace kamite
         // ---- Tension is Placable / Off the Cuff (see the top of the file) ------------------------------------------
         constexpr uint32_t kHeat = 0x5CB000u;          // cHeatSys
         constexpr uint32_t kHeatSetMode = 0x2A9CC8u;   // cHeatSys_SetHeatMode(heat, mode)
-        constexpr uint32_t kHeatLv = 0x2A9BC0u;        // cHeatSys_GetHeatLv(heat)
+        [[maybe_unused]] constexpr uint32_t kHeatLv = 0x2A9BC0u; // cHeatSys_GetHeatLv(heat)
         constexpr uint32_t kHeatLvR2Return = 0x123B08u; // its call in Gene's R2 check
         constexpr uint32_t kPlUnleashed = 0x10u;        // Gene +0x15F4
         std::atomic<bool> g_tensionPlacable{false}, g_offTheCuff{false};
-        GuestFunction g_heatLv = nullptr;
         constexpr uint32_t kPartialUnleash = 0x000FFFF0u; // guest word below the ELF: 1 = this unleash began below full
         bool g_placeEnd = false; // game thread: this R2 press ends the unleash
 
-        float ramFloat(const uint8_t *rdram, uint32_t address)
-        {
-            float value = 0.0f;
-            std::memcpy(&value, rdram + (address & PS2_RAM_MASK), sizeof(value));
-            return value;
-        }
 
         void updateTensionFlag()
         {
-            ps2xSetPatchFlag("tension", g_heatLv && g_tensionPlacable.load(std::memory_order_relaxed));
+            ps2xSetPatchFlag("tension", g_tensionPlacable.load(std::memory_order_relaxed));
         }
 
         // Replaces lbu v1,0x10(a0) at 0x123AF4 (a0 = cHeatSys, s1 = Gene; R2 was just pressed).
@@ -918,30 +912,23 @@ namespace kamite
             SET_GPR_U32(ctx, 3, tensionGuardMode(rdram, rdram[(GPR_U32(ctx, 2) + 0x10u) & PS2_RAM_MASK]));
         }
 
-        // cHeatSys_GetHeatLv, wrapped: at Gene's R2 check, yes for a placable end, and with Off the Cuff for any tension.
+#ifdef KAMITE_RATE_LAB
+        // The rule round the recompiled cHeatSys_GetHeatLv: what its C with the rule inside is compared with.
+        GuestFunction g_heatLv = nullptr;
         void heatLvWrapped(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
             const uint32_t ra = GPR_U32(ctx, 31);
-            if (ra != kHeatLvR2Return || !g_tensionPlacable.load(std::memory_order_relaxed))
-                return g_heatLv(rdram, ctx, runtime);
-            if (g_placeEnd)
-            {
+            const float gauge = ramF(rdram, GPR_U32(ctx, 4) + 4u);
+            if (tensionPlaces(ra))
                 SET_GPR_U32(ctx, 2, 1u);
-                ctx->pc = ra;
-                return;
-            }
-            const float gauge = ramFloat(rdram, GPR_U32(ctx, 4) + 4u);
-            g_heatLv(rdram, ctx, runtime); // the game's answer (and its +0x14)
-            uint32_t partial = 0u;
-            if (GPR_U32(ctx, 2) == 0u && g_offTheCuff.load(std::memory_order_relaxed) && gauge > 0.0f)
+            else
             {
-                SET_GPR_U32(ctx, 2, 1u);
-                partial = 1u;
+                runWhole(g_heatLv, rdram, ctx, runtime);
+                SET_GPR_U32(ctx, 2, tensionLevel(rdram, ra, GPR_U32(ctx, 2), gauge));
             }
-            if (GPR_U32(ctx, 2) != 0u) // R2 starts an unleash (phase 8)
-                std::memcpy(rdram + kPartialUnleash, &partial, sizeof(partial));
             ctx->pc = ra;
         }
+#endif
 
         // ---- Sway Bar: the stun gauge under the enemies' health bars (see the top of the file) ---------------------
         constexpr uint32_t kIdBaseTrans = 0x2AAC28u; // cIDBase_trans(layout)
@@ -1338,7 +1325,6 @@ namespace kamite
 
         // ---- Cycle Roulette Target: the wheel's greying for a new target (see the top of the file) ----------------
         constexpr uint32_t kListBuilder = 0x125048u;     // func_00125048(gene): the roulette's move list
-        constexpr uint32_t kSetCommandList = 0x1F7900u;  // cActionButton_setCommandList(mgr, 0xD, matrix, list, count)
         // The target's flash (Nov 24, K: it stayed on the first target): func_0012CC70 links Gene's +0x640 as +0x644 (only
         // while +0x644 is 0) and puts effect 0x61 on it (0x79 on each part for kind 0x26A); ClearLinkedTarget would
         // kill them but returns at once while the roulette's +0x15F4 0x800000 is set.
@@ -1387,7 +1373,6 @@ namespace kamite
             }
             return moved;
         }
-        GuestFunction g_setCommandList = nullptr;
 
         // The roulette camera is the parts camera (0x463970, set by func_00124EC0 / cPartsCamera_SetParts): its update
         // func_001399A0 puts the eye and the look at Gene's matrix (+0x80) x two camera bones' translations (+0x30;
@@ -1560,14 +1545,13 @@ namespace kamite
         }
         bool g_regrey = false; // game thread: the list builder is being run again for its greying only
 
-        void setCommandListWrapped(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        bool commandList(uint8_t *rdram, uint32_t kind, uint32_t list, uint32_t count)
         {
             if (!g_regrey)
             {
                 // The roulette's list (kind 0xD): Ball Buster's plate set for the target before the wheel draws it.
-                if (GPR_U32(ctx, 5) == 0xDu && inGuest(GPR_U32(ctx, 7)))
+                if (kind == 0xDu && inGuest(list))
                 {
-                    const uint32_t list = GPR_U32(ctx, 7), count = GPR_U32(ctx, 8);
                     for (uint32_t j = 0; j < count && j < 36u; ++j)
                     {
                         uint16_t id = 0;
@@ -1579,11 +1563,10 @@ namespace kamite
                         }
                     }
                 }
-                return g_setCommandList(rdram, ctx, runtime);
+                return false;
             }
             // The wheel (*(0x3BD6E8) + 0xEA0, BlendSetup_load's copy): reel ids at +0x36C (u16, count +0x3B2), greyed
             // flags at +0x3FA; the action button's own table at 0x5686A0. A command: +4 reel id (u16), +8 greyed.
-            const uint32_t list = GPR_U32(ctx, 7), count = GPR_U32(ctx, 8);
             const uint32_t game = ram32(rdram, 0x3BD6E8u);
             // The list is on the builder's stack, which (run from the frame hook) can sit above inGuest's range.
             if (inGuest(game) && list >= 0x100000u && list + 12u * count <= PS2_RDRAM_SIZE && count <= 36u)
@@ -1607,8 +1590,7 @@ namespace kamite
                     }
                 }
             }
-            SET_GPR_U32(ctx, 2, 0u);
-            ctx->pc = GPR_U32(ctx, 31);
+            return true;
         }
 
         // ---- Cunt Punter: Ball Buster on women (see the top of the file) -------------------------------------------
@@ -1694,10 +1676,6 @@ namespace kamite
         ps2xRegisterHostHook("km_sway_bar_mid_draw", &midBossDraw);
         ps2xSetPatchFlag("sway_bar", envOn("KAMITE_SWAY_BAR"));
         ps2xSetPatchFlag("roulette_cycle", envOn("KAMITE_ROULETTE_CYCLE"));
-        if (!runtime.hasFunction(kSetCommandList) || !(g_setCommandList = runtime.lookupFunction(kSetCommandList)) ||
-            !FunctionHooks::instance().replace(kSetCommandList, "cActionButton_setCommandList (Cycle Roulette Target)",
-                                               &setCommandListWrapped, ReplacementStatus::Native, "the wheel's greying for a new target"))
-            g_setCommandList = nullptr;
         FunctionHooks::instance().observeEntry(kPartsCameraUpdate, "parts camera update (Cycle Roulette Target)",
                                                &onPartsCameraUpdate);
         if (!runtime.hasFunction(kMotionPose) || !(g_motionPose = runtime.lookupFunction(kMotionPose)) ||
@@ -1707,13 +1685,19 @@ namespace kamite
         FunctionHooks::instance().observeEntry(kSeCall, "cSnd_SeCall (Cycle Roulette Target)", &onSeCall);
         g_tensionPlacable.store(envOn("KAMITE_TENSION_PLACABLE"), std::memory_order_relaxed);
         g_offTheCuff.store(envOn("KAMITE_OFF_THE_CUFF"), std::memory_order_relaxed);
-        if (!runtime.hasFunction(kHeatLv) || !(g_heatLv = runtime.lookupFunction(kHeatLv)) ||
-            !FunctionHooks::instance().replace(kHeatLv, "cHeatSys_GetHeatLv (Tension is Placable)", &heatLvWrapped,
-                                               ReplacementStatus::Native, "R2 ends the unleash / Off the Cuff"))
-        {
-            g_heatLv = nullptr;
-            KM_WARN(Game, "Tension is Placable: cHeatSys_GetHeatLv 0x2A9BC0 is not hookable; the option is off");
-        }
+#ifdef KAMITE_RATE_LAB
+        if (!decomp::holds(kHeatLv) && (g_heatLv = runtime.lookupFunction(kHeatLv)))
+            FunctionHooks::instance().replace(kHeatLv, "cHeatSys_GetHeatLv (Tension is Placable)", &heatLvWrapped, ReplacementStatus::Native,
+                                              "R2 ends the unleash / Off the Cuff");
+        decomp_fuzz::addRule({kHeatLv,
+                              [](uint8_t *, uint32_t (*random)()) {
+                                  static const bool placable = g_tensionPlacable.load(), offTheCuff = g_offTheCuff.load();
+                                  g_tensionPlacable = random ? random() % 4u != 0u : placable;
+                                  g_offTheCuff = random ? random() % 2u != 0u : offTheCuff;
+                                  g_placeEnd = random && random() % 3u == 0u;
+                              },
+                              [] { return std::vector<uint32_t>{g_placeEnd}; }});
+#endif
         updateTensionFlag();
         ps2xSetPatchFlag("unlock_hard", unlockHard);
         KM_INFO(Game, "options: Hard " << (unlockHard ? "unlocked from the start" : "as saved")
@@ -1872,11 +1856,25 @@ namespace kamite
 
     bool tensionEnds(uint32_t mode, uint32_t flags)
     {
-        g_placeEnd = g_heatLv && tensionPlacable() && mode != 0u && (flags & kPlUnleashed) != 0u; // (the hooks' flag: updateTensionFlag)
+        g_placeEnd = tensionPlacable() && mode != 0u && (flags & kPlUnleashed) != 0u; // (the hooks' flag: updateTensionFlag)
         return g_placeEnd;
     }
 
     bool tensionPressDone() { return std::exchange(g_placeEnd, false); }
+
+    bool wheelCommands(uint8_t *rdram, uint32_t kind, uint32_t list, uint32_t count) { return commandList(rdram, kind, list, count); }
+
+    bool tensionPlaces(uint32_t ra) { return ra == kHeatLvR2Return && tensionPlacable() && g_placeEnd; }
+
+    uint32_t tensionLevel(uint8_t *rdram, uint32_t ra, uint32_t level, float gauge)
+    {
+        if (ra != kHeatLvR2Return || !tensionPlacable())
+            return level;
+        const uint32_t partial = level == 0u && g_offTheCuff.load(std::memory_order_relaxed) && gauge > 0.0f ? 1u : 0u;
+        if (level != 0u || partial != 0u) // R2 starts an unleash (phase 8)
+            std::memcpy(rdram + kPartialUnleash, &partial, sizeof(partial));
+        return partial != 0u ? 1u : level;
+    }
 
     uint32_t objectClass(uint32_t id)
     {
@@ -2083,13 +2081,10 @@ namespace kamite
             callGuest(rdram, ctx, runtime, kLinkTarget, {gene});
         }
         // The wheel's greying for the new target: the game's own list builder run again, its list caught at
-        // cActionButton_setCommandList (setCommandListWrapped) and only the greyed flags copied into the wheel.
-        if (g_setCommandList)
-        {
-            g_regrey = true;
-            callGuest(rdram, ctx, runtime, kListBuilder, {gene});
-            g_regrey = false;
-        }
+        // cActionButton_setCommandList (wheelCommands) and only the greyed flags copied into the wheel.
+        g_regrey = true;
+        callGuest(rdram, ctx, runtime, kListBuilder, {gene});
+        g_regrey = false;
         // Gene plays the roulette's opening again, drawn only (above). From the hold: in the opening he is still turning
         // in anyway. The camera bones are held where they settled (the replayed pose would fly the camera in again).
         if (g_motionPose && clock >= kRouletteHold)

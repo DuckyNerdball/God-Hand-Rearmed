@@ -14,5 +14,12 @@ class PS2Runtime;
 namespace kamite::jukebox
 {
     bool open(const uint8_t *rdram);
-    void install(PS2Runtime &runtime);
+    // Round the player's Move, inside its C (km_jukebox_move, tools/decomp/edits.txt): it runs while the radio is open.
+    void moveBegins(uint8_t *rdram);
+    void moveEnds(uint8_t *rdram);
+#ifdef KAMITE_RATE_LAB
+    void install(PS2Runtime &runtime); // the same round the recompiled original, to compare with
+#else
+    inline void install(PS2Runtime &) {}
+#endif
 }

@@ -11123,6 +11123,36 @@ done:
     return c.leave();
 }
 
+// ---- src/cod/00306200.c
+
+// _MemoryAlloc
+template <class Env>
+bool f30EE08(Env &env, R5900Context *ctx)
+{
+    Code<Env> c(env, ctx, 0x40u);
+    [[maybe_unused]] const uint32_t sp = c.sp;
+    uint32_t size{};
+    uint32_t align{};
+    uint32_t heap{};
+    uint32_t result{};
+    uint32_t t1{};
+    size = static_cast<uint32_t>(c.arg(0));
+    align = static_cast<uint32_t>(c.arg(1));
+    heap = static_cast<uint32_t>(c.arg(2));
+    if (static_cast<int32_t>(c.u8(0x3C3CFCu)) == 0)
+    {
+        c.call(0x30ECF8u, 0x30EE3Cu, {I(0)}); // func_0030ECF8
+    }
+    c.call(0x2A9538u, 0x30EE4Cu, {I(heap), I(size), I(align)}); // cHeap_allocFirstFit
+    t1 = static_cast<uint32_t>(c.v0());
+    result = t1;
+    goto done;
+    c.noResult();
+done:
+    c.returnI(result);
+    return c.leave();
+}
+
 // ---- src/cod/0030ee68.c
 
 // func_0030EE68
@@ -11164,6 +11194,50 @@ bool f30EEC8(Env &env, R5900Context *ctx)
     c.noResult();
 done:
     c.returnI(result);
+    return c.leave();
+}
+
+// ---- edits/30EEE8.c
+
+// Move
+template <class Env>
+bool f30EEE8(Env &env, R5900Context *ctx)
+{
+    Code<Env> c(env, ctx, 0x50u);
+    [[maybe_unused]] const uint32_t sp = c.sp;
+    c.put32(0x752D44u, c.s32(0x752CF0u));
+    c.put32(0x752CFCu, static_cast<int32_t>(c.u32(0x10000800u)));
+    c.call(0x2B9D58u, 0x30EF34u, {I(0x5E8040u)}); // func_002B9D58
+    km_hitbox_collect(c);
+    c.put32(0x752CFCu, static_cast<int32_t>(static_cast<uint32_t>(c.s32(0x752CFCu)) - c.u32(0x10000800u)));
+    c.call(0x12E840u, 0x30EF50u, {I(0x5CAE50u)}); // ListOwner_updateFollowFocus
+    c.call(0x2D9BE0u, 0x30EF5Cu, {I(0x61A990u)}); // func_002D9BE0
+    c.call(0x296530u, 0x30EF68u, {I(0x586AF0u)}); // func_00296530
+    c.call(0x2C3500u, 0x30EF70u, {I(c.u32(0x3C2F84u))}); // cScenario_moveFrame
+    c.call(0x138F98u, 0x30EF80u, {I(0x463050u)}); // func_00138F98
+    c.call(0x290250u, 0x30EF8Cu, {I(0x5864F0u)}); // cEmManage_Main
+    c.call(0x2D7560u, 0x30EF98u, {I(0x604700u)}); // cWorldLight_Move
+    c.call(0x1FDFD8u, 0x30EFA4u, {I(0x574380u)}); // func_001FDFD8
+    c.call(0x30F090u, 0x30EFACu, {}); // MoveObj
+    c.call(0x1352F0u, 0x30EFB8u, {I(0x462FC0u)}); // NoOp_1352F0
+    c.call(0x2BF2D0u, 0x30EFC4u, {I(c.u32(0x3C2648u))}); // func_002BF2D0
+    c.call(0x1601D8u, 0x30EFD0u, {I(c.u32(0x3BD930u))}); // func_001601D8
+    c.call(0x30F228u, 0x30EFD8u, {}); // MoveEffect
+    c.call(0x1FFE10u, 0x30EFE4u, {I(0x583EC0u)}); // func_001FFE10
+    c.call(0x2C3678u, 0x30EFECu, {I(c.u32(0x3C2F84u))}); // cScenario_move
+    c.call(0x138FC8u, 0x30EFF4u, {I(0x463050u)}); // cCamManager_update
+    if (!((c.s32(0x747A78u) & 0x20000) != 0))
+    {
+        c.call(0x2C5470u, 0x30F018u, {I(0x754C50u)}); // ForwardListEntries_2C5470
+    }
+    c.call(0x307B28u, 0x30F024u, {I(0x747B20u)}); // func_00307B28
+    c.call(0x2AEFA8u, 0x30F030u, {I(c.u32(0x3C23A4u))}); // cMessage_updateAll
+    c.call(0x140E58u, 0x30F03Cu, {I(c.u32(0x3BD6E8u))}); // func_00140E58
+    c.call(0x1FE748u, 0x30F048u, {I(0x580D20u)}); // func_001FE748
+    c.call(0x1FE748u, 0x30F054u, {I(0x5864E0u)}); // func_001FE748
+    c.call(0x2CA518u, 0x30F060u, {I(0x5FEE00u)}); // InitSubsystemGroup_2CA518
+    c.put32(0x752D44u, static_cast<int32_t>(static_cast<uint32_t>(c.s32(0x752D44u)) - c.u32(0x10000800u)));
+done:
     return c.leave();
 }
 
@@ -15972,7 +16046,7 @@ done:
 }
 }
 
-extern const Function kCode30[207] = {
+extern const Function kCode30[209] = {
     {"InitObjectSetVtable_4F630_300020", 0x300020u, &callEntry<&f300020<kamite::native::RealEnv>>, &g_held<&f300020<kamite::native::RealEnv>>},
     {"InitObjectFieldsIfNonNull_300060", 0x300060u, &callEntry<&f300060<kamite::native::RealEnv>>, &g_held<&f300060<kamite::native::RealEnv>>},
     {"func_00300088", 0x300088u, &callEntry<&f300088<kamite::native::RealEnv>>, &g_held<&f300088<kamite::native::RealEnv>>},
@@ -16162,8 +16236,10 @@ extern const Function kCode30[207] = {
     {"func_0030E598", 0x30E598u, &callEntry<&f30E598<kamite::native::RealEnv>>, &g_held<&f30E598<kamite::native::RealEnv>>},
     {"Set_bg_mode", 0x30E5C0u, &leafEntry<&f30E5C0<kamite::native::RealEnv>>, &g_held<&f30E5C0<kamite::native::RealEnv>>},
     {"func_0030ECF8", 0x30ECF8u, &callEntry<&f30ECF8<kamite::native::RealEnv>>, &g_held<&f30ECF8<kamite::native::RealEnv>>},
+    {"_MemoryAlloc", 0x30EE08u, &callEntry<&f30EE08<kamite::native::RealEnv>>, &g_held<&f30EE08<kamite::native::RealEnv>>},
     {"func_0030EE68", 0x30EE68u, &callEntry<&f30EE68<kamite::native::RealEnv>>, &g_held<&f30EE68<kamite::native::RealEnv>>},
     {"func_0030EEC8", 0x30EEC8u, &callEntry<&f30EEC8<kamite::native::RealEnv>>, &g_held<&f30EEC8<kamite::native::RealEnv>>},
+    {"Move", 0x30EEE8u, &callEntry<&f30EEE8<kamite::native::RealEnv>>, &g_held<&f30EEE8<kamite::native::RealEnv>>},
     {"MoveObj", 0x30F090u, &callEntry<&f30F090<kamite::native::RealEnv>>, &g_held<&f30F090<kamite::native::RealEnv>>},
     {"MoveEffect", 0x30F228u, &callEntry<&f30F228<kamite::native::RealEnv>>, &g_held<&f30F228<kamite::native::RealEnv>>},
     {"func_0030F2B0", 0x30F2B0u, &loopEntry<&f30F2B0<kamite::native::RealEnv>>, &g_held<&f30F2B0<kamite::native::RealEnv>>},

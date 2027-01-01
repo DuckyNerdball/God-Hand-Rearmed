@@ -10,8 +10,9 @@ namespace kamite::gene_costume
 {
     // The costume picked for Gene (0..7), or -1: the save's (KAMITE_CHARACTER gene or unset, KAMITE_COSTUME a digit).
     int picked();
-    // The costume the game sees: the pick's outfit with the save's odd bit, else the save's own (the byte +0xAE).
+    // The costume the game sees: the pick's outfit with the save's odd bit, else the save's own (the byte +0xAE). cCoreSave_getCostumeNo
+    // (0x1FC0A8) asks it (km_costume, tools/decomp/edits.txt).
     uint32_t seen(uint32_t saveValue);
-    // Hooks cCoreSave_getCostumeNo (0x1FC0A8) when a costume is picked.
+    // When a costume is picked: hears of the costume seller's (cCoreSave_setCostumeNo), which ends the pick.
     void install(PS2Runtime &runtime);
 }

@@ -12907,6 +12907,319 @@ done:
     return c.leave();
 }
 
+// ---- edits/1EF180.c
+
+// ColiseumBattle_StepResult
+template <class Env>
+bool f1EF180(Env &env, R5900Context *ctx)
+{
+    Code<Env> c(env, ctx, 0x60u);
+    [[maybe_unused]] const uint32_t sp = c.sp;
+    uint32_t self{};
+    int32_t done_{};
+    int32_t all{};
+    int32_t i{};
+    int32_t t1{};
+    int32_t t2{};
+    [[maybe_unused]] uint32_t once0{};
+    int32_t t3{};
+    int32_t t4{};
+    int32_t t5{};
+    [[maybe_unused]] uint32_t once1{};
+    int32_t t6{};
+    int32_t t7{};
+    int32_t t8{};
+    int64_t t{};
+    uint32_t p{};
+    int32_t h{};
+    __m128 vf4 = c.vf(4);
+    self = static_cast<uint32_t>(c.arg(0));
+    t1 = km_ring_steps(c, c.s32((self + 0x8u)), static_cast<uint64_t>(c.s64(0x747640u)), c.s32(0x7476B0u));
+    if (t1 != 0)
+    {
+        switch (c.s32((self + 0x8u)))
+        {
+            case 0:;
+            c.call(0x2CB968u, 0x1EF1ECu, {I(0x5FEE00u), I(0), I16(53), I((c.u32(0x5CAFF0u) + 0x210u)), I(0u), I(0)}); // cSnd_SeCall
+            c.call(0x1F30B8u, 0x1EF1F8u, {I((self + 0x60u)), I(1)}); // CustomIDOwner_setShown
+            c.put32((self + 0x10u), 60);
+            c.put32((self + 0x8u), (add(c.s32((self + 0x8u)), 1)));
+            break;
+            case 1:;
+            if (c.s32((self + 0x10u)) != 0)
+            {
+                done_ = 0;
+                c.put32((self + 0x10u), (sub(c.s32((self + 0x10u)), 1)));
+            }
+            else
+            {
+                done_ = 1;
+            }
+            if ((done_ & 255) == 0)
+            {
+                break;
+            }
+            c.call(0x1FC4D0u, 0x1EF244u, {I(0x569B70u), I(static_cast<uint32_t>(c.s16((self + 0xB60u))))}); // cCoreSave_ckFightingRingClear
+            t2 = static_cast<int32_t>(c.v0());
+            if (t2 == 0)
+            {
+                c.call(0x1FC468u, 0x1EF25Cu, {I(0x569B70u), I(static_cast<uint32_t>(c.s16((self + 0xB60u)))), I(1)}); // cCoreSave_SetFightingRingClearFlag
+                if ((c.u32((c.u32(0x569B70u) + 0x14u)) & 0x800000u) == 0u)
+                {
+                    all = 1;
+                    i = 1;
+                    once0 = 0u;
+                    for (;;)
+                    {
+                        if (!(i < 51)) break;
+                        {
+                            c.call(0x1FC4D0u, 0x1EF294u, {I(0x569B70u), I(static_cast<uint32_t>(i))}); // cCoreSave_ckFightingRingClear
+                            t3 = static_cast<int32_t>(c.v0());
+                            if (t3 == 0)
+                            {
+                                all = 0;
+                                break;
+                            }
+                        }
+                        i = add(i, 1);
+                        c.loop();
+                    }
+                    if (all != 0)
+                    {
+                        c.put32((c.u32(0x569B70u) + 0x14u), (c.u32((c.u32(0x569B70u) + 0x14u)) | 0x800000u));
+                    }
+                }
+                else
+                {
+                    c.call(0x1FC4D0u, 0x1EF2C4u, {I(0x569B70u), I(0x33u)}); // cCoreSave_ckFightingRingClear
+                    t4 = static_cast<int32_t>(c.v0());
+                    if (t4 != 0)
+                    {
+                        if ((c.u32((c.u32(0x569B70u) + 0x14u)) & 0x400000u) == 0u)
+                        {
+                            c.put32((self + 0x54u), (c.u32((self + 0x54u)) | 0x10u));
+                        }
+                        c.put32((c.u32(0x569B70u) + 0x14u), (c.u32((c.u32(0x569B70u) + 0x14u)) | 0x400000u));
+                        c.put32(0x747A28u, (c.s32(0x747A28u) | 0x400000));
+                    }
+                }
+                c.call(0x1FA750u, 0x1EF320u, {I(0x569B70u), I(c.s32((self + 0xB70u))), I(0)}); // cCoreSave_addGold
+            }
+            c.put32((self + 0x10u), 60);
+            c.put32((self + 0x8u), (add(c.s32((self + 0x8u)), 1)));
+            break;
+            case 2:;
+            if (c.s32((self + 0x10u)) != 0)
+            {
+                done_ = 0;
+                c.put32((self + 0x10u), (sub(c.s32((self + 0x10u)), 1)));
+            }
+            else
+            {
+                done_ = 1;
+            }
+            if ((done_ & 255) == 0)
+            {
+                break;
+            }
+            all = 0;
+            c.call(0x1FA6C0u, 0x1EF368u, {I(0x569B70u)}); // cCoreSave_getClearNum
+            t5 = static_cast<int32_t>(c.v0());
+            if (t5 == 0)
+            {
+                if ((c.u32((c.u32(0x569B70u) + 0x14u)) & 0x20000u) == 0u)
+                {
+                    i = 1;
+                    all = 1;
+                    once1 = 0u;
+                    for (;;)
+                    {
+                        if (!(i < 41)) break;
+                        {
+                            c.call(0x1FC4D0u, 0x1EF39Cu, {I(0x569B70u), I(static_cast<uint32_t>(i))}); // cCoreSave_ckFightingRingClear
+                            t6 = static_cast<int32_t>(c.v0());
+                            if (t6 == 0)
+                            {
+                                all = 0;
+                                break;
+                            }
+                        }
+                        i = add(i, 1);
+                        c.loop();
+                    }
+                }
+            }
+            if (all != 0)
+            {
+                c.put32((self + 0xBA4u), 0xC350);
+                c.put32((c.u32(0x569B70u) + 0x14u), (c.u32((c.u32(0x569B70u) + 0x14u)) | 0x20000u));
+                c.call(0x1F30B8u, 0x1EF3D4u, {I((self + 0x60u)), I(0)}); // CustomIDOwner_setShown
+                c.put32((self + 0x10u), 30);
+                c.put32((self + 0x8u), (add(c.s32((self + 0x8u)), 1)));
+            }
+            else
+            {
+                c.put32((self + 0x10u), 30);
+                c.put32((self + 0x8u), 6);
+            }
+            break;
+            case 3:;
+            if (c.s32((self + 0x10u)) != 0)
+            {
+                done_ = 0;
+                c.put32((self + 0x10u), (sub(c.s32((self + 0x10u)), 1)));
+            }
+            else
+            {
+                done_ = 1;
+            }
+            if ((done_ & 255) == 0)
+            {
+                break;
+            }
+            c.call(0x1F33F8u, 0x1EF428u, {I((self + 0x60u)), I(1), I(c.s32((self + 0xBA4u)))}); // DigitDisplay_setNumber
+            c.put32((self + 0x10u), 30);
+            c.put32((self + 0x8u), (add(c.s32((self + 0x8u)), 1)));
+            break;
+            case 4:;
+            if (c.s32((self + 0x10u)) != 0)
+            {
+                done_ = 0;
+                c.put32((self + 0x10u), (sub(c.s32((self + 0x10u)), 1)));
+            }
+            else
+            {
+                done_ = 1;
+            }
+            if ((done_ & 255) == 0)
+            {
+                break;
+            }
+            c.put32((self + 0xBA8u), (quotient(c.s32((self + 0xBA4u)), 1000)));
+            c.put32((self + 0x8u), (add(c.s32((self + 0x8u)), 1)));
+            break;
+            case 5:;
+            if (((c.s32((self + 0xBA8u)) == 0) || ((c.s64(0x747640u) & INT64_C(64424509440)) != INT64_C(0))))
+            {
+                c.call(0x1FA710u, 0x1EF4BCu, {I(0x569B70u)}); // cCoreSave_getGold
+                t7 = static_cast<int32_t>(c.v0());
+                c.call(0x1FA6F8u, 0x1EF4D4u, {I(0x569B70u), I((add(t7, (mul(c.s32((self + 0xBA8u)), 1000)))))}); // cCoreSave_setGold
+                c.put32((self + 0x10u), 30);
+                c.put32((self + 0x8u), (add(c.s32((self + 0x8u)), 1)));
+                c.put32((self + 0xBA8u), 0);
+            }
+            else
+            {
+                c.call(0x2CB8A0u, 0x1EF510u, {I(0x5FEE00u), I(0), I16(357), I16((-1)), I16((-1)), I(0u), I(0)}); // cSnd_SeCall_2CB8A0
+                c.call(0x1FA710u, 0x1EF520u, {I(0x569B70u)}); // cCoreSave_getGold
+                t8 = static_cast<int32_t>(c.v0());
+                c.call(0x1FA6F8u, 0x1EF52Cu, {I(0x569B70u), I((add(t8, 1000)))}); // cCoreSave_setGold
+                c.put32((self + 0xBA8u), (sub(c.s32((self + 0xBA8u)), 1)));
+            }
+            c.call(0x1F33F8u, 0x1EF554u, {I((self + 0x60u)), I(1), I((mul(c.s32((self + 0xBA8u)), 1000)))}); // DigitDisplay_setNumber
+            break;
+            case 6:;
+            if (c.s32((self + 0x10u)) != 0)
+            {
+                done_ = 0;
+                c.put32((self + 0x10u), (sub(c.s32((self + 0x10u)), 1)));
+            }
+            else
+            {
+                done_ = 1;
+            }
+            if ((done_ & 255) == 0)
+            {
+                break;
+            }
+            c.call(0x1F33F8u, 0x1EF594u, {I((self + 0x60u)), I(0), I(0)}); // DigitDisplay_setNumber
+            t = static_cast<int64_t>(c.u32((self + 0x54u)));
+            if ((remainder((t >> 4), INT64_C(2))) != INT64_C(0))
+            {
+                c.call(0x1F30B8u, 0x1EF5B4u, {I((self + 0x60u)), I(0)}); // CustomIDOwner_setShown
+                c.put32((self + 0x10u), 30);
+                c.put32((self + 0x8u), (add(c.s32((self + 0x8u)), 1)));
+            }
+            else
+            {
+                c.put32((self + 0x10u), 30);
+                c.put32((self + 0x8u), 9);
+            }
+            break;
+            case 7:;
+            if (c.s32((self + 0x10u)) != 0)
+            {
+                done_ = 0;
+                c.put32((self + 0x10u), (sub(c.s32((self + 0x10u)), 1)));
+            }
+            else
+            {
+                done_ = 1;
+            }
+            if ((done_ & 255) == 0)
+            {
+                break;
+            }
+            c.call(0x1F3488u, 0x1EF608u, {I((self + 0x60u)), I(2)}); // CustomIDOwner_setPanelState
+            c.put32((self + 0x10u), 90);
+            c.put32((self + 0x8u), (add(c.s32((self + 0x8u)), 1)));
+            break;
+            case 8:;
+            if (c.s32((self + 0x10u)) != 0)
+            {
+                done_ = 0;
+                c.put32((self + 0x10u), (sub(c.s32((self + 0x10u)), 1)));
+            }
+            else
+            {
+                done_ = 1;
+            }
+            if ((done_ & 255) == 0)
+            {
+                break;
+            }
+            c.call(0x1F3488u, 0x1EF64Cu, {I((self + 0x60u)), I(0)}); // CustomIDOwner_setPanelState
+            c.put32((self + 0x10u), 30);
+            c.put32((self + 0x8u), (add(c.s32((self + 0x8u)), 1)));
+            break;
+            case 9:;
+            if (c.s32((self + 0x10u)) != 0)
+            {
+                done_ = 0;
+                c.put32((self + 0x10u), (sub(c.s32((self + 0x10u)), 1)));
+            }
+            else
+            {
+                done_ = 1;
+            }
+            if ((done_ & 255) == 0)
+            {
+                break;
+            }
+            c.call(0x1F33F8u, 0x1EF690u, {I((self + 0x60u)), I(0), I(0)}); // DigitDisplay_setNumber
+            c.call(0x307208u, 0x1EF6B4u, {I(0x747470u), I(0), I(10), I(0), I(0), I(0xFF000000u), I(15)}); // classFADE_start
+            c.put32((self + 0x8u), (add(c.s32((self + 0x8u)), 1)));
+            break;
+            case 10:;
+            if (((static_cast<int32_t>(c.u8(0x74748Cu)) >> 2) & 1) != 0)
+            {
+                p = c.u32(0x3C2F84u);
+                h = static_cast<int32_t>(c.u16((p + 0x16u)));
+                vf4 = c.quad(p);
+                c.putQuad(sp, vf4);
+                c.call(0x2C4548u, 0x1EF704u, {I(p), I(h), I(sp), I(0), I(0x80000000u), I(1)}, {c.f32((p + 0x10u))}); // cScenario_beginRoomJump_2C4548
+            }
+            break;
+        }
+    }
+    c.call(0x1F0490u, 0x1EF710u, {I(self)}); // NoOp_1F0490
+    c.call(0x1F28F0u, 0x1EF718u, {I((self + 0x60u))}); // func_001F28F0
+    c.call(0x1F2990u, 0x1EF720u, {I((self + 0x60u))}); // func_001F2990
+done:
+    c.setVf(4, vf4);
+    return c.leave();
+}
+
 // ---- src/cod/000000.c
 
 // ColiseumBattle_StepIdle
@@ -13387,7 +13700,7 @@ done:
 }
 }
 
-extern const Function kCode1E[189] = {
+extern const Function kCode1E[190] = {
     {"func_001E0210", 0x1E0210u, &callEntry<&f1E0210<kamite::native::RealEnv>>, &g_held<&f1E0210<kamite::native::RealEnv>>},
     {"func_001E0310", 0x1E0310u, &callEntry<&f1E0310<kamite::native::RealEnv>>, &g_held<&f1E0310<kamite::native::RealEnv>>},
     {"func_001E0840", 0x1E0840u, &callEntry<&f1E0840<kamite::native::RealEnv>>, &g_held<&f1E0840<kamite::native::RealEnv>>},
@@ -13565,6 +13878,7 @@ extern const Function kCode1E[189] = {
     {"ColiseumBattle_Initialize", 0x1EEA38u, &callEntry<&f1EEA38<kamite::native::RealEnv>>, &g_held<&f1EEA38<kamite::native::RealEnv>>},
     {"ColiseumBattle_ResetUi", 0x1EEC68u, &callEntry<&f1EEC68<kamite::native::RealEnv>>, &g_held<&f1EEC68<kamite::native::RealEnv>>},
     {"ColiseumBattle_Main", 0x1EEC98u, &callEntry<&f1EEC98<kamite::native::RealEnv>>, &g_held<&f1EEC98<kamite::native::RealEnv>>},
+    {"ColiseumBattle_StepResult", 0x1EF180u, &callEntry<&f1EF180<kamite::native::RealEnv>>, &g_held<&f1EF180<kamite::native::RealEnv>>},
     {"ColiseumBattle_StepIdle", 0x1EF740u, &leafEntry<&f1EF740<kamite::native::RealEnv>>, &g_held<&f1EF740<kamite::native::RealEnv>>},
     {"ColiseumBattle_StepEnter", 0x1EF810u, &callEntry<&f1EF810<kamite::native::RealEnv>>, &g_held<&f1EF810<kamite::native::RealEnv>>},
     {"ColiseumBattle_CountLiveEnemies", 0x1EF8B8u, &callEntry<&f1EF8B8<kamite::native::RealEnv>>, &g_held<&f1EF8B8<kamite::native::RealEnv>>},

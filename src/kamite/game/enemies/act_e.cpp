@@ -11,6 +11,7 @@
 // and the like) have no hook: they take the rate as the game does.
 
 #include "kamite/game/enemies/enemy_handler.h"
+#include "kamite/npc_tools.h"
 
 namespace kamite::game::enemies
 {
@@ -2750,6 +2751,7 @@ namespace kamite::game::enemies
         constexpr uint8_t kNextGroup[0x7f] = {1, 1, 1, 1, 1, 7, 7, 7, 8, 9, 0, 5, 4, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 0, 6, 6, 6, 6, 6, 9, 12, 0, 12, 13, 7, 6, 0, 1, 1, 1, 1, 1, 6, 6, 6, 6, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1, 1, 6, 6, 1, 1, 6, 6, 6, 4, 10, 10, 6, 0, 0, 0, 1, 0, 0, 0, 6, 1, 0, 0, 0, 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 0, 3, 3, 0, 0, 0, 0, 1};
         EM_ACT(F23D7D0, 0xA0u)
         {
+            const npc_tools::StandsStill dummy(B::kReal ? this->env.ram : nullptr, this->self); // F2 > NPCs: AI off, the locked target
             this->u32(0x16D0u) = this->u32(0x16D0u) | 0x400u;
             const uint32_t step = this->step();
             const auto marks = [this]() {

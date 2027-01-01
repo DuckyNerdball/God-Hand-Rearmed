@@ -7,6 +7,7 @@
 
 #include "kamite/game/handler.h"
 #include "kamite/game/motion_step.h"
+#include "kamite/strafing_tiger.h"
 
 #include "kamite/fps60_turn_sites.inc"
 
@@ -51,13 +52,19 @@ namespace kamite::game::objects
 
             bool frozen() const { return (m32(kGameFlags) & kFrozen) != 0u; }
 
-            // The null part's speed x the object's scale x `scale`, turned, added to the position.
+            // The null part's speed of this update
+            struct Way
+            {
+                float v[3];
+            };
+            Way nullSpeed() const { return {{flt32(kNullSpeed), flt32(kNullSpeed + 4u), flt32(kNullSpeed + 8u)}}; }
+            // ... x the object's scale x `scale`, turned, added to the position.
             template <class Turn>
-            void moveByNullSpeed(float scale, Turn &&turn)
+            void moveBy(const Way &way, float scale, Turn &&turn)
             {
                 this->setLocalVec(0u, 0.0f, 0.0f, 0.0f, 1.0f);
-                for (uint32_t i = 0; i < 12u; i += 4u)
-                    this->template local<float>(i) = fmul(fmul(flt32(kNullSpeed + i), flt32(kScale + i)), scale);
+                for (uint32_t i = 0; i < 3u; ++i)
+                    this->template local<float>(4u * i) = fmul(fmul(way.v[i], flt32(kScale + 4u * i)), scale);
                 turn();
                 const uint32_t pos = obj().pos();
                 for (uint32_t i = 0; i < 12u; i += 4u)
@@ -90,10 +97,13 @@ namespace kamite::game::objects
         void cObjBase_addNullSpeed(Object<Env> &h)
         {
             const float scale = h.ctx->f[12];
+            auto way = h.nullSpeed();
+            if constexpr (Object<Env>::kReal)
+                strafing_tiger::turnStep(h.env.ram, h.self, way.v[0], way.v[2]);
             h.noteMotion(2, scale);
             if (h.frozen())
                 return;
-            h.moveByNullSpeed(scale, [&] {
+            h.moveBy(way, scale, [&] {
                 h.call(kRotateVec, 0x14F9A0u, {word(h.localAddress(0u)), word(h.localAddress(0u)), word(h.self + kRotation), word(0u)});
             });
         }
@@ -106,7 +116,7 @@ namespace kamite::game::objects
             h.noteMotion(3, yaw);
             if (h.frozen())
                 return;
-            h.moveByNullSpeed(scale, [&] {
+            h.moveBy(h.nullSpeed(), scale, [&] {
                 h.setLocalVec(0x10u, 0.0f, yaw, 0.0f, 1.0f);
                 h.call(kRotateVec, 0x14FAF4u, {word(h.localAddress(0u)), word(h.localAddress(0u)), word(h.localAddress(0x10u)), word(4u)});
             });

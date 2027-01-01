@@ -59,8 +59,9 @@
 
 #include "kamite/body_detail.h"
 #include "kamite/bone_tweaks.h"
+#include "kamite/decomp/decomp.h"
+#include "kamite/decomp_fuzz.h"
 #include "kamite/function_hooks.h"
-#include "kamite/game/guest_call.h" // guest::siteOf
 #include "kamite/game_layout.h"
 #include "kamite/log.h"
 #include "kamite/mot_edit.h"
@@ -71,6 +72,7 @@
 
 #include <array>
 #include <atomic>
+#include <bit>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -86,6 +88,7 @@
 #include <string>
 #include <iterator>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 namespace fs = std::filesystem;
@@ -96,7 +99,8 @@ namespace kamite::punish_fit
     {
         namespace work = game::GameWork;
 
-        constexpr uint32_t kAlign = 0x001299F0u, kStartMotion = 0x002A8578u;
+        [[maybe_unused]] constexpr uint32_t kAlign = 0x001299F0u;
+        constexpr uint32_t kStartMotion = 0x002A8578u;
         constexpr float kPi = 3.14159265358979f, kDegrees = kPi / 180.0f;
         constexpr uint32_t kEm00Entries = 3998u;
 
@@ -320,7 +324,10 @@ namespace kamite::punish_fit
         std::atomic<bool> g_on{false}; // [Game] BuckBreaker, switched live (setEnabled)
         bool g_ready = false;          // the placement is hooked (install)
         bool g_pairOn = false;         // the setting the pair in play began with (EE thread)
-        PS2Runtime::RecompiledFunction g_align = nullptr;
+#ifdef KAMITE_RATE_LAB
+        uint32_t g_testBody = 0u; // the fuzzer's (drawForTests)
+        bool g_testChanged = false;
+#endif
         fs::path g_file, g_shippedFile;
         std::map<uint64_t, Fits> g_fits; // punish << 32 | body, by size; read at start, then only read
         std::map<uint64_t, Fits> g_ownFits; // the same for the enemy's own punish (fits marked own)
@@ -465,6 +472,10 @@ namespace kamite::punish_fit
         std::set<uint32_t> g_seenBodies;
         uint32_t bodyOf(const uint8_t *rdram, uint32_t enemy)
         {
+#ifdef KAMITE_RATE_LAB
+            if (g_testBody != 0u)
+                return g_testBody;
+#endif
             uint32_t parts[64];
             const int n = readParts(rdram, enemy, parts);
             if (!n)
@@ -520,6 +531,10 @@ namespace kamite::punish_fit
         size_t g_changedNext = 0u;
         bool changedFor(uint32_t enemy)
         {
+#ifdef KAMITE_RATE_LAB
+            if (g_testBody != 0u)
+                return g_testChanged;
+#endif
             enemy &= PS2_RAM_MASK;
             for (const Changed &c : g_changed)
                 if (c.enemy == enemy)
@@ -705,13 +720,14 @@ namespace kamite::punish_fit
             return an.fit;
         }
 
-        // func_001299F0, wrapped.
         // One of the fit's camera ways at random (K, Nov 15), never the one picked last. The host's generator: the game's
         // own random rolls (the AI's, recorded by test cases) stay untouched.
         int pickCamera(const Fit &fit, uint16_t motion)
         {
-            static std::mt19937 rng{std::random_device{}()};
             static int last = -1;
+            if (decomp_fuzz::on()) // the original and its C pick the same one
+                return static_cast<int>(fit.cams.size());
+            static std::mt19937 rng{std::random_device{}()};
             std::vector<int> ways;
             for (const Fit::CamPath &c : fit.cams)
                 if (c.motion == motion && c.variant != last)
@@ -722,19 +738,26 @@ namespace kamite::punish_fit
             return last;
         }
 
-        void alignHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        // A pair being placed: what placed() needs from place().
+        struct Placing
         {
-            const uint32_t ra = game::guest::siteOf(GPR_U32(ctx, 31)); // a native move (game/gene): its original site
+            bool on = false, turnsGene = false; // turnsGene: mode 1, where the game turns the enemy alone
+            uint32_t gene = 0u, enemy = 0u;
+            float held[3] = {}; // the enemy's size
+            float forward = 0.0f, side = 0.0f, turn = 0.0f;
+        } g_placing;
+
+        // func_001299F0, before it puts Gene in front of the enemy: the fit's turn and size. Returns the turn it is to use.
+        float placeBegins(uint8_t *rdram, uint32_t ra, uint32_t gene, uint32_t enemy, uint32_t mode, float turnNow)
+        {
+            g_placing.on = false;
             const Call *call = nullptr;
             for (const Call &c : kCalls)
                 if (c.ra == ra)
                     call = &c;
-            const uint32_t gene = GPR_U32(ctx, 4) & PS2_RAM_MASK, enemy = GPR_U32(ctx, 5) & PS2_RAM_MASK;
+            gene &= PS2_RAM_MASK, enemy &= PS2_RAM_MASK;
             if (!call || !inRam(gene, 0x700u) || !inRam(enemy, 0x700u))
-            {
-                g_align(rdram, ctx, runtime);
-                return;
-            }
+                return turnNow;
             const uint32_t body = pairBody(rdram, enemy, call->punish);
             const bool first = call->geneMotion == kMotions[call->punish].gene[0];
             const bool newPair = first || g_pair.enemy != enemy || g_pair.punish != call->punish || g_pair.gene != gene;
@@ -751,8 +774,7 @@ namespace kamite::punish_fit
                     g_pair.gene = gene;
                     g_pair.enemy = enemy;
                 }
-                g_align(rdram, ctx, runtime);
-                return;
+                return turnNow;
             }
             if (newPair)
             {
@@ -795,27 +817,18 @@ namespace kamite::punish_fit
             float v[kValues] = {};
             if (track)
                 track->at(0.0f, v);
-            const uint32_t mode = GPR_U32(ctx, 7);
             const float turn = v[2] * kDegrees;
-            if (mode == 1u)
-            {
-                if (turn != 0.0f)
-                    wrF(rdram, gene + 0x104u, wrap(rdF(rdram, gene + 0x104u) - turn));
-            }
-            else
-                ctx->f[12] += turn;
+            const bool turnsGene = mode == 1u;
+            if (!turnsGene)
+                turnNow += turn;
+            else if (turn != 0.0f)
+                wrF(rdram, gene + 0x104u, wrap(rdF(rdram, gene + 0x104u) - turn));
+            g_placing = Placing{true, turnsGene, gene, enemy, {}, v[0], v[1], turn};
             // The game's placement with the enemy at the fit's size x k (not its own, nor mid-ease).
-            float held[3];
             for (uint32_t i = 0; i < 3; ++i)
-                held[i] = rdF(rdram, enemy + kScaleX + 4u * i);
-            const float one = 1.0f;
+                g_placing.held[i] = rdF(rdram, enemy + kScaleX + 4u * i);
             if (g_pair.live)
-                writeScale(rdram, enemy, g_pair.placeScale, one);
-            g_align(rdram, ctx, runtime);
-            if (g_pair.live)
-                writeScale(rdram, enemy, held, one);
-            const float facing = wrap(rdF(rdram, gene + 0x104u) - (mode == 1u ? 0.0f : turn));
-            moveGene(rdram, gene, g_pair.placeScale, v[1], v[0], mode == 1u ? turn : 0.0f, facing);
+                writeScale(rdram, enemy, g_pair.placeScale, 1.0f);
 
             g_pair.punish = call->punish;
             g_pair.gene = gene;
@@ -826,7 +839,56 @@ namespace kamite::punish_fit
             g_pair.applied[0] = v[0];
             g_pair.applied[1] = v[1];
             g_pair.applied[2] = turn;
+            return turnNow;
         }
+        // ... and once he stands there: the enemy's own size again, Gene moved by the fit's offsets.
+        void placeEnds(uint8_t *rdram)
+        {
+            if (!std::exchange(g_placing.on, false))
+                return;
+            const Placing &p = g_placing;
+            if (g_pair.live)
+                writeScale(rdram, p.enemy, p.held, 1.0f);
+            const float facing = wrap(rdF(rdram, p.gene + 0x104u) - (p.turnsGene ? 0.0f : p.turn));
+            moveGene(rdram, p.gene, g_pair.placeScale, p.side, p.forward, p.turnsGene ? p.turn : 0.0f, facing);
+        }
+#ifdef KAMITE_RATE_LAB
+        // The fuzzer: Buck Breaker on or off, a new pair; its enemy has a body that has fits, whatever its made-up parts are.
+        void drawForTests(uint8_t *, uint32_t (*random)())
+        {
+            static const bool on = g_on.load();
+            g_on = random ? random() % 4u != 0u : on;
+            g_pair = Pair{};
+            g_resize[0] = g_resize[1] = Resize{};
+            g_pairOn = false;
+            g_placing.on = false;
+            g_testBody = 0u;
+            if (random && random() % 5u != 0u && !g_fits.empty())
+                g_testBody = static_cast<uint32_t>(std::next(g_fits.begin(), random() % g_fits.size())->first);
+            g_testChanged = random && random() % 5u != 0u;
+        }
+        std::vector<uint32_t> stateForTests()
+        {
+            std::vector<uint32_t> out{static_cast<uint32_t>(g_pair.punish), g_pair.gene, g_pair.enemy, g_pair.body, static_cast<uint32_t>(g_pair.sizeKey), g_pair.live,
+                                      g_pair.geneMotionPtr, static_cast<uint32_t>(g_pair.camVariant), g_pairOn, g_placing.on, g_pair.fit != nullptr, g_pair.geneTrack != nullptr};
+            const auto add = [&](const float *v, int n) {
+                for (int i = 0; i < n; ++i)
+                    out.push_back(std::bit_cast<uint32_t>(v[i]));
+            };
+            add(g_pair.baseScale, 3), add(g_pair.placeScale, 3), add(g_pair.applied, 3);
+            for (const Resize &r : g_resize)
+                out.insert(out.end(), {r.actor, r.number, r.active}), add(r.base, 3), add(&r.target, 1);
+            return out;
+        }
+        PS2Runtime::RecompiledFunction g_align = nullptr;
+        void alignHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime) // round the recompiled original
+        {
+            if (GPR_U32(ctx, 5) != 0u)
+                ctx->f[12] = placeBegins(rdram, GPR_U32(ctx, 31), GPR_U32(ctx, 4), GPR_U32(ctx, 5), GPR_U32(ctx, 7), ctx->f[12]);
+            runWhole(g_align, rdram, ctx, runtime);
+            placeEnds(rdram);
+        }
+#endif
 
         // A rotation vector (degrees) as a matrix (Rodrigues; the offline tools' scipy as_rotvec).
         mot::Mat fromRotvec(const std::array<float, 3> &v)
@@ -1908,13 +1970,14 @@ namespace kamite::punish_fit
         g_shippedFile = kamite::paths::resources() / "punish_fit.txt";
         // Installed always and switched live with Buck Breaker (K, Nov 13); off, every punish is the game's own.
         g_ram = runtime.memory().getRDRAM();
-        if (!g_ram || !runtime.hasFunction(kAlign) || !(g_align = runtime.lookupFunction(kAlign)) ||
-            !FunctionHooks::instance().replace(kAlign, "punish placement (Buck Breaker's punish fit)", &alignHook,
-                                               ReplacementStatus::Native, "[Game] BuckBreaker: per-body punish fits"))
-        {
-            KM_WARN(Game, "punish fit: func_001299F0 is not hookable; no punish fits");
+        if (!g_ram)
             return;
-        }
+#ifdef KAMITE_RATE_LAB
+        if (!decomp::holds(kAlign) && (g_align = runtime.lookupFunction(kAlign)))
+            FunctionHooks::instance().replace(kAlign, "punish placement (Buck Breaker's punish fit)", &alignHook, ReplacementStatus::Native,
+                                              "[Game] BuckBreaker: per-body punish fits");
+        decomp_fuzz::addRule({kAlign, &drawForTests, &stateForTests});
+#endif
         g_ready = true;
         g_on = envOn("KAMITE_BUCK_BREAKER");
         if (!FunctionHooks::instance().observeEntry(kStartMotion, "punish fit: motion start", &onStartMotion))
@@ -1927,6 +1990,9 @@ namespace kamite::punish_fit
         ps2x::savestate::registerExtension("kamite.punish_fit", &saveState, &loadState);
         ps2x::savestate::onLoaded(&afterLoad);
     }
+
+    float place(uint8_t *rdram, uint32_t ra, uint32_t gene, uint32_t enemy, uint32_t mode, float turn) { return placeBegins(rdram, ra, gene, enemy, mode, turn); }
+    void placed(uint8_t *rdram) { placeEnds(rdram); }
 
     void setEnabled(bool on)
     {

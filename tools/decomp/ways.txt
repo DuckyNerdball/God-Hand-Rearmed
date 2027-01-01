@@ -231,3 +231,4 @@
 2022D0 = case 618 of c.s32((self + 0x564u)) | the switches inside the outer switch's default can't see 618: the outer switch on the same value has its own label for it and nothing is called in between; the outer label itself is reached
 2022D0 = case 629 of c.s32((self + 0x564u)) | the switches inside the outer switch's default can't see 629: the outer switch on the same value has its own label for it and nothing is called in between; the outer label itself is reached
 14A3E8 - m < c.s32(hi) | at most 0.8f x 255 + 0.19999999f x 255 = 254.99998 with the chopped sums of the EE: 254
+100530 - static_cast<int32_t>(c.u8((s0 + 0x2B4u))) != 0 | only here with a part 0, which needs the same count over 0 (ok1, just above); nothing writes it in between

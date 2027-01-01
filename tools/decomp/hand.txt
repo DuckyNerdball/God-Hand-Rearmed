@@ -1,7 +1,6 @@
 # Proven, but they stay recompiled: address, why, name.
 # parked (decomp.py park finds them): a thread waits for its next frame, a file, a message inside a call of it. A native in the middle of a
 #   call keeps every save state out.
-# hook: a hook on what it calls reads its registers (file_layer.cpp onMemoryAlloc: s0).
 # sleeps: calls cTaskWork_sleep in a loop of its own (a slot machine, the dog race, the jukebox, a wait of the scenario): the same as parked,
 #   but no case plays there, so the probe never saw it.
 1A6AF8 sleeps func_001A6AF8
@@ -15,8 +14,6 @@
 1F6078 sleeps FadeStep_fadeOutAndAdvance
 1FE8A0 parked cDataManager_loadWait
 1FEAA0 parked cDataManager_loadSeWait
-200CB0 hook cDvd_ReadAlloc
-200DF8 hook cDvd_ReadAllocSized
 201108 parked cDvd_CheckWaitFrame
 28E858 sleeps func_0028E858
 294C68 parked cEmSetParam_setEmData
