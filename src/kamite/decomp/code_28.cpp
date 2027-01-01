@@ -9638,38 +9638,36 @@ done:
     return c.leave();
 }
 
-// ---- edits/28ED28.c
+// ---- ntb/edits/28ED28/cEmBase.cpp
 
-// func_0028ED28
+// cEmBase::addStun (func_0028ED28)
 template <class Env>
 bool f28ED28(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    int32_t d{};
-    uint32_t p{};
+    uint32_t self{};
+    int32_t value{};
     int32_t t1{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    d = static_cast<int32_t>(c.arg(1));
-    p = a0;
-    c.put32((p + 0x5B4u), add(c.s32((p + 0x5B4u)), d));
-    if (c.s32((p + 0x5B4u)) < 0)
+    self = static_cast<uint32_t>(c.arg(0));
+    value = static_cast<int32_t>(c.arg(1));
+    c.put32((self + 0x5B4u), add(c.s32((self + 0x5B4u)), value));
+    if (c.s32((self + 0x5B4u)) < 0)
     {
-        c.put32((p + 0x5B4u), 0);
+        c.put32((self + 0x5B4u), 0);
+    }
+    if (c.s32((self + 0x5B4u)) > 0x186A0)
+    {
+        c.put32((self + 0x5B4u), 0x186A0);
     }
     t1 = km_dizzy_at_once(c);
-    if (((t1 != 0) && (d > 0)))
+    if (((t1 != 0) && (value > 0)))
     {
-        c.put32((p + 0x5B4u), 0x186A0);
+        c.put32((self + 0x5B4u), 0x186A0);
     }
-    if (c.s32((p + 0x5B4u)) > 0x186A0)
+    if (value > 0)
     {
-        c.put32((p + 0x5B4u), 0x186A0);
-    }
-    if (d > 0)
-    {
-        c.putF((p + 0x5B8u), 9e+01f);
+        c.putF((self + 0x5B8u), 9e+01f);
     }
 done:
     return c.leave();
@@ -9933,127 +9931,116 @@ done:
     return c.leave();
 }
 
-// ---- edits/28FB88.c
+// ---- ntb/edits/28FB88/cEmBase.cpp
 
-// func_0028FB88
+// cEmBase::decHp (func_0028FB88)
 template <class Env>
 bool f28FB88(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x70u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    int32_t a1{};
-    uint32_t a2{};
-    uint32_t a3{};
-    int32_t t0_{};
-    uint32_t s1{};
-    uint32_t s2{};
-    uint32_t g{};
-    float f{};
-    int32_t n{};
-    int16_t r{};
-    int32_t ri{};
+    uint32_t self{};
+    int32_t damage{};
+    uint32_t pFrom{};
+    int32_t stageRate{};
+    int32_t noHeat{};
+    float rate{};
+    uint32_t pPl{};
     uint32_t t1{};
-    int32_t t2{};
+    uint8_t t2{};
+    int32_t value{};
     int32_t t3{};
-    uint32_t o{};
-    int32_t t{};
-    int16_t result{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    a1 = static_cast<int32_t>(c.arg(1));
-    a2 = static_cast<uint32_t>(c.arg(2));
-    a3 = static_cast<uint32_t>(c.arg(3));
-    t0_ = static_cast<int32_t>(c.arg(4));
-    s1 = a0;
-    s2 = a2;
+    uint32_t pEm{};
+    int32_t result{};
+    self = static_cast<uint32_t>(c.arg(0));
+    damage = static_cast<int32_t>(c.arg(1));
+    pFrom = static_cast<uint32_t>(c.arg(2));
+    stageRate = static_cast<int32_t>(c.arg(3));
+    noHeat = static_cast<int32_t>(c.arg(4));
+    rate = 1.0f;
     c.call(0x2DB6B0u, 0x28FBC0u, {}); // Getplayer
     t1 = static_cast<uint32_t>(c.v0());
-    g = t1;
-    f = 1.0f;
-    if (a3 != 0x0u)
+    pPl = t1;
+    if (stageRate != 0)
     {
         switch (static_cast<int32_t>(c.u8(0x747A51u)))
         {
             case 1:;
             break;
             case 2:;
-            f = fmul(f, 1.3f);
+            rate = fmul(rate, 1.3f);
             break;
             case 3:;
-            f = fmul(f, 1.6f);
+            rate = fmul(rate, 1.6f);
             break;
             case 4:;
-            f = fadd(f, f);
+            rate = fmul(rate, 2.0f);
             break;
             case 5:;
-            f = fmul(f, 2.3f);
+            rate = fmul(rate, 2.3f);
             break;
             case 6:;
-            f = fmul(f, 2.6f);
+            rate = fmul(rate, 2.6f);
             break;
             case 7:;
-            f = fmul(f, 3.0f);
+            rate = fmul(rate, 3.0f);
             break;
             case 8:;
-            f = fmul(f, 3.3f);
+            rate = fmul(rate, 3.3f);
             break;
         }
     }
-    if (((s2 != 0x0u) && (static_cast<int32_t>(c.u16((s2 + 0x2FEu))) == 256)))
+    if (((pFrom != 0x0u) && (static_cast<int32_t>(c.u16((pFrom + 0x2FEu))) == 256)))
     {
-        c.call(0x12C748u, 0x28FC98u, {I(g)}); // Obj0000_Get_Field_5FC_NE_Zero_12C748
-        t2 = static_cast<int32_t>(c.v0());
+        c.call(0x12C748u, 0x28FC98u, {I(pPl)}); // pl00::isPowerUp
+        t2 = static_cast<uint8_t>(c.v0());
         if (t2 != 0)
         {
-            f = fmul(f, 1.5f);
+            rate = fmul(rate, 1.5f);
         }
-        if (((t0_ == 0) && (static_cast<int32_t>(c.u8(0x5CB010u)) != 0)))
+        if (((!(noHeat != 0)) && (c.u8(0x5CB010u) != 0)))
         {
-            switch (static_cast<int32_t>(c.u8((s1 + 0x622u))))
+            switch (static_cast<int32_t>(c.u8((self + 0x622u))))
             {
                 case 0:;
                 default:;
-                f = fadd(f, f);
+                rate = fmul(rate, 2.0f);
                 break;
                 case 1:;
-                f = fmul(f, 1.5f);
+                rate = fmul(rate, 1.5f);
                 break;
             }
         }
     }
-    n = toInt((fadd((fmul(toFloat(a1), f)), 0.5f)));
-    if (n > 0x7D00)
+    value = toInt((fadd((fmul(toFloat(damage), rate)), 0.5f)));
+    if (value > 0x7D00)
     {
-        n = 0x7D00;
+        value = 0x7D00;
     }
-    ri = (sub(static_cast<int32_t>(c.u16((s1 + 0x54Au))), n));
-    c.put16((s1 + 0x54Au), static_cast<int16_t>(ri));
-    if ((shl(ri, 16)) <= 0)
+    c.put16((self + 0x54Au), static_cast<int16_t>(sub(static_cast<int32_t>(c.s16((self + 0x54Au))), value)));
+    if (static_cast<int32_t>(c.s16((self + 0x54Au))) <= 0)
     {
-        c.put16((s1 + 0x54Au), 0);
+        c.put16((self + 0x54Au), 0);
     }
-    t3 = km_enemy_hp(c, s1, static_cast<int32_t>(c.s16((s1 + 0x54Au))));
-    c.put16((s1 + 0x54Au), static_cast<int16_t>(t3));
-    if (((c.s32((s1 + 0x564u)) == 543) && (static_cast<int32_t>(c.u8((s1 + 0x615u))) == 0)))
+    t3 = km_enemy_hp(c, self, static_cast<int32_t>(c.s16((self + 0x54Au))));
+    c.put16((self + 0x54Au), static_cast<int16_t>(t3));
+    if (((c.s32((self + 0x564u)) == 543) && (static_cast<int32_t>(c.u8((self + 0x615u))) == 0)))
     {
-        o = c.u32(0x586A80u);
-        if (o != 0x0u)
+        pEm = c.u32(0x586A80u);
+        if (pEm != 0x0u)
         {
-            t = (sub(static_cast<int32_t>(c.u16((o + 0x54Au))), (quotient(n, 2))));
-            c.put16((o + 0x54Au), static_cast<int16_t>(t));
-            if (static_cast<int32_t>(static_cast<int16_t>(t)) < 2)
+            c.put16((pEm + 0x54Au), static_cast<int16_t>(sub(static_cast<int32_t>(c.s16((pEm + 0x54Au))), (quotient(value, 2)))));
+            if (static_cast<int32_t>(c.s16((pEm + 0x54Au))) < 2)
             {
-                c.put16((o + 0x54Au), 1);
+                c.put16((pEm + 0x54Au), 1);
             }
         }
     }
-    if (c.s32((s1 + 0x564u)) == 571)
+    if (c.s32((self + 0x564u)) == 571)
     {
-        c.put16((s1 + 0x54Au), static_cast<int16_t>(c.u16((s1 + 0x548u))));
+        c.put16((self + 0x54Au), c.s16((self + 0x548u)));
     }
-    result = c.s16((s1 + 0x54Au));
-    goto done;
-    c.noResult();
+    result = static_cast<int32_t>(c.s16((self + 0x54Au)));
 done:
     c.returnI(result);
     return c.leave();

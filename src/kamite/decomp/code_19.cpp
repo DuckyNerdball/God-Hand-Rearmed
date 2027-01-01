@@ -3715,359 +3715,296 @@ done:
     return c.leave();
 }
 
-// ---- edits/194080.cc
-
-// cOm1f_Initialize
+// cOm1f::Initialize (cOm1f_Initialize)
 template <class Env>
 bool f194080(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0xE0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    alignas(16) uint8_t own[16]{};
-    c.own = own;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // size
+    [[maybe_unused]] const uint32_t o1 = sp + 0x10u; // giveSize
+    [[maybe_unused]] const uint32_t o2 = sp + 0x20u; // ofs
+    [[maybe_unused]] const uint32_t o3 = sp + 0x50u; // no
+    [[maybe_unused]] const uint32_t o4 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o5 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o6 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o7 = sp + 0x30u; // takeSize
+    [[maybe_unused]] const uint32_t o8 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o9 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o10 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o11 = sp + 0x0u; // a temporary
+    [[maybe_unused]] const uint32_t o12 = sp + 0x0u; // a temporary
+    [[maybe_unused]] const uint32_t o13 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o14 = sp + 0x0u; // a temporary
+    [[maybe_unused]] const uint32_t o15 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o16 = sp + 0x0u; // a temporary
+    [[maybe_unused]] const uint32_t o17 = sp + 0x4u; // a temporary
     uint32_t self{};
-    uint32_t v{};
-    float x{};
-    float y{};
-    float z{};
-    float w{};
-    uint32_t v_2{};
-    float x_2{};
-    float y_2{};
-    float z_2{};
-    float w_2{};
-    uint32_t v_3{};
-    float x_3{};
-    float y_3{};
-    float z_3{};
-    float w_3{};
+    float vx{};
+    float vy{};
+    float vz{};
     uint32_t t1{};
-    uint32_t child{};
-    uint32_t b{};
-    uint32_t frame{};
-    int32_t idx{};
+    int32_t no{};
     uint32_t t2{};
-    int32_t n{};
-    uint32_t v_4{};
-    float x_4{};
-    float y_4{};
-    float z_4{};
-    float w_4{};
-    int32_t t3{};
+    uint8_t t3{};
     uint32_t t4{};
-    uint32_t v_5{};
-    float x_5{};
-    float y_5{};
-    float z_5{};
-    float w_5{};
-    uint32_t t5{};
-    uint32_t child_2{};
-    uint32_t b_2{};
-    uint32_t frame_2{};
-    int32_t idx_2{};
+    int32_t t5{};
+    uint32_t flag{};
+    float vx_2{};
+    float vy_2{};
+    float vz_2{};
     uint32_t t6{};
-    int32_t n_2{};
-    uint32_t v_6{};
-    float x_6{};
-    float y_6{};
-    float z_6{};
-    float w_6{};
-    int32_t t7{};
-    uint32_t solid{};
-    float rad{};
-    uint32_t child_3{};
-    uint32_t b_3{};
-    uint32_t frame_3{};
-    int32_t idx_3{};
-    uint32_t t8{};
-    int32_t n_3{};
-    uint32_t v_7{};
-    float x_7{};
-    float y_7{};
-    float z_7{};
-    float w_7{};
+    int32_t no_2{};
+    uint32_t t7{};
+    uint8_t t8{};
+    uint32_t t9{};
+    int32_t t10{};
+    int32_t hp{};
+    float radius{};
+    int32_t no_3{};
+    uint32_t t11{};
+    uint8_t t12{};
     int32_t i{};
     [[maybe_unused]] uint32_t once0{};
-    uint32_t b_4{};
-    int32_t idx_4{};
-    int32_t lo{};
-    uint32_t t9{};
-    uint32_t t10{};
-    uint32_t t11{};
-    uint32_t v_8{};
-    uint32_t lo_2{};
-    uint32_t hi{};
-    int64_t t12{};
-    int64_t in{};
-    int32_t below{};
-    uint32_t b_5{};
-    int32_t idx_5{};
-    int32_t lo_3{};
+    int32_t no_4{};
     uint32_t t13{};
-    uint32_t t14{};
+    uint8_t t14{};
+    uint32_t flag_2{};
+    int32_t no_5{};
     uint32_t t15{};
-    uint32_t v_9{};
-    uint32_t lo_4{};
-    uint32_t hi_2{};
-    int64_t t16{};
-    int64_t in_2{};
-    int32_t below_2{};
-    uint32_t pack{};
+    uint8_t t16{};
+    uint32_t flag_3{};
+    uint32_t flag_4{};
+    uint32_t flag_5{};
+    uint32_t flag_6{};
+    uint32_t flag_7{};
+    uint32_t flag_8{};
     int32_t result{};
     self = static_cast<uint32_t>(c.arg(0));
-    c.call(0x1B6FB8u, 0x1940B0u, {I(self)}); // func_001B6FB8
-    v = sp;
-    x = 2.2f;
-    y = 2.5f;
-    z = 2.2f;
-    w = 1.0f;
+    c.call(0x1B6FB8u, 0x1940B0u, {I(self)}); // cOmBase::Initialize
     {
-        c.putF(v, x);
-        c.putF((v + 0x4u), y);
-        c.putF((v + 0x8u), z);
-        c.putF((v + 0xCu), w);
+        c.putF(o0, 2.2f);
+        c.putF((o0 + 0x4u), 2.5f);
+        c.putF((o0 + 0x8u), 2.2f);
+        c.putF((o0 + 0xCu), 1.0f);
     }
-    v_2 = (sp + 0x10u);
-    x_2 = 2.1000001f;
-    y_2 = c.f32((sp + 0x4u));
-    z_2 = 2.1000001f;
-    w_2 = 1.0f;
+    vx = (2.10000014f);
+    vy = c.f32((o0 + 0x4u));
+    vz = (2.10000014f);
     {
-        c.putF(v_2, x_2);
-        c.putF((v_2 + 0x4u), y_2);
-        c.putF((v_2 + 0x8u), z_2);
-        c.putF((v_2 + 0xCu), w_2);
+        c.putF(o1, vx);
+        c.putF((o1 + 0x4u), vy);
+        c.putF((o1 + 0x8u), vz);
+        c.putF((o1 + 0xCu), 1.0f);
     }
-    v_3 = (sp + 0x20u);
-    x_3 = 0.0f;
-    y_3 = 0.0f;
-    z_3 = 0.0f;
-    w_3 = 1.0f;
     {
-        c.putF(v_3, x_3);
-        c.putF((v_3 + 0x4u), y_3);
-        c.putF((v_3 + 0x8u), z_3);
-        c.putF((v_3 + 0xCu), w_3);
+        c.putF(o2, 0.0f);
+        c.putF((o2 + 0x4u), 0.0f);
+        c.putF((o2 + 0x8u), 0.0f);
+        c.putF((o2 + 0xCu), 1.0f);
     }
-    c.call(0x1FE0E8u, 0x194128u, {I(0x574380u), I(2), I(self)}); // cDamageManage_CreateDamageGive
+    c.call(0x1FE0E8u, 0x194128u, {I(0x574380u), I(2u), I(self)}); // cDamageManage::CreateDamageGive
     t1 = static_cast<uint32_t>(c.v0());
     c.put32((self + 0x608u), t1);
-    if (c.u32((self + 0x608u)) != 0x0u)
+    if (c.u32((self + 0x608u)) != 0)
     {
-        b = self;
-        frame = (sp + 0x30u);
-        idx = 2;
+        t4 = c.u32((self + 0x608u));
+        no = 2;
+        c.put32(o3, no);
         {
-            n = static_cast<int32_t>(c.u8((b + 0x2B4u)));
-            c.put32(frame, n);
-            if (idx < n)
+            c.put32(o4, 0);
+            c.put32(o5, static_cast<int32_t>(c.u8((self + 0x2B4u))));
             {
-                t2 = c.u32((c.u32((b + 0x278u)) + static_cast<uint32_t>(idx) * 4u));
+                t3 = static_cast<uint8_t>(c.s32(o3) < c.s32(o5));
+            }
+            if (t3 != 0)
+            {
+                t2 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o3)) * 4u));
                 goto end4;
             }
             t2 = 0x0u;
-            goto end4;
         }
     end4:;
-        child = t2;
-        v_4 = (sp + 0x40u);
-        x_4 = 0.0f;
-        y_4 = 0.0f;
-        z_4 = 0.0f;
-        w_4 = 1.0f;
         {
-            c.putF(v_4, x_4);
-            c.putF((v_4 + 0x4u), y_4);
-            c.putF((v_4 + 0x8u), z_4);
-            c.putF((v_4 + 0xCu), w_4);
+            c.putF(o6, 0.0f);
+            c.putF((o6 + 0x4u), 0.0f);
+            c.putF((o6 + 0x8u), 0.0f);
+            c.putF((o6 + 0xCu), 1.0f);
         }
-        c.call(0x1FD9D8u, 0x194188u, {I(c.u32((self + 0x608u))), I((child + 0x80u)), I((sp + 0x20u)), I((sp + 0x40u)), I((sp + 0x10u))}); // func_001FD9D8
-        t3 = static_cast<int32_t>(c.v0());
-        c.put32((self + 0x610u), t3);
+        c.call(0x1FD9D8u, 0x194188u, {I(t4), I((t2 + 0x80u)), I(o2), I(o6), I(o1)}); // cDamageUnit::AddDamageCollBox
+        t5 = static_cast<int32_t>(c.v0());
+        c.put32((self + 0x610u), t5);
         c.put16((c.u32((self + 0x608u)) + 0x46u), 84);
         c.put32((c.u32((self + 0x608u)) + 0x4Cu), 0x270F);
-        t4 = c.u32((self + 0x608u));
-        c.put32(t4, c.u32(t4) | 1u);
-        c.call(0x1FD668u, 0x1941C0u, {I(c.u32((self + 0x608u))), I(0)}); // cDamageUnit_SetDamageCollActive
-    }
-    v_5 = (sp + 0x30u);
-    x_5 = c.f32(sp);
-    y_5 = c.f32((sp + 0x4u));
-    z_5 = c.f32((sp + 0x8u));
-    w_5 = 1.0f;
-    {
-        c.putF(v_5, x_5);
-        c.putF((v_5 + 0x4u), y_5);
-        c.putF((v_5 + 0x8u), z_5);
-        c.putF((v_5 + 0xCu), w_5);
-    }
-    c.call(0x1FE218u, 0x1941F8u, {I(0x574380u), I(self), I(2)}); // cDamageManage_CreateDamageTake
-    t5 = static_cast<uint32_t>(c.v0());
-    c.put32((self + 0x604u), t5);
-    if (c.u32((self + 0x604u)) != 0x0u)
-    {
-        b_2 = self;
-        frame_2 = (sp + 0x60u);
-        idx_2 = 2;
+        flag = c.u32((self + 0x608u));
         {
-            n_2 = static_cast<int32_t>(c.u8((b_2 + 0x2B4u)));
-            c.put32(frame_2, n_2);
-            if (idx_2 < n_2)
+            c.put32(flag, c.u32(flag) | static_cast<uint32_t>((shl(1, 0))));
+        }
+        c.call(0x1FD668u, 0x1941C0u, {I(c.u32((self + 0x608u))), I8(0u)}); // cDamageUnit::SetDamageCollActive
+    }
+    vx_2 = c.f32(o0);
+    vy_2 = c.f32((o0 + 0x4u));
+    vz_2 = c.f32((o0 + 0x8u));
+    {
+        c.putF(o7, vx_2);
+        c.putF((o7 + 0x4u), vy_2);
+        c.putF((o7 + 0x8u), vz_2);
+        c.putF((o7 + 0xCu), 1.0f);
+    }
+    c.call(0x1FE218u, 0x1941F8u, {I(0x574380u), I(self), I(2u)}); // cDamageManage::CreateDamageTake
+    t6 = static_cast<uint32_t>(c.v0());
+    c.put32((self + 0x604u), t6);
+    if (c.u32((self + 0x604u)) != 0)
+    {
+        t9 = c.u32((self + 0x604u));
+        no_2 = 2;
+        c.put32(o3, no_2);
+        {
+            c.put32(o8, 0);
+            c.put32(o9, static_cast<int32_t>(c.u8((self + 0x2B4u))));
             {
-                t6 = c.u32((c.u32((b_2 + 0x278u)) + static_cast<uint32_t>(idx_2) * 4u));
-                goto end7;
+                t8 = static_cast<uint8_t>(c.s32(o3) < c.s32(o9));
             }
-            t6 = 0x0u;
-            goto end7;
+            if (t8 != 0)
+            {
+                t7 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o3)) * 4u));
+                goto end9;
+            }
+            t7 = 0x0u;
         }
-    end7:;
-        child_2 = t6;
-        v_6 = (sp + 0x60u);
-        x_6 = 0.0f;
-        y_6 = 0.0f;
-        z_6 = 0.0f;
-        w_6 = 1.0f;
+    end9:;
         {
-            c.putF(v_6, x_6);
-            c.putF((v_6 + 0x4u), y_6);
-            c.putF((v_6 + 0x8u), z_6);
-            c.putF((v_6 + 0xCu), w_6);
+            c.putF(o10, 0.0f);
+            c.putF((o10 + 0x4u), 0.0f);
+            c.putF((o10 + 0x8u), 0.0f);
+            c.putF((o10 + 0xCu), 1.0f);
         }
-        c.call(0x1FD9D8u, 0x194258u, {I(c.u32((self + 0x604u))), I((child_2 + 0x80u)), I((sp + 0x20u)), I((sp + 0x60u)), I((sp + 0x30u))}); // func_001FD9D8
-        t7 = static_cast<int32_t>(c.v0());
-        c.put32((self + 0x60Cu), t7);
-        c.call(0x1FD668u, 0x194268u, {I(c.u32((self + 0x604u))), I(1)}); // cDamageUnit_SetDamageCollActive
+        c.call(0x1FD9D8u, 0x194258u, {I(t9), I((t7 + 0x80u)), I(o2), I(o10), I(o7)}); // cDamageUnit::AddDamageCollBox
+        t10 = static_cast<int32_t>(c.v0());
+        c.put32((self + 0x60Cu), t10);
+        c.call(0x1FD668u, 0x194268u, {I(c.u32((self + 0x604u))), I8(1u)}); // cDamageUnit::SetDamageCollActive
     }
-    c.put16((self + 0x548u), 120);
-    c.put16((self + 0x54Au), 120);
-    solid = 0x462FC0u;
-    rad = (fadd((fmul(c.f32(sp), 0.5f)), 0.3f));
-    c.call(0x1346F8u, 0x1942B0u, {I(solid), I(self), I(0)}, {0.3f}); // cCollisionSolidManage_CreateUnit
-    b_3 = self;
-    frame_3 = (sp + 0x80u);
-    idx_3 = 2;
     {
-        n_3 = static_cast<int32_t>(c.u8((b_3 + 0x2B4u)));
-        c.put32(frame_3, n_3);
-        if (idx_3 < n_3)
+        c.put16((self + 0x548u), static_cast<int16_t>(120));
+        hp = 120;
         {
-            t8 = c.u32((c.u32((b_3 + 0x278u)) + static_cast<uint32_t>(idx_3) * 4u));
-            goto end9;
+            {
+                c.put16((self + 0x54Au), c.s16((self + 0x548u)));
+            }
         }
-        t8 = 0x0u;
-        goto end9;
     }
-end9:;
-    child_3 = t8;
-    v_7 = (sp + 0x10u);
-    x_7 = 0.0f;
-    y_7 = 1.0f;
-    z_7 = 0.0f;
-    w_7 = 1.0f;
+    radius = (fadd((fmul(c.f32(o0), 0.5f)), 0.3f));
+    c.call(0x1346F8u, 0x1942B0u, {I(0x462FC0u), I(self), I(0u)}, {0.3f}); // cCollisionSolidManage::CreateUnit
+    no_3 = 2;
+    c.put32(o3, no_3);
     {
-        c.putF(v_7, x_7);
-        c.putF((v_7 + 0x4u), y_7);
-        c.putF((v_7 + 0x8u), z_7);
-        c.putF((v_7 + 0xCu), w_7);
+        c.put32(o11, 0);
+        c.put32(o12, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+        {
+            t12 = static_cast<uint8_t>(c.s32(o3) < c.s32(o12));
+        }
+        if (t12 != 0)
+        {
+            t11 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o3)) * 4u));
+            goto end14;
+        }
+        t11 = 0x0u;
     }
-    c.call(0x134880u, 0x194304u, {I(solid), I(self), I((child_3 + 0x80u)), I((sp + 0x10u))}, {rad}); // cCollisionSolidManage_CreateSphere
-    c.call(0x1B7280u, 0x194314u, {I(self), I(66), I(0)}); // cOmBase_setMeshDispFromLayer
+end14:;
+    {
+        c.putF(o13, 0.0f);
+        c.putF((o13 + 0x4u), 1.0f);
+        c.putF((o13 + 0x8u), 0.0f);
+        c.putF((o13 + 0xCu), 1.0f);
+    }
+    c.call(0x134880u, 0x194304u, {I(0x462FC0u), I(self), I((t11 + 0x80u)), I(o13)}, {radius}); // cCollisionSolidManage::CreateSphere
+    c.call(0x1B7280u, 0x194314u, {I(self), I(0x42u), I8(0u)}); // cOmBase::setMeshDispFromLayer
     i = 3;
     once0 = 0u;
     for (;;)
     {
-        if (!((i < 9) && (static_cast<int32_t>(c.u8((self + 0x2B4u))) != i))) break;
+        if (!(((i < 9) && (static_cast<int32_t>(c.u8((self + 0x2B4u))) != i)))) break;
         if (once0 != 0u) c.loop();
         once0 = 1u;
         {
-            b_4 = self;
-            idx_4 = i;
-            lo = 0;
-            c.put32((sp + 0xA0u), idx_4);
-            c.put32((sp + 0xA4u), lo);
+            no_4 = i;
+            c.put32(o3, no_4);
             {
-                t11 = (sp + 0xA0u);
-                t10 = (sp + 0xA4u);
-                c.put32(0xE0000000u, static_cast<int32_t>(c.u8((b_4 + 0x2B4u))));
-                v_8 = t11;
-                lo_2 = t10;
-                hi = 0xE0000000u;
+                c.put32(o14, 0);
+                c.put32(o15, static_cast<int32_t>(c.u8((self + 0x2B4u))));
                 {
-                    in = INT64_C(0);
-                    if (c.s32(v_8) >= c.s32(lo_2))
-                    {
-                        below = static_cast<int32_t>(static_cast<uint8_t>(c.s32(v_8) < c.s32(hi)));
-                        in = static_cast<int64_t>(below);
-                    }
-                    t12 = in;
-                    goto end13;
+                    t14 = static_cast<uint8_t>(((c.s32(o3) >= c.s32(o14)) && (c.s32(o3) < c.s32(o15))));
                 }
-            end13:;
-                if (static_cast<uint8_t>((t12 & INT64_C(255)) != 0) != 0)
+                if (t14 != 0)
                 {
-                    t9 = c.u32((c.u32((b_4 + 0x278u)) + static_cast<uint32_t>(c.s32((sp + 0xA0u))) * 4u));
-                    goto end12;
-                }
-                t9 = 0x0u;
-                goto end12;
-            }
-        end12:;
-            c.put32((t9 + 0x154u), c.s32((t9 + 0x154u)) | 8);
-            b_5 = self;
-            idx_5 = i;
-            lo_3 = 0;
-            c.put32((sp + 0xA0u), idx_5);
-            c.put32((sp + 0xA4u), lo_3);
-            {
-                t15 = (sp + 0xA0u);
-                t14 = (sp + 0xA4u);
-                c.put32(0xE0000008u, static_cast<int32_t>(c.u8((b_5 + 0x2B4u))));
-                v_9 = t15;
-                lo_4 = t14;
-                hi_2 = 0xE0000008u;
-                {
-                    in_2 = INT64_C(0);
-                    if (c.s32(v_9) >= c.s32(lo_4))
-                    {
-                        below_2 = static_cast<int32_t>(static_cast<uint8_t>(c.s32(v_9) < c.s32(hi_2)));
-                        in_2 = static_cast<int64_t>(below_2);
-                    }
-                    t16 = in_2;
-                    goto end15;
-                }
-            end15:;
-                if (static_cast<uint8_t>((t16 & INT64_C(255)) != 0) != 0)
-                {
-                    t13 = c.u32((c.u32((b_5 + 0x278u)) + static_cast<uint32_t>(c.s32((sp + 0xA0u))) * 4u));
-                    goto end14;
+                    t13 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o3)) * 4u));
+                    goto end18;
                 }
                 t13 = 0x0u;
-                goto end14;
             }
-        end14:;
-            c.put32((t13 + 0x154u), c.s32((t13 + 0x154u)) | 16);
+        end18:;
+            flag_2 = (t13 + 0x154u);
+            {
+                c.put32(flag_2, c.u32(flag_2) | static_cast<uint32_t>((shl(1, 3))));
+            }
+            no_5 = i;
+            c.put32(o3, no_5);
+            {
+                c.put32(o16, 0);
+                c.put32(o17, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+                {
+                    t16 = static_cast<uint8_t>(((c.s32(o3) >= c.s32(o16)) && (c.s32(o3) < c.s32(o17))));
+                }
+                if (t16 != 0)
+                {
+                    t15 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o3)) * 4u));
+                    goto end21;
+                }
+                t15 = 0x0u;
+            }
+        end21:;
+            flag_3 = (t15 + 0x154u);
+            {
+                c.put32(flag_3, c.u32(flag_3) | static_cast<uint32_t>((shl(1, 4))));
+            }
         }
         i = add(i, 1);
     }
-    c.put32((self + 0x250u), c.s32((self + 0x250u)) | 0x10000);
-    c.put32((self + 0x5B8u), ((c.s32((self + 0x5B8u)) & (-65)) | 0x1188));
-    c.call(0x1959A8u, 0x194408u, {I(self), I(0)}); // cOm1f_changeSetType
-    pack = c.u32((self + 0x304u));
-    c.call(0x305758u, 0x194424u, {I(0x7419A0u), I(375), I(static_cast<uint32_t>((add(c.s32((pack + 0xCu)), static_cast<int32_t>(pack)))))}); // espSys_effDataRegist
-    c.call(0x306528u, 0x194444u, {I(1), I(1), I(self), I(0x0u), I(1), I(0xFFFFFFFFu)}); // SetEffect
-    c.put8((self + 0x2F4u), 0u);
-    c.put8((self + 0x2F5u), 0u);
-    c.put8((self + 0x2F6u), 0u);
-    c.put8((self + 0x2F7u), 0u);
+    c.put32((self + 0x250u), c.u32((self + 0x250u)) | 0x10000u);
+    flag_4 = (self + 0x5B8u);
+    {
+        c.put32(flag_4, c.u32(flag_4) & static_cast<uint32_t>((~(shl(1, 6)))));
+    }
+    flag_5 = (self + 0x5B8u);
+    {
+        c.put32(flag_5, c.u32(flag_5) | static_cast<uint32_t>((shl(1, 3))));
+    }
+    flag_6 = (self + 0x5B8u);
+    {
+        c.put32(flag_6, c.u32(flag_6) | static_cast<uint32_t>((shl(1, 7))));
+    }
+    flag_7 = (self + 0x5B8u);
+    {
+        c.put32(flag_7, c.u32(flag_7) | static_cast<uint32_t>((shl(1, 8))));
+    }
+    flag_8 = (self + 0x5B8u);
+    {
+        c.put32(flag_8, c.u32(flag_8) | static_cast<uint32_t>((shl(1, 12))));
+    }
+    c.call(0x1959A8u, 0x194408u, {I(self), I(0u)}); // cOm1f::changeSetType
+    c.call(0x305758u, 0x194424u, {I(0x7419A0u), I(0x177u), I((c.u32((c.u32((self + 0x304u)) + 0xCu)) + c.u32((self + 0x304u))))}); // espSys::effDataRegist
+    c.call(0x306528u, 0x194444u, {I(1u), I(1u), I(self), I(0x0u), I(1), I(0xFFFFFFFFu)}); // SetEffect
+    {
+        c.put8((self + 0x2F4u), 0u);
+        c.put8((self + 0x2F5u), 0u);
+        c.put8((self + 0x2F6u), 0u);
+        c.put8((self + 0x2F7u), 0u);
+    }
     result = 1;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
-
-// ---- ntb/src/cOm1f.cpp
 
 // cOm1f::R0_wait (NoOp_194550)
 template <class Env>

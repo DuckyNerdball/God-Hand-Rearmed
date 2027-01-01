@@ -5742,120 +5742,120 @@ done:
     return c.leave();
 }
 
-// ---- edits/1F7680.c
+// ---- ntb/edits/1F7680/cOtTag.cpp
 
-// func_001F7680
+// cActionButton::show (func_001F7680)
 template <class Env>
 bool f1F7680(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t unused{};
-    uint32_t ent{};
     uint32_t self{};
+    uint32_t pUnit{};
     uint32_t self_2{};
+    uint32_t self_3{};
     float x{};
     float y{};
-    uint32_t self_3{};
+    uint32_t self_4{};
     float x_2{};
     float y_2{};
-    uint32_t self_4{};
+    uint32_t self_5{};
     float x_3{};
     float y_3{};
-    uint32_t self_5{};
+    uint32_t self_6{};
     float x_4{};
     float y_4{};
-    uint32_t self_6{};
+    uint32_t self_7{};
     float x_5{};
     float y_5{};
-    uint32_t self_7{};
+    uint32_t self_8{};
     float x_6{};
     float y_6{};
-    uint32_t self_8{};
+    uint32_t self_9{};
     float x_7{};
     float y_7{};
     int32_t t1{};
-    unused = static_cast<uint32_t>(c.arg(0));
-    ent = static_cast<uint32_t>(c.arg(1));
-    self = (c.u32(0x3BD6E8u) + 0x1380u);
+    self = static_cast<uint32_t>(c.arg(0));
+    pUnit = static_cast<uint32_t>(c.arg(1));
+    self_2 = (c.u32(0x3BD6E8u) + 0x1380u);
     {
-        c.put8((self + 0x94u), static_cast<uint8_t>(static_cast<int32_t>(c.u8((self + 0x94u))) | 1));
+        c.put8((self_2 + 0x94u), static_cast<uint8_t>(static_cast<int32_t>(c.u8((self_2 + 0x94u))) | 1));
     }
-    switch (c.s32((ent + 0x20u)))
+    switch (static_cast<int32_t>(c.u32((pUnit + 0x20u))))
     {
         case 0:;
         default:;
         c.put8((c.u32(0x3BD6E8u) + 0x1415u), 1u);
-        self_2 = (c.u32(0x3BD6E8u) + 0x1380u);
+        self_3 = (c.u32(0x3BD6E8u) + 0x1380u);
         x = 2e+02f;
         y = 3.3e+02f;
         {
-            c.putF((self_2 + 0xA0u), x);
-            c.putF((self_2 + 0xA4u), y);
+            c.putF((self_3 + 0xA0u), x);
+            c.putF((self_3 + 0xA4u), y);
         }
         break;
         case 1:;
         c.put8((c.u32(0x3BD6E8u) + 0x1415u), 0u);
-        self_3 = (c.u32(0x3BD6E8u) + 0x1380u);
+        self_4 = (c.u32(0x3BD6E8u) + 0x1380u);
         x_2 = 2e+02f;
         y_2 = 3.3e+02f;
         {
-            c.putF((self_3 + 0xA0u), x_2);
-            c.putF((self_3 + 0xA4u), y_2);
+            c.putF((self_4 + 0xA0u), x_2);
+            c.putF((self_4 + 0xA4u), y_2);
         }
         break;
         case 2:;
         c.put8((c.u32(0x3BD6E8u) + 0x1415u), 3u);
-        self_4 = (c.u32(0x3BD6E8u) + 0x1380u);
+        self_5 = (c.u32(0x3BD6E8u) + 0x1380u);
         x_3 = 2e+02f;
         y_3 = 3.3e+02f;
         {
-            c.putF((self_4 + 0xA0u), x_3);
-            c.putF((self_4 + 0xA4u), y_3);
+            c.putF((self_5 + 0xA0u), x_3);
+            c.putF((self_5 + 0xA4u), y_3);
         }
         break;
         case 3:;
         c.put8((c.u32(0x3BD6E8u) + 0x1415u), 2u);
-        self_5 = (c.u32(0x3BD6E8u) + 0x1380u);
+        self_6 = (c.u32(0x3BD6E8u) + 0x1380u);
         x_4 = 2e+02f;
         y_4 = 3.3e+02f;
         {
-            c.putF((self_5 + 0xA0u), x_4);
-            c.putF((self_5 + 0xA4u), y_4);
+            c.putF((self_6 + 0xA0u), x_4);
+            c.putF((self_6 + 0xA4u), y_4);
         }
         break;
         case 16:;
         c.put8((c.u32(0x3BD6E8u) + 0x1415u), 4u);
-        self_6 = (c.u32(0x3BD6E8u) + 0x1380u);
+        self_7 = (c.u32(0x3BD6E8u) + 0x1380u);
         x_5 = 2.3e+02f;
         y_5 = 2.9e+02f;
         {
-            c.putF((self_6 + 0xA0u), x_5);
-            c.putF((self_6 + 0xA4u), y_5);
+            c.putF((self_7 + 0xA0u), x_5);
+            c.putF((self_7 + 0xA4u), y_5);
         }
         break;
         case 17:;
         c.put8((c.u32(0x3BD6E8u) + 0x1415u), 5u);
-        self_7 = (c.u32(0x3BD6E8u) + 0x1380u);
+        self_8 = (c.u32(0x3BD6E8u) + 0x1380u);
         x_6 = 2.3e+02f;
         y_6 = 2.9e+02f;
         {
-            c.putF((self_7 + 0xA0u), x_6);
-            c.putF((self_7 + 0xA4u), y_6);
+            c.putF((self_8 + 0xA0u), x_6);
+            c.putF((self_8 + 0xA4u), y_6);
         }
         break;
         case 18:;
         c.put8((c.u32(0x3BD6E8u) + 0x1415u), 6u);
-        self_8 = (c.u32(0x3BD6E8u) + 0x1380u);
+        self_9 = (c.u32(0x3BD6E8u) + 0x1380u);
         x_7 = 2.3e+02f;
         y_7 = 2.9e+02f;
         {
-            c.putF((self_8 + 0xA0u), x_7);
-            c.putF((self_8 + 0xA4u), y_7);
+            c.putF((self_9 + 0xA0u), x_7);
+            c.putF((self_9 + 0xA4u), y_7);
         }
         break;
     }
-    t1 = km_prompt_message(c, (add(c.s32((ent + 0x1Cu)), 0x3011)), ent);
+    t1 = km_prompt_message(c, (add(static_cast<int32_t>(c.u32((pUnit + 0x1Cu))), 0x3011)), pUnit);
     c.put32((c.u32(0x3BD6E8u) + 0x1464u), t1);
 done:
     return c.leave();
@@ -9626,30 +9626,26 @@ done:
     return c.leave();
 }
 
-// ---- edits/1FAC58.c
+// ---- ntb/edits/1FAC58/cCoreSave.cpp
 
-// cCoreSave_getGodItem
+// cCoreSave::getGodItem (cCoreSave_getGodItem)
 template <class Env>
 bool f1FAC58(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t data{};
-    uint8_t result{};
+    int32_t result{};
     int32_t t1{};
     int32_t t2{};
     self = static_cast<uint32_t>(c.arg(0));
-    data = c.u32(self);
-    t2 = ((data != 0x0u) && (static_cast<int32_t>(c.u8((data + 0xA8u))) == 0));
+    t2 = ((c.u32(self) != 0x0u) && (static_cast<int32_t>(c.u8((c.u32(self) + 0xA8u))) == 0));
     if (t2 != 0)
     {
         t1 = km_roulette_no_orbs(c);
         t2 = t1 != 0;
     }
-    result = static_cast<uint8_t>(((t2 != 0) ? 56 : static_cast<int32_t>(c.u8((data + 0xA8u)))));
-    goto done;
-    c.noResult();
+    result = (((t2 != 0)) ? 56 : static_cast<int32_t>(c.u8((c.u32(self) + 0xA8u))));
 done:
     c.returnI(result);
     return c.leave();
@@ -11674,31 +11670,27 @@ done:
     return c.leave();
 }
 
-// ---- edits/1FC0A8.c
+// ---- ntb/edits/1FC0A8/cCoreSave.cpp
 
-// cCoreSave_getCostumeNo
+// cCoreSave::getCostumeNo (cCoreSave_getCostumeNo)
 template <class Env>
 bool f1FC0A8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t data{};
     uint8_t result{};
     int32_t t1{};
     int32_t t2{};
     self = static_cast<uint32_t>(c.arg(0));
-    data = c.u32(self);
-    if (!(data != 0))
+    if (!(c.u32(self) != 0))
     {
         t1 = km_costume(c, 0);
         result = static_cast<uint8_t>(t1);
         goto done;
     }
-    t2 = km_costume(c, static_cast<int32_t>(c.u8((data + 0xAEu))));
+    t2 = km_costume(c, static_cast<int32_t>(c.u8((c.u32(self) + 0xAEu))));
     result = static_cast<uint8_t>(t2);
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
@@ -16624,28 +16616,22 @@ done:
     return c.leave();
 }
 
-// ---- edits/1FFD98.c
+// ---- ntb/edits/1FFD98/fileLoad.cpp
 
-// BuildPackedAddr_1FFD98
+// cDir::getSize (BuildPackedAddr_1FFD98)
 template <class Env>
 bool f1FFD98(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t a0{};
-    uint32_t a1{};
-    uint32_t v1{};
-    uint16_t v0{};
-    int32_t result{};
+    uint32_t self{};
+    uint32_t p{};
+    uint32_t result{};
     int32_t t1{};
-    a0 = static_cast<int32_t>(c.arg(0));
-    a1 = static_cast<uint32_t>(c.arg(1));
-    v1 = static_cast<uint32_t>(c.u8((a1 + 0x1u)));
-    v0 = c.u16((a1 + 0x2u));
-    t1 = km_served_size(c, a0, a1, static_cast<int32_t>(((static_cast<uint32_t>(v0) + (v1 << 16)) << 4)));
-    result = t1;
-    goto done;
-    c.noResult();
+    self = static_cast<uint32_t>(c.arg(0));
+    p = static_cast<uint32_t>(c.arg(1));
+    t1 = km_served_size(c, static_cast<int32_t>(self), p, (mul((add(static_cast<int32_t>(c.u16((p + 0x2u))), (shl(static_cast<int32_t>(c.u8((p + 0x1u))), 16)))), 16)));
+    result = static_cast<uint32_t>(t1);
 done:
     c.returnI(result);
     return c.leave();

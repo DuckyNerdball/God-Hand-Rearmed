@@ -5116,60 +5116,54 @@ done:
     return c.leave();
 }
 
-// ---- edits/2B4EC8.c
+// ---- ntb/edits/2B4EC8/cMovie.cpp
 
-// cMovie_GetStatus
+// cMovie::GetStatus (cMovie_GetStatus)
 template <class Env>
 bool f2B4EC8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t handle{};
-    uint32_t track{};
+    uint32_t id{};
+    uint32_t pPlayer{};
     uint32_t t1{};
-    int32_t result{};
     int32_t t2{};
+    int32_t result{};
     int32_t t3{};
     int32_t t4{};
     int32_t t5{};
     int32_t t6{};
-    int32_t t7{};
     self = static_cast<uint32_t>(c.arg(0));
-    handle = static_cast<uint32_t>(c.arg(1));
-    c.call(0x2B4F98u, 0x2B4ED8u, {I(self), I(handle)}); // func_002B4F98
+    id = static_cast<uint32_t>(c.arg(1));
+    c.call(0x2B4F98u, 0x2B4ED8u, {I(self), I(id)}); // cMovie::GetPlayer
     t1 = static_cast<uint32_t>(c.v0());
-    track = t1;
-    if (track == 0x0u)
+    pPlayer = t1;
+    if (pPlayer != 0)
     {
-        t2 = km_movie_status(c, static_cast<int32_t>(handle), 0);
-        result = t2;
-        goto done;
+        c.call(0x2D4210u, 0x2B4EE8u, {I(pPlayer)}); // cMoviePlayer::GetStat
+        t2 = static_cast<int32_t>(c.v0());
+        switch (t2)
+        {
+            case 1:;
+            t3 = km_movie_status(c, static_cast<int32_t>(id), 1);
+            result = t3;
+            goto done;
+            case 2:;
+            t4 = km_movie_status(c, static_cast<int32_t>(id), 2);
+            result = t4;
+            goto done;
+            case 0:;
+            case 3:;
+            case 4:;
+            case 5:;
+            t5 = km_movie_status(c, static_cast<int32_t>(id), 3);
+            result = t5;
+            goto done;
+        }
     }
-    c.call(0x2D4210u, 0x2B4EE8u, {I(track)}); // func_002D4210
-    t3 = static_cast<int32_t>(c.v0());
-    switch (t3)
-    {
-        case 1:;
-        t4 = km_movie_status(c, static_cast<int32_t>(handle), 1);
-        result = t4;
-        goto done;
-        case 2:;
-        t5 = km_movie_status(c, static_cast<int32_t>(handle), 2);
-        result = t5;
-        goto done;
-        case 0:;
-        case 3:;
-        case 4:;
-        case 5:;
-        t6 = km_movie_status(c, static_cast<int32_t>(handle), 3);
-        result = t6;
-        goto done;
-    }
-    t7 = km_movie_status(c, static_cast<int32_t>(handle), 0);
-    result = t7;
-    goto done;
-    c.noResult();
+    t6 = km_movie_status(c, static_cast<int32_t>(id), 0);
+    result = t6;
 done:
     c.returnI(result);
     return c.leave();
@@ -18620,45 +18614,38 @@ done:
     return c.leave();
 }
 
-// ---- edits/2BED60.c
-
-// ForwardCheckedRequest_2BED60
+// cRoomSave::isOmBreak (ForwardCheckedRequest_2BED60)
 template <class Env>
 bool f2BED60(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x40u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    int32_t room{};
-    uint64_t key{};
-    uint32_t saved{};
-    int32_t found{};
-    int32_t result{};
-    int32_t t1{};
+    uint16_t room{};
+    uint64_t name{};
+    uint8_t result{};
+    uint32_t pSave{};
+    uint8_t result_{};
+    uint8_t t1{};
     self = static_cast<uint32_t>(c.arg(0));
-    room = static_cast<int32_t>(c.arg(1));
-    key = static_cast<uint64_t>(c.arg(2));
-    room = (room & 0xFFFF);
-    if (static_cast<uint32_t>(c.u8(0x747A51u)) != (static_cast<uint32_t>(room) >> 8))
+    room = static_cast<uint16_t>(c.arg(1));
+    name = static_cast<uint64_t>(c.arg(2));
+    if (static_cast<int32_t>(c.u8(0x747A51u)) != (static_cast<int32_t>(room) >> 8))
     {
-        result = 0;
+        result = 0u;
         goto done;
     }
-    saved = c.u32(self);
-    c.call(0x2BEBC8u, 0x2BED98u, {I(self), I16(static_cast<uint16_t>(room))}); // func_002BEBC8
-    c.call(0x2BED08u, 0x2BEDA4u, {I(self), I(key)}); // func_002BED08
-    t1 = static_cast<int32_t>(c.v0());
-    found = t1;
-    c.put32(self, saved);
-    result = found;
-    goto done;
-    c.noResult();
+    pSave = c.u32(self);
+    c.call(0x2BEBC8u, 0x2BED98u, {I(self), I16(room)}); // cRoomSave::setRoom
+    c.call(0x2BED08u, 0x2BEDA4u, {I(self), I(name)}); // cRoomSave::isOmBreak
+    t1 = static_cast<uint8_t>(c.v0());
+    result_ = t1;
+    c.put32(self, pSave);
+    result = result_;
 done:
     c.returnI(result);
     return c.leave();
 }
-
-// ---- ntb/src/cRoomSave.cpp
 
 // cRoomSave::setEmNum (func_002BEDC8)
 template <class Env>

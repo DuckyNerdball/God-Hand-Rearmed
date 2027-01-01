@@ -504,41 +504,39 @@ done:
     return c.leave();
 }
 
-// ---- edits/2E1348.c
+// ---- ntb/edits/2E1348/moji.cpp
 
-// FileBuf_init
+// initMoji (FileBuf_init)
 template <class Env>
 bool f2E1348(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x20u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t fb{};
     int32_t t1{};
     uint32_t t2{};
     uint32_t t3{};
-    fb = 0x61B280u;
-    c.put16((fb + 0xAu), 0);
-    c.put8((fb + 0x8u), 8u);
-    c.put8((fb + 0x9u), 8u);
+    c.put16(0x61B28Au, 0u);
+    c.put8(0x61B288u, 8u);
+    c.put8(0x61B289u, 8u);
     t1 = km_font_block(c, 0x1000, 64, 0x754200u);
     if (t1 != 0)
     {
         t2 = km_block(c);
-        c.put32((fb + 0x14u), t2);
+        c.put32(0x61B294u, t2);
     }
     else
     {
         c.call(0x30EE08u, 0x2E1380u, {I(0x1000u), I(0x40u), I(0x754200u)}); // _MemoryAlloc
         t3 = static_cast<uint32_t>(c.v0());
-        c.put32((fb + 0x14u), t3);
+        c.put32(0x61B294u, t3);
     }
-    if ((c.u32(0x747A34u) & 0x4000u) == 0u)
+    if (!((c.u32(0x747A34u) & 0x4000u) != 0))
     {
-        c.call(0x1FFD00u, 0x2E13ACu, {I(0x580D40u), I(0x44E030u), I(c.u32((fb + 0x14u)))}); // LoadEntryByValue_1FFD00
+        c.call(0x1FFD00u, 0x2E13ACu, {I(0x580D40u), I(0x44E030u), I(c.u32(0x61B294u))}); // cDir::read
     }
     else
     {
-        c.call(0x1FFD00u, 0x2E13C8u, {I(0x580D40u), I(0x44E040u), I(c.u32((fb + 0x14u)))}); // LoadEntryByValue_1FFD00
+        c.call(0x1FFD00u, 0x2E13C8u, {I(0x580D40u), I(0x44E040u), I(c.u32(0x61B294u))}); // cDir::read
     }
 done:
     return c.leave();

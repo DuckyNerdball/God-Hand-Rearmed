@@ -1,128 +1,116 @@
 # Our changes inside functions the decomp has C for: <address> [ntb: no-thanks-bro's text, else LP's] <text in it> => <ours>. km_* is ours (ours/km.h, src/kamite/decomp/ours.h).
 # What a toml patch does to the recompiled code, this does to the C: the patches of such a function go to recomp/fps60_reference.toml (the lab's
 # originals keep them, so the fuzzer compares with them), and live.py check lets them stand.
-2FBFB0 (D_007474A0.flags5E4 & SYSFLAG_SLOWMO) => km_world_slow(D_007474A0.flags5E4 & SYSFLAG_SLOWMO)
-2FCAC8 (D_00747A84 & SYSFLAG_SLOWMO) => km_world_slow(D_00747A84 & SYSFLAG_SLOWMO)
-2FCF88 (D_00747A84 & SYSFLAG_SLOWMO) => km_world_slow(D_00747A84 & SYSFLAG_SLOWMO)
-2FD078 (D_007474A0.flags5E4 & SYSFLAG_SLOWMO) => km_world_slow(D_007474A0.flags5E4 & SYSFLAG_SLOWMO)
-2FD530 (GAMEWORK_AT(flags5E4) & 0x20000) => km_world_slow(GAMEWORK_AT(flags5E4) & 0x20000)
-2FC9A8 STEP_TIME(self); => do { if (((self->rec->flags & 0x2000) == 0 && (*(unsigned char *)((char *)self + 0x11D) & 1) != 0) || km_world_slow(D_00747A84 & 0x20000) != 0) { func_002FA350(&self->time); } else { self->time = self->time + 1.0f; } } while (0);
-30F228 D_003C3BB8 = 0; => D_003C3BB8 = 0; D_00741DC0 = km_effect_rate(D_00741DC0, D_007474A0.flags5E4 & 0x20000);
-30F228 D_00741DC0 = 1.0f; => D_00741DC0 = km_per_update();
-2AD590 t = f12 / (float)n; => t = f12 / (float)n * km_per_update();
-2AE218 float rangeSq = range * range; => float rangeSq = range * range, share = power / (float)km_updates();
-2AE218 VU0_VSCALE_XYZ_MEM(&r, 0, power); => VU0_VSCALE_XYZ_MEM(&r, 0, share);
-1846D8 self->base.speedRate * D_007474A0.timeScale => self->base.speedRate * km_per_update() * D_007474A0.timeScale
-1EA830 if (DogRace_wait(self)) { => if (({ int left = km_countdown(self->timer, &self->timer, km_frame_007476B0); if (left != 0) self->timer = left - 1; left == 0; })) {
-1CA5C8             self->base.step++; =>             self->base.step += 1;
-1CA5C8 self->base.step++; => km_step_into(self, self->base.step + 1); self->base.step++;
-2CDA80 *(float *)((char *)voice->obj + 0x5A8) < 0.5f => km_rate30(km_enemies_005864F0, voice->obj, *(float *)((char *)voice->obj + 0x5A8)) < 0.5f
-2CE588 ((cOmBase *)v->obj)->speedRate < 1.0f => km_rate30(km_enemies_005864F0, v->obj, ((cOmBase *)v->obj)->speedRate) < 1.0f
-114608 s1->step = s1->step + 1; => km_step_into(s1, s1->step + 1); s1->step = s1->step + 1;
-114608 *(int *)((char *)s1 + 0x15B0) = *(int *)((char *)s1 + 0x15B0) - 1; => *(int *)((char *)s1 + 0x15B0) = *(int *)((char *)s1 + 0x15B0) - km_roulette_tick(km_frame_007476B0);
-114608 s1->speedRate = 0.03f; => s1->speedRate = km_roulette_cast(0.03f);
-114608 SetMotionStep(s1, 0.03f); => SetMotionStep(s1, km_roulette_cast(0.03f));
-114608 if (s1->unk568 != 0) { => if (km_countdown_test(s1->unk568, 1, &s1->unk568, km_frame_007476B0) != 0) {
-114608 *(unsigned short *)((char *)s1 + 0x568) - 1; => *(unsigned short *)((char *)s1 + 0x568) - km_tick(km_frame_007476B0);
-114608 *(unsigned char *)((char *)s1 + 0x621) = 0; => *(unsigned char *)((char *)s1 + km_roulette_cancelled(0x621)) = 0; *(unsigned char *)((char *)s1 + 0x621) = 0;
-1C8020 SetMotionStep(s0, *(float *)(s0 + 0x5A8)); => km_rate_copied(s0, *(float *)(s0 + 0x5A8), *(char **)(s0 + 0x644)); SetMotionStep(s0, *(float *)(s0 + 0x5A8));
-1C8020 *(float *)(s0 + 0x624) + 0.0500000007f; => *(float *)(s0 + 0x624) + km_share(0.0500000007f);
-1C8020 *(float *)(s0 + 0x624) = *(float *)(s0 + 0x624) + km_share => km_held_chair(s0, s1);\n    *(float *)(s0 + 0x624) = *(float *)(s0 + 0x624) + km_share
-2AAC28 for (layer = IDBASE_LAYER_MAX; layer => km_hud_layout(self);\n    for (layer = IDBASE_LAYER_MAX; layer
-2AAC28 switch (ent->kind) { => km_hud_entry(ent);\n            switch (ent->kind) {
-2AAC28 \n        }\n    }\n} => \n        }\n    }\n    km_hud_layout_end();\n}
-2AF728 cMessDrawFont_measurePage(self, self->bodyStart, &self->sizeW, &self->sizeH); => cMessDrawFont_measurePage(self, self->bodyStart, &self->sizeW, &self->sizeH);\n    km_hud_money(self);
-15CD20 q.f = 1.0f; => if (screen != 0)\n        km_hud_vertices(xy, 4);\n    q.f = 1.0f;
-15C928 D_00586B88, 1.0f, 1.0f); => km_fade_scale(D_00586B88), 1.0f, 1.0f);
-2AAA40 if (self->playing == 0) return; => if (km_tick(km_frame_007476B0) == 0 || self->playing == 0) return;
-2AB0B8 cMessDrawFont_setDrawPos(&D_005E7510, align => km_styles_text(ent, &D_005E7510);\n    cMessDrawFont_setDrawPos(&D_005E7510, align
-1FAC58 return data->godItem[0]; => return data != 0 && data->godItem[0] == 0 && km_roulette_no_orbs() ? 0x38 : data->godItem[0]; /* Dry Spinning: any number but 0 */
-12C0F8 \n    if (old >= 0xB) { => \n    *(short *)(s1 + 0x54A) = km_player_hp(*(short *)(s1 + 0x54A)); /* God mode */\n    if (old >= 0xB) {
-28ED28 *(int *)(p + 0x5B4) = 0;\n => *(int *)(p + 0x5B4) = 0;\n    if (km_dizzy_at_once() && d > 0) *(int *)(p + 0x5B4) = 100000;\n
-28FB88 \n    if (*(int *)(s1 + 0x564) == 0x21F && => \n    *(short *)(s1 + 0x54A) = km_enemy_hp(s1, *(short *)(s1 + 0x54A));\n    if (*(int *)(s1 + 0x564) == 0x21F &&
-2C32F0 cTaskPool_killAll(&o->ents);\n => cTaskPool_killAll(&o->ents);\n    km_new_room();\n
 2D5AA0 self->sleep = frames; => self->sleep = km_sleep_vblanks(frames);
-2AF3F8 0.9f => 0.9f
-30FE68 switch (id) { => switch (km_object_class(id)) { /* Chair Lift: chairs, stools and signs are built as crates; their own number and data after that */
-1641B8         self->mode = 10; =>     {\n        km_call(cSnd_SeCall_2CB8A0, &D_005FEE00, 0, 0x161, -1, -1, 0, 0); /* the map backs out with the other pages' sound */\n        self->mode = 10;\n    }
-1F7680 ent->life + 0x3011; => km_prompt_message(ent->life + 0x3011, ent);
-2DCD50 switch (w) { => switch (km_punish_number(w, s1)) {
-13CF20 cIDBase_trans(&self->base); => cIDBase_trans(&self->base);\n    if (km_boss_gauge(self)) {\n        km_call(cIDBase_trans, &self->base);\n        km_boss_gauge_done();\n    }
-13EBA0 cIDBase_trans(&self->base); => cIDBase_trans(&self->base);\n    if (km_last_boss_gauge(self)) {\n        km_call(cIDBase_trans, &self->base);\n        km_boss_gauge_done();\n    }
-140638     for (i = 0; i < self->count && TrackSet_getSlot(self, i) != 0; i++)\n        cIDBase_trans(&TrackSet_getSlot(self, i)->base); =>     for (i = 0; i < self->count && TrackSet_getSlot(self, i) != 0; i++) {\n        cIDBase_trans(&TrackSet_getSlot(self, i)->base);\n        km_middle_boss_drawn(self, i);\n    }
-145238 if (--self->timer < 0) { => km_roulette_shown();\n    self->timer -= km_roulette_tick(km_frame_007476B0);\n    if (self->timer < 0) {
-138558 self->vib[1].amp * self->vib[1].decay => km_cam_shake_decay(0, self->vib[1].amp, self->vib[1].decay, self->vib[1].phase, self->vib[1].speed, km_frame_007476B0)
-138558 self->vib[0].amp * self->vib[0].decay => km_cam_shake_decay(1, self->vib[0].amp, self->vib[0].decay, self->vib[0].phase, self->vib[0].speed, km_frame_007476B0)
-138558 self->vib[1].phase + self->vib[1].speed => km_cam_shake_phase(self->vib[1].phase, self->vib[1].speed)
-138558 self->vib[0].phase + self->vib[0].speed => km_cam_shake_phase(self->vib[0].phase, self->vib[0].speed)
-13B9B8 self->pose.obj->rot.x + self->pose.rotOfs.x => self->pose.obj->rot.x + km_cam_pitch(self->pose.rotOfs.x, self->pose.ofs.y, self->unk510)
-13B9B8 -self->pose.dist => -km_cam_distance(self->pose.dist, self->base.fov)
-13B9B8 self->base.fov = PLCAM_FOV_SET; => self->base.fov = km_cam_fov_reset(PLCAM_FOV_SET);
-13B9B8 self->base.fov = ((struct cCamera *)D_005CAFF0)->fov; => self->base.fov = km_cam_fov_reset(((struct cCamera *)D_005CAFF0)->fov);
-139FA8 if (Getplayer()->camState => km_cam_hold_place();\n    if (Getplayer()->camState
-139FA8 func_0013AD90(self);\n    } => func_0013AD90(self);\n    }\n    km_cam_free_place();
-13AD90 self->pose.obj->rot.x + self->pose.rotOfs.x => self->pose.obj->rot.x + km_cam_pitch(self->pose.rotOfs.x, self->pose.ofs.y, self->unk510)
-13AD90 -self->pose.dist => -km_cam_distance(self->pose.dist, self->base.fov)
-13AD90 look.y += self->pose.ofs.y; => look.y += km_cam_look_height(self->pose.ofs.y);
-13AD90 self->base.fov * 0.9f + fov * 0.1f => km_cam_fov_ease(self, self->base.fov * 0.9f + fov * 0.1f, fov, 1)
-2A87E8 if (sys & SYSFLAG_EVENT_RUNNING) { => km_cam_fade_called(self);\n    if (sys & SYSFLAG_EVENT_RUNNING) {
-194080 baseSize.x - 0.1f, baseSize.y, baseSize.z - 0.1f => 2.10000014f, baseSize.y, 2.10000014f
-1756D8 cOmBase_childAtRange(&self->base, D_00421290[0].first, 0) => (D_00421290[0].first < self->base.partNum ? self->base.children[D_00421290[0].first] : 0)
-1756D8 cOmBase_childAtRange(&self->base, D_00421290[1].first, 0) => (D_00421290[1].first < self->base.partNum ? self->base.children[D_00421290[1].first] : 0)
-176D60 cOmBase_childAtRange(&self->base, D_004213A0[0].first, 0) => (D_004213A0[0].first < self->base.partNum ? self->base.children[D_004213A0[0].first] : 0)
-176D60 cOmBase_childAtRange(&self->base, D_004213A0[1].first, 0) => (D_004213A0[1].first < self->base.partNum ? self->base.children[D_004213A0[1].first] : 0)
-16B1F8 Getplayer()->hp = cCoreSave_getVitalMax(&D_00569B70); => { __typeof__(Getplayer()) pl_ = Getplayer(); pl_->hp = cCoreSave_getVitalMax(&D_00569B70); }
-108AB0 --; =>  -= km_tick(km_frame_007476B0);
-108AB0 self->unk15D0 -= 1.0f; => self->unk15D0 -= km_tick(km_frame_007476B0);
-108AB0 btn = D_007474A0.padBtn & 0x10; => btn = D_007474A0.padBtn & km_roulette_cancel_bit();
-108AB0 if (D_005CB000.mode != 0) => if (km_tension_guard(D_005CB000.mode) != 0)
-108AB0 if (ok) {\n => if (ok) {\n        km_walls_off();\n
-108AB0 self->base.pos->x = tmp_.x; => self->base.pos->x = km_window_push(self, tmp_.x, &tmp_.z);
-108AB0 self->base.groundKind = 0; => km_walls_on();\n    self->base.groundKind = 0;
-108AB0 self->unk1608 -= self->unk1604; => self->unk1608 -= km_share(self->unk1604);
-108AB0 self->base.pos->y += self->unk1608; => self->base.pos->y = km_fall(self->base.pos->y, self->unk1608, self->unk1604);
-108AB0 D_003BD470 * 0.85f + k * 0.15f; => D_003BD470 * km_keep(0.85f, 0.921954453f) + k * km_pull(0.15f, 0.0780455545f);
-108AB0 cModel_calcWorldParts((struct cModel *)self); => km_lift_body(self);\n    cModel_calcWorldParts((struct cModel *)self);\n    km_lift_done();
-108AB0 cVec_copy3(&self->unk630, &self->base.posA); => cVec_copy3(&self->unk630, &self->base.posA);\n    km_gene_trail(self);
 1DFDE0 D_007474A0.unk569 = 1; => km_own_divider(1);\n    D_007474A0.unk569 = 1;
 1DFDE0 D_007474A0.unk569 = 2; => km_own_divider(2);\n    D_007474A0.unk569 = 2;
-31CFE0 return func_0030F348(); => return km_roll(func_0030F348());
-31D000 return func_0030F518(); => return km_roll_float(func_0030F518());
-31D020 float f = func_0030F518() - 0.5f; => float f = km_roll_float(func_0030F518()) - 0.5f;
-30F090 cGameObj_vt(obj)->move((char *)obj + cGameObj_vt(obj)->moveDelta); => km_rolling(obj);\n            cGameObj_vt(obj)->move((char *)obj + cGameObj_vt(obj)->moveDelta);\n            km_rolling(0);
-108AB0     printf_2E0D60(8, 0x10, 0x28, 0x118, 0, 0x19, D_0041B900, self->unk15F8); =>     extern unsigned long long fptodp(float f);\n    printf_2E0D60(8, 0x10, 0x28, 0x118, 0, 0x19, D_0041B900, fptodp(self->unk15F8));
-108AB0 D_0041B910, self->unk15FC); => D_0041B910, fptodp(self->unk15FC));
 1DFDE0     for (;;) {\n        if (D_00747470.state >> FADE_STATE_DONE_BIT & 1) {\n            classFADE_kill(&D_00747470);\n            break;\n        }\n =>     while ((D_00747470.state >> FADE_STATE_DONE_BIT & 1) == 0) { /* the original pays the pass before it: a plain while */\n
 1DFDE0     while (!TestBit( =>     classFADE_kill(&D_00747470);\n    while (!TestBit(
-1348E8 if (noScrColl != 0)\n        return 0; => if (km_body_push(obj, km_frame_007476B0) == 0)\n        return 0;\n    ret = 0;\n    if (noScrColl != 0)\n        goto out;
-1348E8 if (suspended != 0)\n        return 0; => if (suspended != 0)\n        goto out;
-1348E8 if (unit == 0)\n        return 0; => if (unit == 0)\n        goto out;
-1348E8 return ret; => out:\n    km_body_push_done();\n    return ret;
 2A5EC0         cOmSetParam om;\n        func_002A7308 =>         func_002A7308
 2A5EC0     unsigned char no; =>     cOmSetParam om; // at the bottom of the frame, as in the original\n    unsigned char no;
 2A5EC0 ColiseumRing e = D_00568240.pick; => *(ColiseumRing *)&om = D_00568240.pick; // the two blocks share this place
 2A5EC0 set = e.ringNo + 8; => set = ((ColiseumRing *)&om)->ringNo + 8;
-148BD8     int h;\n    int i; =>     extern long long func_00151368(int, int); /* TEX0: 64 bits */\n    int h;\n    int i;
 38A4B8     return __ls__7ostreamd(a0, fptodp(a0)); =>     extern int __ls__7ostreamd(int, unsigned long long);\n    extern unsigned long long fptodp(int); /* a double: 64 bits */\n    return __ls__7ostreamd(a0, fptodp(a0));
-2BED60 int room, int key) => int room, unsigned long long key) /* a name packed into 64 bits */
-1FC0A8 return 0; => return km_costume(0);
-1FC0A8 return data->costumeNo; => return km_costume(data->costumeNo);
-2A9BC0     if (cur < threshold) { =>     if (km_tension_places())\n        return 1;\n    if (cur < threshold) {
-2A9BC0 return self->lv; => return km_tension_level(self->lv, cur);
-1EF180     switch (self->state) { =>     if (km_ring_steps(self->state, D_00747640, km_frame_007476B0)) switch (self->state) {
-100530     if (*(unsigned short *)(s0 + 0x2FE) == 0x101) goto chk101; =>     km_jukebox_move();\n    if (*(unsigned short *)(s0 + 0x2FE) == 0x101) goto chk101;
-100530         *(int *)(g + 0x658) = 0;\n    } =>         *(int *)(g + 0x658) = 0;\n    }\n    km_jukebox_move_done();
-2B4EC8 return 0; => return km_movie_status(handle, 0);
-2B4EC8 return 1; => return km_movie_status(handle, 1);
-2B4EC8 return 2; => return km_movie_status(handle, 2);
-2B4EC8 return 3; => return km_movie_status(handle, 3);
-200CB0 void *r = _MemoryAlloc(job->blockNum << 11, 0x80, heap); => void *r;\n        if (km_file_block(job->fileNo, job->blockNum << 11, 0x80, heap))\n            r = km_block();\n        else\n            r = km_file_block_instead(_MemoryAlloc(job->blockNum << 11, 0x80, heap), job->fileNo, job->blockNum << 11, 0x80, heap);
-200DF8 buf = _MemoryAlloc(job->blockNum << 11, 0x80, heap); => if (km_file_block(job->fileNo, job->blockNum << 11, 0x80, heap))\n        buf = km_block();\n    else\n        buf = km_file_block_instead(_MemoryAlloc(job->blockNum << 11, 0x80, heap), job->fileNo, job->blockNum << 11, 0x80, heap);
-2E1348 fb->buf = _MemoryAlloc(0x1000, 0x40, &D_00754200); => if (km_font_block(0x1000, 0x40, &D_00754200))\n        fb->buf = km_block();\n    else\n        fb->buf = _MemoryAlloc(0x1000, 0x40, &D_00754200);
 324640 *ofst = pt->ofst + ofs; => *ofst = pt->ofst + ofs;\n    km_served_range(ptid, flid, ofst, fnsct, fsize);
 327E88 stm->fname = fname; => stm->fname = km_served_name(ofst, fname);
 327E88 stm->dir = dir; => stm->dir = km_served_dir(ofst, dir);
-1FFD98 return ((unsigned int)v0 + (v1 << 16)) << 4; => return km_served_size(a0, a1, ((unsigned int)v0 + (v1 << 16)) << 4);
-1299F0     switch (how) { =>     turn = km_punish_place(self, held, how, turn);\n    switch (how) {
-1299F0     self->vel.z = 0.0f; =>     self->vel.z = 0.0f;\n    km_punish_placed();
-30EEE8 func_002B9D58(&D_005E8040); => func_002B9D58(&D_005E8040);\n    km_hitbox_collect();
+2FBFB0 ntb ESP_IS_SCALED => ((!(m_pEst->m_Flag2 & EST_DATA::FLAG2_OWN_SPEED) && isFlagOn(m_Flag, FLAG_SPEED_RATE)) || km_world_slow(Sys.m_Flag5e4[0] & 0x20000))
+2FC9A8 ntb ESP_IS_SCALED => ((!(m_pEst->m_Flag2 & EST_DATA::FLAG2_OWN_SPEED) && isFlagOn(m_Flag, FLAG_SPEED_RATE)) || km_world_slow(Sys.m_Flag5e4[0] & 0x20000))
+2FCAC8 ntb ESP_IS_SCALED => ((!(m_pEst->m_Flag2 & EST_DATA::FLAG2_OWN_SPEED) && isFlagOn(m_Flag, FLAG_SPEED_RATE)) || km_world_slow(Sys.m_Flag5e4[0] & 0x20000))
+2FCF88 ntb ESP_IS_SCALED => ((!(m_pEst->m_Flag2 & EST_DATA::FLAG2_OWN_SPEED) && isFlagOn(m_Flag, FLAG_SPEED_RATE)) || km_world_slow(Sys.m_Flag5e4[0] & 0x20000))
+2FD078 ntb ESP_IS_SCALED => ((!(m_pEst->m_Flag2 & EST_DATA::FLAG2_OWN_SPEED) && isFlagOn(m_Flag, FLAG_SPEED_RATE)) || km_world_slow(Sys.m_Flag5e4[0] & 0x20000))
+2FD530 ntb scaleSpeed(speed); => if (((!(m_pEst->m_Flag2 & EST_DATA::FLAG2_OWN_SPEED) && isFlagOn(m_Flag, FLAG_SPEED_RATE)) || km_world_slow(Sys.m_Flag5e4[0] & 0x20000))) sceVu0ScaleVector(speed, (const cVec &)speed, EspSys.m_SpeedRate * Sys.m_SpeedRate);
+30F228 ntb g_iObjCnt = 0; => g_iObjCnt = 0;\n    EspSys.m_SpeedRate = km_effect_rate(EspSys.m_SpeedRate, Sys.m_Flag5e4[0] & 0x20000);
+30F228 ntb EspSys.m_SpeedRate = 1.0f; => EspSys.m_SpeedRate = km_per_update();
+2AD590 ntb f32 step = time / StepNum(); => f32 step = time / StepNum() * km_per_update();
+2AE218 ntb f32 rangeSq = range * range; => f32 rangeSq = range * range, share = power / (f32)km_updates();
+2AE218 ntb dir * power * capVu0Cos => dir * share * capVu0Cos
+1846D8 ntb m_MotionSpeed * Sys.m_SpeedRate => m_MotionSpeed * km_per_update() * Sys.m_SpeedRate
+1EA830 ntb if (countDown()) { => if (({ int left = km_countdown(m_Timer, &m_Timer, km_frame_007476B0); if (left != 0) m_Timer = left - 1; left == 0; })) {
+1CA5C8 ntb m_Rno2++;\n    case => km_step_into(this, m_Rno2 + 1);\n        m_Rno2++;\n    case
+2CDA80 ntb ((cGameObj *)m_pObj)->m_MotionSpeed < 0.5f => km_rate30(km_enemies_005864F0, m_pObj, ((cGameObj *)m_pObj)->m_MotionSpeed) < 0.5f
+2CE588 ntb ((cGameObj *)m_pObj)->m_MotionSpeed < 1.0f => km_rate30(km_enemies_005864F0, m_pObj, ((cGameObj *)m_pObj)->m_MotionSpeed) < 1.0f
+114608 ntb m_Rno2++; => km_step_into(this, m_Rno2 + 1);\n        m_Rno2++;
+114608 ntb m_WorkI[0]--; => m_WorkI[0] -= km_roulette_tick(km_frame_007476B0);
+114608 ntb m_MotionSpeed = 0.03f; => m_MotionSpeed = km_roulette_cast(0.03f);
+114608 ntb SetMotionStep(this, 0.03f); => SetMotionStep(this, km_roulette_cast(0.03f));
+114608 ntb if (m_StateTimer) { => if (km_countdown_test(m_StateTimer, 1, &m_StateTimer, km_frame_007476B0) != 0) {
+114608 ntb m_StateTimer--; => m_StateTimer -= km_tick(km_frame_007476B0);
+1C8020 ntb SetMotionStep(this, m_MotionSpeed); => km_rate_copied(this, m_MotionSpeed, m_pParent);\n        SetMotionStep(this, m_MotionSpeed);
+1C8020 ntb m_CarryRate += 0.05f; => km_held_chair(this, pRoot);\n            m_CarryRate += km_share(0.05f);
+2AAC28 ntb for (int layer = 4; => km_hud_layout(this);\n    for (int layer = 4;
+2AAC28 ntb switch (pWork->m_Type) { => km_hud_entry(pWork);\n            switch (pWork->m_Type) {
+2AAC28 ntb \n        }\n    }\n} => \n        }\n    }\n    km_hud_layout_end();\n}
+2AF728 ntb getTextSize(m_pStart, &m_Width, &m_Height); => getTextSize(m_pStart, &m_Width, &m_Height);\n    km_hud_money(this);
+15C928 ntb DISPLAY_SCALE_Y, 1.0f); => km_fade_scale(DISPLAY_SCALE_Y), 1.0f);
+2AAA40 ntb if (m_IsAnim == 0) { => if (km_tick(km_frame_007476B0) == 0 || m_IsAnim == 0) {
+2AB0B8 ntb MessDrawFont.setDrawPos( => km_styles_text(pWork, &MessDrawFont);\n    MessDrawFont.setDrawPos(
+1FAC58 ntb return m_pSave->m_GodItem[0]; => return m_pSave != 0 && m_pSave->m_GodItem[0] == 0 && km_roulette_no_orbs() ? 0x38 : m_pSave->m_GodItem[0];
+28ED28 ntb if (value > 0) { => if (km_dizzy_at_once() && value > 0) m_Stun = 100000;\n    if (value > 0) {
+2C32F0 ntb m_Task.killAll(); => m_Task.killAll();\n    km_new_room();
+30FE68 ntb switch (id) { => switch (km_object_class(id)) {
+1F7680 ntb pUnit->m_ActType + cCockActButton::MESS_ACT_TYPE; => km_prompt_message(pUnit->m_ActType + cCockActButton::MESS_ACT_TYPE, pUnit);
+13CF20 ntb m_ID.trans(); => m_ID.trans();\n    if (km_boss_gauge(this)) {\n        km_call((void *)0x2AAC28, &m_ID);\n        km_boss_gauge_done();\n    }
+13EBA0 ntb m_ID.trans(); => m_ID.trans();\n    if (km_last_boss_gauge(this)) {\n        km_call((void *)0x2AAC28, &m_ID);\n        km_boss_gauge_done();\n    }
+140638 ntb m_pDispID[i]->trans(); => m_pDispID[i]->trans();\n        km_middle_boss_drawn(this, i);
+145238 ntb m_Timer--; => km_roulette_shown();\n        m_Timer -= km_roulette_tick(km_frame_007476B0);
+138558 ntb m_VibWidthY *= m_VibDampY; => m_VibWidthY = km_cam_shake_decay(0, m_VibWidthY, m_VibDampY, m_VibAngleY, m_VibSpeedY, km_frame_007476B0);
+138558 ntb m_VibWidthX *= m_VibDampX; => m_VibWidthX = km_cam_shake_decay(1, m_VibWidthX, m_VibDampX, m_VibAngleX, m_VibSpeedX, km_frame_007476B0);
+138558 ntb m_VibAngleY += m_VibSpeedY; => m_VibAngleY = km_cam_shake_phase(m_VibAngleY, m_VibSpeedY);
+138558 ntb m_VibAngleX += m_VibSpeedX; => m_VibAngleX = km_cam_shake_phase(m_VibAngleX, m_VibSpeedX);
+139FA8 ntb if (((pl00 *)Getplayer())->m_MoveType => km_cam_hold_place();\n    if (((pl00 *)Getplayer())->m_MoveType
+139FA8 ntb calcFixedAngle();\n    } => calcFixedAngle();\n    }\n    km_cam_free_place();
+13B9B8 ntb m_Now.m_pObj->m_Rot.x + m_Now.m_Rot.x => m_Now.m_pObj->m_Rot.x + km_cam_pitch(m_Now.m_Rot.x, m_Now.m_Offset.y, m_AddHeight)
+13B9B8 ntb -m_Now.m_Dist => -km_cam_distance(m_Now.m_Dist, m_Fov)
+13AD90 ntb m_Now.m_pObj->m_Rot.x + m_Now.m_Rot.x => m_Now.m_pObj->m_Rot.x + km_cam_pitch(m_Now.m_Rot.x, m_Now.m_Offset.y, m_AddHeight)
+13AD90 ntb -m_Now.m_Dist => -km_cam_distance(m_Now.m_Dist, m_Fov)
+13B9B8 ntb m_Fov = CamWork()->m_Fov; => m_Fov = km_cam_fov_reset(CamWork()->m_Fov);
+13B9B8 ntb m_Fov = 31.0f; => m_Fov = km_cam_fov_reset(31.0f);
+13AD90 ntb eye.y += m_Now.m_Offset.y; => eye.y += km_cam_look_height(m_Now.m_Offset.y);
+13AD90 ntb m_Fov * 0.9f + fov * 0.1f => km_cam_fov_ease(this, m_Fov * 0.9f + fov * 0.1f, fov, 1)
+2A87E8 ntb if (maskTest(Sys.m_Flag5e4[0], cSys::MASK5E4_EVENT) => km_cam_fade_called(this);\n    if (maskTest(Sys.m_Flag5e4[0], cSys::MASK5E4_EVENT)
+12C0F8 ntb if (hpOld > 10 && => m_Hp = km_player_hp(m_Hp); /* God mode */\n    if (hpOld > 10 &&
+114608 ntb m_PushSquare = 0; => *(u8 *)((char *)this + km_roulette_cancelled(0x621)) = 0;\n                    m_PushSquare = 0;
+108AB0 ntb --; =>  -= km_tick(km_frame_007476B0);
+108AB0 ntb m_WorkTime -= 1.0f; => m_WorkTime -= km_tick(km_frame_007476B0);
+108AB0 ntb push = Sys.m_Pad[0].m_Push & PAD_TRIANGLE; => push = Sys.m_Pad[0].m_Push & km_roulette_cancel_bit();
+108AB0 ntb if (g_HeatSys.m_HeatMode) { => if (km_tension_guard(g_HeatSys.m_HeatMode)) {
+108AB0 ntb if (isWall) {\n => if (isWall) {\n        km_walls_off();\n
+108AB0 ntb m_pPos->x = hit.x; => m_pPos->x = km_window_push(this, hit.x, &hit.z);
+108AB0 ntb m_FloorAttr = 0; => km_walls_on();\n    m_FloorAttr = 0;
+108AB0 ntb m_SpeedY -= m_Gravity; => m_SpeedY -= km_share(m_Gravity);
+108AB0 ntb m_pPos->y += m_SpeedY; => m_pPos->y = km_fall(m_pPos->y, m_SpeedY, m_Gravity);
+108AB0 ntb SlopeSink * 0.85f + sink * 0.15f => SlopeSink * km_keep(0.85f, 0.921954453f) + sink * km_pull(0.15f, 0.0780455545f)
+108AB0 ntb calcWorldParts(); => km_lift_body(this);\n    calcWorldParts();\n    km_lift_done();
+108AB0 ntb m_PosOld2 = m_PosOld; => m_PosOld2 = m_PosOld;\n    km_gene_trail(this);
+108AB0 ntb "CamDir = %f", m_CamDir) => "CamDir = %f", fptodp(m_CamDir))
+108AB0 ntb "JoyDir = %f", m_JoyDir) => "JoyDir = %f", fptodp(m_JoyDir))
+1299F0 ntb switch (mode) { => angY = km_punish_place(this, pEm, mode, angY);\n        switch (mode) {
+1299F0 ntb \n        m_FramePosDiff.z = 0.0f; => \n        m_FramePosDiff.z = 0.0f;\n        km_punish_placed();
+1348E8 ntb return 0; => km_body_push_done();\n        return 0;
+1348E8 ntb if (bitTest(pObj->m_GameObjFlag, cGameObj::GAMEOBJ_NO_SCR_COLL)) { => if (km_body_push(pObj, km_frame_007476B0) == 0) {\n        return 0;\n    }\n    if (bitTest(pObj->m_GameObjFlag, cGameObj::GAMEOBJ_NO_SCR_COLL)) {
+1348E8 ntb return isHit; => km_body_push_done();\n    return isHit;
+1EF180 ntb switch (m_Step) { => if (km_ring_steps(m_Step, Sys.m_Key.m_Push, km_frame_007476B0)) switch (m_Step) {
+1FC0A8 ntb return 0; => return km_costume(0);
+1FC0A8 ntb return m_pSave->m_CostumeNo; => return km_costume(m_pSave->m_CostumeNo);
+1FFD98 ntb (p->sizeLow + (p->sizeHigh << 16)) * 16 => km_served_size((int)this, p, (p->sizeLow + (p->sizeHigh << 16)) * 16)
+200CB0 ntb p->pData = _MemoryAlloc(p->sectors * SECTOR_SIZE, 128, heap); => if (km_file_block(p->fileNo, p->sectors * SECTOR_SIZE, 0x80, &heap)) {\n        p->pData = km_block();\n    } else {\n        p->pData = km_file_block_instead(_MemoryAlloc(p->sectors * SECTOR_SIZE, 128, heap), p->fileNo, p->sectors * SECTOR_SIZE, 0x80, &heap);\n    }
+200DF8 ntb p->pData = _MemoryAlloc(p->sectors * SECTOR_SIZE, 128, heap); => if (km_file_block(p->fileNo, p->sectors * SECTOR_SIZE, 0x80, &heap)) {\n        p->pData = km_block();\n    } else {\n        p->pData = km_file_block_instead(_MemoryAlloc(p->sectors * SECTOR_SIZE, 128, heap), p->fileNo, p->sectors * SECTOR_SIZE, 0x80, &heap);\n    }
+2A9BC0 ntb if (m_HeatGage < m_HeatLvGage) { => if (km_tension_places()) {\n        return 1;\n    }\n    if (m_HeatGage < m_HeatLvGage) {
+2A9BC0 ntb return m_HeatLv; => return km_tension_level(m_HeatLv, m_HeatGage);
+2B4EC8 ntb return STATUS_READY; => return km_movie_status(id, STATUS_READY);
+2B4EC8 ntb return STATUS_PLAY; => return km_movie_status(id, STATUS_PLAY);
+2B4EC8 ntb return STATUS_END; => return km_movie_status(id, STATUS_END);
+2B4EC8 ntb return STATUS_NONE; => return km_movie_status(id, STATUS_NONE);
+2E1348 ntb s_Work.m_pTim2 = _MemoryAlloc(0x1000, 0x40, SystemHeap); => if (km_font_block(0x1000, 0x40, &SystemHeap)) {\n        s_Work.m_pTim2 = km_block();\n    } else {\n        s_Work.m_pTim2 = _MemoryAlloc(0x1000, 0x40, SystemHeap);\n    }
+30EEE8 ntb g_CollisionManager.move(); => g_CollisionManager.move();\n    km_hitbox_collect();
+30F090 ntb pObj->Move(); => km_rolling(pObj);\n                pObj->Move();\n                km_rolling(0);
+31CFE0 ntb return genrand_int32(); => return km_roll(genrand_int32());
+31D000 ntb return genrand_real(); => return km_roll_float(genrand_real());
+31D020 ntb genrand_real() - 0.5f => km_roll_float(genrand_real()) - 0.5f
+28FB88 ntb if (m_EmKind == OBJ_ID_EM1F && => m_Hp = km_enemy_hp(this, m_Hp);\n    if (m_EmKind == OBJ_ID_EM1F &&
+15CD20 ntb f32 q = 1.0f; => if (isScreen) {\n        km_hud_vertices(point, 4);\n    }\n    f32 q = 1.0f;
+1641B8 ntb m_NextId = SUB_SCR_BACK; => km_call((void *)0x2CB8A0, &Snd, 0, 0x161, -1, -1, 0, 0); /* the map backs out with the other pages' sound */\n        m_NextId = SUB_SCR_BACK;
+2DCD50 ntb pEm->m_IsActBtn = 1;\n        switch (pEm->m_EmKind) { => pEm->m_IsActBtn = 1;\n        switch (km_punish_number(pEm->m_EmKind, pEm)) {
+100530 ntb if ((m_Id != OBJ_ID_PL01 && => km_jukebox_move();\n    if ((m_Id != OBJ_ID_PL01 &&
+100530 ntb pl->m_FloorMove.z = 0.0f;\n        } => pl->m_FloorMove.z = 0.0f;\n        }\n        km_jukebox_move_done();

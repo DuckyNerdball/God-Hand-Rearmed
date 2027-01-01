@@ -37,3 +37,4 @@
 29E8E0 ntb --seed 7
 2E4E70 ntb --seed 7
 30B090 ntb --seed 7
+108AB0 ntb --seed 3 --learn-calls 20000

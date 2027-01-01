@@ -12040,31 +12040,29 @@ done:
     return c.leave();
 }
 
-// ---- edits/31CFE0.c
+// ---- ntb/edits/31CFE0/rnd.cpp
 
-// irand
+// irand (irand)
 template <class Env>
 bool f31CFE0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t result{};
-    int32_t t1{};
+    uint32_t t1{};
     int32_t t2{};
-    c.call(0x30F348u, 0x31CFF0u, {}); // func_0030F348
-    t1 = static_cast<int32_t>(c.v0());
-    t2 = km_roll(c, t1);
+    c.call(0x30F348u, 0x31CFF0u, {}); // genrand_int32
+    t1 = static_cast<uint32_t>(c.v0());
+    t2 = km_roll(c, static_cast<int32_t>(t1));
     result = static_cast<uint32_t>(t2);
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- edits/31D000.c
+// ---- ntb/edits/31D000/rnd.cpp
 
-// fRand0_1
+// fRand0_1 (fRand0_1)
 template <class Env>
 bool f31D000(Env &env, R5900Context *ctx)
 {
@@ -12073,36 +12071,30 @@ bool f31D000(Env &env, R5900Context *ctx)
     float result{};
     float t1{};
     float t2{};
-    c.call(0x30F518u, 0x31D010u, {}); // func_0030F518
+    c.call(0x30F518u, 0x31D010u, {}); // genrand_real
     t1 = c.f0();
     t2 = km_roll_float(c, t1);
     result = t2;
-    goto done;
-    c.noResult();
 done:
     c.returnF(result);
     return c.leave();
 }
 
-// ---- edits/31D020.c
+// ---- ntb/edits/31D020/rnd.cpp
 
-// fRand1_1
+// fRand1_1 (fRand1_1)
 template <class Env>
 bool f31D020(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    float f{};
+    float result{};
     float t1{};
     float t2{};
-    float result{};
-    c.call(0x30F518u, 0x31D030u, {}); // func_0030F518
+    c.call(0x30F518u, 0x31D030u, {}); // genrand_real
     t1 = c.f0();
     t2 = km_roll_float(c, t1);
-    f = (fsub(t2, 0.5f));
-    result = (fadd(f, f));
-    goto done;
-    c.noResult();
+    result = (fmul((fsub(t2, 0.5f)), 2.0f));
 done:
     c.returnF(result);
     return c.leave();

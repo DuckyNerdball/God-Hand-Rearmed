@@ -10,58 +10,41 @@ namespace kamite::decomp
 namespace
 {
 
-// ---- edits/140638.c
+// ---- ntb/edits/140638/cCockMiddleBoss.cpp
 
-// func_00140638
+// cCockMiddleBoss::trans (func_00140638)
 template <class Env>
 bool f140638(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x40u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint16_t i{};
-    uint64_t w{};
-    int32_t b{};
     uint8_t t1{};
     int32_t t2{};
+    uint16_t i{};
     [[maybe_unused]] uint32_t once0{};
-    uint32_t self_2{};
-    int32_t i_2{};
-    uint32_t t3{};
-    int32_t t4{};
-    uint32_t self_3{};
-    int32_t i_3{};
-    uint32_t t5{};
+    [[maybe_unused]] uint32_t mided0{};
     self = static_cast<uint32_t>(c.arg(0));
-    if (c.u32((self + 0xA0u)) == 0x0u)
+    if (!(c.u32((self + 0xA0u)) != 0))
     {
         goto done;
     }
-    w = static_cast<uint64_t>(c.s32(0x747A24u));
-    b = 3;
     {
-        if (static_cast<uint32_t>(b) >= 0x20u)
-        {
-            t1 = 0u;
-            goto end1;
-        }
-        t1 = static_cast<uint8_t>(((w >> (static_cast<uint32_t>(b) & 63u)) & UINT64_C(0x1)));
-        goto end1;
+        t1 = static_cast<uint8_t>(((static_cast<uint64_t>(c.u32(0x747A24u)) >> 3) & UINT64_C(0x1)) != 0);
     }
-end1:;
     if (t1 != 0)
     {
         goto done;
     }
-    if ((static_cast<uint32_t>(c.s32(0x747A2Cu)) & 0x80000000u) != 0)
+    if ((c.u32(0x747A2Cu) & 0x80000000u) != 0)
     {
         goto done;
     }
-    if ((c.u32((self + 0x90u)) & 0x80000000u) == 0u)
+    if (!((c.u32((self + 0x90u)) & 0x80000000u) != 0))
     {
         goto done;
     }
-    c.call(0x1FC708u, 0x14069Cu, {I(0x569B70u)}); // cCoreSave_getStateBit0
+    c.call(0x1FC708u, 0x14069Cu, {I(0x569B70u)}); // cCoreSave::isBossBar
     t2 = static_cast<int32_t>(c.v0());
     if (t2 != 0)
     {
@@ -69,37 +52,23 @@ end1:;
     }
     i = 0u;
     once0 = 0u;
+    mided0 = 0u;
     for (;;)
     {
-        t4 = static_cast<int32_t>(i) < static_cast<int32_t>(c.u8((self + 0x358u)));
-        if (t4 != 0)
+        if (!(static_cast<int32_t>(i) < static_cast<int32_t>(c.u8((self + 0x358u))))) break;
         {
-            self_2 = self;
-            i_2 = static_cast<int32_t>(i);
+            if (!(c.u32(((self + i * 4u) + 0x35Cu)) != 0))
             {
-                t3 = c.u32(((self_2 + static_cast<uint32_t>(i_2) * 4u) + 0x35Cu));
-                goto end2;
+                break;
             }
-        end2:;
-            t4 = t3 != 0x0u;
-        }
-        if (!(t4 != 0)) break;
-        if (once0 != 0u) c.loop();
-        once0 = 1u;
-        {
-            self_3 = self;
-            i_3 = static_cast<int32_t>(i);
-            {
-                t5 = c.u32(((self_3 + static_cast<uint32_t>(i_3) * 4u) + 0x35Cu));
-                goto end4;
-            }
-        end4:;
-            c.call(0x2AAC28u, 0x1406CCu, {I(t5)}); // cIDBase_trans
+            if (mided0 != 0u) c.loop();
+            mided0 = 1u;
+            c.call(0x2AAC28u, 0x1406CCu, {I(c.u32(((self + i * 4u) + 0x35Cu)))}); // cIDBase::trans
             km_middle_boss_drawn(c, self, static_cast<int32_t>(i));
         }
         i = static_cast<uint16_t>(i + 1);
     }
-    c.call(0x2AAC28u, 0x1406FCu, {I(self)}); // cIDBase_trans
+    c.call(0x2AAC28u, 0x1406FCu, {I(self)}); // cIDBase::trans
 done:
     return c.leave();
 }
@@ -2864,21 +2833,16 @@ done:
     return c.leave();
 }
 
-// ---- edits/145238.c
+// ---- ntb/edits/145238/cCockRoulette.cpp
 
-// func_00145238
+// cCockRoulette::move (func_00145238)
 template <class Env>
 bool f145238(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x60u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t w{};
-    uint32_t p{};
-    uint32_t x{};
     uint16_t i{};
-    float a{};
-    float b{};
     [[maybe_unused]] uint32_t once0{};
     int32_t t1{};
     uint32_t t2{};
@@ -2887,23 +2851,24 @@ bool f145238(Env &env, R5900Context *ctx)
     uint32_t t5{};
     uint32_t t6{};
     uint32_t t7{};
+    uint32_t t8{};
     self = static_cast<uint32_t>(c.arg(0));
     switch (static_cast<int32_t>(c.s16((self + 0x41Eu))))
     {
         case 0:;
-        c.call(0x145410u, 0x14528Cu, {I(self)}); // func_00145410
+        c.call(0x145410u, 0x14528Cu, {I(self)}); // cCockRoulette::moveWait
         break;
         case 1:;
-        c.call(0x145460u, 0x14529Cu, {I(self)}); // func_00145460
+        c.call(0x145460u, 0x14529Cu, {I(self)}); // cCockRoulette::moveOpen
         break;
         case 2:;
-        c.call(0x145810u, 0x1452ACu, {I(self)}); // func_00145810
+        c.call(0x145810u, 0x1452ACu, {I(self)}); // cCockRoulette::moveSelect
         break;
         case 3:;
-        c.call(0x145FC8u, 0x1452BCu, {I(self)}); // func_00145FC8
+        c.call(0x145FC8u, 0x1452BCu, {I(self)}); // cCockRoulette::moveDecide
         break;
         case 4:;
-        c.call(0x146190u, 0x1452CCu, {I(self)}); // func_00146190
+        c.call(0x146190u, 0x1452CCu, {I(self)}); // cCockRoulette::moveClose
         break;
     }
     i = 0u;
@@ -2914,47 +2879,40 @@ bool f145238(Env &env, R5900Context *ctx)
         if (once0 != 0u) c.loop();
         once0 = 1u;
         {
-            c.call(0x2AAA40u, 0x1452E4u, {I(((self + i * 80u) + 0x100u))}); // cIDBase_move
+            c.call(0x2AAA40u, 0x1452E4u, {I(((self + i * 80u) + 0x100u))}); // cIDBase::move
         }
         i = static_cast<uint16_t>(i + 1);
     }
-    if (static_cast<int32_t>(c.s16((self + 0x41Eu))) != 2)
+    if (static_cast<int32_t>(c.s16((self + 0x41Eu))) == 2)
     {
-        goto done;
+        km_roulette_shown(c);
+        t1 = km_roulette_tick(c, c.s32(0x7476B0u));
+        c.put16((self + 0x4D0u), static_cast<int16_t>(sub(static_cast<int32_t>(c.s16((self + 0x4D0u))), t1)));
+        if (static_cast<int32_t>(c.s16((self + 0x4D0u))) < 0)
+        {
+            c.put16((self + 0x4D0u), 0);
+        }
+        c.call(0x2AA410u, 0x145334u, {I((self + 0x430u)), I(0)}); // cIDBase::getIDWork
+        t2 = static_cast<uint32_t>(c.v0());
+        c.putF((t2 + 0x38u), c.f32(0x41E898u));
+        c.call(0x2AA410u, 0x145350u, {I((self + 0x430u)), I(0)}); // cIDBase::getIDWork
+        t3 = static_cast<uint32_t>(c.v0());
+        c.putF((t3 + 0x3Cu), c.f32(0x41E89Cu));
+        c.call(0x2AA410u, 0x145364u, {I((self + 0x430u)), I(1)}); // cIDBase::getIDWork
+        t4 = static_cast<uint32_t>(c.v0());
+        c.putF((t4 + 0x48u), (fdiv((fmul(toFloat(static_cast<int32_t>(c.s16((self + 0x4D0u)))), 6.28f)), toFloat(static_cast<int32_t>(c.s16(0x3BD70Cu))))));
+        c.call(0x2AA410u, 0x1453B0u, {I((self + 0x430u)), I(2)}); // cIDBase::getIDWork
+        t6 = static_cast<uint32_t>(c.v0());
+        c.put16((t6 + 0x90u), 0x30F2u);
+        c.call(0x2AA410u, 0x1453C4u, {I((self + 0x480u)), I(0)}); // cIDBase::getIDWork
+        t7 = static_cast<uint32_t>(c.v0());
+        c.putF((t7 + 0x38u), c.f32(0x41E898u));
+        c.call(0x2AA410u, 0x1453D4u, {I((self + 0x480u)), I(0)}); // cIDBase::getIDWork
+        t8 = static_cast<uint32_t>(c.v0());
+        c.putF((t8 + 0x3Cu), c.f32(0x41E89Cu));
+        c.call(0x2AAA40u, 0x1453E0u, {I((self + 0x430u))}); // cIDBase::move
+        c.call(0x2AAA40u, 0x1453E8u, {I((self + 0x480u))}); // cIDBase::move
     }
-    km_roulette_shown(c);
-    t1 = km_roulette_tick(c, c.s32(0x7476B0u));
-    c.put16((self + 0x4D0u), static_cast<int16_t>(sub(static_cast<int32_t>(c.s16((self + 0x4D0u))), t1)));
-    if (static_cast<int32_t>(c.s16((self + 0x4D0u))) < 0)
-    {
-        c.put16((self + 0x4D0u), 0);
-    }
-    w = (self + 0x430u);
-    x = (self + 0x480u);
-    c.call(0x2AA410u, 0x145334u, {I(w), I(0)}); // cIDBase_getIDWork
-    t2 = static_cast<uint32_t>(c.v0());
-    p = t2;
-    a = c.f32(0x41E898u);
-    c.putF((p + 0x38u), a);
-    c.call(0x2AA410u, 0x145350u, {I(w), I(0)}); // cIDBase_getIDWork
-    t3 = static_cast<uint32_t>(c.v0());
-    p = t3;
-    b = c.f32(0x41E89Cu);
-    c.putF((p + 0x3Cu), b);
-    c.call(0x2AA410u, 0x145364u, {I(w), I(1)}); // cIDBase_getIDWork
-    t4 = static_cast<uint32_t>(c.v0());
-    c.putF((t4 + 0x48u), (fdiv((fmul(toFloat(static_cast<int32_t>(c.s16((self + 0x4D0u)))), 6.28f)), toFloat(static_cast<int32_t>(c.s16(0x3BD70Cu))))));
-    c.call(0x2AA410u, 0x1453B0u, {I(w), I(2)}); // cIDBase_getIDWork
-    t5 = static_cast<uint32_t>(c.v0());
-    c.put16((t5 + 0x90u), 0x30F2u);
-    c.call(0x2AA410u, 0x1453C4u, {I(x), I(0)}); // cIDBase_getIDWork
-    t6 = static_cast<uint32_t>(c.v0());
-    c.putF((t6 + 0x38u), a);
-    c.call(0x2AA410u, 0x1453D4u, {I(x), I(0)}); // cIDBase_getIDWork
-    t7 = static_cast<uint32_t>(c.v0());
-    c.putF((t7 + 0x3Cu), b);
-    c.call(0x2AAA40u, 0x1453E0u, {I(w)}); // cIDBase_move
-    c.call(0x2AAA40u, 0x1453E8u, {I(x)}); // cIDBase_move
 done:
     return c.leave();
 }
@@ -4993,68 +4951,89 @@ done:
     return c.leave();
 }
 
-// ---- edits/148BD8.c
-
-// func_00148BD8
+// MESH::setTexture (func_00148BD8)
 template <class Env>
 bool f148BD8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0xB0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    int32_t a1{};
-    int32_t a2{};
-    int32_t a3{};
-    uint32_t s3{};
-    int32_t n{};
-    int32_t h{};
-    int32_t i{};
-    int32_t flag{};
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // data
+    [[maybe_unused]] const uint32_t o1 = sp + 0x4u; // part
+    uint32_t self{};
+    int32_t no{};
+    uint32_t pTexFile{};
+    int32_t func{};
+    uint32_t pData{};
+    int32_t num{};
     int32_t t1{};
+    int32_t first{};
+    int32_t t2{};
+    int32_t frame{};
+    int32_t i{};
     [[maybe_unused]] uint32_t once0{};
-    int32_t idx{};
-    uint32_t o{};
-    uint64_t q_{};
-    uint64_t t{};
-    int64_t t2{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    a1 = static_cast<int32_t>(c.arg(1));
-    a2 = static_cast<int32_t>(c.arg(2));
-    a3 = static_cast<int32_t>(c.arg(3));
-    s3 = a0;
-    c.put32(sp, c.u32((s3 + 0x388u)));
-    n = static_cast<int32_t>(c.u16((c.u32(sp) + 0xAu)));
-    c.call(0x151398u, 0x148C34u, {I(static_cast<int32_t>(0x4664A0u)), I(a2), I(a1)}); // func_00151398
-    t1 = static_cast<int32_t>(c.v0());
-    h = t1;
-    flag = (c.s32(0x7476B0u) & 1);
+    int32_t no_2{};
+    uint32_t t3{};
+    uint8_t t4{};
+    uint32_t pTex{};
+    uint32_t self_2{};
+    int32_t texNo{};
+    uint64_t t5{};
+    int8_t t6{};
+    uint32_t self_3{};
+    uint32_t func_2{};
+    self = static_cast<uint32_t>(c.arg(0));
+    no = static_cast<int32_t>(c.arg(1));
+    pTexFile = static_cast<uint32_t>(c.arg(2));
+    func = static_cast<int32_t>(c.arg(3));
+    pData = c.u32((self + 0x388u));
+    {
+        c.put32(o0, pData);
+    }
+    {
+        t1 = static_cast<int32_t>(c.u16((c.u32(o0) + 0xAu)));
+    }
+    num = t1;
+    c.call(0x151398u, 0x148C34u, {I(0x4664A0u), I(pTexFile), I(no)}); // cVram::load
+    t2 = static_cast<int32_t>(c.v0());
+    first = t2;
+    frame = (c.s32(0x7476B0u) & 1);
     i = 0;
     once0 = 0u;
     for (;;)
     {
-        if (!(i < n)) break;
+        if (!(i < num)) break;
         if (once0 != 0u) c.loop();
         once0 = 1u;
         {
-            idx = (mul(i, 4));
-            c.put32((sp + 0x4u), static_cast<uint32_t>((add(c.s32(static_cast<uint32_t>((add((add(static_cast<int32_t>(c.u32(sp)), idx)), 32)))), static_cast<int32_t>(c.u32(sp))))));
-            if (static_cast<int32_t>(c.u8((c.u32((sp + 0x4u)) + 0x16u))) != 255)
+            no_2 = i;
             {
-                o = c.u32(static_cast<uint32_t>((add((add((shl(flag, 6)), static_cast<int32_t>((s3 + 0x300u)))), (mul(i, 4))))));
-                c.call(0x151368u, 0x148CC0u, {I(static_cast<int32_t>(0x4664A0u)), I(h)}); // func_00151368
-                t2 = static_cast<int64_t>(c.v0());
-                q_ = static_cast<uint64_t>(t2);
-                c.put64((o + 0x20u), static_cast<int64_t>(q_));
-                t = (q_ >> 37);
-                t = t & UINT64_C(0x3FFF);
-                q_ = q_ & UINT64_C(0xFFF8001FFFFFFFFF);
-                t = t + static_cast<uint64_t>(c.s8((s3 + 0x387u)));
-                t = t & UINT64_C(0x3FFF);
-                t = t << 37;
-                q_ = q_ | t;
-                q_ = q_ & UINT64_C(0xFFFFFFE7FFFFFFFF);
-                q_ = q_ | static_cast<uint64_t>((shl(static_cast<int64_t>((a3 & 3)), 35)));
-                c.put64((o + 0x20u), static_cast<int64_t>(q_));
+                t3 = (c.u32(((c.u32(o0) + static_cast<uint32_t>(no_2) * 4u) + 0x20u)) + c.u32(o0));
+            }
+            {
+                c.put32(o1, t3);
+            }
+            {
+                t4 = c.u8((c.u32(o1) + 0x16u));
+            }
+            if (static_cast<int32_t>(t4) != 255)
+            {
+                pTex = c.u32((((self + static_cast<uint32_t>(frame) * 64u) + static_cast<uint32_t>(i) * 4u) + 0x300u));
+                self_2 = pTex;
+                texNo = first;
+                {
+                    c.call(0x151368u, 0x148CC0u, {I(0x4664A0u), I(texNo)}); // cVram::getTex0
+                    t5 = static_cast<uint64_t>(c.v0());
+                    c.put64((self_2 + 0x20u), t5);
+                }
+                {
+                    t6 = c.s8((self + 0x387u));
+                }
+                c.putBits((pTex + 0x20u), 37u, 14u, 8u, static_cast<uint64_t>(static_cast<uint64_t>(add(static_cast<int32_t>(static_cast<uint64_t>(c.bits((pTex + 0x20u), 37u, 14u, 8u))), static_cast<int32_t>(t6)))));
+                self_3 = pTex;
+                func_2 = static_cast<uint32_t>(func);
+                {
+                    c.putBits((self_3 + 0x20u), 35u, 2u, 8u, static_cast<uint64_t>(static_cast<uint64_t>(func_2)));
+                }
             }
         }
         i = add(i, 1);
@@ -5062,8 +5041,6 @@ bool f148BD8(Env &env, R5900Context *ctx)
 done:
     return c.leave();
 }
-
-// ---- ntb/src/mesh.cpp
 
 // MESH::setRefTag (Forward155AE8_148F00)
 template <class Env>

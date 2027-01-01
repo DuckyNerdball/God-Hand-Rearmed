@@ -3755,23 +3755,28 @@ done:
     return c.leave();
 }
 
-// ---- edits/2C32F0.c
+// ---- ntb/edits/2C32F0/cScenario.cpp
 
-// func_002C32F0
+// cScenario::setRoom (func_002C32F0)
 template <class Env>
 bool f2C32F0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x20u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t o{};
+    uint32_t self{};
     uint32_t i{};
     [[maybe_unused]] uint32_t once0{};
+    uint32_t self_2{};
+    int32_t no{};
     uint32_t t1{};
+    [[maybe_unused]] uint32_t ended1{};
     [[maybe_unused]] uint32_t once1{};
-    o = static_cast<uint32_t>(c.arg(0));
-    c.call(0x2D56A8u, 0x2C3308u, {I((o + 0x1Cu))}); // cTaskPool_killAll
+    self = static_cast<uint32_t>(c.arg(0));
+    c.call(0x2D56A8u, 0x2C3308u, {I((self + 0x1Cu))}); // cTaskManager::killAll
     km_new_room(c);
-    c.put32(0x747A84u, c.u32(0x747A84u) & 0xBFFFFFFFu);
+    {
+        c.put32(0x747A84u, c.u32(0x747A84u) & static_cast<uint32_t>((~(shl(1, 30)))));
+    }
     i = 0u;
     once0 = 0u;
     for (;;)
@@ -3780,26 +3785,35 @@ bool f2C32F0(Env &env, R5900Context *ctx)
         if (once0 != 0u) c.loop();
         once0 = 1u;
         {
-            if (static_cast<int32_t>(i) >= 0)
+            self_2 = (self + 0x1Cu);
+            no = static_cast<int32_t>(i);
             {
-                t1 = (c.u32((o + 0x1Cu)) + i * 88u);
-                c.put8((t1 + 0x50u), static_cast<int8_t>(static_cast<int32_t>(c.s8((t1 + 0x50u))) & (-2)));
+                if (no >= 0)
+                {
+                    t1 = (c.u32(self_2) + static_cast<uint32_t>(no) * 88u);
+                    c.put8((t1 + 0x50u), static_cast<uint8_t>(static_cast<int32_t>(c.u8((t1 + 0x50u))) & (~(shl(1, 0)))));
+                }
             }
         }
         i = i + 1u;
     }
-    c.put32((o + 0xD4u), 0x3C26C0u);
+    c.put32((self + 0xD4u), 0x3C26C0u);
+    ended1 = 0u;
     once1 = 0u;
     for (;;)
     {
-        if (!((static_cast<int32_t>(c.u16(c.u32((o + 0xD4u)))) != 0xFFFF) && (static_cast<int32_t>(c.u16(c.u32((o + 0xD4u)))) != static_cast<int32_t>(c.u16(0x747A50u))))) break;
-        if (once1 != 0u) c.loop();
-        once1 = 1u;
+        if (!(static_cast<int32_t>(c.u16(c.u32((self + 0xD4u)))) != 0xFFFF)) break;
         {
-            c.put32((o + 0xD4u), c.u32((o + 0xD4u)) + 20u);
+            if (static_cast<int32_t>(c.u16(c.u32((self + 0xD4u)))) == static_cast<int32_t>(c.u16(0x747A50u)))
+            {
+                break;
+            }
+            c.put32((self + 0xD4u), c.u32((self + 0xD4u)) + 20u);
         }
+        if (ended1 != 0u) c.loop();
+        ended1 = 1u;
     }
-    c.call(0x2BEBC8u, 0x2C33C4u, {I(0x5E8658u), I(static_cast<int32_t>(c.u16(0x747A50u)))}); // func_002BEBC8
+    c.call(0x2BEBC8u, 0x2C33C4u, {I(0x5E8658u), I16(c.u16(0x747A50u))}); // cRoomSave::setRoom
 done:
     return c.leave();
 }
@@ -13793,162 +13807,168 @@ done:
     return c.leave();
 }
 
-// ---- edits/2CDA80.c
+// ---- ntb/edits/2CDA80/cSeData.cpp
 
-// cSndSeVoice_Update
+// cSe::Move (cSndSeVoice_Update)
 template <class Env>
 bool f2CDA80(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x70u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t voice{};
-    uint32_t entry_{};
-    uint32_t snd{};
-    uint32_t sndNow{};
-    int32_t found{};
-    int32_t total{};
-    int32_t played{};
-    int32_t state{};
-    uint64_t tl{};
-    uint64_t tu{};
-    int64_t bit{};
-    float ratio{};
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // tbl
+    uint32_t self{};
     int32_t t1{};
     uint32_t t2{};
     int32_t t3{};
-    int32_t t4{};
-    float t5{};
+    uint8_t t4{};
+    uint8_t t5{};
     int32_t t6{};
     int32_t t7{};
-    int32_t t8{};
+    float t8{};
     int32_t t9{};
+    uint8_t flag{};
     int32_t t10{};
     int32_t t11{};
-    voice = static_cast<uint32_t>(c.arg(0));
-    c.call(0x2CDA38u, 0x2CDA9Cu, {I(voice)}); // cSndSeVoice_IsActive
+    int32_t vol{};
+    int32_t t12{};
+    float rate{};
+    int32_t t13{};
+    int32_t t14{};
+    uint8_t t15{};
+    int32_t t16{};
+    self = static_cast<uint32_t>(c.arg(0));
+    c.unset(o0, 0x30u);
+    c.call(0x2CDA38u, 0x2CDA9Cu, {I(self)}); // cSe::IsUse
     t1 = static_cast<int32_t>(c.v0());
-    if (t1 == 0)
+    if (!(t1 != 0))
     {
         goto done;
     }
-    snd = 0x5FEE00u;
-    c.call(0x2CC4B8u, 0x2CDAB8u, {I(snd), I(static_cast<int32_t>(c.s16((voice + 0x8u))))}); // cSnd_GetSeData
+    c.call(0x2CC4B8u, 0x2CDAB8u, {I(0x5FEE00u), I(static_cast<int32_t>(c.s16((self + 0x8u))))}); // cSnd::GetSeData
     t2 = static_cast<uint32_t>(c.v0());
-    entry_ = t2;
-    c.call(0x2CFC68u, 0x2CDAC0u, {I(entry_)}); // cSeData_IsAlive
+    c.call(0x2CFC68u, 0x2CDAC0u, {I(t2)}); // cSeData::IsAlive
     t3 = static_cast<int32_t>(c.v0());
-    if (t3 == 0)
+    if (!(t3 != 0))
     {
-        goto L1_reset;
+        c.call(0x2CE3E8u, 0x2CDCECu, {I(self)}); // cSe::Unlink
+        goto done;
     }
-    if (c.s32((voice + 0x20u)) > 0)
+    if (c.s32((self + 0x20u)) > 0)
     {
-        if ((c.u32(0x747A84u) & 0x8000000u) != 0)
+        {
+            t4 = static_cast<uint8_t>((c.u32((0x747A84u + static_cast<uint32_t>((27 >> 5)) * 4u)) & static_cast<uint32_t>((shl(1, (static_cast<uint32_t>((27 & 31)) & 31u))))) != 0u);
+        }
+        if (t4 != 0)
         {
             goto done;
         }
-        if ((c.u32((voice + 0xCu)) & 0x10u) != 0)
+        t6 = (c.s32((self + 0xCu)) & 16) != 0;
+        if (t6 != 0)
         {
-            if ((c.u32(0x747A78u) & 0x8000000u) != 0)
             {
-                goto done;
+                t5 = static_cast<uint8_t>((c.u32((0x747A78u + static_cast<uint32_t>((27 >> 5)) * 4u)) & static_cast<uint32_t>((shl(1, (static_cast<uint32_t>((27 & 31)) & 31u))))) != 0u);
             }
+            t6 = t5 != 0;
         }
-        c.put32((voice + 0x20u), (sub(c.s32((voice + 0x20u)), 1)));
+        if ((t6 != 0))
+        {
+            goto done;
+        }
+        c.put32((self + 0x20u), sub(c.s32((self + 0x20u)), 1));
         goto done;
     }
-    c.call(0x2CF218u, 0x2CDB28u, {I(voice), I16(c.s16((voice + 0x8u))), I16(c.s16((voice + 0xAu))), I(sp)}); // cSnd_SeCheckParam
-    t4 = static_cast<int32_t>(c.v0());
-    found = t4;
-    if (found == (-1))
+    c.call(0x2CF218u, 0x2CDB28u, {I(self), I16(c.s16((self + 0x8u))), I16(c.s16((self + 0xAu))), I(o0)}); // cSe::GetTbl
+    t7 = static_cast<int32_t>(c.v0());
+    if (t7 == (-1))
     {
-        goto L1_reset;
+        c.call(0x2CE3E8u, 0x2CDCECu, {I(self)}); // cSe::Unlink
+        goto done;
     }
-    if ((static_cast<int32_t>(c.u8((sp + 0x20u))) & 64) != 0)
+    if ((static_cast<int32_t>(c.s8((o0 + 0x20u))) & 64) != 0)
     {
-        c.put32((snd + 0xB0u), c.u32((snd + 0xB0u)) | 0x4000000u);
-        c.put32((snd + 0xACu), c.u32((snd + 0xACu)) | 0x4000000u);
+        c.put32(0x5FEEB0u, c.u32(0x5FEEB0u) | 0x4000000u);
+        c.put32(0x5FEEACu, c.u32(0x5FEEACu) | 0x4000000u);
     }
-    t6 = c.u32((voice + 0x38u)) != 0x0u;
-    if (t6 != 0)
+    t9 = c.u32((self + 0x38u)) != 0;
+    if (t9 != 0)
     {
-        t5 = km_rate30(c, 0x5864F0u, c.u32((voice + 0x38u)), c.f32((c.u32((voice + 0x38u)) + 0x5A8u)));
-        t6 = flt(t5, 0.5f);
+        t8 = km_rate30(c, 0x5864F0u, c.u32((self + 0x38u)), c.f32((c.u32((self + 0x38u)) + 0x5A8u)));
+        t9 = flt(t8, 0.5f);
     }
-    if (((t6 != 0) && ((c.u32((voice + 0x1Cu)) & 1u) != 0u)))
+    if (((t9 != 0) && ((c.u32((self + 0x1Cu)) & 1u) != 0)))
     {
-        c.put32((voice + 0x18u), c.u32((voice + 0x18u)) | 0x10000u);
+        c.put32((self + 0x18u), c.u32((self + 0x18u)) | 0x10000u);
     }
     else
     {
-        c.put32((voice + 0x18u), c.u32((voice + 0x18u)) & 0xFFFEFFFFu);
+        c.put32((self + 0x18u), c.u32((self + 0x18u)) & 0xFFFEFFFFu);
     }
-    if (((static_cast<int32_t>(c.u8((voice + 0xCu))) ^ 1) & 1) != 0)
+    flag = static_cast<uint8_t>(c.s32((self + 0xCu)));
     {
-        c.call(0x2CE588u, 0x2CDBD4u, {I(voice), I(sp)}); // cSndSeVoice_Play
-        t7 = static_cast<int32_t>(c.v0());
-        if (t7 == 0)
-        {
-            goto L1_reset;
-        }
-        c.put32((voice + 0xCu), c.u32((voice + 0xCu)) | 1u);
-        goto L2_age;
+        t10 = static_cast<int32_t>(static_cast<uint8_t>(!((static_cast<int32_t>(flag) & 1) != 0)));
     }
-    if ((c.u32((voice + 0x18u)) & 0x10u) != 0)
+    if (t10 != 0)
     {
-        c.call(0x2CF258u, 0x2CDC04u, {I(voice), I(sp)}); // func_002CF258
-        t8 = static_cast<int32_t>(c.v0());
-        total = t8;
-        c.call(0x2CF298u, 0x2CDC10u, {I(voice)}); // func_002CF298
-        t9 = static_cast<int32_t>(c.v0());
-        played = t9;
-        ratio = toFloat((quotient((sub(total, played)), total)));
-        if (flt(ratio, 0.0f))
+        c.call(0x2CE588u, 0x2CDBD4u, {I(self), I(o0)}); // cSe::Play
+        t11 = static_cast<int32_t>(c.v0());
+        if (!(t11 != 0))
         {
-            ratio = 0.0f;
-        }
-        if (flt(1.0f, ratio))
-        {
-            ratio = 1.0f;
-        }
-        sndNow = 0x5FEE00u;
-        c.putF((sndNow + 0x9Cu), ratio);
-    }
-    c.call(0x3750E0u, 0x2CDC70u, {I(c.s32((voice + 0x14u)))}); // SdeIssStatusGetBySndId
-    t10 = static_cast<int32_t>(c.v0());
-    state = t10;
-    switch (static_cast<uint32_t>(state))
-    {
-        case 0u:;
-        if (static_cast<int32_t>(c.u8((sp + 0x22u))) < c.s32((voice + 0x24u)))
-        {
-            c.call(0x2CE3E8u, 0x2CDCB4u, {I(voice)}); // cSndSeVoice_Unlink
-        }
-        break;
-        case 1u:;
-        break;
-        case 2u:;
-        tl = static_cast<uint64_t>(c.s32(0x747A78u));
-        tu = (tl >> 6);
-        bit = static_cast<int64_t>((tu & UINT64_C(0x1)));
-        if (bit != INT64_C(0))
-        {
+            c.call(0x2CE3E8u, 0x2CDCECu, {I(self)}); // cSe::Unlink
             goto done;
         }
-        c.call(0x2CEA00u, 0x2CDCDCu, {I(voice), I(sp)}); // func_002CEA00
-        t11 = static_cast<int32_t>(c.v0());
-        if (t11 == 0)
-        {
-            goto L1_reset;
-        }
-        break;
+        c.put32((self + 0xCu), c.s32((self + 0xCu)) | 1);
     }
-    goto L2_age;
-    L1_reset:;
-    c.call(0x2CE3E8u, 0x2CDCECu, {I(voice)}); // cSndSeVoice_Unlink
-    goto done;
-    L2_age:;
-    c.put32((voice + 0x24u), (add(c.s32((voice + 0x24u)), 1)));
+    else
+    {
+        if ((c.u32((self + 0x18u)) & 0x10u) != 0)
+        {
+            c.call(0x2CF258u, 0x2CDC04u, {I(self), I(o0)}); // cSe::GetTblVol
+            t12 = static_cast<int32_t>(c.v0());
+            vol = t12;
+            c.call(0x2CF298u, 0x2CDC10u, {I(self)}); // cSe::GetVol
+            t13 = static_cast<int32_t>(c.v0());
+            rate = toFloat((quotient((sub(vol, t13)), vol)));
+            if (flt(rate, 0.0f))
+            {
+                rate = 0.0f;
+            }
+            if (flt(1.0f, rate))
+            {
+                rate = 1.0f;
+            }
+            c.putF(0x5FEE9Cu, rate);
+        }
+        c.call(0x3750E0u, 0x2CDC70u, {I(c.s32((self + 0x14u)))}); // SdeIssStatGet
+        t14 = static_cast<int32_t>(c.v0());
+        switch (static_cast<uint32_t>(t14))
+        {
+            case 1u:;
+            break;
+            case 0u:;
+            if (static_cast<int32_t>(static_cast<uint8_t>(c.s8((o0 + 0x22u)))) < c.s32((self + 0x24u)))
+            {
+                c.call(0x2CE3E8u, 0x2CDCB4u, {I(self)}); // cSe::Unlink
+            }
+            break;
+            case 2u:;
+            {
+                t15 = static_cast<uint8_t>(((static_cast<uint64_t>(c.u32(0x747A78u)) >> 6) & UINT64_C(0x1)) != 0);
+            }
+            if (t15 != 0)
+            {
+                goto done;
+            }
+            c.call(0x2CEA00u, 0x2CDCDCu, {I(self), I(o0)}); // cSe::SetParam
+            t16 = static_cast<int32_t>(c.v0());
+            if (!(t16 != 0))
+            {
+                c.call(0x2CE3E8u, 0x2CDCECu, {I(self)}); // cSe::Unlink
+                goto done;
+            }
+            break;
+        }
+    }
+    c.put32((self + 0x24u), add(c.s32((self + 0x24u)), 1));
 done:
     return c.leave();
 }
@@ -14467,251 +14487,213 @@ done:
     return c.leave();
 }
 
-// ---- edits/2CE588.c
+// ---- ntb/edits/2CE588/cSeData.cpp
 
-// cSndSeVoice_Play
+// cSe::Play (cSndSeVoice_Play)
 template <class Env>
 bool f2CE588(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x70u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t v{};
-    uint32_t e{};
-    int16_t t1{};
-    uint32_t dst{};
-    uint32_t src{};
-    uint32_t t2{};
-    uint32_t t3{};
-    uint32_t dst_2{};
-    uint32_t src_2{};
-    uint32_t t4{};
-    int32_t t5{};
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // a temporary
+    [[maybe_unused]] const uint32_t o1 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o2 = sp + 0x20u; // dist
+    [[maybe_unused]] const uint32_t o3 = sp + 0x22u; // dir
+    [[maybe_unused]] const uint32_t o4 = sp + 0x0u; // a temporary
+    [[maybe_unused]] const uint32_t o5 = sp + 0x10u; // a temporary
+    uint32_t self{};
+    uint32_t pTbl{};
+    uint32_t o{};
+    uint32_t t1{};
+    uint8_t t2{};
     int32_t result{};
-    uint32_t t6{};
+    uint8_t t3{};
+    int32_t t4{};
+    int32_t t5{};
+    int32_t distRet{};
+    int32_t t6{};
+    int32_t dirRet{};
     int32_t t7{};
-    int32_t vol{};
-    int32_t par{};
-    int32_t t8{};
-    int32_t t9{};
-    uint32_t t10{};
-    uint32_t t11{};
-    uint32_t t12{};
-    uint32_t t13{};
-    uint32_t dst_3{};
-    uint32_t src_3{};
-    uint32_t t14{};
-    uint32_t t15{};
-    uint32_t dst_4{};
-    uint32_t src_4{};
-    uint32_t t16{};
-    int32_t t17{};
-    float t18{};
-    int32_t t19{};
+    uint8_t t8{};
+    uint32_t pTbl_2{};
+    uint32_t pTbl_3{};
+    uint32_t o_2{};
+    uint32_t t9{};
+    uint8_t t10{};
+    float t11{};
+    int32_t t12{};
+    uint32_t pTbl_4{};
     __m128 vf4 = c.vf(4);
-    v = static_cast<uint32_t>(c.arg(0));
-    e = static_cast<uint32_t>(c.arg(1));
-    if (c.s32((v + 0x10u)) == 0)
+    self = static_cast<uint32_t>(c.arg(0));
+    pTbl = static_cast<uint32_t>(c.arg(1));
+    if (c.s32((self + 0x10u)) == 0)
     {
-        if (static_cast<int32_t>(c.s16((v + 0x28u))) >= 0)
+        if (static_cast<int32_t>(c.s16((self + 0x28u))) >= 0)
         {
-            t1 = c.s16((v + 0x28u));
-            c.put16((e + 0x12u), t1);
-            c.put16((e + 0x10u), t1);
+            c.put16((pTbl + 0x12u), c.s16((self + 0x28u)));
+            c.put16((pTbl + 0x10u), c.s16((pTbl + 0x12u)));
         }
-        if (static_cast<int32_t>(c.s16((v + 0x2Au))) >= 0)
+        if (static_cast<int32_t>(c.s16((self + 0x2Au))) >= 0)
         {
-            c.put16((e + 0x14u), c.s16((v + 0x2Au)));
+            c.put16((pTbl + 0x14u), c.s16((self + 0x2Au)));
         }
     }
-    if ((c.u32((v + 0x18u)) & 0x100u) != 0)
+    if ((c.u32((self + 0x18u)) & 0x100u) != 0)
     {
-        dst = sp;
-        src = (v + 0x40u);
+        o = (self + 0x40u);
         {
-            vf4 = c.quad(src);
-            c.putQuad(dst, vf4);
-            t2 = dst;
-            goto end1;
+            vf4 = c.quad(o);
+            c.putQuad(o0, vf4);
         }
-    end1:;
         {
-            t3 = 0x5FEE00u;
-            goto end2;
+            vf4 = c.quad(0x5FEEC0u);
+            c.putQuad(o1, vf4);
         }
-    end2:;
-        dst_2 = (sp + 0x10u);
-        src_2 = (t3 + 0xC0u);
+        c.call(0x308DA8u, 0x2CE610u, {I(0x747B20u), I(o0), I(o1)}); // HideModelMgr::isHitHidden
+        t2 = static_cast<uint8_t>(c.v0());
+        if (t2 != 0)
         {
-            vf4 = c.quad(src_2);
-            c.putQuad(dst_2, vf4);
-            t4 = dst_2;
-            goto end3;
+            result = 0;
+            goto done;
         }
-    end3:;
-        c.call(0x308DA8u, 0x2CE610u, {I(0x747B20u), I(t2), I(t4)}); // func_00308DA8
+    }
+    t4 = (c.u32((self + 0x18u)) & 1u) != 0;
+    if (t4 != 0)
+    {
+        {
+            t3 = static_cast<uint8_t>((c.u32((0x747A84u + static_cast<uint32_t>((27 >> 5)) * 4u)) & static_cast<uint32_t>((shl(1, (static_cast<uint32_t>((27 & 31)) & 31u))))) != 0u);
+        }
+        t4 = !(t3 != 0);
+    }
+    if ((t4 != 0))
+    {
+        c.call(0x2CAE10u, 0x2CE64Cu, {I(0x5FEE00u), I((self + 0x40u))}); // cSnd::CheckSeArea
         t5 = static_cast<int32_t>(c.v0());
-        if (t5 != 0)
+        if (t5 == 1)
         {
-            result = 0;
-            goto done;
+            c.put16((pTbl + 0xCu), static_cast<uint16_t>(static_cast<int32_t>(c.u16((pTbl + 0xCu))) | 1));
+            if (static_cast<int32_t>(c.u16((pTbl + 0x28u))) != 0xFFFF)
+            {
+                c.put16((pTbl + 0x28u), static_cast<uint16_t>(c.u16((pTbl + 0x28u)) + 1));
+            }
         }
     }
-    if ((((c.u32((v + 0x18u)) & 1u) != 0) && (!((c.u32(0x747A84u) & 0x8000000u) != 0))))
+    if (c.s32((self + 0x10u)) != 0)
     {
-        {
-            t6 = 0x5FEE00u;
-            goto end4;
-        }
-    end4:;
-        c.call(0x2CAE10u, 0x2CE64Cu, {I(t6), I((v + 0x40u))}); // cSndSeVoice_ckHitSet
+        c.unset(o2, 0x2u);
+        c.unset(o3, 0x2u);
+        c.call(0x2CF058u, 0x2CE694u, {I(self), I((self + 0x40u)), I(o2), I(o3)}); // cSe::GetDistDir
+        c.call(0x3751B8u, 0x2CE6A0u, {I(pTbl), I16(c.s16(o2))}); // SdeIssDistSet
+        t6 = static_cast<int32_t>(c.v0());
+        distRet = t6;
+        c.call(0x3752A0u, 0x2CE6B0u, {I(pTbl), I16(c.s16(o3))}); // SdeIssDirSet
         t7 = static_cast<int32_t>(c.v0());
-        if (t7 == 1)
-        {
-            c.put16((e + 0xCu), static_cast<uint16_t>(static_cast<int32_t>(c.u16((e + 0xCu))) | 1));
-            if (static_cast<int32_t>(c.u16((e + 0x28u))) != 0xFFFF)
-            {
-                c.put16((e + 0x28u), static_cast<uint16_t>(c.u16((e + 0x28u)) + 1));
-            }
-        }
-    }
-    if (c.s32((v + 0x10u)) != 0)
-    {
-        c.call(0x2CF058u, 0x2CE694u, {I(v), I((v + 0x40u)), I((sp + 0x20u)), I((sp + 0x22u))}); // cSnd_CalcListenerPanDist
-        c.call(0x3751B8u, 0x2CE6A0u, {I(e), I16(c.s16((sp + 0x20u)))}); // UpdateEntryVolume_3751B8
-        t8 = static_cast<int32_t>(c.v0());
-        vol = t8;
-        c.call(0x3752A0u, 0x2CE6B0u, {I(e), I(static_cast<int32_t>(c.s16((sp + 0x22u))))}); // UpdateEntryParams_3752A0
-        t9 = static_cast<int32_t>(c.v0());
-        par = t9;
-        if (((vol == (-1)) || (par == (-1))))
+        dirRet = t7;
+        if (((distRet == (-1)) || (dirRet == (-1))))
         {
             result = 0;
             goto done;
         }
     }
-    if ((((c.u32(0x747A84u) & 0x8000000u) != 0) && (c.u32((v + 0x38u)) != 0x0u)))
     {
-        {
-            t10 = 0x5FEE00u;
-            goto end5;
-        }
-    end5:;
-        c.put16((e + 0x10u), static_cast<int16_t>(toInt((fmul(toFloat(static_cast<int32_t>(c.s16((e + 0x10u)))), c.f32((t10 + 0x68u)))))));
-        {
-            t11 = 0x5FEE00u;
-            goto end6;
-        }
-    end6:;
-        c.put16((e + 0x12u), static_cast<int16_t>(toInt((fmul(toFloat(static_cast<int32_t>(c.s16((e + 0x12u)))), c.f32((t11 + 0x68u)))))));
-        if (static_cast<int32_t>(c.s16((e + 0x10u))) > 128)
-        {
-            c.put16((e + 0x10u), 128);
-        }
-        if (static_cast<int32_t>(c.s16((e + 0x12u))) > 128)
-        {
-            c.put16((e + 0x12u), 128);
-        }
-        c.put32((v + 0x18u), c.u32((v + 0x18u)) | 0x80000u);
+        t8 = static_cast<uint8_t>((c.u32((0x747A84u + static_cast<uint32_t>((27 >> 5)) * 4u)) & static_cast<uint32_t>((shl(1, (static_cast<uint32_t>((27 & 31)) & 31u))))) != 0u);
     }
-    if ((c.u32((v + 0x18u)) & 2u) != 0)
+    if (((t8 != 0) && (c.u32((self + 0x38u)) != 0)))
     {
+        c.put16((pTbl + 0x10u), static_cast<int16_t>(toInt((fmul(toFloat(static_cast<int32_t>(c.s16((pTbl + 0x10u)))), c.f32(0x5FEE68u))))));
+        c.put16((pTbl + 0x12u), static_cast<int16_t>(toInt((fmul(toFloat(static_cast<int32_t>(c.s16((pTbl + 0x12u)))), c.f32(0x5FEE68u))))));
+        pTbl_2 = pTbl;
         {
-            t12 = 0x5FEE00u;
-            goto end7;
-        }
-    end7:;
-        c.put16((e + 0x10u), static_cast<int16_t>(toInt((fmul(toFloat(static_cast<int32_t>(c.s16((e + 0x10u)))), c.f32((t12 + 0x60u)))))));
-        {
-            t13 = 0x5FEE00u;
-            goto end8;
-        }
-    end8:;
-        c.put16((e + 0x12u), static_cast<int16_t>(toInt((fmul(toFloat(static_cast<int32_t>(c.s16((e + 0x12u)))), c.f32((t13 + 0x60u)))))));
-        if (static_cast<int32_t>(c.s16((e + 0x10u))) > 128)
-        {
-            c.put16((e + 0x10u), 128);
-        }
-        if (static_cast<int32_t>(c.s16((e + 0x12u))) > 128)
-        {
-            c.put16((e + 0x12u), 128);
-        }
-    }
-    if ((c.u32((v + 0x18u)) & 0x200u) != 0)
-    {
-        dst_3 = sp;
-        src_3 = (v + 0x40u);
-        {
-            vf4 = c.quad(src_3);
-            c.putQuad(dst_3, vf4);
-            t14 = dst_3;
-            goto end9;
-        }
-    end9:;
-        {
-            t15 = 0x5FEE00u;
-            goto end10;
-        }
-    end10:;
-        dst_4 = (sp + 0x10u);
-        src_4 = (t15 + 0xC0u);
-        {
-            vf4 = c.quad(src_4);
-            c.putQuad(dst_4, vf4);
-            t16 = dst_4;
-            goto end11;
-        }
-    end11:;
-        c.call(0x308DA8u, 0x2CE848u, {I(0x747B20u), I(t14), I(t16)}); // func_00308DA8
-        t17 = static_cast<int32_t>(c.v0());
-        if (t17 != 0)
-        {
-            c.put16((e + 0x10u), static_cast<int16_t>(toInt((fmul(toFloat(static_cast<int32_t>(c.s16((e + 0x10u)))), 0.3f)))));
-            c.put16((e + 0x12u), static_cast<int16_t>(toInt((fmul(toFloat(static_cast<int32_t>(c.s16((e + 0x12u)))), 0.3f)))));
-        }
-    }
-    if (c.s32(0x747A2Cu) >= 0)
-    {
-        t19 = c.u32((v + 0x38u)) != 0x0u;
-        if (t19 != 0)
-        {
-            t18 = km_rate30(c, 0x5864F0u, c.u32((v + 0x38u)), c.f32((c.u32((v + 0x38u)) + 0x5A8u)));
-            t19 = flt(t18, 1.0f);
-        }
-        if (((t19 != 0) && ((c.u32((v + 0x1Cu)) & 1u) != 0)))
-        {
-            c.put32((v + 0x18u), c.u32((v + 0x18u)) | 0x10000u);
-        }
-        if ((c.u32((v + 0x18u)) & 0x10000u) != 0)
-        {
-            c.put16((e + 0x1Cu), static_cast<int16_t>(sub(static_cast<int32_t>(c.s16((e + 0x1Cu))), 3840)));
-            if ((c.u32((v + 0x1Cu)) & 2u) != 0)
+            if (static_cast<int32_t>(c.s16((pTbl_2 + 0x10u))) > 128)
             {
-                c.put16((e + 0x10u), static_cast<int16_t>(toInt((fmul(toFloat(static_cast<int32_t>(c.s16((e + 0x10u)))), 1.4f)))));
-                c.put16((e + 0x12u), static_cast<int16_t>(toInt((fmul(toFloat(static_cast<int32_t>(c.s16((e + 0x12u)))), 1.4f)))));
-                if (static_cast<int32_t>(c.s16((e + 0x10u))) > 128)
-                {
-                    c.put16((e + 0x10u), 128);
-                }
-                if (static_cast<int32_t>(c.s16((e + 0x12u))) > 128)
-                {
-                    c.put16((e + 0x12u), 128);
-                }
+                c.put16((pTbl_2 + 0x10u), 128);
             }
-            if ((c.u32((v + 0x1Cu)) & 4u) != 0)
+            if (static_cast<int32_t>(c.s16((pTbl_2 + 0x12u))) > 128)
             {
-                c.put16((e + 0x10u), 0);
-                c.put16((e + 0x12u), 0);
+                c.put16((pTbl_2 + 0x12u), 128);
+            }
+        }
+        c.put32((self + 0x18u), c.u32((self + 0x18u)) | 0x80000u);
+    }
+    if ((c.u32((self + 0x18u)) & 2u) != 0)
+    {
+        c.put16((pTbl + 0x10u), static_cast<int16_t>(toInt((fmul(toFloat(static_cast<int32_t>(c.s16((pTbl + 0x10u)))), c.f32(0x5FEE60u))))));
+        c.put16((pTbl + 0x12u), static_cast<int16_t>(toInt((fmul(toFloat(static_cast<int32_t>(c.s16((pTbl + 0x12u)))), c.f32(0x5FEE60u))))));
+        pTbl_3 = pTbl;
+        {
+            if (static_cast<int32_t>(c.s16((pTbl_3 + 0x10u))) > 128)
+            {
+                c.put16((pTbl_3 + 0x10u), 128);
+            }
+            if (static_cast<int32_t>(c.s16((pTbl_3 + 0x12u))) > 128)
+            {
+                c.put16((pTbl_3 + 0x12u), 128);
             }
         }
     }
-    c.put16((v + 0x2Cu), c.s16((e + 0x10u)));
-    c.put16((v + 0x2Eu), c.s16((e + 0x12u)));
-    c.put16((v + 0x30u), c.s16((e + 0x14u)));
-    c.put16((v + 0x32u), c.s16((e + 0x16u)));
-    c.call(0x374DF8u, 0x2CE9E4u, {I(e), I(c.s32((v + 0x14u)))}); // BuildSoundNode_374DF8
+    if ((c.u32((self + 0x18u)) & 0x200u) != 0)
+    {
+        o_2 = (self + 0x40u);
+        {
+            vf4 = c.quad(o_2);
+            c.putQuad(o4, vf4);
+        }
+        {
+            vf4 = c.quad(0x5FEEC0u);
+            c.putQuad(o5, vf4);
+        }
+        c.call(0x308DA8u, 0x2CE848u, {I(0x747B20u), I(o4), I(o5)}); // HideModelMgr::isHitHidden
+        t10 = static_cast<uint8_t>(c.v0());
+        if (t10 != 0)
+        {
+            c.put16((pTbl + 0x10u), static_cast<int16_t>(toInt((fmul(toFloat(static_cast<int32_t>(c.s16((pTbl + 0x10u)))), 0.3f)))));
+            c.put16((pTbl + 0x12u), static_cast<int16_t>(toInt((fmul(toFloat(static_cast<int32_t>(c.s16((pTbl + 0x12u)))), 0.3f)))));
+        }
+    }
+    if (!((c.u32(0x747A2Cu) & 0x80000000u) != 0))
+    {
+        t12 = c.u32((self + 0x38u)) != 0;
+        if (t12 != 0)
+        {
+            t11 = km_rate30(c, 0x5864F0u, c.u32((self + 0x38u)), c.f32((c.u32((self + 0x38u)) + 0x5A8u)));
+            t12 = flt(t11, 1.0f);
+        }
+        if (((t12 != 0) && ((c.u32((self + 0x1Cu)) & 1u) != 0)))
+        {
+            c.put32((self + 0x18u), c.u32((self + 0x18u)) | 0x10000u);
+        }
+        if ((c.u32((self + 0x18u)) & 0x10000u) != 0)
+        {
+            c.put16((pTbl + 0x1Cu), static_cast<uint16_t>(sub(static_cast<int32_t>(c.u16((pTbl + 0x1Cu))), 3840)));
+            if ((c.u32((self + 0x1Cu)) & 2u) != 0)
+            {
+                c.put16((pTbl + 0x10u), static_cast<int16_t>(toInt((fmul(toFloat(static_cast<int32_t>(c.s16((pTbl + 0x10u)))), 1.4f)))));
+                c.put16((pTbl + 0x12u), static_cast<int16_t>(toInt((fmul(toFloat(static_cast<int32_t>(c.s16((pTbl + 0x12u)))), 1.4f)))));
+                pTbl_4 = pTbl;
+                {
+                    if (static_cast<int32_t>(c.s16((pTbl_4 + 0x10u))) > 128)
+                    {
+                        c.put16((pTbl_4 + 0x10u), 128);
+                    }
+                    if (static_cast<int32_t>(c.s16((pTbl_4 + 0x12u))) > 128)
+                    {
+                        c.put16((pTbl_4 + 0x12u), 128);
+                    }
+                }
+            }
+            if ((c.u32((self + 0x1Cu)) & 4u) != 0)
+            {
+                c.put16((pTbl + 0x10u), 0);
+                c.put16((pTbl + 0x12u), 0);
+            }
+        }
+    }
+    c.put16((self + 0x2Cu), c.s16((pTbl + 0x10u)));
+    c.put16((self + 0x2Eu), c.s16((pTbl + 0x12u)));
+    c.put16((self + 0x30u), c.s16((pTbl + 0x14u)));
+    c.put16((self + 0x32u), c.s16((pTbl + 0x16u)));
+    c.call(0x374DF8u, 0x2CE9E4u, {I(pTbl), I(c.s32((self + 0x14u)))}); // SdeIssPlay
     result = 1;
-    goto done;
-    c.noResult();
 done:
     c.setVf(4, vf4);
     c.returnI(result);

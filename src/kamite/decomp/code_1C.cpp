@@ -9615,111 +9615,127 @@ done:
     return c.leave();
 }
 
-// ---- edits/1C8020.c
+// ---- ntb/edits/1C8020/cOmThrow.cpp
 
-// func_001C8020
+// cOmThrow::R1_carry (func_001C8020)
 template <class Env>
 bool f1C8020(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x40u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t s0{};
-    uint32_t s1{};
-    uint32_t p{};
-    uint32_t d{};
-    uint32_t s{};
-    int32_t b{};
-    int32_t i{};
-    int32_t t1{};
-    uint32_t q_{};
-    uint32_t d2{};
-    uint32_t s2{};
-    uint32_t t2{};
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // no
+    [[maybe_unused]] const uint32_t o1 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o2 = sp + 0x4u; // a temporary
+    uint32_t self{};
+    uint32_t pRoot{};
+    int32_t no{};
+    uint32_t t1{};
+    uint8_t t2{};
+    uint32_t self_2{};
+    uint32_t o{};
     uint32_t t3{};
+    uint32_t self_3{};
+    uint32_t o_2{};
     uint32_t t4{};
+    uint32_t self_4{};
     uint32_t t5{};
+    uint32_t self_5{};
     uint32_t t6{};
+    uint32_t self_6{};
     uint32_t t7{};
-    float t8{};
-    s0 = static_cast<uint32_t>(c.arg(0));
-    i = 0;
-    t1 = static_cast<int32_t>(c.u8((s0 + 0x2B4u)));
-    b = t1;
-    c.put32(sp, t1);
-    if (i < b)
+    uint32_t self_7{};
+    uint32_t t8{};
+    uint32_t self_8{};
+    uint32_t t9{};
+    uint32_t self_9{};
+    uint32_t t10{};
+    float t11{};
+    self = static_cast<uint32_t>(c.arg(0));
+    no = 0;
+    c.put32(o0, no);
     {
-        s1 = c.u32(static_cast<uint32_t>((add(c.s32((s0 + 0x278u)), (mul(i, 4))))));
+        c.put32(o1, 0);
+        c.put32(o2, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+        {
+            t2 = static_cast<uint8_t>(c.s32(o0) < c.s32(o2));
+        }
+        if (t2 != 0)
+        {
+            t1 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+            goto end1;
+        }
+        t1 = 0x0u;
     }
-    else
+end1:;
+    pRoot = t1;
+    if (c.u32((self + 0x644u)) != 0)
     {
-        s1 = 0x0u;
-    }
-    p = c.u32((s0 + 0x644u));
-    if (p == 0x0u)
-    {
-        goto done;
-    }
-    s = c.u32((p + 0xF0u));
-    d = c.u32((s0 + 0xF0u));
-    if (d != s)
-    {
-        c.putF(d, c.f32(s));
-        c.putF((d + 0x4u), c.f32((s + 0x4u)));
-        c.putF((d + 0x8u), c.f32((s + 0x8u)));
-    }
-    q_ = c.u32((s0 + 0x644u));
-    d2 = (s0 + 0x100u);
-    s2 = (q_ + 0x100u);
-    if (d2 != s2)
-    {
-        c.putF(d2, c.f32(s2));
-        c.putF((d2 + 0x4u), c.f32((s2 + 0x4u)));
-        c.putF((d2 + 0x8u), c.f32((s2 + 0x8u)));
-    }
-    c.putF((s0 + 0x5A8u), c.f32((c.u32((s0 + 0x644u)) + 0x5A8u)));
-    km_rate_copied(c, s0, c.f32((s0 + 0x5A8u)), c.u32((s0 + 0x644u)));
-    c.call(0x158288u, 0x1C80C8u, {I(s0)}, {c.f32((s0 + 0x5A8u))}); // SetMotionStep
-    c.call(0x157C18u, 0x1C80D0u, {I(s0)}); // moveMotion
-    if (s1 == 0x0u)
-    {
-        goto done;
-    }
-    switch (static_cast<int32_t>(c.u16((s0 + 0x2FEu))))
-    {
-        case 778:;
-        case 805:;
-        case 831:;
-        case 1041:;
-        case 1050:;
-        t2 = c.u32((s1 + 0xD0u));
-        c.putF(t2, fadd(c.f32(t2), (fmul(c.f32(0x3BDE70u), c.f32((s0 + 0x624u))))));
-        t3 = c.u32((s1 + 0xD0u));
-        c.putF((t3 + 0x4u), fadd(c.f32((t3 + 0x4u)), (fmul(c.f32(0x3BDE74u), c.f32((s0 + 0x624u))))));
-        t4 = c.u32((s1 + 0xD0u));
-        c.putF((t4 + 0x8u), fadd(c.f32((t4 + 0x8u)), (fmul(c.f32(0x3BDE78u), c.f32((s0 + 0x624u))))));
-        break;
-        case 769:;
-        case 779:;
-        case 780:;
-        case 818:;
-        case 1040:;
-        case 1049:;
-        case 1055:;
-        case 1070:;
-        t5 = c.u32((s1 + 0xD0u));
-        c.putF(t5, fadd(c.f32(t5), (fmul(c.f32(0x3BDE7Cu), c.f32((s0 + 0x624u))))));
-        t6 = c.u32((s1 + 0xD0u));
-        c.putF((t6 + 0x4u), fadd(c.f32((t6 + 0x4u)), (fmul(c.f32(0x3BDE80u), c.f32((s0 + 0x624u))))));
-        t7 = c.u32((s1 + 0xD0u));
-        c.putF((t7 + 0x8u), fadd(c.f32((t7 + 0x8u)), (fmul(c.f32(0x3BDE84u), c.f32((s0 + 0x624u))))));
-        break;
-    }
-    km_held_chair(c, s0, s1);
-    t8 = km_share(c, 0.05f);
-    c.putF((s0 + 0x624u), (fadd(c.f32((s0 + 0x624u)), t8)));
-    if (flt(1.0f, c.f32((s0 + 0x624u))))
-    {
-        c.putF((s0 + 0x624u), 1.0f);
+        self_2 = c.u32((self + 0xF0u));
+        o = c.u32((c.u32((self + 0x644u)) + 0xF0u));
+        {
+            if (self_2 != o)
+            {
+                c.putF(self_2, c.f32(o));
+                c.putF((self_2 + 0x4u), c.f32((o + 0x4u)));
+                c.putF((self_2 + 0x8u), c.f32((o + 0x8u)));
+            }
+            t3 = self_2;
+        }
+        self_3 = (self + 0x100u);
+        o_2 = (c.u32((self + 0x644u)) + 0x100u);
+        {
+            if (self_3 != o_2)
+            {
+                c.putF(self_3, c.f32(o_2));
+                c.putF((self_3 + 0x4u), c.f32((o_2 + 0x4u)));
+                c.putF((self_3 + 0x8u), c.f32((o_2 + 0x8u)));
+            }
+            t4 = self_3;
+        }
+        c.putF((self + 0x5A8u), c.f32((c.u32((self + 0x644u)) + 0x5A8u)));
+        km_rate_copied(c, self, c.f32((self + 0x5A8u)), c.u32((self + 0x644u)));
+        c.call(0x158288u, 0x1C80C8u, {I(self)}, {c.f32((self + 0x5A8u))}); // SetMotionStep
+        c.call(0x157C18u, 0x1C80D0u, {I(self)}); // moveMotion
+        if (pRoot != 0)
+        {
+            switch (static_cast<int32_t>(c.u16((self + 0x2FEu))))
+            {
+                case 778:;
+                case 805:;
+                case 831:;
+                case 1041:;
+                case 1050:;
+                self_4 = c.u32((pRoot + 0xD0u));
+                c.putF(self_4, fadd(c.f32(self_4), (fmul(c.f32(0x3BDE70u), c.f32((self + 0x624u))))));
+                self_5 = c.u32((pRoot + 0xD0u));
+                c.putF((self_5 + 0x4u), fadd(c.f32((self_5 + 0x4u)), (fmul(c.f32(0x3BDE74u), c.f32((self + 0x624u))))));
+                self_6 = c.u32((pRoot + 0xD0u));
+                c.putF((self_6 + 0x8u), fadd(c.f32((self_6 + 0x8u)), (fmul(c.f32(0x3BDE78u), c.f32((self + 0x624u))))));
+                break;
+                case 769:;
+                case 779:;
+                case 780:;
+                case 818:;
+                case 1040:;
+                case 1049:;
+                case 1055:;
+                case 1070:;
+                self_7 = c.u32((pRoot + 0xD0u));
+                c.putF(self_7, fadd(c.f32(self_7), (fmul(c.f32(0x3BDE7Cu), c.f32((self + 0x624u))))));
+                self_8 = c.u32((pRoot + 0xD0u));
+                c.putF((self_8 + 0x4u), fadd(c.f32((self_8 + 0x4u)), (fmul(c.f32(0x3BDE80u), c.f32((self + 0x624u))))));
+                self_9 = c.u32((pRoot + 0xD0u));
+                c.putF((self_9 + 0x8u), fadd(c.f32((self_9 + 0x8u)), (fmul(c.f32(0x3BDE84u), c.f32((self + 0x624u))))));
+                break;
+            }
+            km_held_chair(c, self, pRoot);
+            t11 = km_share(c, 0.05f);
+            c.putF((self + 0x624u), fadd(c.f32((self + 0x624u)), t11));
+            if (flt(1.0f, c.f32((self + 0x624u))))
+            {
+                c.putF((self + 0x624u), 1.0f);
+            }
+        }
     }
 done:
     return c.leave();
@@ -10750,128 +10766,170 @@ done:
     return c.leave();
 }
 
-// ---- edits/1CA5C8.cc
+// ---- ntb/edits/1CA5C8/cOmWeapon.cpp
 
-// func_001CA5C8
+// cOmWeapon::R1_boomerang (func_001CA5C8)
 template <class Env>
 bool f1CA5C8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x150u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x30u; // goal
+    [[maybe_unused]] const uint32_t o1 = sp + 0x40u; // dir
+    [[maybe_unused]] const uint32_t o2 = sp + 0x50u; // to
+    [[maybe_unused]] const uint32_t o3 = sp + 0x60u; // from
+    [[maybe_unused]] const uint32_t o4 = sp + 0x70u; // hit
+    [[maybe_unused]] const uint32_t o5 = sp + 0x28u; // no
+    [[maybe_unused]] const uint32_t o6 = sp + 0x2Cu; // a temporary
+    [[maybe_unused]] const uint32_t o7 = sp + 0x2Cu; // a temporary
+    [[maybe_unused]] const uint32_t o8 = sp + 0x80u; // a temporary
+    [[maybe_unused]] const uint32_t o9 = sp + 0x80u; // a temporary
+    [[maybe_unused]] const uint32_t o10 = sp + 0x80u; // a temporary
+    [[maybe_unused]] const uint32_t o11 = sp + 0x90u; // r
+    [[maybe_unused]] const uint32_t o12 = sp + 0x80u; // a temporary
+    [[maybe_unused]] const uint32_t o13 = sp + 0x90u; // r
+    [[maybe_unused]] const uint32_t o14 = sp + 0x80u; // a temporary
+    [[maybe_unused]] const uint32_t o15 = sp + 0x80u; // a temporary
+    [[maybe_unused]] const uint32_t o16 = sp + 0x80u; // a temporary
+    [[maybe_unused]] const uint32_t o17 = sp + 0x90u; // r
+    [[maybe_unused]] const uint32_t o18 = sp + 0x80u; // a temporary
+    [[maybe_unused]] const uint32_t o19 = sp + 0x90u; // r
+    [[maybe_unused]] const uint32_t o20 = sp + 0x80u; // goal
+    [[maybe_unused]] const uint32_t o21 = sp + 0x90u; // dir
+    [[maybe_unused]] const uint32_t o22 = sp + 0xA0u; // a temporary
+    [[maybe_unused]] const uint32_t o23 = sp + 0xB0u; // r
+    [[maybe_unused]] const uint32_t o24 = sp + 0xA0u; // a temporary
+    [[maybe_unused]] const uint32_t o25 = sp + 0xB0u; // r
     uint32_t self{};
     float rate{};
     float t1{};
-    uint32_t part{};
-    uint32_t s_{};
-    uint32_t b{};
-    uint32_t frame{};
-    int32_t idx{};
+    uint32_t o{};
+    uint32_t pRoot{};
+    int32_t no{};
     uint32_t t2{};
-    int32_t n{};
-    float t3{};
-    uint32_t p{};
-    uint32_t s__2{};
-    __m128i g4{};
-    uint32_t s__3{};
+    uint8_t t3{};
+    float t4{};
+    uint32_t self_2{};
+    float s{};
+    float s_2{};
     uint32_t t5{};
-    uint32_t give{};
-    uint32_t d{};
-    uint32_t s{};
-    int32_t t6{};
-    uint32_t d_2{};
-    uint32_t s_2{};
-    float t7{};
-    float t8{};
-    uint32_t pl{};
-    uint32_t t9{};
-    uint32_t r{};
-    float k{};
-    float len{};
+    float s_3{};
+    __m128i g6{};
+    uint32_t self_3{};
+    uint32_t t7{};
+    uint32_t self_4{};
+    uint32_t self_5{};
+    uint32_t o_2{};
+    uint32_t t8{};
+    int32_t t9{};
+    uint32_t self_6{};
     uint32_t t10{};
+    uint32_t self_7{};
     uint32_t t11{};
-    uint32_t s__4{};
-    uint32_t out{};
-    uint32_t v{};
-    float len_2{};
-    float inv{};
-    float t12{};
-    uint32_t s__5{};
+    uint32_t self_8{};
+    uint32_t t12{};
     float t13{};
-    __m128i g14{};
-    uint32_t a{};
-    uint32_t b_2{};
-    uint32_t d_3{};
-    uint32_t s__6{};
-    uint32_t s__7{};
-    int32_t t15{};
+    float t14{};
+    uint32_t t15{};
+    uint32_t self_9{};
+    uint32_t o_3{};
     uint32_t t16{};
-    uint32_t s__8{};
-    uint32_t v_2{};
+    float length{};
     float t17{};
-    float t18{};
-    uint32_t out_2{};
-    uint32_t v_3{};
-    float len_3{};
-    float inv_2{};
-    float t19{};
-    uint32_t s__9{};
+    float rate_2{};
+    uint32_t t18{};
+    float s_4{};
+    uint32_t t19{};
+    float s_5{};
     __m128i g20{};
+    uint32_t o_4{};
+    uint32_t o_5{};
     uint32_t t21{};
-    uint32_t d_4{};
-    uint32_t s_3{};
-    uint32_t give_2{};
-    float t22{};
-    uint32_t t{};
-    float k_2{};
-    float len_4{};
-    uint32_t d_5{};
-    uint32_t s_4{};
-    uint32_t t23{};
-    uint32_t s__10{};
-    uint32_t v_4{};
-    float t24{};
+    uint32_t t22{};
+    float speed{};
+    int32_t t23{};
+    uint32_t o_6{};
+    uint32_t t24{};
     float t25{};
-    uint32_t out_3{};
-    uint32_t v_5{};
-    float len_5{};
-    float inv_3{};
     float t26{};
-    uint32_t s__11{};
-    __m128i g27{};
+    float length_2{};
+    float t27{};
+    float rate_3{};
     uint32_t t28{};
-    uint32_t d_6{};
-    uint32_t s_5{};
-    uint32_t give_3{};
+    float s_6{};
+    uint32_t t29{};
+    float s_7{};
+    __m128i g30{};
+    uint32_t self_10{};
+    uint32_t t31{};
+    uint32_t self_11{};
+    uint32_t t32{};
+    uint32_t self_12{};
+    uint32_t self_13{};
+    float t33{};
+    uint32_t o_7{};
+    uint32_t t34{};
+    uint32_t o_8{};
+    uint32_t t35{};
+    float distSq{};
+    float t36{};
+    float t37{};
+    float speed_2{};
+    float length_3{};
+    float t38{};
+    float rate_4{};
+    uint32_t t39{};
+    float s_8{};
+    uint32_t t40{};
+    float s_9{};
+    __m128i g41{};
+    uint32_t self_14{};
+    uint32_t t42{};
+    uint32_t self_15{};
+    uint32_t t43{};
+    uint32_t self_16{};
+    uint32_t self_17{};
     __m128 vf0 = c.vf(0);
     __m128 vf4 = c.vf(4);
     __m128 vf5 = c.vf(5);
     self = static_cast<uint32_t>(c.arg(0));
-    c.call(0x292F50u, 0x1CA600u, {I(0x5864F0u)}); // cEmManage_GetSpeedRate
+    c.call(0x292F50u, 0x1CA600u, {I(0x5864F0u)}); // cEmManage::GetSpeedRate
     t1 = c.f0();
     rate = t1;
-    c.putQuad((sp + 0x30u), vf0);
-    c.putQuad((sp + 0x40u), vf0);
-    c.putQuad((sp + 0x50u), vf0);
-    s_ = c.u32((self + 0xF0u));
-    vf4 = c.quad(s_);
-    c.putQuad((sp + 0x60u), vf4);
-    c.putQuad((sp + 0x70u), vf0);
-    b = self;
-    frame = (sp + 0x80u);
-    idx = 0;
     {
-        n = static_cast<int32_t>(c.u8((b + 0x2B4u)));
-        c.put32(frame, n);
-        if (idx < n)
+        c.putQuad(o0, vf0);
+    }
+    {
+        c.putQuad(o1, vf0);
+    }
+    {
+        c.putQuad(o2, vf0);
+    }
+    o = c.u32((self + 0xF0u));
+    {
+        vf4 = c.quad(o);
+        c.putQuad(o3, vf4);
+    }
+    {
+        c.putQuad(o4, vf0);
+    }
+    no = 0;
+    c.put32(o5, no);
+    {
+        c.put32(o6, 0);
+        c.put32(o7, static_cast<int32_t>(c.u8((self + 0x2B4u))));
         {
-            t2 = c.u32((c.u32((b + 0x278u)) + static_cast<uint32_t>(idx) * 4u));
-            goto end1;
+            t3 = static_cast<uint8_t>(c.s32(o5) < c.s32(o7));
+        }
+        if (t3 != 0)
+        {
+            t2 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o5)) * 4u));
+            goto end6;
         }
         t2 = 0x0u;
-        goto end1;
     }
-end1:;
-    part = t2;
+end6:;
+    pRoot = t2;
     switch (static_cast<int32_t>(c.u8((self + 0x2F6u))))
     {
         case 0:;
@@ -10884,88 +10942,108 @@ end1:;
         switch (static_cast<int32_t>(c.u16((self + 0x2FEu))))
         {
             case 871:;
-            c.call(0x306528u, 0x1CA6ECu, {I(99), I(11), I(self), I(0x0u), I(8), I(0xFFFFFFFFu)}); // SetEffect
+            c.call(0x306528u, 0x1CA6ECu, {I(0x63u), I(0xBu), I(self), I(0x0u), I(8), I(0xFFFFFFFFu)}); // SetEffect
             break;
             case 876:;
             case 880:;
-            c.call(0x306528u, 0x1CA714u, {I(88), I(160), I(self), I(0x0u), I(8), I(0xFFFFFFFFu)}); // SetEffect
+            c.call(0x306528u, 0x1CA714u, {I(0x58u), I(0xA0u), I(self), I(0x0u), I(8), I(0xFFFFFFFFu)}); // SetEffect
             break;
         }
         km_step_into(c, self, (add(static_cast<int32_t>(c.u8((self + 0x2F6u))), 1)));
         c.put8((self + 0x2F6u), static_cast<uint8_t>(c.u8((self + 0x2F6u)) + 1));
         case 1:;
-        if (part != 0x0u)
+        if (pRoot != 0)
         {
-            c.putF((part + 0x104u), fadd(c.f32((part + 0x104u)), (fmul(rate, 1.0471976f))));
-            c.call(0x1F7D48u, 0x1CA74Cu, {}, {c.f32((part + 0x104u))}); // Adjust_theta
-            t3 = c.f0();
-            c.putF((part + 0x104u), t3);
+            c.putF((pRoot + 0x104u), fadd(c.f32((pRoot + 0x104u)), (fmul(rate, 1.0471976f))));
+            c.call(0x1F7D48u, 0x1CA74Cu, {}, {c.f32((pRoot + 0x104u))}); // Adjust_theta
+            t4 = c.f0();
+            c.putF((pRoot + 0x104u), t4);
         }
-        p = (sp + 0xB0u);
-        s__2 = (self + 0x640u);
-        vf4 = c.quad(s__2);
-        c.putQuad((sp + 0xB0u), vf4);
-        vf4 = c.quad((sp + 0xB0u));
-        g4 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(rate)));
-        vf5 = hold(_mm_castsi128_ps(g4));
-        vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-        c.putQuad((sp + 0xB0u), vf4);
-        s__3 = p;
-        vf4 = c.quad(s__3);
-        c.putQuad((sp + 0xA0u), vf4);
-        t5 = c.u32((self + 0xF0u));
-        vf4 = c.quad(t5);
-        vf5 = c.quad((sp + 0xA0u));
-        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-        c.putQuad(t5, vf4);
-        c.call(0x1FD988u, 0x1CA7A4u, {I(c.u32((self + 0x650u))), I(1)}); // func_001FD988
-        c.put16((c.u32((self + 0x650u)) + 0x46u), 62);
+        self_2 = (self + 0x640u);
+        s = rate;
+        {
+            {
+                vf4 = c.quad(self_2);
+                c.putQuad(o9, vf4);
+            }
+            s_2 = s;
+            {
+                s_3 = s_2;
+                {
+                    vf4 = c.quad(o9);
+                    g6 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_3)));
+                    vf5 = hold(_mm_castsi128_ps(g6));
+                    vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                    c.putQuad(o9, vf4);
+                }
+                t5 = o9;
+            }
+            {
+                vf4 = c.quad(t5);
+                c.putQuad(o8, vf4);
+            }
+        }
+        self_3 = c.u32((self + 0xF0u));
+        {
+            vf4 = c.quad(self_3);
+            vf5 = c.quad(o8);
+            vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+            c.putQuad(self_3, vf4);
+            t7 = self_3;
+        }
+        c.call(0x1FD988u, 0x1CA7A4u, {I(c.u32((self + 0x650u))), I(1u)}); // cDamageUnit::setKind
+        self_4 = c.u32((self + 0x650u));
+        {
+            c.put16((self_4 + 0x46u), static_cast<int16_t>(62));
+        }
         switch (static_cast<int32_t>(c.u16((self + 0x2FEu))))
         {
-            case 876:;
-            case 880:;
-            c.put32((c.u32((self + 0x650u)) + 0x4Cu), 20);
-            break;
             case 871:;
             default:;
             c.put32((c.u32((self + 0x650u)) + 0x4Cu), 20);
             break;
+            case 876:;
+            case 880:;
+            c.put32((c.u32((self + 0x650u)) + 0x4Cu), 20);
+            break;
         }
-        c.call(0x1FD668u, 0x1CA7E0u, {I(c.u32((self + 0x650u))), I(1)}); // cDamageUnit_SetDamageCollActive
-        c.call(0x1FD7B0u, 0x1CA7F4u, {I(c.u32((self + 0x650u))), I(c.s32((self + 0x654u)))}, {0.5f}); // cDamageUnit_SetDamageCollRadius
-        give = c.u32((self + 0x650u));
-        c.put32((give + 0x40u), (-1));
-        c.put16((give + 0x44u), 0);
-        c.call(0x1FD308u, 0x1CA810u, {I(c.u32((self + 0x650u))), I((self + 0x640u))}); // cDamageGive_SetDmgGiveHitVec
-        c.call(0x292F70u, 0x1CA81Cu, {I(0x5864F0u), I(c.u32((self + 0xF0u)))}); // func_00292F70
-        d = (sp + 0x50u);
-        s = c.u32((self + 0xF0u));
+        c.call(0x1FD668u, 0x1CA7E0u, {I(c.u32((self + 0x650u))), I8(1u)}); // cDamageUnit::SetDamageCollActive
+        c.call(0x1FD7B0u, 0x1CA7F4u, {I(c.u32((self + 0x650u))), I(c.s32((self + 0x654u)))}, {0.5f}); // cDamageUnit::SetDamageCollRadius
+        self_5 = c.u32((self + 0x650u));
         {
-            if (d != s)
+            c.put32((self_5 + 0x40u), (-1));
+            c.put16((self_5 + 0x44u), 0);
+        }
+        c.call(0x1FD308u, 0x1CA810u, {I(c.u32((self + 0x650u))), I((self + 0x640u))}); // cDamageGive::SetDmgGiveHitVec
+        c.call(0x292F70u, 0x1CA81Cu, {I(0x5864F0u), I(c.u32((self + 0xF0u)))}); // cEmManage::setOutOfViewMark
+        o_2 = c.u32((self + 0xF0u));
+        {
+            if (o2 != o_2)
             {
-                c.putF(d, c.f32(s));
-                c.putF((d + 0x4u), c.f32((s + 0x4u)));
-                c.putF((d + 0x8u), c.f32((s + 0x8u)));
+                c.putF(o2, c.f32(o_2));
+                c.putF((o2 + 0x4u), c.f32((o_2 + 0x4u)));
+                c.putF((o2 + 0x8u), c.f32((o_2 + 0x8u)));
             }
+            t8 = o2;
         }
-        c.put32(sp, 0);
-        c.put32((sp + 0x8u), 0);
-        c.put32((sp + 0x10u), 0);
-        c.put32((sp + 0x18u), 0);
-        c.put32((sp + 0x20u), 1);
-        c.call(0x131E10u, 0x1CA87Cu, {I((sp + 0x60u)), I((sp + 0x50u)), I((sp + 0x70u)), I(0x0u), I(7), I(1332), I(0x0u), I(0)}, {}, 5); // ChkLine
-        t6 = static_cast<int32_t>(c.v0());
-        if (t6 != 0)
+        c.put32(sp, 0x0u);
+        c.put32((sp + 0x8u), 0x0u);
+        c.put32((sp + 0x10u), 0u);
+        c.put32((sp + 0x18u), 0x0u);
+        c.put32((sp + 0x20u), 1u);
+        c.call(0x131E10u, 0x1CA87Cu, {I(o3), I(o2), I(o4), I(0x0u), I(7u), I(0x534u), I(0x0u), I(0u)}, {}, 5); // ChkLine
+        t9 = static_cast<int32_t>(c.v0());
+        if (t9 != 0)
         {
-            d_2 = c.u32((self + 0xF0u));
-            s_2 = (sp + 0x70u);
+            self_6 = c.u32((self + 0xF0u));
             {
-                if (d_2 != s_2)
+                if (self_6 != o4)
                 {
-                    c.putF(d_2, c.f32(s_2));
-                    c.putF((d_2 + 0x4u), c.f32((s_2 + 0x4u)));
-                    c.putF((d_2 + 0x8u), c.f32((s_2 + 0x8u)));
+                    c.putF(self_6, c.f32(o4));
+                    c.putF((self_6 + 0x4u), c.f32((o4 + 0x4u)));
+                    c.putF((self_6 + 0x8u), c.f32((o4 + 0x8u)));
                 }
+                t10 = self_6;
             }
             c.put8((self + 0x2F6u), 2u);
         }
@@ -10977,324 +11055,421 @@ end1:;
         break;
         case 2:;
         c.putF((self + 0x680u), 0.0f);
-        if (c.u32((self + 0x670u)) != 0x0u)
+        if (c.u32((self + 0x670u)) != 0)
         {
-            c.call(0x1F7E80u, 0x1CA8ECu, {I(c.u32((self + 0xF0u))), I(c.u32((c.u32((self + 0x670u)) + 0xF0u)))}); // capVu0MagnitudeXZ
-            t7 = c.f0();
-            c.putF((self + 0x680u), t7);
+            self_7 = c.u32((self + 0xF0u));
+            self_8 = c.u32((c.u32((self + 0x670u)) + 0xF0u));
+            c.call(0x1F7E80u, 0x1CA8ECu, {I(self_7), I(self_8)}); // capVu0MagnitudeXZ
+            t13 = c.f0();
+            c.putF((self + 0x680u), t13);
         }
         c.putF((self + 0x674u), 25.0f);
         km_step_into(c, self, (add(static_cast<int32_t>(c.u8((self + 0x2F6u))), 1)));
         c.put8((self + 0x2F6u), static_cast<uint8_t>(c.u8((self + 0x2F6u)) + 1));
         case 3:;
-        if (part != 0x0u)
+        if (pRoot != 0)
         {
-            c.putF((part + 0x104u), fadd(c.f32((part + 0x104u)), (fmul(rate, 1.0471976f))));
-            c.call(0x1F7D48u, 0x1CA934u, {}, {c.f32((part + 0x104u))}); // Adjust_theta
-            t8 = c.f0();
-            c.putF((part + 0x104u), t8);
+            c.putF((pRoot + 0x104u), fadd(c.f32((pRoot + 0x104u)), (fmul(rate, 1.0471976f))));
+            c.call(0x1F7D48u, 0x1CA934u, {}, {c.f32((pRoot + 0x104u))}); // Adjust_theta
+            t14 = c.f0();
+            c.putF((pRoot + 0x104u), t14);
         }
-        if (((c.u32((self + 0x670u)) != 0x0u) && (static_cast<int32_t>(c.u16((self + 0x2FEu))) == 871)))
+        if (((c.u32((self + 0x670u)) != 0) && (static_cast<int32_t>(c.u16((self + 0x2FEu))) == 871)))
         {
+            c.unset(o10, 0x10u);
             c.call(0x2DB6B0u, 0x1CA958u, {}); // Getplayer
-            t9 = static_cast<uint32_t>(c.v0());
-            pl = t9;
-            r = (sp + 0xC0u);
-            t10 = c.u32((pl + 0xF0u));
-            t11 = c.u32((c.u32((self + 0x670u)) + 0xF0u));
-            c.putQuad((sp + 0xD0u), vf0);
-            vf4 = c.quad(t10);
-            vf5 = c.quad(t11);
-            vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-            c.putQuad((sp + 0xD0u), vf4);
-            s__4 = (sp + 0xD0u);
-            vf4 = c.quad(s__4);
-            c.putQuad((sp + 0xC0u), vf4);
-            c.putF((sp + 0x40u), c.f32((sp + 0xC0u)));
-            c.putF((sp + 0x48u), c.f32((sp + 0xC8u)));
-            c.putF((sp + 0x44u), 0.0f);
-            out = (sp + 0xD0u);
-            v = (sp + 0x40u);
+            t15 = static_cast<uint32_t>(c.v0());
+            self_9 = c.u32((t15 + 0xF0u));
+            o_3 = c.u32((c.u32((self + 0x670u)) + 0xF0u));
             {
-                c.putQuad(out, vf0);
-                c.call(0x101E28u, 0x1CA9ACu, {I(v)}); // Tramp_001F7DF8_00101E28
-                t12 = c.f0();
-                len_2 = t12;
-                if (flt(0.0f, len_2))
                 {
-                    inv = (fdiv(1.0f, len_2));
-                    c.putF(out, (fmul(c.f32(v), inv)));
-                    c.putF((out + 0x4u), (fmul(c.f32((v + 0x4u)), inv)));
-                    c.putF((out + 0x8u), (fmul(c.f32((v + 0x8u)), inv)));
-                    c.putF((out + 0xCu), c.f32((v + 0xCu)));
+                    c.putQuad(o11, vf0);
+                }
+                vf4 = c.quad(self_9);
+                vf5 = c.quad(o_3);
+                vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                c.putQuad(o11, vf4);
+                {
+                    vf4 = c.quad(o11);
+                    c.putQuad(o10, vf4);
                 }
             }
-            s__5 = (sp + 0xD0u);
-            vf4 = c.quad(s__5);
-            c.putQuad((sp + 0xC0u), vf4);
-            c.putF((sp + 0x40u), c.f32((sp + 0xC0u)));
-            c.putF((sp + 0x44u), c.f32((sp + 0xC4u)));
-            c.putF((sp + 0x48u), c.f32((sp + 0xC8u)));
-            t13 = c.f32((self + 0x680u));
-            vf4 = c.quad((sp + 0x40u));
-            g14 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(t13)));
-            vf5 = hold(_mm_castsi128_ps(g14));
-            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-            c.putQuad((sp + 0x40u), vf4);
-            a = (sp + 0x40u);
-            b_2 = c.u32((c.u32((self + 0x670u)) + 0xF0u));
-            s__6 = a;
-            vf4 = c.quad(s__6);
-            c.putQuad((sp + 0xD0u), vf4);
-            vf4 = c.quad((sp + 0xD0u));
-            vf5 = c.quad(b_2);
-            vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-            c.putQuad((sp + 0xD0u), vf4);
-            s__7 = (sp + 0xD0u);
-            vf4 = c.quad(s__7);
-            c.putQuad((sp + 0xC0u), vf4);
-            d_3 = (sp + 0x30u);
-            if (d_3 != r)
             {
-                c.putF(d_3, c.f32((sp + 0xC0u)));
-                c.putF((d_3 + 0x4u), c.f32((sp + 0xC4u)));
-                c.putF((d_3 + 0x8u), c.f32((sp + 0xC8u)));
+                if (o1 != o10)
+                {
+                    c.putF(o1, c.f32(o10));
+                    c.putF((o1 + 0x4u), c.f32((o10 + 0x4u)));
+                    c.putF((o1 + 0x8u), c.f32((o10 + 0x8u)));
+                }
+                t16 = o1;
             }
-            c.putF((sp + 0x34u), (fadd(c.f32((c.u32((c.u32((self + 0x670u)) + 0xF0u)) + 0x4u)), 1.5f)));
-            c.call(0x1FA010u, 0x1CAAB4u, {I(0x569B70u)}); // cCoreSave_getGameLevel
-            t15 = static_cast<int32_t>(c.v0());
-            switch (t15)
+            c.putF((o1 + 0x4u), 0.0f);
+            c.unset(o12, 0x10u);
             {
-                default:;
+                {
+                    c.putQuad(o13, vf0);
+                }
+                c.call(0x101E28u, 0x1CA9ACu, {I(o1)}); // cVec::magnitude
+                t17 = c.f0();
+                length = t17;
+                if (flt(0.0f, length))
+                {
+                    rate_2 = (fdiv(1.0f, length));
+                    c.putF(o13, (fmul(c.f32(o1), rate_2)));
+                    c.putF((o13 + 0x4u), (fmul(c.f32((o1 + 0x4u)), rate_2)));
+                    c.putF((o13 + 0x8u), (fmul(c.f32((o1 + 0x8u)), rate_2)));
+                    c.putF((o13 + 0xCu), c.f32((o1 + 0xCu)));
+                }
+                {
+                    vf4 = c.quad(o13);
+                    c.putQuad(o12, vf4);
+                }
+            }
+            {
+                if (o1 != o12)
+                {
+                    c.putF(o1, c.f32(o12));
+                    c.putF((o1 + 0x4u), c.f32((o12 + 0x4u)));
+                    c.putF((o1 + 0x8u), c.f32((o12 + 0x8u)));
+                }
+                t18 = o1;
+            }
+            s_4 = c.f32((self + 0x680u));
+            {
+                s_5 = s_4;
+                {
+                    vf4 = c.quad(o1);
+                    g20 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_5)));
+                    vf5 = hold(_mm_castsi128_ps(g20));
+                    vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                    c.putQuad(o1, vf4);
+                }
+                t19 = o1;
+            }
+            o_4 = c.u32((c.u32((self + 0x670u)) + 0xF0u));
+            {
+                {
+                    vf4 = c.quad(o1);
+                    c.putQuad(o15, vf4);
+                }
+                o_5 = o_4;
+                {
+                    vf4 = c.quad(o15);
+                    vf5 = c.quad(o_5);
+                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                    c.putQuad(o15, vf4);
+                    t21 = o15;
+                }
+                {
+                    vf4 = c.quad(t21);
+                    c.putQuad(o14, vf4);
+                }
+            }
+            {
+                if (o0 != o14)
+                {
+                    c.putF(o0, c.f32(o14));
+                    c.putF((o0 + 0x4u), c.f32((o14 + 0x4u)));
+                    c.putF((o0 + 0x8u), c.f32((o14 + 0x8u)));
+                }
+                t22 = o0;
+            }
+            c.putF((o0 + 0x4u), (fadd(c.f32((c.u32((c.u32((self + 0x670u)) + 0xF0u)) + 0x4u)), 1.5f)));
+            c.call(0x1FA010u, 0x1CAAB4u, {I(0x569B70u)}); // cCoreSave::getGameLevel
+            t23 = static_cast<int32_t>(c.v0());
+            switch (t23)
+            {
                 case 1:;
-                k = 0.2f;
+                default:;
+                speed = 0.2f;
                 break;
                 case 2:;
-                k = 0.3f;
+                speed = 0.3f;
                 break;
                 case 3:;
                 case 4:;
-                k = 0.4f;
+                speed = 0.4f;
                 break;
                 case 5:;
-                k = 0.5f;
+                speed = 0.5f;
                 break;
             }
-            t16 = c.u32((self + 0xF0u));
-            c.putQuad((sp + 0xD0u), vf0);
-            vf4 = c.quad((sp + 0x30u));
-            vf5 = c.quad(t16);
-            vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-            c.putQuad((sp + 0xD0u), vf4);
-            s__8 = (sp + 0xD0u);
-            vf4 = c.quad(s__8);
-            c.putQuad((sp + 0xC0u), vf4);
-            c.putF((sp + 0x44u), c.f32((sp + 0xC4u)));
-            c.putF((sp + 0x40u), c.f32((sp + 0xC0u)));
-            c.putF((sp + 0x48u), c.f32((sp + 0xC8u)));
-            k = fmul(k, rate);
-            v_2 = (sp + 0x40u);
+            o_6 = c.u32((self + 0xF0u));
             {
-                c.call(0x1F7E28u, 0x1CAB64u, {I(v_2)}); // capVu0LengthSq
-                t18 = c.f0();
-                t17 = t18;
-                goto end5;
-            }
-        end5:;
-            len = t17;
-            if (flt((fmul(k, k)), len))
-            {
-                out_2 = (sp + 0xD0u);
-                v_3 = (sp + 0x40u);
                 {
-                    c.putQuad(out_2, vf0);
-                    c.call(0x101E28u, 0x1CAB84u, {I(v_3)}); // Tramp_001F7DF8_00101E28
-                    t19 = c.f0();
-                    len_3 = t19;
-                    if (flt(0.0f, len_3))
+                    c.putQuad(o17, vf0);
+                }
+                vf4 = c.quad(o0);
+                vf5 = c.quad(o_6);
+                vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                c.putQuad(o17, vf4);
+                {
+                    vf4 = c.quad(o17);
+                    c.putQuad(o16, vf4);
+                }
+            }
+            {
+                if (o1 != o16)
+                {
+                    c.putF(o1, c.f32(o16));
+                    c.putF((o1 + 0x4u), c.f32((o16 + 0x4u)));
+                    c.putF((o1 + 0x8u), c.f32((o16 + 0x8u)));
+                }
+                t24 = o1;
+            }
+            {
+                c.call(0x1F7E28u, 0x1CAB64u, {I(o1)}); // capVu0LengthSq
+                t26 = c.f0();
+            }
+            if (flt((fmul((fmul(speed, rate)), (fmul(speed, rate)))), t26))
+            {
+                c.unset(o18, 0x10u);
+                {
                     {
-                        inv_2 = (fdiv(1.0f, len_3));
-                        c.putF(out_2, (fmul(c.f32(v_3), inv_2)));
-                        c.putF((out_2 + 0x4u), (fmul(c.f32((v_3 + 0x4u)), inv_2)));
-                        c.putF((out_2 + 0x8u), (fmul(c.f32((v_3 + 0x8u)), inv_2)));
-                        c.putF((out_2 + 0xCu), c.f32((v_3 + 0xCu)));
+                        c.putQuad(o19, vf0);
+                    }
+                    c.call(0x101E28u, 0x1CAB84u, {I(o1)}); // cVec::magnitude
+                    t27 = c.f0();
+                    length_2 = t27;
+                    if (flt(0.0f, length_2))
+                    {
+                        rate_3 = (fdiv(1.0f, length_2));
+                        c.putF(o19, (fmul(c.f32(o1), rate_3)));
+                        c.putF((o19 + 0x4u), (fmul(c.f32((o1 + 0x4u)), rate_3)));
+                        c.putF((o19 + 0x8u), (fmul(c.f32((o1 + 0x8u)), rate_3)));
+                        c.putF((o19 + 0xCu), c.f32((o1 + 0xCu)));
+                    }
+                    {
+                        vf4 = c.quad(o19);
+                        c.putQuad(o18, vf4);
                     }
                 }
-                s__9 = (sp + 0xD0u);
-                vf4 = c.quad(s__9);
-                c.putQuad((sp + 0xC0u), vf4);
-                c.putF((sp + 0x40u), c.f32((sp + 0xC0u)));
-                c.putF((sp + 0x44u), c.f32((sp + 0xC4u)));
-                c.putF((sp + 0x48u), c.f32((sp + 0xC8u)));
-                vf4 = c.quad((sp + 0x40u));
-                g20 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(k)));
-                vf5 = hold(_mm_castsi128_ps(g20));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((sp + 0x40u), vf4);
-                t21 = c.u32((self + 0xF0u));
-                vf4 = c.quad(t21);
-                vf5 = c.quad((sp + 0x40u));
-                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                c.putQuad(t21, vf4);
+                {
+                    if (o1 != o18)
+                    {
+                        c.putF(o1, c.f32(o18));
+                        c.putF((o1 + 0x4u), c.f32((o18 + 0x4u)));
+                        c.putF((o1 + 0x8u), c.f32((o18 + 0x8u)));
+                    }
+                    t28 = o1;
+                }
+                s_6 = (fmul(speed, rate));
+                {
+                    s_7 = s_6;
+                    {
+                        vf4 = c.quad(o1);
+                        g30 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_7)));
+                        vf5 = hold(_mm_castsi128_ps(g30));
+                        vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                        c.putQuad(o1, vf4);
+                    }
+                    t29 = o1;
+                }
+                self_10 = c.u32((self + 0xF0u));
+                {
+                    vf4 = c.quad(self_10);
+                    vf5 = c.quad(o1);
+                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                    c.putQuad(self_10, vf4);
+                    t31 = self_10;
+                }
             }
             else
             {
-                d_4 = c.u32((self + 0xF0u));
-                s_3 = (sp + 0x30u);
+                self_11 = c.u32((self + 0xF0u));
                 {
-                    if (d_4 != s_3)
+                    if (self_11 != o0)
                     {
-                        c.putF(d_4, c.f32(s_3));
-                        c.putF((d_4 + 0x4u), c.f32((s_3 + 0x4u)));
-                        c.putF((d_4 + 0x8u), c.f32((s_3 + 0x8u)));
+                        c.putF(self_11, c.f32(o0));
+                        c.putF((self_11 + 0x4u), c.f32((o0 + 0x4u)));
+                        c.putF((self_11 + 0x8u), c.f32((o0 + 0x8u)));
                     }
+                    t32 = self_11;
                 }
             }
         }
-        c.call(0x1FD988u, 0x1CAC54u, {I(c.u32((self + 0x650u))), I(1)}); // func_001FD988
-        c.put16((c.u32((self + 0x650u)) + 0x46u), 62);
+        c.call(0x1FD988u, 0x1CAC54u, {I(c.u32((self + 0x650u))), I(1u)}); // cDamageUnit::setKind
+        self_12 = c.u32((self + 0x650u));
+        {
+            c.put16((self_12 + 0x46u), static_cast<int16_t>(62));
+        }
         switch (static_cast<int32_t>(c.u16((self + 0x2FEu))))
         {
-            case 876:;
-            case 880:;
-            c.put32((c.u32((self + 0x650u)) + 0x4Cu), 20);
-            break;
             case 871:;
             default:;
             c.put32((c.u32((self + 0x650u)) + 0x4Cu), 20);
             break;
+            case 876:;
+            case 880:;
+            c.put32((c.u32((self + 0x650u)) + 0x4Cu), 20);
+            break;
         }
-        c.call(0x1FD668u, 0x1CAC90u, {I(c.u32((self + 0x650u))), I(1)}); // cDamageUnit_SetDamageCollActive
-        c.call(0x1FD7B0u, 0x1CACA4u, {I(c.u32((self + 0x650u))), I(c.s32((self + 0x654u)))}, {0.5f}); // cDamageUnit_SetDamageCollRadius
-        give_2 = c.u32((self + 0x650u));
-        c.put16((give_2 + 0x44u), 240);
-        c.put32((give_2 + 0x40u), 0);
-        c.call(0x1FD308u, 0x1CACC0u, {I(c.u32((self + 0x650u))), I((self + 0x640u))}); // cDamageGive_SetDmgGiveHitVec
-        c.call(0x292F70u, 0x1CACCCu, {I(0x5864F0u), I(c.u32((self + 0xF0u)))}); // func_00292F70
+        c.call(0x1FD668u, 0x1CAC90u, {I(c.u32((self + 0x650u))), I8(1u)}); // cDamageUnit::SetDamageCollActive
+        c.call(0x1FD7B0u, 0x1CACA4u, {I(c.u32((self + 0x650u))), I(c.s32((self + 0x654u)))}, {0.5f}); // cDamageUnit::SetDamageCollRadius
+        self_13 = c.u32((self + 0x650u));
+        {
+            c.put32((self_13 + 0x40u), 0);
+            c.put16((self_13 + 0x44u), 240);
+        }
+        c.call(0x1FD308u, 0x1CACC0u, {I(c.u32((self + 0x650u))), I((self + 0x640u))}); // cDamageGive::SetDmgGiveHitVec
+        c.call(0x292F70u, 0x1CACCCu, {I(0x5864F0u), I(c.u32((self + 0xF0u)))}); // cEmManage::setOutOfViewMark
         c.putF((self + 0x674u), fsub(c.f32((self + 0x674u)), rate));
         if (fle(c.f32((self + 0x674u)), 0.0f))
         {
-            c.put8((self + 0x2F6u), static_cast<uint8_t>(add(static_cast<int32_t>(c.u8((self + 0x2F6u))), 1)));
+            c.put8((self + 0x2F6u), static_cast<uint8_t>(c.u8((self + 0x2F6u)) + 1));
         }
         break;
         case 4:;
         km_step_into(c, self, (add(static_cast<int32_t>(c.u8((self + 0x2F6u))), 1)));
         c.put8((self + 0x2F6u), static_cast<uint8_t>(c.u8((self + 0x2F6u)) + 1));
         case 5:;
-        if (part != 0x0u)
+        if (pRoot != 0)
         {
-            c.putF((part + 0x104u), fadd(c.f32((part + 0x104u)), (fmul(rate, 1.0471976f))));
-            c.call(0x1F7D48u, 0x1CAD30u, {}, {c.f32((part + 0x104u))}); // Adjust_theta
-            t22 = c.f0();
-            c.putF((part + 0x104u), t22);
+            c.putF((pRoot + 0x104u), fadd(c.f32((pRoot + 0x104u)), (fmul(rate, 1.0471976f))));
+            c.call(0x1F7D48u, 0x1CAD30u, {}, {c.f32((pRoot + 0x104u))}); // Adjust_theta
+            t33 = c.f0();
+            c.putF((pRoot + 0x104u), t33);
         }
-        if (c.u32((self + 0x670u)) != 0x0u)
+        if (c.u32((self + 0x670u)) != 0)
         {
-            c.putQuad((sp + 0xE0u), vf0);
-            c.putQuad((sp + 0x90u), vf0);
-            d_5 = (sp + 0xE0u);
-            s_4 = c.u32((c.u32((self + 0x670u)) + 0xF0u));
             {
-                if (d_5 != s_4)
+                c.putQuad(o20, vf0);
+            }
+            {
+                c.putQuad(o21, vf0);
+            }
+            o_7 = c.u32((c.u32((self + 0x670u)) + 0xF0u));
+            {
+                if (o20 != o_7)
                 {
-                    c.putF(d_5, c.f32(s_4));
-                    c.putF((d_5 + 0x4u), c.f32((s_4 + 0x4u)));
-                    c.putF((d_5 + 0x8u), c.f32((s_4 + 0x8u)));
+                    c.putF(o20, c.f32(o_7));
+                    c.putF((o20 + 0x4u), c.f32((o_7 + 0x4u)));
+                    c.putF((o20 + 0x8u), c.f32((o_7 + 0x8u)));
+                }
+                t34 = o20;
+            }
+            c.putF((o20 + 0x4u), fadd(c.f32((o20 + 0x4u)), 1.5f));
+            o_8 = c.u32((self + 0xF0u));
+            {
+                {
+                    c.putQuad(o23, vf0);
+                }
+                vf4 = c.quad(o20);
+                vf5 = c.quad(o_8);
+                vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                c.putQuad(o23, vf4);
+                {
+                    vf4 = c.quad(o23);
+                    c.putQuad(o22, vf4);
                 }
             }
-            t = (sp + 0x120u);
-            c.putF((sp + 0xE4u), fadd(c.f32((sp + 0xE4u)), 1.5f));
-            t23 = c.u32((self + 0xF0u));
-            c.putQuad((sp + 0x120u), vf0);
-            vf4 = c.quad((sp + 0xE0u));
-            vf5 = c.quad(t23);
-            vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-            c.putQuad((sp + 0x120u), vf4);
-            s__10 = t;
-            vf4 = c.quad(s__10);
-            c.putQuad((sp + 0x110u), vf4);
-            c.putF((sp + 0x90u), c.f32((sp + 0x110u)));
-            c.putF((sp + 0x94u), c.f32((sp + 0x114u)));
-            c.putF((sp + 0x98u), c.f32((sp + 0x118u)));
-            v_4 = (sp + 0x90u);
             {
-                c.call(0x1F7E28u, 0x1CADC8u, {I(v_4)}); // capVu0LengthSq
-                t25 = c.f0();
-                t24 = t25;
-                goto end9;
-            }
-        end9:;
-            len_4 = t24;
-            k_2 = (fmul(rate, 0.5f));
-            if (flt((fmul(k_2, k_2)), len_4))
-            {
-                out_3 = (sp + 0x120u);
-                v_5 = (sp + 0x90u);
+                if (o21 != o22)
                 {
-                    c.putQuad(out_3, vf0);
-                    c.call(0x101E28u, 0x1CADF8u, {I(v_5)}); // Tramp_001F7DF8_00101E28
-                    t26 = c.f0();
-                    len_5 = t26;
-                    if (flt(0.0f, len_5))
+                    c.putF(o21, c.f32(o22));
+                    c.putF((o21 + 0x4u), c.f32((o22 + 0x4u)));
+                    c.putF((o21 + 0x8u), c.f32((o22 + 0x8u)));
+                }
+                t35 = o21;
+            }
+            {
+                c.call(0x1F7E28u, 0x1CADC8u, {I(o21)}); // capVu0LengthSq
+                t37 = c.f0();
+            }
+            distSq = t37;
+            speed_2 = (fmul(rate, 0.5f));
+            if (flt((fmul(speed_2, speed_2)), distSq))
+            {
+                c.unset(o24, 0x10u);
+                {
                     {
-                        inv_3 = (fdiv(1.0f, len_5));
-                        c.putF(out_3, (fmul(c.f32(v_5), inv_3)));
-                        c.putF((out_3 + 0x4u), (fmul(c.f32((v_5 + 0x4u)), inv_3)));
-                        c.putF((out_3 + 0x8u), (fmul(c.f32((v_5 + 0x8u)), inv_3)));
-                        c.putF((out_3 + 0xCu), c.f32((v_5 + 0xCu)));
+                        c.putQuad(o25, vf0);
+                    }
+                    c.call(0x101E28u, 0x1CADF8u, {I(o21)}); // cVec::magnitude
+                    t38 = c.f0();
+                    length_3 = t38;
+                    if (flt(0.0f, length_3))
+                    {
+                        rate_4 = (fdiv(1.0f, length_3));
+                        c.putF(o25, (fmul(c.f32(o21), rate_4)));
+                        c.putF((o25 + 0x4u), (fmul(c.f32((o21 + 0x4u)), rate_4)));
+                        c.putF((o25 + 0x8u), (fmul(c.f32((o21 + 0x8u)), rate_4)));
+                        c.putF((o25 + 0xCu), c.f32((o21 + 0xCu)));
+                    }
+                    {
+                        vf4 = c.quad(o25);
+                        c.putQuad(o24, vf4);
                     }
                 }
-                s__11 = t;
-                vf4 = c.quad(s__11);
-                c.putQuad((sp + 0x110u), vf4);
-                c.putF((sp + 0x90u), c.f32((sp + 0x110u)));
-                c.putF((sp + 0x94u), c.f32((sp + 0x114u)));
-                c.putF((sp + 0x98u), c.f32((sp + 0x118u)));
-                vf4 = c.quad((sp + 0x90u));
-                g27 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(k_2)));
-                vf5 = hold(_mm_castsi128_ps(g27));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((sp + 0x90u), vf4);
-                t28 = c.u32((self + 0xF0u));
-                vf4 = c.quad(t28);
-                vf5 = c.quad((sp + 0x90u));
-                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                c.putQuad(t28, vf4);
+                {
+                    if (o21 != o24)
+                    {
+                        c.putF(o21, c.f32(o24));
+                        c.putF((o21 + 0x4u), c.f32((o24 + 0x4u)));
+                        c.putF((o21 + 0x8u), c.f32((o24 + 0x8u)));
+                    }
+                    t39 = o21;
+                }
+                s_8 = speed_2;
+                {
+                    s_9 = s_8;
+                    {
+                        vf4 = c.quad(o21);
+                        g41 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_9)));
+                        vf5 = hold(_mm_castsi128_ps(g41));
+                        vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                        c.putQuad(o21, vf4);
+                    }
+                    t40 = o21;
+                }
+                self_14 = c.u32((self + 0xF0u));
+                {
+                    vf4 = c.quad(self_14);
+                    vf5 = c.quad(o21);
+                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                    c.putQuad(self_14, vf4);
+                    t42 = self_14;
+                }
             }
             else
             {
-                d_6 = c.u32((self + 0xF0u));
-                s_5 = (sp + 0xE0u);
+                self_15 = c.u32((self + 0xF0u));
                 {
-                    if (d_6 != s_5)
+                    if (self_15 != o20)
                     {
-                        c.putF(d_6, c.f32(s_5));
-                        c.putF((d_6 + 0x4u), c.f32((s_5 + 0x4u)));
-                        c.putF((d_6 + 0x8u), c.f32((s_5 + 0x8u)));
+                        c.putF(self_15, c.f32(o20));
+                        c.putF((self_15 + 0x4u), c.f32((o20 + 0x4u)));
+                        c.putF((self_15 + 0x8u), c.f32((o20 + 0x8u)));
                     }
+                    t43 = self_15;
                 }
             }
         }
-        c.call(0x1FD988u, 0x1CAECCu, {I(c.u32((self + 0x650u))), I(1)}); // func_001FD988
-        c.put16((c.u32((self + 0x650u)) + 0x46u), 68);
+        c.call(0x1FD988u, 0x1CAECCu, {I(c.u32((self + 0x650u))), I(1u)}); // cDamageUnit::setKind
+        self_16 = c.u32((self + 0x650u));
+        {
+            c.put16((self_16 + 0x46u), static_cast<int16_t>(68));
+        }
         switch (static_cast<int32_t>(c.u16((self + 0x2FEu))))
         {
-            case 876:;
-            case 880:;
-            c.put32((c.u32((self + 0x650u)) + 0x4Cu), 20);
-            break;
             case 871:;
             default:;
             c.put32((c.u32((self + 0x650u)) + 0x4Cu), 20);
             break;
+            case 876:;
+            case 880:;
+            c.put32((c.u32((self + 0x650u)) + 0x4Cu), 20);
+            break;
         }
-        c.call(0x1FD668u, 0x1CAF08u, {I(c.u32((self + 0x650u))), I(1)}); // cDamageUnit_SetDamageCollActive
-        c.call(0x1FD7B0u, 0x1CAF1Cu, {I(c.u32((self + 0x650u))), I(c.s32((self + 0x654u)))}, {0.5f}); // cDamageUnit_SetDamageCollRadius
-        give_3 = c.u32((self + 0x650u));
-        c.put16((give_3 + 0x44u), 240);
-        c.put32((give_3 + 0x40u), 0);
-        c.call(0x1FD308u, 0x1CAF38u, {I(c.u32((self + 0x650u))), I((self + 0x640u))}); // cDamageGive_SetDmgGiveHitVec
-        c.call(0x292F70u, 0x1CAF44u, {I(0x5864F0u), I(c.u32((self + 0xF0u)))}); // func_00292F70
+        c.call(0x1FD668u, 0x1CAF08u, {I(c.u32((self + 0x650u))), I8(1u)}); // cDamageUnit::SetDamageCollActive
+        c.call(0x1FD7B0u, 0x1CAF1Cu, {I(c.u32((self + 0x650u))), I(c.s32((self + 0x654u)))}, {0.5f}); // cDamageUnit::SetDamageCollRadius
+        self_17 = c.u32((self + 0x650u));
+        {
+            c.put32((self_17 + 0x40u), 0);
+            c.put16((self_17 + 0x44u), 240);
+        }
+        c.call(0x1FD308u, 0x1CAF38u, {I(c.u32((self + 0x650u))), I((self + 0x640u))}); // cDamageGive::SetDmgGiveHitVec
+        c.call(0x292F70u, 0x1CAF44u, {I(0x5864F0u), I(c.u32((self + 0xF0u)))}); // cEmManage::setOutOfViewMark
         break;
     }
     c.putF((self + 0x678u), fsub(c.f32((self + 0x678u)), rate));
@@ -11304,11 +11479,11 @@ end1:;
         switch (static_cast<int32_t>(c.u16((self + 0x2FEu))))
         {
             case 871:;
-            c.call(0x2CBA48u, 0x1CAFD0u, {I(0x5FEE00u), I(1), I16(30), I(self), I(c.u32((self + 0x670u))), I(0x0u), I(0u), I(0)}); // cSnd_SeCall_2CBA48
+            c.call(0x2CBA48u, 0x1CAFD0u, {I(0x5FEE00u), I(1u), I16(30), I(self), I(c.u32((self + 0x670u))), I(0x0u), I(0u), I(0)}); // cSnd::SeCall
             break;
             case 876:;
             case 880:;
-            c.call(0x2CBA48u, 0x1CB000u, {I(0x5FEE00u), I(0), I16(130), I(self), I(0x0u), I(0x0u), I(0u), I(0)}); // cSnd_SeCall_2CBA48
+            c.call(0x2CBA48u, 0x1CB000u, {I(0x5FEE00u), I(0u), I16(130), I(self), I(0x0u), I(0x0u), I(0u), I(0)}); // cSnd::SeCall
             break;
         }
     }

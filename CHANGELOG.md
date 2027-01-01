@@ -20,6 +20,7 @@ Newest first, one line per change; the code comments say how.
 - Internal: nothing leads to those recompiled functions any more but a save state that was paused in one.
 - Internal: 264 functions we had written from the disassembly now come from no-thanks-bro's decomp.
 - Internal: 5,121 more functions come from no-thanks-bro's decomp, with its names.
+- Internal: 64 more, with our options and 60 FPS rules in them.
 
 ## December 31, 2026
 

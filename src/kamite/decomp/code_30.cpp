@@ -11630,132 +11630,184 @@ done:
     return c.leave();
 }
 
-// ---- edits/30EEE8.c
+// ---- ntb/edits/30EEE8/move.cpp
 
-// Move
+// Move (Move)
 template <class Env>
 bool f30EEE8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x50u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    uint32_t t1{};
+    uint32_t t2{};
+    uint32_t t3{};
+    uint32_t t4{};
+    uint32_t t5{};
+    uint8_t t6{};
+    uint32_t t7{};
+    uint32_t t8{};
     c.put32(0x752D44u, c.s32(0x752CF0u));
     c.put32(0x752CFCu, static_cast<int32_t>(c.u32(0x10000800u)));
-    c.call(0x2B9D58u, 0x30EF34u, {I(0x5E8040u)}); // func_002B9D58
+    c.call(0x2B9D58u, 0x30EF34u, {I(0x5E8040u)}); // cCollisionManager::move
     km_hitbox_collect(c);
     c.put32(0x752CFCu, static_cast<int32_t>(static_cast<uint32_t>(c.s32(0x752CFCu)) - c.u32(0x10000800u)));
-    c.call(0x12E840u, 0x30EF50u, {I(0x5CAE50u)}); // ListOwner_updateFollowFocus
-    c.call(0x2D9BE0u, 0x30EF5Cu, {I(0x61A990u)}); // func_002D9BE0
-    c.call(0x296530u, 0x30EF68u, {I(0x586AF0u)}); // func_00296530
-    c.call(0x2C3500u, 0x30EF70u, {I(c.u32(0x3C2F84u))}); // cScenario_moveFrame
-    c.call(0x138F98u, 0x30EF80u, {I(0x463050u)}); // func_00138F98
-    c.call(0x290250u, 0x30EF8Cu, {I(0x5864F0u)}); // cEmManage_Main
-    c.call(0x2D7560u, 0x30EF98u, {I(0x604700u)}); // cWorldLight_Move
-    c.call(0x1FDFD8u, 0x30EFA4u, {I(0x574380u)}); // func_001FDFD8
+    c.call(0x12E840u, 0x30EF50u, {I(0x5CAE50u)}); // cCollisionScroll::move
+    c.call(0x2D9BE0u, 0x30EF5Cu, {I(0x61A990u)}); // cWorldTime::move
+    c.call(0x296530u, 0x30EF68u, {I(0x586AF0u)}); // cEvent::move
+    c.call(0x2C3500u, 0x30EF70u, {I(c.u32(0x3C2F84u))}); // cScenario::moveBegin
+    c.call(0x138F98u, 0x30EF80u, {I(0x463050u)}); // cCamManager::moveMotCamera
+    c.call(0x290250u, 0x30EF8Cu, {I(0x5864F0u)}); // cEmManage::Main
+    c.call(0x2D7560u, 0x30EF98u, {I(0x604700u)}); // cWorldLight::Move
+    c.call(0x1FDFD8u, 0x30EFA4u, {I(0x574380u)}); // cDamageManage::move
     c.call(0x30F090u, 0x30EFACu, {}); // MoveObj
-    c.call(0x1352F0u, 0x30EFB8u, {I(0x462FC0u)}); // NoOp_1352F0
-    c.call(0x2BF2D0u, 0x30EFC4u, {I(c.u32(0x3C2648u))}); // func_002BF2D0
-    c.call(0x1601D8u, 0x30EFD0u, {I(c.u32(0x3BD930u))}); // func_001601D8
+    c.call(0x1352F0u, 0x30EFB8u, {I(0x462FC0u)}); // cCollisionSolidManage::Move
+    c.call(0x2BF2D0u, 0x30EFC4u, {I(c.u32(0x3C2648u))}); // cSaveLoad::move
+    c.call(0x1601D8u, 0x30EFD0u, {I(c.u32(0x3BD930u))}); // cSubScr::move
     c.call(0x30F228u, 0x30EFD8u, {}); // MoveEffect
-    c.call(0x1FFE10u, 0x30EFE4u, {I(0x583EC0u)}); // func_001FFE10
-    c.call(0x2C3678u, 0x30EFECu, {I(c.u32(0x3C2F84u))}); // cScenario_move
-    c.call(0x138FC8u, 0x30EFF4u, {I(0x463050u)}); // cCamManager_update
-    if (!((c.s32(0x747A78u) & 0x20000) != 0))
+    c.call(0x1FFE10u, 0x30EFE4u, {I(0x583EC0u)}); // cDoor::move
+    c.call(0x2C3678u, 0x30EFECu, {I(c.u32(0x3C2F84u))}); // cScenario::move
+    c.call(0x138FC8u, 0x30EFF4u, {I(0x463050u)}); // cCamManager::move
     {
-        c.call(0x2C5470u, 0x30F018u, {I(0x754C50u)}); // ForwardListEntries_2C5470
+        t6 = static_cast<uint8_t>((c.u32((0x747A78u + static_cast<uint32_t>((17 >> 5)) * 4u)) & static_cast<uint32_t>((shl(1, (static_cast<uint32_t>((17 & 31)) & 31u))))) != 0u);
     }
-    c.call(0x307B28u, 0x30F024u, {I(0x747B20u)}); // func_00307B28
-    c.call(0x2AEFA8u, 0x30F030u, {I(c.u32(0x3C23A4u))}); // cMessage_updateAll
-    c.call(0x140E58u, 0x30F03Cu, {I(c.u32(0x3BD6E8u))}); // func_00140E58
-    c.call(0x1FE748u, 0x30F048u, {I(0x580D20u)}); // func_001FE748
-    c.call(0x1FE748u, 0x30F054u, {I(0x5864E0u)}); // func_001FE748
-    c.call(0x2CA518u, 0x30F060u, {I(0x5FEE00u)}); // InitSubsystemGroup_2CA518
+    if (!(t6 != 0))
+    {
+        c.call(0x2C5470u, 0x30F018u, {I(0x754C50u)}); // cObjPtrArrayWrapper::turnToCamera
+    }
+    c.call(0x307B28u, 0x30F024u, {I(0x747B20u)}); // HideModelMgr::move
+    c.call(0x2AEFA8u, 0x30F030u, {I(c.u32(0x3C23A4u))}); // cMessage::move
+    c.call(0x140E58u, 0x30F03Cu, {I(c.u32(0x3BD6E8u))}); // cCockpit::move
+    c.call(0x1FE748u, 0x30F048u, {I(0x580D20u)}); // cDataManager::move
+    c.call(0x1FE748u, 0x30F054u, {I(0x5864E0u)}); // cDataManager::move
+    c.call(0x2CA518u, 0x30F060u, {I(0x5FEE00u)}); // cSnd::Move
     c.put32(0x752D44u, static_cast<int32_t>(static_cast<uint32_t>(c.s32(0x752D44u)) - c.u32(0x10000800u)));
 done:
     return c.leave();
 }
 
-// ---- edits/30F090.c
+// ---- ntb/edits/30F090/move.cpp
 
-// MoveObj
+// MoveObj (MoveObj)
 template <class Env>
 bool f30F090(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0xA0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t v{};
-    uint32_t it{};
-    uint32_t end{};
-    [[maybe_unused]] uint32_t once0{};
-    uint32_t cur{};
-    uint32_t t1{};
-    uint32_t obj{};
-    uint32_t self{};
-    uint32_t t2{};
-    uint32_t self_2{};
+    uint8_t t1{};
+    uint8_t t2{};
+    uint32_t ppObj{};
     uint32_t t3{};
+    uint32_t self{};
     uint32_t t4{};
+    uint32_t ppEnd{};
+    uint32_t t5{};
+    uint32_t self_2{};
+    uint32_t t6{};
+    [[maybe_unused]] uint32_t once0{};
+    uint32_t t7{};
+    uint32_t pObj{};
+    uint32_t flag{};
+    uint8_t t8{};
+    uint32_t t9{};
+    uint32_t t10{};
+    uint32_t t11{};
+    uint8_t t12{};
+    uint32_t t13{};
+    uint32_t self_3{};
+    uint32_t t14{};
+    uint32_t t15{};
+    uint32_t t16{};
+    uint32_t t17{};
     c.put32(0x752CF8u, static_cast<int32_t>(c.u32(0x10000800u)));
-    if (!((c.s32(0x747A78u) & 0x8000000) != 0))
+    {
+        t1 = static_cast<uint8_t>((c.u32((0x747A78u + static_cast<uint32_t>((27 >> 5)) * 4u)) & static_cast<uint32_t>((shl(1, (static_cast<uint32_t>((27 & 31)) & 31u))))) != 0u);
+    }
+    if (!(t1 != 0))
     {
         c.putF(0x754C48u, 1.0f);
     }
-    if (!((c.s32(0x747A78u) & 0x20000) != 0))
     {
-        v = c.u32(0x754C30u);
-        end = c.u32((v + 0x8u));
-        it = c.u32((v + 0x4u));
+        t2 = static_cast<uint8_t>((c.u32((0x747A78u + static_cast<uint32_t>((17 >> 5)) * 4u)) & static_cast<uint32_t>((shl(1, (static_cast<uint32_t>((17 & 31)) & 31u))))) != 0u);
+    }
+    if (!(t2 != 0))
+    {
+        {
+            self = c.u32(0x754C30u);
+            {
+                t4 = c.u32((self + 0x4u));
+            }
+        }
+        ppObj = t4;
+        {
+            self_2 = c.u32(0x754C30u);
+            {
+                t6 = c.u32((self_2 + 0x8u));
+            }
+        }
+        ppEnd = t6;
         once0 = 0u;
         for (;;)
         {
-            if (!(it != end)) break;
+            if (!(ppObj != ppEnd)) break;
             if (once0 != 0u) c.loop();
             once0 = 1u;
             {
-                t1 = it;
-                it = t1 + 4u;
-                cur = t1;
-                obj = c.u32(cur);
-                if ((c.s32((obj + 0x250u)) & 0x8000) != 0)
+                t7 = ppObj;
+                ppObj = t7 + 4u;
+                pObj = t7;
+                flag = (c.u32(pObj) + 0x250u);
                 {
-                    continue;
+                    t8 = static_cast<uint8_t>((c.u32(flag) & 0x8000u) != 0u);
                 }
-                if ((static_cast<uint32_t>(c.s32((obj + 0x250u))) & 0x80000000u) != 0)
+                if (((!(t8 != 0)) && (!((c.u32((c.u32(pObj) + 0x250u)) & 0x80000000u) != 0))))
                 {
-                    continue;
+                    km_rolling(c, c.u32(pObj));
+                    t9 = c.u32(pObj);
+                    t10 = c.u32((t9 + 0x214u)); // the table of cObj
+                    c.callAt(c.u32((t10 + 0x54u)), 0x30F16Cu, {I(t9 + static_cast<uint32_t>(c.s16((t10 + 0x50u))))}); // Move__4cObj
+                    km_rolling(c, 0x0u);
+                    t11 = c.u32(pObj);
+                    c.put32((t11 + 0x2F0u), static_cast<int32_t>(static_cast<uint32_t>(c.s32((t11 + 0x2F0u))) & 0xFFFFFFFCu));
                 }
-                km_rolling(c, obj);
-                self = obj;
-                {
-                    t2 = c.u32((self + 0x214u));
-                    goto end1;
-                }
-            end1:;
-                self_2 = obj;
-                {
-                    t3 = c.u32((self_2 + 0x214u));
-                    goto end2;
-                }
-            end2:;
-                c.callAt(c.u32((t2 + 0x54u)), 0x30F16Cu, {I((obj + static_cast<uint32_t>(static_cast<int32_t>(c.s16((t3 + 0x50u))))))});
-                km_rolling(c, 0x0u);
-                t4 = c.u32(cur);
-                c.put32((t4 + 0x2F0u), c.u32((t4 + 0x2F0u)) & 0xFFFFFFFCu);
             }
         }
     }
-    if (!((c.s32(0x747A78u) & 0x8000000) != 0))
     {
-        c.call(0x2C53C8u, 0x30F1A4u, {I(0x754C38u)}); // cScrArray_move
+        t12 = static_cast<uint8_t>((c.u32((0x747A78u + static_cast<uint32_t>((27 >> 5)) * 4u)) & static_cast<uint32_t>((shl(1, (static_cast<uint32_t>((27 & 31)) & 31u))))) != 0u);
+    }
+    if (!(t12 != 0))
+    {
+        c.call(0x2C53C8u, 0x30F1A4u, {I(0x754C38u)}); // cScrArray::move
     }
     c.put32(0x752CF8u, static_cast<int32_t>(static_cast<uint32_t>(c.s32(0x752CF8u)) - c.u32(0x10000800u)));
-    c.call(0x2E0DA8u, 0x30F1F4u, {I(100), I(124), I(0), I(4), I(0x450AF8u), I((c.u32(0x754C30u) != 0 ? (static_cast<int32_t>(c.u32((c.u32(0x754C30u) + 0x8u)) - c.u32((c.u32(0x754C30u) + 0x4u))) / 4) : 0))}); // printf_2E0DA8
+    {
+        if (c.u32(0x754C30u) != 0)
+        {
+            self_3 = c.u32(0x754C30u);
+            {
+                {
+                    t15 = c.u32((self_3 + 0x8u));
+                }
+                {
+                    t16 = c.u32((self_3 + 0x4u));
+                }
+                t14 = static_cast<uint32_t>((static_cast<int32_t>(t15 - t16) >> 2));
+            }
+            t17 = t14;
+        }
+        else
+        {
+            t17 = 0u;
+        }
+    }
+    c.call(0x2E0DA8u, 0x30F1F4u, {I(100), I(124), I(0), I(4), I(0x450AF8u), I(t17)}); // printf
 done:
     return c.leave();
 }
 
-// ---- edits/30F228.c
+// ---- ntb/edits/30F228/move.cpp
 
-// MoveEffect
+// MoveEffect (MoveEffect)
 template <class Env>
 bool f30F228(Env &env, R5900Context *ctx)
 {
@@ -11765,16 +11817,16 @@ bool f30F228(Env &env, R5900Context *ctx)
     float t2{};
     c.put32(0x752D00u, static_cast<int32_t>(c.u32(0x10000800u)));
     c.put32(0x3C3BB8u, 0);
-    t1 = km_effect_rate(c, c.f32(0x741DC0u), (c.s32(0x747A84u) & 0x20000));
+    t1 = km_effect_rate(c, c.f32(0x741DC0u), static_cast<int32_t>((c.u32(0x747A84u) & 0x20000u)));
     c.putF(0x741DC0u, t1);
-    if (!((c.s32(0x747A78u) & 0x10000000) != 0))
+    if (!((c.u32(0x747A78u) & 0x10000000u) != 0))
     {
         c.call(0x300628u, 0x30F26Cu, {}); // MoveEmitter
         c.call(0x2FB0E8u, 0x30F274u, {}); // MoveEsp
         t2 = km_per_update(c);
         c.putF(0x741DC0u, t2);
     }
-    c.put32(0x752D00u, static_cast<int32_t>(static_cast<uint32_t>(c.s32(0x752D00u)) - c.u32(0x10000800u)));
+    c.put32(0x752D00u, static_cast<int32_t>((static_cast<uint32_t>(c.s32(0x752D00u)) - c.u32(0x10000800u))));
 done:
     return c.leave();
 }
@@ -13395,29 +13447,27 @@ done:
     return c.leave();
 }
 
-// ---- edits/30FE68.c
+// ---- ntb/edits/30FE68/dbObj.cpp
 
-// func_0030FE68
+// newObjData (func_0030FE68)
 template <class Env>
 bool f30FE68(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x50u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t id{};
-    int32_t dataId{};
-    uint32_t obj{};
-    uint32_t d{};
-    uint32_t r{};
+    uint32_t id{};
+    uint32_t id2{};
+    uint32_t pObj{};
     int32_t t1{};
     uint32_t t2{};
     uint32_t t3{};
-    int32_t t4{};
-    int32_t t5{};
-    int32_t t6{};
-    int32_t t7{};
-    int32_t t8{};
-    int32_t t9{};
-    int32_t t10{};
+    uint32_t t4{};
+    uint32_t t5{};
+    uint32_t t6{};
+    uint32_t t7{};
+    uint32_t t8{};
+    uint32_t t9{};
+    uint32_t t10{};
     uint32_t t11{};
     uint32_t t12{};
     uint32_t t13{};
@@ -13476,7 +13526,7 @@ bool f30FE68(Env &env, R5900Context *ctx)
     uint32_t t66{};
     uint32_t t67{};
     uint32_t t68{};
-    int32_t t69{};
+    uint32_t t69{};
     uint32_t t70{};
     uint32_t t71{};
     uint32_t t72{};
@@ -14006,3126 +14056,3135 @@ bool f30FE68(Env &env, R5900Context *ctx)
     uint32_t t596{};
     uint32_t t597{};
     uint32_t t598{};
-    int32_t t599{};
+    uint32_t t599{};
     uint32_t t600{};
     uint32_t t601{};
     uint32_t t602{};
     uint32_t t603{};
     uint32_t t604{};
     uint32_t result{};
-    int32_t t605{};
-    uint32_t t606{};
+    uint32_t pObj_2{};
+    uint32_t id_2{};
+    uint32_t id2_2{};
+    uint32_t t605{};
+    uint32_t pData{};
+    int32_t t606{};
     uint32_t t607{};
-    int32_t d_2{};
-    int32_t t608{};
-    uint32_t t609{};
+    uint32_t t608{};
+    uint32_t id_3{};
+    uint8_t t609{};
     uint32_t t610{};
-    id = static_cast<int32_t>(c.arg(0));
-    dataId = static_cast<int32_t>(c.arg(1));
-    t1 = km_object_class(c, id);
+    uint32_t t611{};
+    id = static_cast<uint32_t>(c.arg(0));
+    id2 = static_cast<uint32_t>(c.arg(1));
+    t1 = km_object_class(c, static_cast<int32_t>(id));
     switch (t1)
     {
-        case 0xFFFF:;
-        obj = 0x0u;
-        break;
         case 0:;
-        c.call(0x312E88u, 0x311A70u, {}); // func_00312E88
+        c.call(0x312E88u, 0x311A70u, {}); // newScr
         t2 = static_cast<uint32_t>(c.v0());
-        obj = t2;
+        pObj = t2;
         break;
         case 256:;
-        c.call(0x312F00u, 0x311A80u, {}); // AllocAndInitSystem_312F00
+        c.call(0x312F00u, 0x311A80u, {}); // newObj
         t3 = static_cast<uint32_t>(c.v0());
-        obj = t3;
+        pObj = t3;
         break;
         case 257:;
-        c.call(0x312F70u, 0x311A90u, {}); // ObjFactory_create101
-        t4 = static_cast<int32_t>(c.v0());
-        obj = static_cast<uint32_t>(t4);
+        c.call(0x312F70u, 0x311A90u, {}); // newObj
+        t4 = static_cast<uint32_t>(c.v0());
+        pObj = t4;
         break;
         case 259:;
-        c.call(0x313030u, 0x311AA0u, {}); // ObjFactory_create103
-        t5 = static_cast<int32_t>(c.v0());
-        obj = static_cast<uint32_t>(t5);
-        break;
-        case 634:;
-        c.call(0x313150u, 0x311AB0u, {}); // ObjFactory_create27A
-        t6 = static_cast<int32_t>(c.v0());
-        obj = static_cast<uint32_t>(t6);
-        break;
-        case 530:;
-        c.call(0x313210u, 0x311AC0u, {}); // ObjFactory_create212
-        t7 = static_cast<int32_t>(c.v0());
-        obj = static_cast<uint32_t>(t7);
-        break;
-        case 595:;
-        c.call(0x3132D0u, 0x311AD0u, {}); // ObjFactory_create253
-        t8 = static_cast<int32_t>(c.v0());
-        obj = static_cast<uint32_t>(t8);
-        break;
-        case 599:;
-        c.call(0x313390u, 0x311AE0u, {}); // ObjFactory_create257
-        t9 = static_cast<int32_t>(c.v0());
-        obj = static_cast<uint32_t>(t9);
-        break;
-        case 601:;
-        c.call(0x313390u, 0x311AE0u, {}); // ObjFactory_create257
-        t10 = static_cast<int32_t>(c.v0());
-        obj = static_cast<uint32_t>(t10);
+        c.call(0x313030u, 0x311AA0u, {}); // newObj
+        t5 = static_cast<uint32_t>(c.v0());
+        pObj = t5;
         break;
         case 512:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t11 = static_cast<uint32_t>(c.v0());
-        obj = t11;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t6 = static_cast<uint32_t>(c.v0());
+        pObj = t6;
         break;
         case 513:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t12 = static_cast<uint32_t>(c.v0());
-        obj = t12;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t7 = static_cast<uint32_t>(c.v0());
+        pObj = t7;
         break;
         case 514:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t13 = static_cast<uint32_t>(c.v0());
-        obj = t13;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t8 = static_cast<uint32_t>(c.v0());
+        pObj = t8;
         break;
         case 515:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t14 = static_cast<uint32_t>(c.v0());
-        obj = t14;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t9 = static_cast<uint32_t>(c.v0());
+        pObj = t9;
         break;
         case 516:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t15 = static_cast<uint32_t>(c.v0());
-        obj = t15;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t10 = static_cast<uint32_t>(c.v0());
+        pObj = t10;
         break;
         case 517:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t16 = static_cast<uint32_t>(c.v0());
-        obj = t16;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t11 = static_cast<uint32_t>(c.v0());
+        pObj = t11;
         break;
         case 518:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t17 = static_cast<uint32_t>(c.v0());
-        obj = t17;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t12 = static_cast<uint32_t>(c.v0());
+        pObj = t12;
         break;
         case 519:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t18 = static_cast<uint32_t>(c.v0());
-        obj = t18;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t13 = static_cast<uint32_t>(c.v0());
+        pObj = t13;
         break;
         case 520:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t19 = static_cast<uint32_t>(c.v0());
-        obj = t19;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t14 = static_cast<uint32_t>(c.v0());
+        pObj = t14;
         break;
         case 521:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t20 = static_cast<uint32_t>(c.v0());
-        obj = t20;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t15 = static_cast<uint32_t>(c.v0());
+        pObj = t15;
         break;
         case 522:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t21 = static_cast<uint32_t>(c.v0());
-        obj = t21;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t16 = static_cast<uint32_t>(c.v0());
+        pObj = t16;
         break;
         case 523:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t22 = static_cast<uint32_t>(c.v0());
-        obj = t22;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t17 = static_cast<uint32_t>(c.v0());
+        pObj = t17;
         break;
         case 524:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t23 = static_cast<uint32_t>(c.v0());
-        obj = t23;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t18 = static_cast<uint32_t>(c.v0());
+        pObj = t18;
         break;
         case 525:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t24 = static_cast<uint32_t>(c.v0());
-        obj = t24;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t19 = static_cast<uint32_t>(c.v0());
+        pObj = t19;
         break;
         case 526:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t25 = static_cast<uint32_t>(c.v0());
-        obj = t25;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t20 = static_cast<uint32_t>(c.v0());
+        pObj = t20;
         break;
         case 527:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t26 = static_cast<uint32_t>(c.v0());
-        obj = t26;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t21 = static_cast<uint32_t>(c.v0());
+        pObj = t21;
         break;
         case 528:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t27 = static_cast<uint32_t>(c.v0());
-        obj = t27;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t22 = static_cast<uint32_t>(c.v0());
+        pObj = t22;
         break;
         case 529:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t28 = static_cast<uint32_t>(c.v0());
-        obj = t28;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t23 = static_cast<uint32_t>(c.v0());
+        pObj = t23;
         break;
         case 531:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t29 = static_cast<uint32_t>(c.v0());
-        obj = t29;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t24 = static_cast<uint32_t>(c.v0());
+        pObj = t24;
         break;
         case 532:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t30 = static_cast<uint32_t>(c.v0());
-        obj = t30;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t25 = static_cast<uint32_t>(c.v0());
+        pObj = t25;
         break;
         case 533:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t31 = static_cast<uint32_t>(c.v0());
-        obj = t31;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t26 = static_cast<uint32_t>(c.v0());
+        pObj = t26;
         break;
         case 534:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t32 = static_cast<uint32_t>(c.v0());
-        obj = t32;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t27 = static_cast<uint32_t>(c.v0());
+        pObj = t27;
         break;
         case 535:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t33 = static_cast<uint32_t>(c.v0());
-        obj = t33;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t28 = static_cast<uint32_t>(c.v0());
+        pObj = t28;
         break;
         case 536:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t34 = static_cast<uint32_t>(c.v0());
-        obj = t34;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t29 = static_cast<uint32_t>(c.v0());
+        pObj = t29;
         break;
         case 538:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t35 = static_cast<uint32_t>(c.v0());
-        obj = t35;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t30 = static_cast<uint32_t>(c.v0());
+        pObj = t30;
         break;
         case 539:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t36 = static_cast<uint32_t>(c.v0());
-        obj = t36;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t31 = static_cast<uint32_t>(c.v0());
+        pObj = t31;
         break;
         case 540:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t37 = static_cast<uint32_t>(c.v0());
-        obj = t37;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t32 = static_cast<uint32_t>(c.v0());
+        pObj = t32;
         break;
         case 541:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t38 = static_cast<uint32_t>(c.v0());
-        obj = t38;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t33 = static_cast<uint32_t>(c.v0());
+        pObj = t33;
         break;
         case 542:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t39 = static_cast<uint32_t>(c.v0());
-        obj = t39;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t34 = static_cast<uint32_t>(c.v0());
+        pObj = t34;
         break;
         case 543:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t40 = static_cast<uint32_t>(c.v0());
-        obj = t40;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t35 = static_cast<uint32_t>(c.v0());
+        pObj = t35;
         break;
         case 544:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t41 = static_cast<uint32_t>(c.v0());
-        obj = t41;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t36 = static_cast<uint32_t>(c.v0());
+        pObj = t36;
         break;
         case 547:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t42 = static_cast<uint32_t>(c.v0());
-        obj = t42;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t37 = static_cast<uint32_t>(c.v0());
+        pObj = t37;
         break;
         case 548:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t43 = static_cast<uint32_t>(c.v0());
-        obj = t43;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t38 = static_cast<uint32_t>(c.v0());
+        pObj = t38;
         break;
         case 549:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t44 = static_cast<uint32_t>(c.v0());
-        obj = t44;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t39 = static_cast<uint32_t>(c.v0());
+        pObj = t39;
         break;
         case 570:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t45 = static_cast<uint32_t>(c.v0());
-        obj = t45;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t40 = static_cast<uint32_t>(c.v0());
+        pObj = t40;
         break;
         case 571:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t46 = static_cast<uint32_t>(c.v0());
-        obj = t46;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t41 = static_cast<uint32_t>(c.v0());
+        pObj = t41;
         break;
         case 576:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t47 = static_cast<uint32_t>(c.v0());
-        obj = t47;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t42 = static_cast<uint32_t>(c.v0());
+        pObj = t42;
         break;
         case 577:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t48 = static_cast<uint32_t>(c.v0());
-        obj = t48;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t43 = static_cast<uint32_t>(c.v0());
+        pObj = t43;
         break;
         case 578:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t49 = static_cast<uint32_t>(c.v0());
-        obj = t49;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t44 = static_cast<uint32_t>(c.v0());
+        pObj = t44;
         break;
         case 579:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t50 = static_cast<uint32_t>(c.v0());
-        obj = t50;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t45 = static_cast<uint32_t>(c.v0());
+        pObj = t45;
         break;
         case 580:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t51 = static_cast<uint32_t>(c.v0());
-        obj = t51;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t46 = static_cast<uint32_t>(c.v0());
+        pObj = t46;
         break;
         case 582:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t52 = static_cast<uint32_t>(c.v0());
-        obj = t52;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t47 = static_cast<uint32_t>(c.v0());
+        pObj = t47;
         break;
         case 583:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t53 = static_cast<uint32_t>(c.v0());
-        obj = t53;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t48 = static_cast<uint32_t>(c.v0());
+        pObj = t48;
         break;
         case 591:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t54 = static_cast<uint32_t>(c.v0());
-        obj = t54;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t49 = static_cast<uint32_t>(c.v0());
+        pObj = t49;
         break;
         case 594:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t55 = static_cast<uint32_t>(c.v0());
-        obj = t55;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t50 = static_cast<uint32_t>(c.v0());
+        pObj = t50;
         break;
         case 598:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t56 = static_cast<uint32_t>(c.v0());
-        obj = t56;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t51 = static_cast<uint32_t>(c.v0());
+        pObj = t51;
         break;
         case 600:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t57 = static_cast<uint32_t>(c.v0());
-        obj = t57;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t52 = static_cast<uint32_t>(c.v0());
+        pObj = t52;
         break;
         case 602:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t58 = static_cast<uint32_t>(c.v0());
-        obj = t58;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t53 = static_cast<uint32_t>(c.v0());
+        pObj = t53;
         break;
         case 608:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t59 = static_cast<uint32_t>(c.v0());
-        obj = t59;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t54 = static_cast<uint32_t>(c.v0());
+        pObj = t54;
         break;
         case 612:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t60 = static_cast<uint32_t>(c.v0());
-        obj = t60;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t55 = static_cast<uint32_t>(c.v0());
+        pObj = t55;
         break;
         case 613:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t61 = static_cast<uint32_t>(c.v0());
-        obj = t61;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t56 = static_cast<uint32_t>(c.v0());
+        pObj = t56;
         break;
         case 618:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t62 = static_cast<uint32_t>(c.v0());
-        obj = t62;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t57 = static_cast<uint32_t>(c.v0());
+        pObj = t57;
         break;
         case 624:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t63 = static_cast<uint32_t>(c.v0());
-        obj = t63;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t58 = static_cast<uint32_t>(c.v0());
+        pObj = t58;
         break;
         case 629:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t64 = static_cast<uint32_t>(c.v0());
-        obj = t64;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t59 = static_cast<uint32_t>(c.v0());
+        pObj = t59;
         break;
         case 630:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t65 = static_cast<uint32_t>(c.v0());
-        obj = t65;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t60 = static_cast<uint32_t>(c.v0());
+        pObj = t60;
         break;
         case 632:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
-        t66 = static_cast<uint32_t>(c.v0());
-        obj = t66;
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t61 = static_cast<uint32_t>(c.v0());
+        pObj = t61;
         break;
         case 633:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
+        t62 = static_cast<uint32_t>(c.v0());
+        pObj = t62;
+        break;
+        case 634:;
+        c.call(0x313150u, 0x311AB0u, {}); // newEm
+        t63 = static_cast<uint32_t>(c.v0());
+        pObj = t63;
+        break;
+        case 530:;
+        c.call(0x313210u, 0x311AC0u, {}); // newEm
+        t64 = static_cast<uint32_t>(c.v0());
+        pObj = t64;
+        break;
+        case 595:;
+        c.call(0x3132D0u, 0x311AD0u, {}); // newEm
+        t65 = static_cast<uint32_t>(c.v0());
+        pObj = t65;
+        break;
+        case 599:;
+        c.call(0x313390u, 0x311AE0u, {}); // newEm
+        t66 = static_cast<uint32_t>(c.v0());
+        pObj = t66;
+        break;
+        case 601:;
+        c.call(0x313390u, 0x311AE0u, {}); // newEm
         t67 = static_cast<uint32_t>(c.v0());
-        obj = t67;
+        pObj = t67;
         break;
         case 638:;
-        c.call(0x3130E0u, 0x311AF0u, {}); // AllocZeroedAndInit_3130E0
+        c.call(0x3130E0u, 0x311AF0u, {}); // newEm
         t68 = static_cast<uint32_t>(c.v0());
-        obj = t68;
+        pObj = t68;
         break;
         case 639:;
-        c.call(0x313450u, 0x311B00u, {}); // ObjFactory_create27F
-        t69 = static_cast<int32_t>(c.v0());
-        obj = static_cast<uint32_t>(t69);
+        c.call(0x313450u, 0x311B00u, {}); // newEm
+        t69 = static_cast<uint32_t>(c.v0());
+        pObj = t69;
         break;
         case 560:;
-        c.call(0x313510u, 0x311B10u, {}); // AllocAndInitObjVtable_313510
+        c.call(0x313510u, 0x311B10u, {}); // newEm
         t70 = static_cast<uint32_t>(c.v0());
-        obj = t70;
+        pObj = t70;
         break;
         case 561:;
-        c.call(0x313580u, 0x311B20u, {}); // AllocAndSetupObj_313580
+        c.call(0x313580u, 0x311B20u, {}); // newEm
         t71 = static_cast<uint32_t>(c.v0());
-        obj = t71;
+        pObj = t71;
         break;
         case 562:;
-        c.call(0x313580u, 0x311B20u, {}); // AllocAndSetupObj_313580
+        c.call(0x313580u, 0x311B20u, {}); // newEm
         t72 = static_cast<uint32_t>(c.v0());
-        obj = t72;
+        pObj = t72;
         break;
         case 611:;
-        c.call(0x3135F0u, 0x311B30u, {}); // AllocZeroedAndInitVtable_3135F0
+        c.call(0x3135F0u, 0x311B30u, {}); // newEm
         t73 = static_cast<uint32_t>(c.v0());
-        obj = t73;
+        pObj = t73;
         break;
         case 614:;
-        c.call(0x313660u, 0x311B40u, {}); // AllocZeroedAndSetupObj_313660
+        c.call(0x313660u, 0x311B40u, {}); // newEm
         t74 = static_cast<uint32_t>(c.v0());
-        obj = t74;
+        pObj = t74;
         break;
         case 619:;
-        c.call(0x3136D0u, 0x311B50u, {}); // AllocAndInitObjVtableFull_3136D0
+        c.call(0x3136D0u, 0x311B50u, {}); // newEm
         t75 = static_cast<uint32_t>(c.v0());
-        obj = t75;
+        pObj = t75;
         break;
         case 620:;
-        c.call(0x313740u, 0x311B60u, {}); // ForwardInitBuffer_313740
+        c.call(0x313740u, 0x311B60u, {}); // newEm
         t76 = static_cast<uint32_t>(c.v0());
-        obj = t76;
+        pObj = t76;
         break;
         case 575:;
-        c.call(0x3137B0u, 0x311B70u, {}); // ForwardInitVtable214Buffer_3137B0
+        c.call(0x3137B0u, 0x311B70u, {}); // newEm
         t77 = static_cast<uint32_t>(c.v0());
-        obj = t77;
-        break;
-        case 677:;
-        c.call(0x313890u, 0x311B80u, {}); // ForwardInitBuffer_313890
-        t78 = static_cast<uint32_t>(c.v0());
-        obj = t78;
-        break;
-        case 678:;
-        c.call(0x313900u, 0x311B90u, {}); // ForwardInitObj28B0Buffer_313900
-        t79 = static_cast<uint32_t>(c.v0());
-        obj = t79;
+        pObj = t77;
         break;
         case 674:;
-        c.call(0x313820u, 0x311BA0u, {}); // ForwardInitBuffer_313820
-        t80 = static_cast<uint32_t>(c.v0());
-        obj = t80;
+        c.call(0x313820u, 0x311BA0u, {}); // newEm
+        t78 = static_cast<uint32_t>(c.v0());
+        pObj = t78;
         break;
         case 675:;
-        c.call(0x313820u, 0x311BA0u, {}); // ForwardInitBuffer_313820
-        t81 = static_cast<uint32_t>(c.v0());
-        obj = t81;
+        c.call(0x313820u, 0x311BA0u, {}); // newEm
+        t79 = static_cast<uint32_t>(c.v0());
+        pObj = t79;
         break;
         case 676:;
-        c.call(0x313820u, 0x311BA0u, {}); // ForwardInitBuffer_313820
+        c.call(0x313820u, 0x311BA0u, {}); // newEm
+        t80 = static_cast<uint32_t>(c.v0());
+        pObj = t80;
+        break;
+        case 677:;
+        c.call(0x313890u, 0x311B80u, {}); // newEm
+        t81 = static_cast<uint32_t>(c.v0());
+        pObj = t81;
+        break;
+        case 678:;
+        c.call(0x313900u, 0x311B90u, {}); // newEm
         t82 = static_cast<uint32_t>(c.v0());
-        obj = t82;
+        pObj = t82;
         break;
         case 679:;
-        c.call(0x313820u, 0x311BA0u, {}); // ForwardInitBuffer_313820
+        c.call(0x313820u, 0x311BA0u, {}); // newEm
         t83 = static_cast<uint32_t>(c.v0());
-        obj = t83;
+        pObj = t83;
         break;
         case 680:;
-        c.call(0x313820u, 0x311BA0u, {}); // ForwardInitBuffer_313820
+        c.call(0x313820u, 0x311BA0u, {}); // newEm
         t84 = static_cast<uint32_t>(c.v0());
-        obj = t84;
+        pObj = t84;
         break;
         case 681:;
-        c.call(0x313820u, 0x311BA0u, {}); // ForwardInitBuffer_313820
+        c.call(0x313820u, 0x311BA0u, {}); // newEm
         t85 = static_cast<uint32_t>(c.v0());
-        obj = t85;
+        pObj = t85;
         break;
         case 685:;
-        c.call(0x313970u, 0x311BB0u, {}); // ForwardSetupBuffer_28E018_313970
+        c.call(0x313970u, 0x311BB0u, {}); // newEm
         t86 = static_cast<uint32_t>(c.v0());
-        obj = t86;
-        break;
-        case 768:;
-        c.call(0x313A60u, 0x311BC0u, {}); // ForwardInitBuffer_313A60
-        t87 = static_cast<uint32_t>(c.v0());
-        obj = t87;
-        break;
-        case 769:;
-        c.call(0x313AD0u, 0x311BD0u, {}); // ForwardInitBuffer_313AD0
-        t88 = static_cast<uint32_t>(c.v0());
-        obj = t88;
-        break;
-        case 770:;
-        c.call(0x313B40u, 0x311BE0u, {}); // ForwardInitBuffer_313B40
-        t89 = static_cast<uint32_t>(c.v0());
-        obj = t89;
-        break;
-        case 771:;
-        c.call(0x313BB0u, 0x311BF0u, {}); // ForwardInitBuffer_313BB0
-        t90 = static_cast<uint32_t>(c.v0());
-        obj = t90;
-        break;
-        case 772:;
-        c.call(0x313C20u, 0x311C00u, {}); // ForwardInitBuffer_313C20
-        t91 = static_cast<uint32_t>(c.v0());
-        obj = t91;
-        break;
-        case 773:;
-        c.call(0x313C90u, 0x311C10u, {}); // ForwardInitBuffer_313C90
-        t92 = static_cast<uint32_t>(c.v0());
-        obj = t92;
-        break;
-        case 774:;
-        c.call(0x313D00u, 0x311C20u, {}); // ForwardInitBuffer_313D00
-        t93 = static_cast<uint32_t>(c.v0());
-        obj = t93;
-        break;
-        case 775:;
-        c.call(0x313D70u, 0x311C30u, {}); // ForwardInitBuffer_313D70
-        t94 = static_cast<uint32_t>(c.v0());
-        obj = t94;
-        break;
-        case 776:;
-        c.call(0x313DE0u, 0x311C40u, {}); // ForwardInitBuffer_313DE0
-        t95 = static_cast<uint32_t>(c.v0());
-        obj = t95;
-        break;
-        case 777:;
-        c.call(0x313E50u, 0x311C50u, {}); // AllocZeroedBlock_313E50
-        t96 = static_cast<uint32_t>(c.v0());
-        obj = t96;
-        break;
-        case 778:;
-        c.call(0x313EC0u, 0x311C60u, {}); // ForwardInitBuffer_313EC0
-        t97 = static_cast<uint32_t>(c.v0());
-        obj = t97;
-        break;
-        case 779:;
-        c.call(0x313F30u, 0x311C70u, {}); // ForwardInitBuffer_313F30
-        t98 = static_cast<uint32_t>(c.v0());
-        obj = t98;
-        break;
-        case 780:;
-        c.call(0x313FA0u, 0x311C80u, {}); // ForwardInitBuffer_313FA0
-        t99 = static_cast<uint32_t>(c.v0());
-        obj = t99;
-        break;
-        case 781:;
-        c.call(0x314010u, 0x311C90u, {}); // ForwardInitBuffer_314010
-        t100 = static_cast<uint32_t>(c.v0());
-        obj = t100;
-        break;
-        case 782:;
-        c.call(0x314080u, 0x311CA0u, {}); // ForwardInitBuffer_314080
-        t101 = static_cast<uint32_t>(c.v0());
-        obj = t101;
-        break;
-        case 783:;
-        c.call(0x3140F0u, 0x311CB0u, {}); // ForwardInitBuffer_3140F0
-        t102 = static_cast<uint32_t>(c.v0());
-        obj = t102;
-        break;
-        case 784:;
-        c.call(0x314160u, 0x311CC0u, {}); // ForwardInitBuffer_314160
-        t103 = static_cast<uint32_t>(c.v0());
-        obj = t103;
-        break;
-        case 785:;
-        c.call(0x3141D0u, 0x311CD0u, {}); // ForwardInitBuffer_3141D0
-        t104 = static_cast<uint32_t>(c.v0());
-        obj = t104;
-        break;
-        case 786:;
-        c.call(0x314240u, 0x311CE0u, {}); // ForwardInitBuffer_314240
-        t105 = static_cast<uint32_t>(c.v0());
-        obj = t105;
-        break;
-        case 787:;
-        c.call(0x3142B0u, 0x311CF0u, {}); // ForwardInitBuffer_3142B0
-        t106 = static_cast<uint32_t>(c.v0());
-        obj = t106;
-        break;
-        case 788:;
-        c.call(0x314320u, 0x311D00u, {}); // ForwardInitBuffer_314320
-        t107 = static_cast<uint32_t>(c.v0());
-        obj = t107;
-        break;
-        case 791:;
-        c.call(0x314400u, 0x311D10u, {}); // ForwardInitBuffer_314400
-        t108 = static_cast<uint32_t>(c.v0());
-        obj = t108;
-        break;
-        case 792:;
-        c.call(0x314470u, 0x311D20u, {}); // ForwardInitBuffer_314470
-        t109 = static_cast<uint32_t>(c.v0());
-        obj = t109;
-        break;
-        case 793:;
-        c.call(0x3144E0u, 0x311D30u, {}); // ForwardInitBuffer_3144E0
-        t110 = static_cast<uint32_t>(c.v0());
-        obj = t110;
-        break;
-        case 794:;
-        c.call(0x314550u, 0x311D40u, {}); // ForwardInitBuffer_314550
-        t111 = static_cast<uint32_t>(c.v0());
-        obj = t111;
-        break;
-        case 795:;
-        c.call(0x3145C0u, 0x311D50u, {}); // ForwardInitBuffer_3145C0
-        t112 = static_cast<uint32_t>(c.v0());
-        obj = t112;
-        break;
-        case 796:;
-        c.call(0x314630u, 0x311D60u, {}); // ForwardInitBuffer_314630
-        t113 = static_cast<uint32_t>(c.v0());
-        obj = t113;
-        break;
-        case 797:;
-        c.call(0x3146A0u, 0x311D70u, {}); // ForwardInitBuffer_3146A0
-        t114 = static_cast<uint32_t>(c.v0());
-        obj = t114;
-        break;
-        case 798:;
-        c.call(0x314710u, 0x311D80u, {}); // ForwardInitBuffer_314710
-        t115 = static_cast<uint32_t>(c.v0());
-        obj = t115;
-        break;
-        case 799:;
-        c.call(0x314780u, 0x311D90u, {}); // ForwardInitBuffer_314780
-        t116 = static_cast<uint32_t>(c.v0());
-        obj = t116;
-        break;
-        case 800:;
-        c.call(0x3147F0u, 0x311DA0u, {}); // ForwardInitBuffer_3147F0
-        t117 = static_cast<uint32_t>(c.v0());
-        obj = t117;
-        break;
-        case 802:;
-        c.call(0x314860u, 0x311DB0u, {}); // AllocZeroAndInit_9E0_314860
-        t118 = static_cast<uint32_t>(c.v0());
-        obj = t118;
-        break;
-        case 803:;
-        c.call(0x3148D0u, 0x311DC0u, {}); // ForwardInitBuffer_3148D0
-        t119 = static_cast<uint32_t>(c.v0());
-        obj = t119;
-        break;
-        case 804:;
-        c.call(0x314940u, 0x311DD0u, {}); // ForwardInitBuffer_314940
-        t120 = static_cast<uint32_t>(c.v0());
-        obj = t120;
-        break;
-        case 805:;
-        c.call(0x3149B0u, 0x311DE0u, {}); // ForwardInitBuffer_3149B0
-        t121 = static_cast<uint32_t>(c.v0());
-        obj = t121;
-        break;
-        case 806:;
-        c.call(0x314A20u, 0x311DF0u, {}); // ForwardInitBuffer_314A20
-        t122 = static_cast<uint32_t>(c.v0());
-        obj = t122;
-        break;
-        case 807:;
-        c.call(0x314A90u, 0x311E00u, {}); // ForwardInitBuffer_314A90
-        t123 = static_cast<uint32_t>(c.v0());
-        obj = t123;
-        break;
-        case 808:;
-        c.call(0x314B00u, 0x311E10u, {}); // ForwardInitBuffer_314B00
-        t124 = static_cast<uint32_t>(c.v0());
-        obj = t124;
-        break;
-        case 809:;
-        c.call(0x314B70u, 0x311E20u, {}); // ForwardInitBuffer_314B70
-        t125 = static_cast<uint32_t>(c.v0());
-        obj = t125;
-        break;
-        case 810:;
-        c.call(0x314BE0u, 0x311E30u, {}); // ForwardInitBuffer_314BE0
-        t126 = static_cast<uint32_t>(c.v0());
-        obj = t126;
-        break;
-        case 811:;
-        c.call(0x314C50u, 0x311E40u, {}); // ForwardInitBuffer_314C50
-        t127 = static_cast<uint32_t>(c.v0());
-        obj = t127;
-        break;
-        case 812:;
-        c.call(0x314CC0u, 0x311E50u, {}); // ForwardInitBuffer_314CC0
-        t128 = static_cast<uint32_t>(c.v0());
-        obj = t128;
-        break;
-        case 813:;
-        c.call(0x314D30u, 0x311E60u, {}); // ForwardInitBuffer_314D30
-        t129 = static_cast<uint32_t>(c.v0());
-        obj = t129;
-        break;
-        case 814:;
-        c.call(0x314DA0u, 0x311E70u, {}); // ForwardInitBuffer_314DA0
-        t130 = static_cast<uint32_t>(c.v0());
-        obj = t130;
-        break;
-        case 815:;
-        c.call(0x314E10u, 0x311E80u, {}); // ForwardInitBuffer_314E10
-        t131 = static_cast<uint32_t>(c.v0());
-        obj = t131;
-        break;
-        case 816:;
-        c.call(0x314E80u, 0x311E90u, {}); // ForwardInitBuffer_314E80
-        t132 = static_cast<uint32_t>(c.v0());
-        obj = t132;
-        break;
-        case 817:;
-        c.call(0x314EF0u, 0x311EA0u, {}); // ForwardInitBuffer_314EF0
-        t133 = static_cast<uint32_t>(c.v0());
-        obj = t133;
-        break;
-        case 818:;
-        c.call(0x314F60u, 0x311EB0u, {}); // ForwardInitBuffer_314F60
-        t134 = static_cast<uint32_t>(c.v0());
-        obj = t134;
-        break;
-        case 819:;
-        c.call(0x314FD0u, 0x311EC0u, {}); // ForwardInitBuffer_314FD0
-        t135 = static_cast<uint32_t>(c.v0());
-        obj = t135;
-        break;
-        case 820:;
-        c.call(0x315040u, 0x311ED0u, {}); // ForwardInitObjVtableBuffer_315040
-        t136 = static_cast<uint32_t>(c.v0());
-        obj = t136;
-        break;
-        case 821:;
-        c.call(0x3150B0u, 0x311EE0u, {}); // ForwardSetObjVtableBuffer_3150B0
-        t137 = static_cast<uint32_t>(c.v0());
-        obj = t137;
-        break;
-        case 822:;
-        c.call(0x315120u, 0x311EF0u, {}); // ForwardInitObjVu0Block_315120
-        t138 = static_cast<uint32_t>(c.v0());
-        obj = t138;
-        break;
-        case 823:;
-        c.call(0x315190u, 0x311F00u, {}); // ForwardInitVu0ObjBlock_315190
-        t139 = static_cast<uint32_t>(c.v0());
-        obj = t139;
-        break;
-        case 824:;
-        c.call(0x315200u, 0x311F10u, {}); // ForwardInitVu0ObjData_315200
-        t140 = static_cast<uint32_t>(c.v0());
-        obj = t140;
-        break;
-        case 825:;
-        c.call(0x315270u, 0x311F20u, {}); // ForwardInitObjVu0Array_315270
-        t141 = static_cast<uint32_t>(c.v0());
-        obj = t141;
-        break;
-        case 826:;
-        c.call(0x3152E0u, 0x311F30u, {}); // AllocZeroedAndInitObjSlots_3152E0
-        t142 = static_cast<uint32_t>(c.v0());
-        obj = t142;
-        break;
-        case 827:;
-        c.call(0x315350u, 0x311F40u, {}); // AllocZeroedAndInitObjSlots_315350
-        t143 = static_cast<uint32_t>(c.v0());
-        obj = t143;
-        break;
-        case 828:;
-        c.call(0x3153C0u, 0x311F50u, {}); // AllocZeroedAndInitObjSlots_3153C0
-        t144 = static_cast<uint32_t>(c.v0());
-        obj = t144;
-        break;
-        case 829:;
-        c.call(0x315430u, 0x311F60u, {}); // AllocZeroedAndInitObjSlots_315430
-        t145 = static_cast<uint32_t>(c.v0());
-        obj = t145;
-        break;
-        case 830:;
-        c.call(0x3154A0u, 0x311F70u, {}); // AllocZeroedAndInitObjSlots_3154A0
-        t146 = static_cast<uint32_t>(c.v0());
-        obj = t146;
-        break;
-        case 831:;
-        c.call(0x315510u, 0x311F80u, {}); // AllocZeroedAndInitObjSlots_315510
-        t147 = static_cast<uint32_t>(c.v0());
-        obj = t147;
-        break;
-        case 832:;
-        c.call(0x315580u, 0x311F90u, {}); // AllocZeroedAndSetupFields214And620_315580
-        t148 = static_cast<uint32_t>(c.v0());
-        obj = t148;
-        break;
-        case 833:;
-        c.call(0x3155F0u, 0x311FA0u, {}); // AllocZeroedAndInitVu0SlotArray4_3155F0
-        t149 = static_cast<uint32_t>(c.v0());
-        obj = t149;
-        break;
-        case 834:;
-        c.call(0x315660u, 0x311FB0u, {}); // AllocZeroedAndInitVu0SlotArray5_315660
-        t150 = static_cast<uint32_t>(c.v0());
-        obj = t150;
-        break;
-        case 835:;
-        c.call(0x3156D0u, 0x311FC0u, {}); // AllocZeroedAndInitVu0SlotArray5B_3156D0
-        t151 = static_cast<uint32_t>(c.v0());
-        obj = t151;
-        break;
-        case 836:;
-        c.call(0x315740u, 0x311FD0u, {}); // AllocZeroedAndInitVu0SlotArray4B_315740
-        t152 = static_cast<uint32_t>(c.v0());
-        obj = t152;
-        break;
-        case 837:;
-        c.call(0x3157B0u, 0x311FE0u, {}); // AllocZeroedAndInitObjSlots_3157B0
-        t153 = static_cast<uint32_t>(c.v0());
-        obj = t153;
-        break;
-        case 838:;
-        c.call(0x315820u, 0x311FF0u, {}); // AllocZeroedAndInitObjSlotsB_315820
-        t154 = static_cast<uint32_t>(c.v0());
-        obj = t154;
-        break;
-        case 839:;
-        c.call(0x315890u, 0x312000u, {}); // AllocZeroedAndForwardInit1A25A0_315890
-        t155 = static_cast<uint32_t>(c.v0());
-        obj = t155;
-        break;
-        case 840:;
-        c.call(0x315900u, 0x312010u, {}); // ForwardInit1A3A98_315900
-        t156 = static_cast<uint32_t>(c.v0());
-        obj = t156;
-        break;
-        case 841:;
-        c.call(0x315970u, 0x312020u, {}); // ForwardInit1A3D10_315970
-        t157 = static_cast<uint32_t>(c.v0());
-        obj = t157;
-        break;
-        case 847:;
-        c.call(0x3159E0u, 0x312030u, {}); // ForwardInit1A42E8_3159E0
-        t158 = static_cast<uint32_t>(c.v0());
-        obj = t158;
-        break;
-        case 848:;
-        c.call(0x315A50u, 0x312040u, {}); // ForwardInit1A5100_315A50
-        t159 = static_cast<uint32_t>(c.v0());
-        obj = t159;
-        break;
-        case 849:;
-        c.call(0x315AC0u, 0x312050u, {}); // ForwardInit1A5FD8_315AC0
-        t160 = static_cast<uint32_t>(c.v0());
-        obj = t160;
-        break;
-        case 851:;
-        c.call(0x315BA0u, 0x312060u, {}); // ForwardInit1A7788_315BA0
-        t161 = static_cast<uint32_t>(c.v0());
-        obj = t161;
-        break;
-        case 852:;
-        c.call(0x315C10u, 0x312070u, {}); // ForwardInit1A8150_315C10
-        t162 = static_cast<uint32_t>(c.v0());
-        obj = t162;
-        break;
-        case 853:;
-        c.call(0x315C80u, 0x312080u, {}); // ForwardInit1A8348_315C80
-        t163 = static_cast<uint32_t>(c.v0());
-        obj = t163;
-        break;
-        case 854:;
-        c.call(0x315CF0u, 0x312090u, {}); // ForwardInit1A86F8_315CF0
-        t164 = static_cast<uint32_t>(c.v0());
-        obj = t164;
-        break;
-        case 855:;
-        c.call(0x315D60u, 0x3120A0u, {}); // ForwardInit1A88B0_315D60
-        t165 = static_cast<uint32_t>(c.v0());
-        obj = t165;
-        break;
-        case 856:;
-        c.call(0x315DD0u, 0x3120B0u, {}); // ForwardInit1A9688_315DD0
-        t166 = static_cast<uint32_t>(c.v0());
-        obj = t166;
-        break;
-        case 857:;
-        c.call(0x315E40u, 0x3120C0u, {}); // ForwardInit1A9858_315E40
-        t167 = static_cast<uint32_t>(c.v0());
-        obj = t167;
-        break;
-        case 858:;
-        c.call(0x315EB0u, 0x3120D0u, {}); // ForwardInit1ABD40_315EB0
-        t168 = static_cast<uint32_t>(c.v0());
-        obj = t168;
-        break;
-        case 860:;
-        c.call(0x315F20u, 0x3120E0u, {}); // ForwardInit1ADB88_315F20
-        t169 = static_cast<uint32_t>(c.v0());
-        obj = t169;
-        break;
-        case 861:;
-        c.call(0x315F90u, 0x3120F0u, {}); // ForwardInit1AE798_315F90
-        t170 = static_cast<uint32_t>(c.v0());
-        obj = t170;
-        break;
-        case 862:;
-        c.call(0x316000u, 0x312100u, {}); // ForwardInit1B0290_316000
-        t171 = static_cast<uint32_t>(c.v0());
-        obj = t171;
-        break;
-        case 863:;
-        c.call(0x316070u, 0x312110u, {}); // ForwardInit1B0B70_316070
-        t172 = static_cast<uint32_t>(c.v0());
-        obj = t172;
-        break;
-        case 864:;
-        c.call(0x3160E0u, 0x312120u, {}); // ForwardInit1B0CE8_3160E0
-        t173 = static_cast<uint32_t>(c.v0());
-        obj = t173;
-        break;
-        case 868:;
-        c.call(0x3160E0u, 0x312120u, {}); // ForwardInit1B0CE8_3160E0
-        t174 = static_cast<uint32_t>(c.v0());
-        obj = t174;
-        break;
-        case 881:;
-        c.call(0x3161C0u, 0x312130u, {}); // ForwardInitObject_3161C0
-        t175 = static_cast<uint32_t>(c.v0());
-        obj = t175;
-        break;
-        case 897:;
-        c.call(0x316230u, 0x312140u, {}); // ForwardInitObject_316230
-        t176 = static_cast<uint32_t>(c.v0());
-        obj = t176;
-        break;
-        case 912:;
-        dataId = 891;
-        c.call(0x316150u, 0x312150u, {}); // ForwardInit1C9140_316150
-        t177 = static_cast<uint32_t>(c.v0());
-        obj = t177;
-        break;
-        case 850:;
-        c.call(0x315B30u, 0x312160u, {}); // ForwardInit1A6D68_315B30
-        t178 = static_cast<uint32_t>(c.v0());
-        obj = t178;
-        break;
-        case 934:;
-        c.call(0x315B30u, 0x312160u, {}); // ForwardInit1A6D68_315B30
-        t179 = static_cast<uint32_t>(c.v0());
-        obj = t179;
-        break;
-        case 935:;
-        c.call(0x315B30u, 0x312160u, {}); // ForwardInit1A6D68_315B30
-        t180 = static_cast<uint32_t>(c.v0());
-        obj = t180;
-        break;
-        case 944:;
-        c.call(0x3162A0u, 0x312170u, {}); // ForwardInitObject_3162A0
-        t181 = static_cast<uint32_t>(c.v0());
-        obj = t181;
-        break;
-        case 946:;
-        c.call(0x316310u, 0x312180u, {}); // ForwardInitObject_316310
-        t182 = static_cast<uint32_t>(c.v0());
-        obj = t182;
-        break;
-        case 947:;
-        c.call(0x316380u, 0x312190u, {}); // ForwardInitObject_316380
-        t183 = static_cast<uint32_t>(c.v0());
-        obj = t183;
-        break;
-        case 949:;
-        c.call(0x3163F0u, 0x3121A0u, {}); // ForwardInitObject_3163F0
-        t184 = static_cast<uint32_t>(c.v0());
-        obj = t184;
-        break;
-        case 950:;
-        c.call(0x316460u, 0x3121B0u, {}); // ForwardInitObject_316460
-        t185 = static_cast<uint32_t>(c.v0());
-        obj = t185;
-        break;
-        case 955:;
-        c.call(0x3164D0u, 0x3121C0u, {}); // ForwardInitObject_3164D0
-        t186 = static_cast<uint32_t>(c.v0());
-        obj = t186;
-        break;
-        case 957:;
-        c.call(0x3165B0u, 0x3121D0u, {}); // ForwardInitObject_3165B0
-        t187 = static_cast<uint32_t>(c.v0());
-        obj = t187;
-        break;
-        case 958:;
-        c.call(0x316620u, 0x3121E0u, {}); // ForwardInitObject_316620
-        t188 = static_cast<uint32_t>(c.v0());
-        obj = t188;
-        break;
-        case 959:;
-        c.call(0x316690u, 0x3121F0u, {}); // ForwardInitObject_316690
-        t189 = static_cast<uint32_t>(c.v0());
-        obj = t189;
-        break;
-        case 996:;
-        c.call(0x316700u, 0x312200u, {}); // ForwardInitObject_316700
-        t190 = static_cast<uint32_t>(c.v0());
-        obj = t190;
-        break;
-        case 997:;
-        c.call(0x316700u, 0x312200u, {}); // ForwardInitObject_316700
-        t191 = static_cast<uint32_t>(c.v0());
-        obj = t191;
-        break;
-        case 998:;
-        c.call(0x316700u, 0x312200u, {}); // ForwardInitObject_316700
-        t192 = static_cast<uint32_t>(c.v0());
-        obj = t192;
-        break;
-        case 999:;
-        c.call(0x316700u, 0x312200u, {}); // ForwardInitObject_316700
-        t193 = static_cast<uint32_t>(c.v0());
-        obj = t193;
-        break;
-        case 1000:;
-        c.call(0x316700u, 0x312200u, {}); // ForwardInitObject_316700
-        t194 = static_cast<uint32_t>(c.v0());
-        obj = t194;
-        break;
-        case 1001:;
-        c.call(0x316770u, 0x312210u, {}); // ForwardInitObject_316770
-        t195 = static_cast<uint32_t>(c.v0());
-        obj = t195;
-        break;
-        case 1002:;
-        c.call(0x3167E0u, 0x312220u, {}); // ForwardInitObject_3167E0
-        t196 = static_cast<uint32_t>(c.v0());
-        obj = t196;
-        break;
-        case 1003:;
-        c.call(0x316850u, 0x312230u, {}); // ForwardInitObject_316850
-        t197 = static_cast<uint32_t>(c.v0());
-        obj = t197;
-        break;
-        case 956:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t198 = static_cast<uint32_t>(c.v0());
-        obj = t198;
-        break;
-        case 960:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t199 = static_cast<uint32_t>(c.v0());
-        obj = t199;
-        break;
-        case 961:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t200 = static_cast<uint32_t>(c.v0());
-        obj = t200;
-        break;
-        case 962:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t201 = static_cast<uint32_t>(c.v0());
-        obj = t201;
-        break;
-        case 963:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t202 = static_cast<uint32_t>(c.v0());
-        obj = t202;
-        break;
-        case 964:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t203 = static_cast<uint32_t>(c.v0());
-        obj = t203;
-        break;
-        case 965:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t204 = static_cast<uint32_t>(c.v0());
-        obj = t204;
-        break;
-        case 968:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t205 = static_cast<uint32_t>(c.v0());
-        obj = t205;
-        break;
-        case 969:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t206 = static_cast<uint32_t>(c.v0());
-        obj = t206;
-        break;
-        case 970:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t207 = static_cast<uint32_t>(c.v0());
-        obj = t207;
-        break;
-        case 971:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t208 = static_cast<uint32_t>(c.v0());
-        obj = t208;
-        break;
-        case 972:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t209 = static_cast<uint32_t>(c.v0());
-        obj = t209;
-        break;
-        case 973:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t210 = static_cast<uint32_t>(c.v0());
-        obj = t210;
-        break;
-        case 974:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t211 = static_cast<uint32_t>(c.v0());
-        obj = t211;
-        break;
-        case 975:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t212 = static_cast<uint32_t>(c.v0());
-        obj = t212;
-        break;
-        case 976:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t213 = static_cast<uint32_t>(c.v0());
-        obj = t213;
-        break;
-        case 977:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t214 = static_cast<uint32_t>(c.v0());
-        obj = t214;
-        break;
-        case 978:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t215 = static_cast<uint32_t>(c.v0());
-        obj = t215;
-        break;
-        case 979:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t216 = static_cast<uint32_t>(c.v0());
-        obj = t216;
-        break;
-        case 980:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t217 = static_cast<uint32_t>(c.v0());
-        obj = t217;
-        break;
-        case 981:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t218 = static_cast<uint32_t>(c.v0());
-        obj = t218;
-        break;
-        case 982:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t219 = static_cast<uint32_t>(c.v0());
-        obj = t219;
-        break;
-        case 983:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t220 = static_cast<uint32_t>(c.v0());
-        obj = t220;
-        break;
-        case 984:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t221 = static_cast<uint32_t>(c.v0());
-        obj = t221;
-        break;
-        case 985:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t222 = static_cast<uint32_t>(c.v0());
-        obj = t222;
-        break;
-        case 986:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t223 = static_cast<uint32_t>(c.v0());
-        obj = t223;
-        break;
-        case 987:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t224 = static_cast<uint32_t>(c.v0());
-        obj = t224;
-        break;
-        case 988:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t225 = static_cast<uint32_t>(c.v0());
-        obj = t225;
-        break;
-        case 989:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t226 = static_cast<uint32_t>(c.v0());
-        obj = t226;
-        break;
-        case 990:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t227 = static_cast<uint32_t>(c.v0());
-        obj = t227;
-        break;
-        case 991:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t228 = static_cast<uint32_t>(c.v0());
-        obj = t228;
-        break;
-        case 992:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t229 = static_cast<uint32_t>(c.v0());
-        obj = t229;
-        break;
-        case 993:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t230 = static_cast<uint32_t>(c.v0());
-        obj = t230;
-        break;
-        case 994:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t231 = static_cast<uint32_t>(c.v0());
-        obj = t231;
-        break;
-        case 995:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t232 = static_cast<uint32_t>(c.v0());
-        obj = t232;
-        break;
-        case 1004:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t233 = static_cast<uint32_t>(c.v0());
-        obj = t233;
-        break;
-        case 1005:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t234 = static_cast<uint32_t>(c.v0());
-        obj = t234;
-        break;
-        case 1006:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t235 = static_cast<uint32_t>(c.v0());
-        obj = t235;
-        break;
-        case 1007:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t236 = static_cast<uint32_t>(c.v0());
-        obj = t236;
-        break;
-        case 1008:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t237 = static_cast<uint32_t>(c.v0());
-        obj = t237;
-        break;
-        case 1009:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t238 = static_cast<uint32_t>(c.v0());
-        obj = t238;
-        break;
-        case 1010:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t239 = static_cast<uint32_t>(c.v0());
-        obj = t239;
-        break;
-        case 1011:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t240 = static_cast<uint32_t>(c.v0());
-        obj = t240;
-        break;
-        case 1012:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t241 = static_cast<uint32_t>(c.v0());
-        obj = t241;
-        break;
-        case 1013:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t242 = static_cast<uint32_t>(c.v0());
-        obj = t242;
-        break;
-        case 1014:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t243 = static_cast<uint32_t>(c.v0());
-        obj = t243;
-        break;
-        case 1015:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t244 = static_cast<uint32_t>(c.v0());
-        obj = t244;
-        break;
-        case 1016:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t245 = static_cast<uint32_t>(c.v0());
-        obj = t245;
-        break;
-        case 1017:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t246 = static_cast<uint32_t>(c.v0());
-        obj = t246;
-        break;
-        case 1018:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t247 = static_cast<uint32_t>(c.v0());
-        obj = t247;
-        break;
-        case 1019:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t248 = static_cast<uint32_t>(c.v0());
-        obj = t248;
-        break;
-        case 1020:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t249 = static_cast<uint32_t>(c.v0());
-        obj = t249;
-        break;
-        case 1021:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t250 = static_cast<uint32_t>(c.v0());
-        obj = t250;
-        break;
-        case 1022:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t251 = static_cast<uint32_t>(c.v0());
-        obj = t251;
-        break;
-        case 1023:;
-        c.call(0x316540u, 0x312240u, {}); // ForwardInitObject_316540
-        t252 = static_cast<uint32_t>(c.v0());
-        obj = t252;
-        break;
-        case 1024:;
-        c.call(0x3168C0u, 0x312250u, {}); // ForwardInitObject_3168C0
-        t253 = static_cast<uint32_t>(c.v0());
-        obj = t253;
-        break;
-        case 1025:;
-        c.call(0x316930u, 0x312260u, {}); // ForwardInitObject_316930
-        t254 = static_cast<uint32_t>(c.v0());
-        obj = t254;
-        break;
-        case 1026:;
-        c.call(0x3169A0u, 0x312270u, {}); // ForwardInitObject_3169A0
-        t255 = static_cast<uint32_t>(c.v0());
-        obj = t255;
-        break;
-        case 1027:;
-        c.call(0x316A10u, 0x312280u, {}); // ForwardInitObject_316A10
-        t256 = static_cast<uint32_t>(c.v0());
-        obj = t256;
-        break;
-        case 1028:;
-        c.call(0x316A80u, 0x312290u, {}); // AllocZeroedAndForward_316A80
-        t257 = static_cast<uint32_t>(c.v0());
-        obj = t257;
-        break;
-        case 1029:;
-        c.call(0x316AF0u, 0x3122A0u, {}); // AllocZeroedAndForward_316AF0
-        t258 = static_cast<uint32_t>(c.v0());
-        obj = t258;
-        break;
-        case 1030:;
-        c.call(0x316B60u, 0x3122B0u, {}); // AllocZeroedAndForward_316B60
-        t259 = static_cast<uint32_t>(c.v0());
-        obj = t259;
-        break;
-        case 1031:;
-        c.call(0x316BD0u, 0x3122C0u, {}); // AllocZeroedAndForward_316BD0
-        t260 = static_cast<uint32_t>(c.v0());
-        obj = t260;
-        break;
-        case 1032:;
-        c.call(0x316C40u, 0x3122D0u, {}); // AllocZeroedAndForward_316C40
-        t261 = static_cast<uint32_t>(c.v0());
-        obj = t261;
-        break;
-        case 1033:;
-        c.call(0x316CB0u, 0x3122E0u, {}); // AllocZeroedAndForward_316CB0
-        t262 = static_cast<uint32_t>(c.v0());
-        obj = t262;
-        break;
-        case 1034:;
-        c.call(0x316D20u, 0x3122F0u, {}); // AllocZeroedAndForward_316D20
-        t263 = static_cast<uint32_t>(c.v0());
-        obj = t263;
-        break;
-        case 1036:;
-        c.call(0x316D90u, 0x312300u, {}); // AllocZeroedAndForward_316D90
-        t264 = static_cast<uint32_t>(c.v0());
-        obj = t264;
-        break;
-        case 1037:;
-        c.call(0x316E00u, 0x312310u, {}); // AllocZeroedAndForward_316E00
-        t265 = static_cast<uint32_t>(c.v0());
-        obj = t265;
-        break;
-        case 1038:;
-        c.call(0x316E70u, 0x312320u, {}); // AllocZeroedAndForward_316E70
-        t266 = static_cast<uint32_t>(c.v0());
-        obj = t266;
-        break;
-        case 1040:;
-        c.call(0x316EE0u, 0x312330u, {}); // AllocZeroedAndForward_316EE0
-        t267 = static_cast<uint32_t>(c.v0());
-        obj = t267;
-        break;
-        case 1041:;
-        c.call(0x316F50u, 0x312340u, {}); // AllocZeroedAndForward_316F50
-        t268 = static_cast<uint32_t>(c.v0());
-        obj = t268;
-        break;
-        case 1042:;
-        c.call(0x316FC0u, 0x312350u, {}); // AllocZeroedAndForward_316FC0
-        t269 = static_cast<uint32_t>(c.v0());
-        obj = t269;
-        break;
-        case 1043:;
-        c.call(0x317030u, 0x312360u, {}); // AllocZeroedAndForward_317030
-        t270 = static_cast<uint32_t>(c.v0());
-        obj = t270;
-        break;
-        case 1044:;
-        c.call(0x3170A0u, 0x312370u, {}); // AllocZeroedAndForward_3170A0
-        t271 = static_cast<uint32_t>(c.v0());
-        obj = t271;
-        break;
-        case 1045:;
-        c.call(0x317110u, 0x312380u, {}); // AllocZeroedAndForward_317110
-        t272 = static_cast<uint32_t>(c.v0());
-        obj = t272;
-        break;
-        case 1046:;
-        c.call(0x317180u, 0x312390u, {}); // AllocZeroedAndForward_317180
-        t273 = static_cast<uint32_t>(c.v0());
-        obj = t273;
-        break;
-        case 1047:;
-        c.call(0x3171F0u, 0x3123A0u, {}); // AllocZeroedAndForward_3171F0
-        t274 = static_cast<uint32_t>(c.v0());
-        obj = t274;
-        break;
-        case 1048:;
-        c.call(0x317260u, 0x3123B0u, {}); // AllocZeroedAndForward_317260
-        t275 = static_cast<uint32_t>(c.v0());
-        obj = t275;
-        break;
-        case 1049:;
-        c.call(0x3172D0u, 0x3123C0u, {}); // AllocZeroedAndForward_3172D0
-        t276 = static_cast<uint32_t>(c.v0());
-        obj = t276;
-        break;
-        case 1050:;
-        c.call(0x317340u, 0x3123D0u, {}); // AllocZeroedAndForwardInit179D58_317340
-        t277 = static_cast<uint32_t>(c.v0());
-        obj = t277;
-        break;
-        case 1051:;
-        c.call(0x3173B0u, 0x3123E0u, {}); // AllocAndInit8E0_3173B0
-        t278 = static_cast<uint32_t>(c.v0());
-        obj = t278;
-        break;
-        case 1052:;
-        c.call(0x317420u, 0x3123F0u, {}); // AllocAndInit1DB0_317420
-        t279 = static_cast<uint32_t>(c.v0());
-        obj = t279;
-        break;
-        case 1053:;
-        c.call(0x317490u, 0x312400u, {}); // Setup_0x780_17C4A8_317490
-        t280 = static_cast<uint32_t>(c.v0());
-        obj = t280;
-        break;
-        case 1055:;
-        c.call(0x317500u, 0x312410u, {}); // AllocAndInit8A0_317500
-        t281 = static_cast<uint32_t>(c.v0());
-        obj = t281;
-        break;
-        case 1056:;
-        c.call(0x317570u, 0x312420u, {}); // AllocAndInit6B0_317570
-        t282 = static_cast<uint32_t>(c.v0());
-        obj = t282;
-        break;
-        case 1057:;
-        c.call(0x3175E0u, 0x312430u, {}); // AllocAndInit680_3175E0
-        t283 = static_cast<uint32_t>(c.v0());
-        obj = t283;
-        break;
-        case 1058:;
-        c.call(0x317650u, 0x312440u, {}); // AllocInitObj17E0F8_317650
-        t284 = static_cast<uint32_t>(c.v0());
-        obj = t284;
-        break;
-        case 1059:;
-        c.call(0x3176C0u, 0x312450u, {}); // AllocInitObj17E828_3176C0
-        t285 = static_cast<uint32_t>(c.v0());
-        obj = t285;
-        break;
-        case 1060:;
-        c.call(0x317730u, 0x312460u, {}); // AllocInitObj17EA98_317730
-        t286 = static_cast<uint32_t>(c.v0());
-        obj = t286;
-        break;
-        case 1061:;
-        c.call(0x3177A0u, 0x312470u, {}); // AllocInitObj17EC08_3177A0
-        t287 = static_cast<uint32_t>(c.v0());
-        obj = t287;
-        break;
-        case 1062:;
-        c.call(0x317810u, 0x312480u, {}); // AllocInitObj17EE40_317810
-        t288 = static_cast<uint32_t>(c.v0());
-        obj = t288;
-        break;
-        case 1064:;
-        c.call(0x317880u, 0x312490u, {}); // AllocInitObj17F270_317880
-        t289 = static_cast<uint32_t>(c.v0());
-        obj = t289;
-        break;
-        case 1065:;
-        c.call(0x3178F0u, 0x3124A0u, {}); // AllocInitObj17F4E0_3178F0
-        t290 = static_cast<uint32_t>(c.v0());
-        obj = t290;
-        break;
-        case 865:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t291 = static_cast<uint32_t>(c.v0());
-        obj = t291;
-        break;
-        case 866:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t292 = static_cast<uint32_t>(c.v0());
-        obj = t292;
-        break;
-        case 867:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t293 = static_cast<uint32_t>(c.v0());
-        obj = t293;
-        break;
-        case 869:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t294 = static_cast<uint32_t>(c.v0());
-        obj = t294;
-        break;
-        case 870:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t295 = static_cast<uint32_t>(c.v0());
-        obj = t295;
-        break;
-        case 871:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t296 = static_cast<uint32_t>(c.v0());
-        obj = t296;
-        break;
-        case 872:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t297 = static_cast<uint32_t>(c.v0());
-        obj = t297;
-        break;
-        case 873:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t298 = static_cast<uint32_t>(c.v0());
-        obj = t298;
-        break;
-        case 874:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t299 = static_cast<uint32_t>(c.v0());
-        obj = t299;
-        break;
-        case 875:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t300 = static_cast<uint32_t>(c.v0());
-        obj = t300;
-        break;
-        case 876:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t301 = static_cast<uint32_t>(c.v0());
-        obj = t301;
-        break;
-        case 877:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t302 = static_cast<uint32_t>(c.v0());
-        obj = t302;
-        break;
-        case 878:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t303 = static_cast<uint32_t>(c.v0());
-        obj = t303;
-        break;
-        case 879:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t304 = static_cast<uint32_t>(c.v0());
-        obj = t304;
-        break;
-        case 880:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t305 = static_cast<uint32_t>(c.v0());
-        obj = t305;
-        break;
-        case 882:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t306 = static_cast<uint32_t>(c.v0());
-        obj = t306;
-        break;
-        case 883:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t307 = static_cast<uint32_t>(c.v0());
-        obj = t307;
-        break;
-        case 884:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t308 = static_cast<uint32_t>(c.v0());
-        obj = t308;
-        break;
-        case 885:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t309 = static_cast<uint32_t>(c.v0());
-        obj = t309;
-        break;
-        case 886:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t310 = static_cast<uint32_t>(c.v0());
-        obj = t310;
-        break;
-        case 887:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t311 = static_cast<uint32_t>(c.v0());
-        obj = t311;
-        break;
-        case 888:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t312 = static_cast<uint32_t>(c.v0());
-        obj = t312;
-        break;
-        case 889:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t313 = static_cast<uint32_t>(c.v0());
-        obj = t313;
-        break;
-        case 890:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t314 = static_cast<uint32_t>(c.v0());
-        obj = t314;
-        break;
-        case 891:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t315 = static_cast<uint32_t>(c.v0());
-        obj = t315;
-        break;
-        case 892:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t316 = static_cast<uint32_t>(c.v0());
-        obj = t316;
-        break;
-        case 893:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t317 = static_cast<uint32_t>(c.v0());
-        obj = t317;
-        break;
-        case 894:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t318 = static_cast<uint32_t>(c.v0());
-        obj = t318;
-        break;
-        case 895:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t319 = static_cast<uint32_t>(c.v0());
-        obj = t319;
-        break;
-        case 896:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t320 = static_cast<uint32_t>(c.v0());
-        obj = t320;
-        break;
-        case 898:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t321 = static_cast<uint32_t>(c.v0());
-        obj = t321;
-        break;
-        case 936:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t322 = static_cast<uint32_t>(c.v0());
-        obj = t322;
-        break;
-        case 937:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t323 = static_cast<uint32_t>(c.v0());
-        obj = t323;
-        break;
-        case 938:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t324 = static_cast<uint32_t>(c.v0());
-        obj = t324;
-        break;
-        case 939:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t325 = static_cast<uint32_t>(c.v0());
-        obj = t325;
-        break;
-        case 941:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t326 = static_cast<uint32_t>(c.v0());
-        obj = t326;
-        break;
-        case 942:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t327 = static_cast<uint32_t>(c.v0());
-        obj = t327;
-        break;
-        case 943:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t328 = static_cast<uint32_t>(c.v0());
-        obj = t328;
-        break;
-        case 945:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t329 = static_cast<uint32_t>(c.v0());
-        obj = t329;
-        break;
-        case 948:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t330 = static_cast<uint32_t>(c.v0());
-        obj = t330;
-        break;
-        case 951:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t331 = static_cast<uint32_t>(c.v0());
-        obj = t331;
-        break;
-        case 952:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t332 = static_cast<uint32_t>(c.v0());
-        obj = t332;
-        break;
-        case 953:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t333 = static_cast<uint32_t>(c.v0());
-        obj = t333;
-        break;
-        case 954:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t334 = static_cast<uint32_t>(c.v0());
-        obj = t334;
-        break;
-        case 1066:;
-        c.call(0x316150u, 0x3124B0u, {}); // ForwardInit1C9140_316150
-        t335 = static_cast<uint32_t>(c.v0());
-        obj = t335;
-        break;
-        case 1067:;
-        c.call(0x317960u, 0x3124C0u, {}); // AllocInitObj17FB48_317960
-        t336 = static_cast<uint32_t>(c.v0());
-        obj = t336;
-        break;
-        case 1068:;
-        c.call(0x3179D0u, 0x3124D0u, {}); // AllocInitObj1808E8_3179D0
-        t337 = static_cast<uint32_t>(c.v0());
-        obj = t337;
-        break;
-        case 1069:;
-        c.call(0x317A40u, 0x3124E0u, {}); // AllocInitObj181638_317A40
-        t338 = static_cast<uint32_t>(c.v0());
-        obj = t338;
-        break;
-        case 1070:;
-        c.call(0x317AB0u, 0x3124F0u, {}); // AllocInitObj181838_317AB0
-        t339 = static_cast<uint32_t>(c.v0());
-        obj = t339;
-        break;
-        case 1071:;
-        c.call(0x317B20u, 0x312500u, {}); // AllocInitObj1825E0_317B20
-        t340 = static_cast<uint32_t>(c.v0());
-        obj = t340;
-        break;
-        case 1072:;
-        c.call(0x317B90u, 0x312510u, {}); // AllocInitObj182888_317B90
-        t341 = static_cast<uint32_t>(c.v0());
-        obj = t341;
-        break;
-        case 1073:;
-        c.call(0x317C00u, 0x312520u, {}); // AllocInitObj183348_317C00
-        t342 = static_cast<uint32_t>(c.v0());
-        obj = t342;
-        break;
-        case 1074:;
-        c.call(0x317C70u, 0x312530u, {}); // AllocInitObj1835A0_317C70
-        t343 = static_cast<uint32_t>(c.v0());
-        obj = t343;
-        break;
-        case 1088:;
-        c.call(0x317CE0u, 0x312540u, {}); // AllocInitObj183848_317CE0
-        t344 = static_cast<uint32_t>(c.v0());
-        obj = t344;
-        break;
-        case 789:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t345 = static_cast<uint32_t>(c.v0());
-        obj = t345;
-        break;
-        case 790:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t346 = static_cast<uint32_t>(c.v0());
-        obj = t346;
-        break;
-        case 801:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t347 = static_cast<uint32_t>(c.v0());
-        obj = t347;
-        break;
-        case 842:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t348 = static_cast<uint32_t>(c.v0());
-        obj = t348;
-        break;
-        case 843:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t349 = static_cast<uint32_t>(c.v0());
-        obj = t349;
-        break;
-        case 844:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t350 = static_cast<uint32_t>(c.v0());
-        obj = t350;
-        break;
-        case 845:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t351 = static_cast<uint32_t>(c.v0());
-        obj = t351;
-        break;
-        case 846:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t352 = static_cast<uint32_t>(c.v0());
-        obj = t352;
-        break;
-        case 859:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t353 = static_cast<uint32_t>(c.v0());
-        obj = t353;
-        break;
-        case 899:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t354 = static_cast<uint32_t>(c.v0());
-        obj = t354;
-        break;
-        case 900:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t355 = static_cast<uint32_t>(c.v0());
-        obj = t355;
-        break;
-        case 901:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t356 = static_cast<uint32_t>(c.v0());
-        obj = t356;
-        break;
-        case 902:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t357 = static_cast<uint32_t>(c.v0());
-        obj = t357;
-        break;
-        case 903:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t358 = static_cast<uint32_t>(c.v0());
-        obj = t358;
-        break;
-        case 904:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t359 = static_cast<uint32_t>(c.v0());
-        obj = t359;
-        break;
-        case 905:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t360 = static_cast<uint32_t>(c.v0());
-        obj = t360;
-        break;
-        case 906:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t361 = static_cast<uint32_t>(c.v0());
-        obj = t361;
-        break;
-        case 907:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t362 = static_cast<uint32_t>(c.v0());
-        obj = t362;
-        break;
-        case 908:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t363 = static_cast<uint32_t>(c.v0());
-        obj = t363;
-        break;
-        case 909:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t364 = static_cast<uint32_t>(c.v0());
-        obj = t364;
-        break;
-        case 910:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t365 = static_cast<uint32_t>(c.v0());
-        obj = t365;
-        break;
-        case 911:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t366 = static_cast<uint32_t>(c.v0());
-        obj = t366;
-        break;
-        case 913:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t367 = static_cast<uint32_t>(c.v0());
-        obj = t367;
-        break;
-        case 914:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t368 = static_cast<uint32_t>(c.v0());
-        obj = t368;
-        break;
-        case 915:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t369 = static_cast<uint32_t>(c.v0());
-        obj = t369;
-        break;
-        case 916:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t370 = static_cast<uint32_t>(c.v0());
-        obj = t370;
-        break;
-        case 917:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t371 = static_cast<uint32_t>(c.v0());
-        obj = t371;
-        break;
-        case 918:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t372 = static_cast<uint32_t>(c.v0());
-        obj = t372;
-        break;
-        case 919:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t373 = static_cast<uint32_t>(c.v0());
-        obj = t373;
-        break;
-        case 920:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t374 = static_cast<uint32_t>(c.v0());
-        obj = t374;
-        break;
-        case 921:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t375 = static_cast<uint32_t>(c.v0());
-        obj = t375;
-        break;
-        case 922:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t376 = static_cast<uint32_t>(c.v0());
-        obj = t376;
-        break;
-        case 923:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t377 = static_cast<uint32_t>(c.v0());
-        obj = t377;
-        break;
-        case 924:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t378 = static_cast<uint32_t>(c.v0());
-        obj = t378;
-        break;
-        case 925:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t379 = static_cast<uint32_t>(c.v0());
-        obj = t379;
-        break;
-        case 926:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t380 = static_cast<uint32_t>(c.v0());
-        obj = t380;
-        break;
-        case 927:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t381 = static_cast<uint32_t>(c.v0());
-        obj = t381;
-        break;
-        case 928:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t382 = static_cast<uint32_t>(c.v0());
-        obj = t382;
-        break;
-        case 929:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t383 = static_cast<uint32_t>(c.v0());
-        obj = t383;
-        break;
-        case 930:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t384 = static_cast<uint32_t>(c.v0());
-        obj = t384;
-        break;
-        case 931:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t385 = static_cast<uint32_t>(c.v0());
-        obj = t385;
-        break;
-        case 932:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t386 = static_cast<uint32_t>(c.v0());
-        obj = t386;
-        break;
-        case 933:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t387 = static_cast<uint32_t>(c.v0());
-        obj = t387;
-        break;
-        case 940:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t388 = static_cast<uint32_t>(c.v0());
-        obj = t388;
-        break;
-        case 966:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t389 = static_cast<uint32_t>(c.v0());
-        obj = t389;
-        break;
-        case 967:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t390 = static_cast<uint32_t>(c.v0());
-        obj = t390;
-        break;
-        case 1035:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t391 = static_cast<uint32_t>(c.v0());
-        obj = t391;
-        break;
-        case 1039:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t392 = static_cast<uint32_t>(c.v0());
-        obj = t392;
-        break;
-        case 1054:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t393 = static_cast<uint32_t>(c.v0());
-        obj = t393;
-        break;
-        case 1063:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t394 = static_cast<uint32_t>(c.v0());
-        obj = t394;
-        break;
-        case 1075:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t395 = static_cast<uint32_t>(c.v0());
-        obj = t395;
-        break;
-        case 1076:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t396 = static_cast<uint32_t>(c.v0());
-        obj = t396;
-        break;
-        case 1077:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t397 = static_cast<uint32_t>(c.v0());
-        obj = t397;
-        break;
-        case 1078:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t398 = static_cast<uint32_t>(c.v0());
-        obj = t398;
-        break;
-        case 1079:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t399 = static_cast<uint32_t>(c.v0());
-        obj = t399;
-        break;
-        case 1080:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t400 = static_cast<uint32_t>(c.v0());
-        obj = t400;
-        break;
-        case 1081:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t401 = static_cast<uint32_t>(c.v0());
-        obj = t401;
-        break;
-        case 1082:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t402 = static_cast<uint32_t>(c.v0());
-        obj = t402;
-        break;
-        case 1083:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t403 = static_cast<uint32_t>(c.v0());
-        obj = t403;
-        break;
-        case 1084:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t404 = static_cast<uint32_t>(c.v0());
-        obj = t404;
-        break;
-        case 1085:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t405 = static_cast<uint32_t>(c.v0());
-        obj = t405;
-        break;
-        case 1086:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t406 = static_cast<uint32_t>(c.v0());
-        obj = t406;
-        break;
-        case 1087:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t407 = static_cast<uint32_t>(c.v0());
-        obj = t407;
-        break;
-        case 1089:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t408 = static_cast<uint32_t>(c.v0());
-        obj = t408;
-        break;
-        case 1090:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t409 = static_cast<uint32_t>(c.v0());
-        obj = t409;
-        break;
-        case 1091:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t410 = static_cast<uint32_t>(c.v0());
-        obj = t410;
-        break;
-        case 1092:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t411 = static_cast<uint32_t>(c.v0());
-        obj = t411;
-        break;
-        case 1093:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t412 = static_cast<uint32_t>(c.v0());
-        obj = t412;
-        break;
-        case 1094:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t413 = static_cast<uint32_t>(c.v0());
-        obj = t413;
-        break;
-        case 1095:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t414 = static_cast<uint32_t>(c.v0());
-        obj = t414;
-        break;
-        case 1096:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t415 = static_cast<uint32_t>(c.v0());
-        obj = t415;
-        break;
-        case 1097:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t416 = static_cast<uint32_t>(c.v0());
-        obj = t416;
-        break;
-        case 1098:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t417 = static_cast<uint32_t>(c.v0());
-        obj = t417;
-        break;
-        case 1099:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t418 = static_cast<uint32_t>(c.v0());
-        obj = t418;
-        break;
-        case 1100:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t419 = static_cast<uint32_t>(c.v0());
-        obj = t419;
-        break;
-        case 1101:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t420 = static_cast<uint32_t>(c.v0());
-        obj = t420;
-        break;
-        case 1102:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t421 = static_cast<uint32_t>(c.v0());
-        obj = t421;
-        break;
-        case 1103:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t422 = static_cast<uint32_t>(c.v0());
-        obj = t422;
-        break;
-        case 1104:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t423 = static_cast<uint32_t>(c.v0());
-        obj = t423;
-        break;
-        case 1105:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t424 = static_cast<uint32_t>(c.v0());
-        obj = t424;
-        break;
-        case 1106:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t425 = static_cast<uint32_t>(c.v0());
-        obj = t425;
-        break;
-        case 1107:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t426 = static_cast<uint32_t>(c.v0());
-        obj = t426;
-        break;
-        case 1108:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t427 = static_cast<uint32_t>(c.v0());
-        obj = t427;
-        break;
-        case 1109:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t428 = static_cast<uint32_t>(c.v0());
-        obj = t428;
-        break;
-        case 1110:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t429 = static_cast<uint32_t>(c.v0());
-        obj = t429;
-        break;
-        case 1111:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t430 = static_cast<uint32_t>(c.v0());
-        obj = t430;
-        break;
-        case 1112:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t431 = static_cast<uint32_t>(c.v0());
-        obj = t431;
-        break;
-        case 1113:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t432 = static_cast<uint32_t>(c.v0());
-        obj = t432;
-        break;
-        case 1114:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t433 = static_cast<uint32_t>(c.v0());
-        obj = t433;
-        break;
-        case 1115:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t434 = static_cast<uint32_t>(c.v0());
-        obj = t434;
-        break;
-        case 1116:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t435 = static_cast<uint32_t>(c.v0());
-        obj = t435;
-        break;
-        case 1117:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t436 = static_cast<uint32_t>(c.v0());
-        obj = t436;
-        break;
-        case 1118:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t437 = static_cast<uint32_t>(c.v0());
-        obj = t437;
-        break;
-        case 1119:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t438 = static_cast<uint32_t>(c.v0());
-        obj = t438;
-        break;
-        case 1120:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t439 = static_cast<uint32_t>(c.v0());
-        obj = t439;
-        break;
-        case 1121:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t440 = static_cast<uint32_t>(c.v0());
-        obj = t440;
-        break;
-        case 1122:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t441 = static_cast<uint32_t>(c.v0());
-        obj = t441;
-        break;
-        case 1123:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t442 = static_cast<uint32_t>(c.v0());
-        obj = t442;
-        break;
-        case 1124:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t443 = static_cast<uint32_t>(c.v0());
-        obj = t443;
-        break;
-        case 1125:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t444 = static_cast<uint32_t>(c.v0());
-        obj = t444;
-        break;
-        case 1126:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t445 = static_cast<uint32_t>(c.v0());
-        obj = t445;
-        break;
-        case 1127:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t446 = static_cast<uint32_t>(c.v0());
-        obj = t446;
-        break;
-        case 1128:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t447 = static_cast<uint32_t>(c.v0());
-        obj = t447;
-        break;
-        case 1129:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t448 = static_cast<uint32_t>(c.v0());
-        obj = t448;
-        break;
-        case 1130:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t449 = static_cast<uint32_t>(c.v0());
-        obj = t449;
-        break;
-        case 1131:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t450 = static_cast<uint32_t>(c.v0());
-        obj = t450;
-        break;
-        case 1132:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t451 = static_cast<uint32_t>(c.v0());
-        obj = t451;
-        break;
-        case 1133:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t452 = static_cast<uint32_t>(c.v0());
-        obj = t452;
-        break;
-        case 1134:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t453 = static_cast<uint32_t>(c.v0());
-        obj = t453;
-        break;
-        case 1135:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t454 = static_cast<uint32_t>(c.v0());
-        obj = t454;
-        break;
-        case 1136:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t455 = static_cast<uint32_t>(c.v0());
-        obj = t455;
-        break;
-        case 1137:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t456 = static_cast<uint32_t>(c.v0());
-        obj = t456;
-        break;
-        case 1138:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t457 = static_cast<uint32_t>(c.v0());
-        obj = t457;
-        break;
-        case 1139:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t458 = static_cast<uint32_t>(c.v0());
-        obj = t458;
-        break;
-        case 1140:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t459 = static_cast<uint32_t>(c.v0());
-        obj = t459;
-        break;
-        case 1141:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t460 = static_cast<uint32_t>(c.v0());
-        obj = t460;
-        break;
-        case 1142:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t461 = static_cast<uint32_t>(c.v0());
-        obj = t461;
-        break;
-        case 1143:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t462 = static_cast<uint32_t>(c.v0());
-        obj = t462;
-        break;
-        case 1144:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t463 = static_cast<uint32_t>(c.v0());
-        obj = t463;
-        break;
-        case 1145:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t464 = static_cast<uint32_t>(c.v0());
-        obj = t464;
-        break;
-        case 1146:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t465 = static_cast<uint32_t>(c.v0());
-        obj = t465;
-        break;
-        case 1147:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t466 = static_cast<uint32_t>(c.v0());
-        obj = t466;
-        break;
-        case 1148:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t467 = static_cast<uint32_t>(c.v0());
-        obj = t467;
-        break;
-        case 1149:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t468 = static_cast<uint32_t>(c.v0());
-        obj = t468;
-        break;
-        case 1150:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t469 = static_cast<uint32_t>(c.v0());
-        obj = t469;
-        break;
-        case 1151:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t470 = static_cast<uint32_t>(c.v0());
-        obj = t470;
-        break;
-        case 1152:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t471 = static_cast<uint32_t>(c.v0());
-        obj = t471;
-        break;
-        case 1153:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t472 = static_cast<uint32_t>(c.v0());
-        obj = t472;
-        break;
-        case 1154:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t473 = static_cast<uint32_t>(c.v0());
-        obj = t473;
-        break;
-        case 1155:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t474 = static_cast<uint32_t>(c.v0());
-        obj = t474;
-        break;
-        case 1156:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t475 = static_cast<uint32_t>(c.v0());
-        obj = t475;
-        break;
-        case 1157:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t476 = static_cast<uint32_t>(c.v0());
-        obj = t476;
-        break;
-        case 1158:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t477 = static_cast<uint32_t>(c.v0());
-        obj = t477;
-        break;
-        case 1159:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t478 = static_cast<uint32_t>(c.v0());
-        obj = t478;
-        break;
-        case 1160:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t479 = static_cast<uint32_t>(c.v0());
-        obj = t479;
-        break;
-        case 1161:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t480 = static_cast<uint32_t>(c.v0());
-        obj = t480;
-        break;
-        case 1162:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t481 = static_cast<uint32_t>(c.v0());
-        obj = t481;
-        break;
-        case 1163:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t482 = static_cast<uint32_t>(c.v0());
-        obj = t482;
-        break;
-        case 1164:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t483 = static_cast<uint32_t>(c.v0());
-        obj = t483;
-        break;
-        case 1165:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t484 = static_cast<uint32_t>(c.v0());
-        obj = t484;
-        break;
-        case 1166:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t485 = static_cast<uint32_t>(c.v0());
-        obj = t485;
-        break;
-        case 1167:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t486 = static_cast<uint32_t>(c.v0());
-        obj = t486;
-        break;
-        case 1168:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t487 = static_cast<uint32_t>(c.v0());
-        obj = t487;
-        break;
-        case 1169:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t488 = static_cast<uint32_t>(c.v0());
-        obj = t488;
-        break;
-        case 1170:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t489 = static_cast<uint32_t>(c.v0());
-        obj = t489;
-        break;
-        case 1171:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t490 = static_cast<uint32_t>(c.v0());
-        obj = t490;
-        break;
-        case 1172:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t491 = static_cast<uint32_t>(c.v0());
-        obj = t491;
-        break;
-        case 1173:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t492 = static_cast<uint32_t>(c.v0());
-        obj = t492;
-        break;
-        case 1174:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t493 = static_cast<uint32_t>(c.v0());
-        obj = t493;
-        break;
-        case 1175:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t494 = static_cast<uint32_t>(c.v0());
-        obj = t494;
-        break;
-        case 1176:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t495 = static_cast<uint32_t>(c.v0());
-        obj = t495;
-        break;
-        case 1177:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t496 = static_cast<uint32_t>(c.v0());
-        obj = t496;
-        break;
-        case 1178:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t497 = static_cast<uint32_t>(c.v0());
-        obj = t497;
-        break;
-        case 1179:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t498 = static_cast<uint32_t>(c.v0());
-        obj = t498;
-        break;
-        case 1180:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t499 = static_cast<uint32_t>(c.v0());
-        obj = t499;
-        break;
-        case 1181:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t500 = static_cast<uint32_t>(c.v0());
-        obj = t500;
-        break;
-        case 1182:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t501 = static_cast<uint32_t>(c.v0());
-        obj = t501;
-        break;
-        case 1183:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t502 = static_cast<uint32_t>(c.v0());
-        obj = t502;
-        break;
-        case 1184:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t503 = static_cast<uint32_t>(c.v0());
-        obj = t503;
-        break;
-        case 1185:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t504 = static_cast<uint32_t>(c.v0());
-        obj = t504;
-        break;
-        case 1186:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t505 = static_cast<uint32_t>(c.v0());
-        obj = t505;
-        break;
-        case 1187:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t506 = static_cast<uint32_t>(c.v0());
-        obj = t506;
-        break;
-        case 1188:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t507 = static_cast<uint32_t>(c.v0());
-        obj = t507;
-        break;
-        case 1189:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t508 = static_cast<uint32_t>(c.v0());
-        obj = t508;
-        break;
-        case 1190:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t509 = static_cast<uint32_t>(c.v0());
-        obj = t509;
-        break;
-        case 1191:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t510 = static_cast<uint32_t>(c.v0());
-        obj = t510;
-        break;
-        case 1192:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t511 = static_cast<uint32_t>(c.v0());
-        obj = t511;
-        break;
-        case 1193:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t512 = static_cast<uint32_t>(c.v0());
-        obj = t512;
-        break;
-        case 1194:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t513 = static_cast<uint32_t>(c.v0());
-        obj = t513;
-        break;
-        case 1195:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t514 = static_cast<uint32_t>(c.v0());
-        obj = t514;
-        break;
-        case 1196:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t515 = static_cast<uint32_t>(c.v0());
-        obj = t515;
-        break;
-        case 1197:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t516 = static_cast<uint32_t>(c.v0());
-        obj = t516;
-        break;
-        case 1198:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t517 = static_cast<uint32_t>(c.v0());
-        obj = t517;
-        break;
-        case 1199:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t518 = static_cast<uint32_t>(c.v0());
-        obj = t518;
-        break;
-        case 1200:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t519 = static_cast<uint32_t>(c.v0());
-        obj = t519;
-        break;
-        case 1201:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t520 = static_cast<uint32_t>(c.v0());
-        obj = t520;
-        break;
-        case 1202:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t521 = static_cast<uint32_t>(c.v0());
-        obj = t521;
-        break;
-        case 1203:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t522 = static_cast<uint32_t>(c.v0());
-        obj = t522;
-        break;
-        case 1204:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t523 = static_cast<uint32_t>(c.v0());
-        obj = t523;
-        break;
-        case 1205:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t524 = static_cast<uint32_t>(c.v0());
-        obj = t524;
-        break;
-        case 1206:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t525 = static_cast<uint32_t>(c.v0());
-        obj = t525;
-        break;
-        case 1207:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t526 = static_cast<uint32_t>(c.v0());
-        obj = t526;
-        break;
-        case 1208:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t527 = static_cast<uint32_t>(c.v0());
-        obj = t527;
-        break;
-        case 1209:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t528 = static_cast<uint32_t>(c.v0());
-        obj = t528;
-        break;
-        case 1210:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t529 = static_cast<uint32_t>(c.v0());
-        obj = t529;
-        break;
-        case 1211:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t530 = static_cast<uint32_t>(c.v0());
-        obj = t530;
-        break;
-        case 1212:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t531 = static_cast<uint32_t>(c.v0());
-        obj = t531;
-        break;
-        case 1213:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t532 = static_cast<uint32_t>(c.v0());
-        obj = t532;
-        break;
-        case 1214:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t533 = static_cast<uint32_t>(c.v0());
-        obj = t533;
-        break;
-        case 1215:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t534 = static_cast<uint32_t>(c.v0());
-        obj = t534;
-        break;
-        case 1216:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t535 = static_cast<uint32_t>(c.v0());
-        obj = t535;
-        break;
-        case 1217:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t536 = static_cast<uint32_t>(c.v0());
-        obj = t536;
-        break;
-        case 1218:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t537 = static_cast<uint32_t>(c.v0());
-        obj = t537;
-        break;
-        case 1219:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t538 = static_cast<uint32_t>(c.v0());
-        obj = t538;
-        break;
-        case 1220:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t539 = static_cast<uint32_t>(c.v0());
-        obj = t539;
-        break;
-        case 1221:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t540 = static_cast<uint32_t>(c.v0());
-        obj = t540;
-        break;
-        case 1222:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t541 = static_cast<uint32_t>(c.v0());
-        obj = t541;
-        break;
-        case 1223:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t542 = static_cast<uint32_t>(c.v0());
-        obj = t542;
-        break;
-        case 1224:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t543 = static_cast<uint32_t>(c.v0());
-        obj = t543;
-        break;
-        case 1225:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t544 = static_cast<uint32_t>(c.v0());
-        obj = t544;
-        break;
-        case 1226:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t545 = static_cast<uint32_t>(c.v0());
-        obj = t545;
-        break;
-        case 1227:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t546 = static_cast<uint32_t>(c.v0());
-        obj = t546;
-        break;
-        case 1228:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t547 = static_cast<uint32_t>(c.v0());
-        obj = t547;
-        break;
-        case 1229:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t548 = static_cast<uint32_t>(c.v0());
-        obj = t548;
-        break;
-        case 1230:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t549 = static_cast<uint32_t>(c.v0());
-        obj = t549;
-        break;
-        case 1231:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t550 = static_cast<uint32_t>(c.v0());
-        obj = t550;
-        break;
-        case 1232:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t551 = static_cast<uint32_t>(c.v0());
-        obj = t551;
-        break;
-        case 1233:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t552 = static_cast<uint32_t>(c.v0());
-        obj = t552;
-        break;
-        case 1234:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t553 = static_cast<uint32_t>(c.v0());
-        obj = t553;
-        break;
-        case 1235:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t554 = static_cast<uint32_t>(c.v0());
-        obj = t554;
-        break;
-        case 1236:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t555 = static_cast<uint32_t>(c.v0());
-        obj = t555;
-        break;
-        case 1237:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t556 = static_cast<uint32_t>(c.v0());
-        obj = t556;
-        break;
-        case 1238:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t557 = static_cast<uint32_t>(c.v0());
-        obj = t557;
-        break;
-        case 1239:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t558 = static_cast<uint32_t>(c.v0());
-        obj = t558;
-        break;
-        case 1240:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t559 = static_cast<uint32_t>(c.v0());
-        obj = t559;
-        break;
-        case 1241:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t560 = static_cast<uint32_t>(c.v0());
-        obj = t560;
-        break;
-        case 1242:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t561 = static_cast<uint32_t>(c.v0());
-        obj = t561;
-        break;
-        case 1243:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t562 = static_cast<uint32_t>(c.v0());
-        obj = t562;
-        break;
-        case 1244:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t563 = static_cast<uint32_t>(c.v0());
-        obj = t563;
-        break;
-        case 1245:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t564 = static_cast<uint32_t>(c.v0());
-        obj = t564;
-        break;
-        case 1246:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t565 = static_cast<uint32_t>(c.v0());
-        obj = t565;
-        break;
-        case 1247:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t566 = static_cast<uint32_t>(c.v0());
-        obj = t566;
-        break;
-        case 1248:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t567 = static_cast<uint32_t>(c.v0());
-        obj = t567;
-        break;
-        case 1249:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t568 = static_cast<uint32_t>(c.v0());
-        obj = t568;
-        break;
-        case 1250:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t569 = static_cast<uint32_t>(c.v0());
-        obj = t569;
-        break;
-        case 1251:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t570 = static_cast<uint32_t>(c.v0());
-        obj = t570;
-        break;
-        case 1252:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t571 = static_cast<uint32_t>(c.v0());
-        obj = t571;
-        break;
-        case 1253:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t572 = static_cast<uint32_t>(c.v0());
-        obj = t572;
-        break;
-        case 1254:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t573 = static_cast<uint32_t>(c.v0());
-        obj = t573;
-        break;
-        case 1255:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t574 = static_cast<uint32_t>(c.v0());
-        obj = t574;
-        break;
-        case 1256:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t575 = static_cast<uint32_t>(c.v0());
-        obj = t575;
-        break;
-        case 1257:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t576 = static_cast<uint32_t>(c.v0());
-        obj = t576;
-        break;
-        case 1258:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t577 = static_cast<uint32_t>(c.v0());
-        obj = t577;
-        break;
-        case 1259:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t578 = static_cast<uint32_t>(c.v0());
-        obj = t578;
-        break;
-        case 1260:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t579 = static_cast<uint32_t>(c.v0());
-        obj = t579;
-        break;
-        case 1261:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t580 = static_cast<uint32_t>(c.v0());
-        obj = t580;
-        break;
-        case 1262:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t581 = static_cast<uint32_t>(c.v0());
-        obj = t581;
-        break;
-        case 1263:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t582 = static_cast<uint32_t>(c.v0());
-        obj = t582;
-        break;
-        case 1264:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t583 = static_cast<uint32_t>(c.v0());
-        obj = t583;
-        break;
-        case 1265:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t584 = static_cast<uint32_t>(c.v0());
-        obj = t584;
-        break;
-        case 1266:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t585 = static_cast<uint32_t>(c.v0());
-        obj = t585;
-        break;
-        case 1267:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t586 = static_cast<uint32_t>(c.v0());
-        obj = t586;
-        break;
-        case 1268:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t587 = static_cast<uint32_t>(c.v0());
-        obj = t587;
-        break;
-        case 1269:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t588 = static_cast<uint32_t>(c.v0());
-        obj = t588;
-        break;
-        case 1270:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t589 = static_cast<uint32_t>(c.v0());
-        obj = t589;
-        break;
-        case 1271:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t590 = static_cast<uint32_t>(c.v0());
-        obj = t590;
-        break;
-        case 1272:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t591 = static_cast<uint32_t>(c.v0());
-        obj = t591;
-        break;
-        case 1273:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t592 = static_cast<uint32_t>(c.v0());
-        obj = t592;
-        break;
-        case 1274:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t593 = static_cast<uint32_t>(c.v0());
-        obj = t593;
-        break;
-        case 1275:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t594 = static_cast<uint32_t>(c.v0());
-        obj = t594;
-        break;
-        case 1276:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t595 = static_cast<uint32_t>(c.v0());
-        obj = t595;
-        break;
-        case 1277:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t596 = static_cast<uint32_t>(c.v0());
-        obj = t596;
-        break;
-        case 1278:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t597 = static_cast<uint32_t>(c.v0());
-        obj = t597;
-        break;
-        case 1279:;
-        c.call(0x314390u, 0x312550u, {}); // ForwardInitBuffer_314390
-        t598 = static_cast<uint32_t>(c.v0());
-        obj = t598;
-        break;
-        case 1536:;
-        c.call(0x317D50u, 0x312560u, {}); // ObjFactory_create600
-        t599 = static_cast<int32_t>(c.v0());
-        obj = static_cast<uint32_t>(t599);
-        break;
-        case 0x1100:;
-        c.call(0x317E80u, 0x312570u, {}); // CreateObjectWithVtableB
-        t600 = static_cast<uint32_t>(c.v0());
-        obj = t600;
-        break;
-        case 0x1200:;
-        c.call(0x317F00u, 0x312580u, {}); // AllocInitObj3184E0_317F00
-        t601 = static_cast<uint32_t>(c.v0());
-        obj = t601;
-        break;
-        case 0xFF02:;
-        c.call(0x317F70u, 0x312590u, {}); // CreateObjectWithVtableC
-        t602 = static_cast<uint32_t>(c.v0());
-        obj = t602;
+        pObj = t86;
         break;
         case 1280:;
-        c.call(0x3139E0u, 0x3125A0u, {}); // CreateObjectWithVtableA
+        c.call(0x3139E0u, 0x3125A0u, {}); // newObj
+        t87 = static_cast<uint32_t>(c.v0());
+        pObj = t87;
+        break;
+        case 768:;
+        c.call(0x313A60u, 0x311BC0u, {}); // newObj
+        t88 = static_cast<uint32_t>(c.v0());
+        pObj = t88;
+        break;
+        case 769:;
+        c.call(0x313AD0u, 0x311BD0u, {}); // newObj
+        t89 = static_cast<uint32_t>(c.v0());
+        pObj = t89;
+        break;
+        case 770:;
+        c.call(0x313B40u, 0x311BE0u, {}); // newObj
+        t90 = static_cast<uint32_t>(c.v0());
+        pObj = t90;
+        break;
+        case 771:;
+        c.call(0x313BB0u, 0x311BF0u, {}); // newObj
+        t91 = static_cast<uint32_t>(c.v0());
+        pObj = t91;
+        break;
+        case 772:;
+        c.call(0x313C20u, 0x311C00u, {}); // newObj
+        t92 = static_cast<uint32_t>(c.v0());
+        pObj = t92;
+        break;
+        case 773:;
+        c.call(0x313C90u, 0x311C10u, {}); // newObj
+        t93 = static_cast<uint32_t>(c.v0());
+        pObj = t93;
+        break;
+        case 774:;
+        c.call(0x313D00u, 0x311C20u, {}); // newObj
+        t94 = static_cast<uint32_t>(c.v0());
+        pObj = t94;
+        break;
+        case 775:;
+        c.call(0x313D70u, 0x311C30u, {}); // newObj
+        t95 = static_cast<uint32_t>(c.v0());
+        pObj = t95;
+        break;
+        case 776:;
+        c.call(0x313DE0u, 0x311C40u, {}); // newObj
+        t96 = static_cast<uint32_t>(c.v0());
+        pObj = t96;
+        break;
+        case 777:;
+        c.call(0x313E50u, 0x311C50u, {}); // newObj
+        t97 = static_cast<uint32_t>(c.v0());
+        pObj = t97;
+        break;
+        case 778:;
+        c.call(0x313EC0u, 0x311C60u, {}); // newObj
+        t98 = static_cast<uint32_t>(c.v0());
+        pObj = t98;
+        break;
+        case 779:;
+        c.call(0x313F30u, 0x311C70u, {}); // newObj
+        t99 = static_cast<uint32_t>(c.v0());
+        pObj = t99;
+        break;
+        case 780:;
+        c.call(0x313FA0u, 0x311C80u, {}); // newObj
+        t100 = static_cast<uint32_t>(c.v0());
+        pObj = t100;
+        break;
+        case 781:;
+        c.call(0x314010u, 0x311C90u, {}); // newObj
+        t101 = static_cast<uint32_t>(c.v0());
+        pObj = t101;
+        break;
+        case 782:;
+        c.call(0x314080u, 0x311CA0u, {}); // newObj
+        t102 = static_cast<uint32_t>(c.v0());
+        pObj = t102;
+        break;
+        case 783:;
+        c.call(0x3140F0u, 0x311CB0u, {}); // newObj
+        t103 = static_cast<uint32_t>(c.v0());
+        pObj = t103;
+        break;
+        case 784:;
+        c.call(0x314160u, 0x311CC0u, {}); // newObj
+        t104 = static_cast<uint32_t>(c.v0());
+        pObj = t104;
+        break;
+        case 785:;
+        c.call(0x3141D0u, 0x311CD0u, {}); // newObj
+        t105 = static_cast<uint32_t>(c.v0());
+        pObj = t105;
+        break;
+        case 786:;
+        c.call(0x314240u, 0x311CE0u, {}); // newObj
+        t106 = static_cast<uint32_t>(c.v0());
+        pObj = t106;
+        break;
+        case 787:;
+        c.call(0x3142B0u, 0x311CF0u, {}); // newObj
+        t107 = static_cast<uint32_t>(c.v0());
+        pObj = t107;
+        break;
+        case 788:;
+        c.call(0x314320u, 0x311D00u, {}); // newObj
+        t108 = static_cast<uint32_t>(c.v0());
+        pObj = t108;
+        break;
+        case 789:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t109 = static_cast<uint32_t>(c.v0());
+        pObj = t109;
+        break;
+        case 790:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t110 = static_cast<uint32_t>(c.v0());
+        pObj = t110;
+        break;
+        case 791:;
+        c.call(0x314400u, 0x311D10u, {}); // newObj
+        t111 = static_cast<uint32_t>(c.v0());
+        pObj = t111;
+        break;
+        case 792:;
+        c.call(0x314470u, 0x311D20u, {}); // newObj
+        t112 = static_cast<uint32_t>(c.v0());
+        pObj = t112;
+        break;
+        case 793:;
+        c.call(0x3144E0u, 0x311D30u, {}); // newObj
+        t113 = static_cast<uint32_t>(c.v0());
+        pObj = t113;
+        break;
+        case 794:;
+        c.call(0x314550u, 0x311D40u, {}); // newObj
+        t114 = static_cast<uint32_t>(c.v0());
+        pObj = t114;
+        break;
+        case 795:;
+        c.call(0x3145C0u, 0x311D50u, {}); // newObj
+        t115 = static_cast<uint32_t>(c.v0());
+        pObj = t115;
+        break;
+        case 796:;
+        c.call(0x314630u, 0x311D60u, {}); // newObj
+        t116 = static_cast<uint32_t>(c.v0());
+        pObj = t116;
+        break;
+        case 797:;
+        c.call(0x3146A0u, 0x311D70u, {}); // newObj
+        t117 = static_cast<uint32_t>(c.v0());
+        pObj = t117;
+        break;
+        case 798:;
+        c.call(0x314710u, 0x311D80u, {}); // newObj
+        t118 = static_cast<uint32_t>(c.v0());
+        pObj = t118;
+        break;
+        case 799:;
+        c.call(0x314780u, 0x311D90u, {}); // newObj
+        t119 = static_cast<uint32_t>(c.v0());
+        pObj = t119;
+        break;
+        case 800:;
+        c.call(0x3147F0u, 0x311DA0u, {}); // newObj
+        t120 = static_cast<uint32_t>(c.v0());
+        pObj = t120;
+        break;
+        case 801:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t121 = static_cast<uint32_t>(c.v0());
+        pObj = t121;
+        break;
+        case 802:;
+        c.call(0x314860u, 0x311DB0u, {}); // newObj
+        t122 = static_cast<uint32_t>(c.v0());
+        pObj = t122;
+        break;
+        case 803:;
+        c.call(0x3148D0u, 0x311DC0u, {}); // newObj
+        t123 = static_cast<uint32_t>(c.v0());
+        pObj = t123;
+        break;
+        case 804:;
+        c.call(0x314940u, 0x311DD0u, {}); // newObj
+        t124 = static_cast<uint32_t>(c.v0());
+        pObj = t124;
+        break;
+        case 805:;
+        c.call(0x3149B0u, 0x311DE0u, {}); // newObj
+        t125 = static_cast<uint32_t>(c.v0());
+        pObj = t125;
+        break;
+        case 806:;
+        c.call(0x314A20u, 0x311DF0u, {}); // newObj
+        t126 = static_cast<uint32_t>(c.v0());
+        pObj = t126;
+        break;
+        case 807:;
+        c.call(0x314A90u, 0x311E00u, {}); // newObj
+        t127 = static_cast<uint32_t>(c.v0());
+        pObj = t127;
+        break;
+        case 808:;
+        c.call(0x314B00u, 0x311E10u, {}); // newObj
+        t128 = static_cast<uint32_t>(c.v0());
+        pObj = t128;
+        break;
+        case 809:;
+        c.call(0x314B70u, 0x311E20u, {}); // newObj
+        t129 = static_cast<uint32_t>(c.v0());
+        pObj = t129;
+        break;
+        case 810:;
+        c.call(0x314BE0u, 0x311E30u, {}); // newObj
+        t130 = static_cast<uint32_t>(c.v0());
+        pObj = t130;
+        break;
+        case 811:;
+        c.call(0x314C50u, 0x311E40u, {}); // newObj
+        t131 = static_cast<uint32_t>(c.v0());
+        pObj = t131;
+        break;
+        case 812:;
+        c.call(0x314CC0u, 0x311E50u, {}); // newObj
+        t132 = static_cast<uint32_t>(c.v0());
+        pObj = t132;
+        break;
+        case 813:;
+        c.call(0x314D30u, 0x311E60u, {}); // newObj
+        t133 = static_cast<uint32_t>(c.v0());
+        pObj = t133;
+        break;
+        case 814:;
+        c.call(0x314DA0u, 0x311E70u, {}); // newObj
+        t134 = static_cast<uint32_t>(c.v0());
+        pObj = t134;
+        break;
+        case 815:;
+        c.call(0x314E10u, 0x311E80u, {}); // newObj
+        t135 = static_cast<uint32_t>(c.v0());
+        pObj = t135;
+        break;
+        case 816:;
+        c.call(0x314E80u, 0x311E90u, {}); // newObj
+        t136 = static_cast<uint32_t>(c.v0());
+        pObj = t136;
+        break;
+        case 817:;
+        c.call(0x314EF0u, 0x311EA0u, {}); // newObj
+        t137 = static_cast<uint32_t>(c.v0());
+        pObj = t137;
+        break;
+        case 818:;
+        c.call(0x314F60u, 0x311EB0u, {}); // newObj
+        t138 = static_cast<uint32_t>(c.v0());
+        pObj = t138;
+        break;
+        case 819:;
+        c.call(0x314FD0u, 0x311EC0u, {}); // newObj
+        t139 = static_cast<uint32_t>(c.v0());
+        pObj = t139;
+        break;
+        case 820:;
+        c.call(0x315040u, 0x311ED0u, {}); // newObj
+        t140 = static_cast<uint32_t>(c.v0());
+        pObj = t140;
+        break;
+        case 821:;
+        c.call(0x3150B0u, 0x311EE0u, {}); // newObj
+        t141 = static_cast<uint32_t>(c.v0());
+        pObj = t141;
+        break;
+        case 822:;
+        c.call(0x315120u, 0x311EF0u, {}); // newObj
+        t142 = static_cast<uint32_t>(c.v0());
+        pObj = t142;
+        break;
+        case 823:;
+        c.call(0x315190u, 0x311F00u, {}); // newObj
+        t143 = static_cast<uint32_t>(c.v0());
+        pObj = t143;
+        break;
+        case 824:;
+        c.call(0x315200u, 0x311F10u, {}); // newObj
+        t144 = static_cast<uint32_t>(c.v0());
+        pObj = t144;
+        break;
+        case 825:;
+        c.call(0x315270u, 0x311F20u, {}); // newObj
+        t145 = static_cast<uint32_t>(c.v0());
+        pObj = t145;
+        break;
+        case 826:;
+        c.call(0x3152E0u, 0x311F30u, {}); // newObj
+        t146 = static_cast<uint32_t>(c.v0());
+        pObj = t146;
+        break;
+        case 827:;
+        c.call(0x315350u, 0x311F40u, {}); // newObj
+        t147 = static_cast<uint32_t>(c.v0());
+        pObj = t147;
+        break;
+        case 828:;
+        c.call(0x3153C0u, 0x311F50u, {}); // newObj
+        t148 = static_cast<uint32_t>(c.v0());
+        pObj = t148;
+        break;
+        case 829:;
+        c.call(0x315430u, 0x311F60u, {}); // newObj
+        t149 = static_cast<uint32_t>(c.v0());
+        pObj = t149;
+        break;
+        case 830:;
+        c.call(0x3154A0u, 0x311F70u, {}); // newObj
+        t150 = static_cast<uint32_t>(c.v0());
+        pObj = t150;
+        break;
+        case 831:;
+        c.call(0x315510u, 0x311F80u, {}); // newObj
+        t151 = static_cast<uint32_t>(c.v0());
+        pObj = t151;
+        break;
+        case 832:;
+        c.call(0x315580u, 0x311F90u, {}); // newObj
+        t152 = static_cast<uint32_t>(c.v0());
+        pObj = t152;
+        break;
+        case 833:;
+        c.call(0x3155F0u, 0x311FA0u, {}); // newObj
+        t153 = static_cast<uint32_t>(c.v0());
+        pObj = t153;
+        break;
+        case 834:;
+        c.call(0x315660u, 0x311FB0u, {}); // newObj
+        t154 = static_cast<uint32_t>(c.v0());
+        pObj = t154;
+        break;
+        case 835:;
+        c.call(0x3156D0u, 0x311FC0u, {}); // newObj
+        t155 = static_cast<uint32_t>(c.v0());
+        pObj = t155;
+        break;
+        case 836:;
+        c.call(0x315740u, 0x311FD0u, {}); // newObj
+        t156 = static_cast<uint32_t>(c.v0());
+        pObj = t156;
+        break;
+        case 837:;
+        c.call(0x3157B0u, 0x311FE0u, {}); // newObj
+        t157 = static_cast<uint32_t>(c.v0());
+        pObj = t157;
+        break;
+        case 838:;
+        c.call(0x315820u, 0x311FF0u, {}); // newObj
+        t158 = static_cast<uint32_t>(c.v0());
+        pObj = t158;
+        break;
+        case 839:;
+        c.call(0x315890u, 0x312000u, {}); // newObj
+        t159 = static_cast<uint32_t>(c.v0());
+        pObj = t159;
+        break;
+        case 840:;
+        c.call(0x315900u, 0x312010u, {}); // newObj
+        t160 = static_cast<uint32_t>(c.v0());
+        pObj = t160;
+        break;
+        case 841:;
+        c.call(0x315970u, 0x312020u, {}); // newObj
+        t161 = static_cast<uint32_t>(c.v0());
+        pObj = t161;
+        break;
+        case 842:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t162 = static_cast<uint32_t>(c.v0());
+        pObj = t162;
+        break;
+        case 843:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t163 = static_cast<uint32_t>(c.v0());
+        pObj = t163;
+        break;
+        case 844:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t164 = static_cast<uint32_t>(c.v0());
+        pObj = t164;
+        break;
+        case 845:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t165 = static_cast<uint32_t>(c.v0());
+        pObj = t165;
+        break;
+        case 846:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t166 = static_cast<uint32_t>(c.v0());
+        pObj = t166;
+        break;
+        case 847:;
+        c.call(0x3159E0u, 0x312030u, {}); // newObj
+        t167 = static_cast<uint32_t>(c.v0());
+        pObj = t167;
+        break;
+        case 848:;
+        c.call(0x315A50u, 0x312040u, {}); // newObj
+        t168 = static_cast<uint32_t>(c.v0());
+        pObj = t168;
+        break;
+        case 849:;
+        c.call(0x315AC0u, 0x312050u, {}); // newObj
+        t169 = static_cast<uint32_t>(c.v0());
+        pObj = t169;
+        break;
+        case 850:;
+        c.call(0x315B30u, 0x312160u, {}); // newObj
+        t170 = static_cast<uint32_t>(c.v0());
+        pObj = t170;
+        break;
+        case 851:;
+        c.call(0x315BA0u, 0x312060u, {}); // newObj
+        t171 = static_cast<uint32_t>(c.v0());
+        pObj = t171;
+        break;
+        case 852:;
+        c.call(0x315C10u, 0x312070u, {}); // newObj
+        t172 = static_cast<uint32_t>(c.v0());
+        pObj = t172;
+        break;
+        case 853:;
+        c.call(0x315C80u, 0x312080u, {}); // newObj
+        t173 = static_cast<uint32_t>(c.v0());
+        pObj = t173;
+        break;
+        case 854:;
+        c.call(0x315CF0u, 0x312090u, {}); // newObj
+        t174 = static_cast<uint32_t>(c.v0());
+        pObj = t174;
+        break;
+        case 855:;
+        c.call(0x315D60u, 0x3120A0u, {}); // newObj
+        t175 = static_cast<uint32_t>(c.v0());
+        pObj = t175;
+        break;
+        case 856:;
+        c.call(0x315DD0u, 0x3120B0u, {}); // newObj
+        t176 = static_cast<uint32_t>(c.v0());
+        pObj = t176;
+        break;
+        case 857:;
+        c.call(0x315E40u, 0x3120C0u, {}); // newObj
+        t177 = static_cast<uint32_t>(c.v0());
+        pObj = t177;
+        break;
+        case 858:;
+        c.call(0x315EB0u, 0x3120D0u, {}); // newObj
+        t178 = static_cast<uint32_t>(c.v0());
+        pObj = t178;
+        break;
+        case 859:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t179 = static_cast<uint32_t>(c.v0());
+        pObj = t179;
+        break;
+        case 860:;
+        c.call(0x315F20u, 0x3120E0u, {}); // newObj
+        t180 = static_cast<uint32_t>(c.v0());
+        pObj = t180;
+        break;
+        case 861:;
+        c.call(0x315F90u, 0x3120F0u, {}); // newObj
+        t181 = static_cast<uint32_t>(c.v0());
+        pObj = t181;
+        break;
+        case 862:;
+        c.call(0x316000u, 0x312100u, {}); // newObj
+        t182 = static_cast<uint32_t>(c.v0());
+        pObj = t182;
+        break;
+        case 863:;
+        c.call(0x316070u, 0x312110u, {}); // newObj
+        t183 = static_cast<uint32_t>(c.v0());
+        pObj = t183;
+        break;
+        case 864:;
+        c.call(0x3160E0u, 0x312120u, {}); // newObj
+        t184 = static_cast<uint32_t>(c.v0());
+        pObj = t184;
+        break;
+        case 865:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t185 = static_cast<uint32_t>(c.v0());
+        pObj = t185;
+        break;
+        case 866:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t186 = static_cast<uint32_t>(c.v0());
+        pObj = t186;
+        break;
+        case 867:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t187 = static_cast<uint32_t>(c.v0());
+        pObj = t187;
+        break;
+        case 868:;
+        c.call(0x3160E0u, 0x312120u, {}); // newObj
+        t188 = static_cast<uint32_t>(c.v0());
+        pObj = t188;
+        break;
+        case 869:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t189 = static_cast<uint32_t>(c.v0());
+        pObj = t189;
+        break;
+        case 870:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t190 = static_cast<uint32_t>(c.v0());
+        pObj = t190;
+        break;
+        case 871:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t191 = static_cast<uint32_t>(c.v0());
+        pObj = t191;
+        break;
+        case 872:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t192 = static_cast<uint32_t>(c.v0());
+        pObj = t192;
+        break;
+        case 873:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t193 = static_cast<uint32_t>(c.v0());
+        pObj = t193;
+        break;
+        case 874:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t194 = static_cast<uint32_t>(c.v0());
+        pObj = t194;
+        break;
+        case 875:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t195 = static_cast<uint32_t>(c.v0());
+        pObj = t195;
+        break;
+        case 876:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t196 = static_cast<uint32_t>(c.v0());
+        pObj = t196;
+        break;
+        case 877:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t197 = static_cast<uint32_t>(c.v0());
+        pObj = t197;
+        break;
+        case 878:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t198 = static_cast<uint32_t>(c.v0());
+        pObj = t198;
+        break;
+        case 879:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t199 = static_cast<uint32_t>(c.v0());
+        pObj = t199;
+        break;
+        case 880:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t200 = static_cast<uint32_t>(c.v0());
+        pObj = t200;
+        break;
+        case 881:;
+        c.call(0x3161C0u, 0x312130u, {}); // newObj
+        t201 = static_cast<uint32_t>(c.v0());
+        pObj = t201;
+        break;
+        case 882:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t202 = static_cast<uint32_t>(c.v0());
+        pObj = t202;
+        break;
+        case 883:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t203 = static_cast<uint32_t>(c.v0());
+        pObj = t203;
+        break;
+        case 884:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t204 = static_cast<uint32_t>(c.v0());
+        pObj = t204;
+        break;
+        case 885:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t205 = static_cast<uint32_t>(c.v0());
+        pObj = t205;
+        break;
+        case 886:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t206 = static_cast<uint32_t>(c.v0());
+        pObj = t206;
+        break;
+        case 887:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t207 = static_cast<uint32_t>(c.v0());
+        pObj = t207;
+        break;
+        case 888:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t208 = static_cast<uint32_t>(c.v0());
+        pObj = t208;
+        break;
+        case 889:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t209 = static_cast<uint32_t>(c.v0());
+        pObj = t209;
+        break;
+        case 890:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t210 = static_cast<uint32_t>(c.v0());
+        pObj = t210;
+        break;
+        case 891:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t211 = static_cast<uint32_t>(c.v0());
+        pObj = t211;
+        break;
+        case 892:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t212 = static_cast<uint32_t>(c.v0());
+        pObj = t212;
+        break;
+        case 893:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t213 = static_cast<uint32_t>(c.v0());
+        pObj = t213;
+        break;
+        case 894:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t214 = static_cast<uint32_t>(c.v0());
+        pObj = t214;
+        break;
+        case 895:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t215 = static_cast<uint32_t>(c.v0());
+        pObj = t215;
+        break;
+        case 896:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t216 = static_cast<uint32_t>(c.v0());
+        pObj = t216;
+        break;
+        case 897:;
+        c.call(0x316230u, 0x312140u, {}); // newObj
+        t217 = static_cast<uint32_t>(c.v0());
+        pObj = t217;
+        break;
+        case 898:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t218 = static_cast<uint32_t>(c.v0());
+        pObj = t218;
+        break;
+        case 899:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t219 = static_cast<uint32_t>(c.v0());
+        pObj = t219;
+        break;
+        case 900:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t220 = static_cast<uint32_t>(c.v0());
+        pObj = t220;
+        break;
+        case 901:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t221 = static_cast<uint32_t>(c.v0());
+        pObj = t221;
+        break;
+        case 902:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t222 = static_cast<uint32_t>(c.v0());
+        pObj = t222;
+        break;
+        case 903:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t223 = static_cast<uint32_t>(c.v0());
+        pObj = t223;
+        break;
+        case 904:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t224 = static_cast<uint32_t>(c.v0());
+        pObj = t224;
+        break;
+        case 905:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t225 = static_cast<uint32_t>(c.v0());
+        pObj = t225;
+        break;
+        case 906:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t226 = static_cast<uint32_t>(c.v0());
+        pObj = t226;
+        break;
+        case 907:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t227 = static_cast<uint32_t>(c.v0());
+        pObj = t227;
+        break;
+        case 908:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t228 = static_cast<uint32_t>(c.v0());
+        pObj = t228;
+        break;
+        case 909:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t229 = static_cast<uint32_t>(c.v0());
+        pObj = t229;
+        break;
+        case 910:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t230 = static_cast<uint32_t>(c.v0());
+        pObj = t230;
+        break;
+        case 911:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t231 = static_cast<uint32_t>(c.v0());
+        pObj = t231;
+        break;
+        case 912:;
+        id2 = 0x37Bu;
+        c.call(0x316150u, 0x312150u, {}); // newObj
+        t232 = static_cast<uint32_t>(c.v0());
+        pObj = t232;
+        break;
+        case 913:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t233 = static_cast<uint32_t>(c.v0());
+        pObj = t233;
+        break;
+        case 914:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t234 = static_cast<uint32_t>(c.v0());
+        pObj = t234;
+        break;
+        case 915:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t235 = static_cast<uint32_t>(c.v0());
+        pObj = t235;
+        break;
+        case 916:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t236 = static_cast<uint32_t>(c.v0());
+        pObj = t236;
+        break;
+        case 917:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t237 = static_cast<uint32_t>(c.v0());
+        pObj = t237;
+        break;
+        case 918:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t238 = static_cast<uint32_t>(c.v0());
+        pObj = t238;
+        break;
+        case 919:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t239 = static_cast<uint32_t>(c.v0());
+        pObj = t239;
+        break;
+        case 920:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t240 = static_cast<uint32_t>(c.v0());
+        pObj = t240;
+        break;
+        case 921:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t241 = static_cast<uint32_t>(c.v0());
+        pObj = t241;
+        break;
+        case 922:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t242 = static_cast<uint32_t>(c.v0());
+        pObj = t242;
+        break;
+        case 923:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t243 = static_cast<uint32_t>(c.v0());
+        pObj = t243;
+        break;
+        case 924:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t244 = static_cast<uint32_t>(c.v0());
+        pObj = t244;
+        break;
+        case 925:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t245 = static_cast<uint32_t>(c.v0());
+        pObj = t245;
+        break;
+        case 926:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t246 = static_cast<uint32_t>(c.v0());
+        pObj = t246;
+        break;
+        case 927:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t247 = static_cast<uint32_t>(c.v0());
+        pObj = t247;
+        break;
+        case 928:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t248 = static_cast<uint32_t>(c.v0());
+        pObj = t248;
+        break;
+        case 929:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t249 = static_cast<uint32_t>(c.v0());
+        pObj = t249;
+        break;
+        case 930:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t250 = static_cast<uint32_t>(c.v0());
+        pObj = t250;
+        break;
+        case 931:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t251 = static_cast<uint32_t>(c.v0());
+        pObj = t251;
+        break;
+        case 932:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t252 = static_cast<uint32_t>(c.v0());
+        pObj = t252;
+        break;
+        case 933:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t253 = static_cast<uint32_t>(c.v0());
+        pObj = t253;
+        break;
+        case 934:;
+        c.call(0x315B30u, 0x312160u, {}); // newObj
+        t254 = static_cast<uint32_t>(c.v0());
+        pObj = t254;
+        break;
+        case 935:;
+        c.call(0x315B30u, 0x312160u, {}); // newObj
+        t255 = static_cast<uint32_t>(c.v0());
+        pObj = t255;
+        break;
+        case 936:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t256 = static_cast<uint32_t>(c.v0());
+        pObj = t256;
+        break;
+        case 937:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t257 = static_cast<uint32_t>(c.v0());
+        pObj = t257;
+        break;
+        case 938:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t258 = static_cast<uint32_t>(c.v0());
+        pObj = t258;
+        break;
+        case 939:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t259 = static_cast<uint32_t>(c.v0());
+        pObj = t259;
+        break;
+        case 940:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t260 = static_cast<uint32_t>(c.v0());
+        pObj = t260;
+        break;
+        case 941:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t261 = static_cast<uint32_t>(c.v0());
+        pObj = t261;
+        break;
+        case 942:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t262 = static_cast<uint32_t>(c.v0());
+        pObj = t262;
+        break;
+        case 943:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t263 = static_cast<uint32_t>(c.v0());
+        pObj = t263;
+        break;
+        case 944:;
+        c.call(0x3162A0u, 0x312170u, {}); // newObj
+        t264 = static_cast<uint32_t>(c.v0());
+        pObj = t264;
+        break;
+        case 945:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t265 = static_cast<uint32_t>(c.v0());
+        pObj = t265;
+        break;
+        case 946:;
+        c.call(0x316310u, 0x312180u, {}); // newObj
+        t266 = static_cast<uint32_t>(c.v0());
+        pObj = t266;
+        break;
+        case 947:;
+        c.call(0x316380u, 0x312190u, {}); // newObj
+        t267 = static_cast<uint32_t>(c.v0());
+        pObj = t267;
+        break;
+        case 948:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t268 = static_cast<uint32_t>(c.v0());
+        pObj = t268;
+        break;
+        case 949:;
+        c.call(0x3163F0u, 0x3121A0u, {}); // newObj
+        t269 = static_cast<uint32_t>(c.v0());
+        pObj = t269;
+        break;
+        case 950:;
+        c.call(0x316460u, 0x3121B0u, {}); // newObj
+        t270 = static_cast<uint32_t>(c.v0());
+        pObj = t270;
+        break;
+        case 951:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t271 = static_cast<uint32_t>(c.v0());
+        pObj = t271;
+        break;
+        case 952:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t272 = static_cast<uint32_t>(c.v0());
+        pObj = t272;
+        break;
+        case 953:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t273 = static_cast<uint32_t>(c.v0());
+        pObj = t273;
+        break;
+        case 954:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t274 = static_cast<uint32_t>(c.v0());
+        pObj = t274;
+        break;
+        case 955:;
+        c.call(0x3164D0u, 0x3121C0u, {}); // newObj
+        t275 = static_cast<uint32_t>(c.v0());
+        pObj = t275;
+        break;
+        case 956:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t276 = static_cast<uint32_t>(c.v0());
+        pObj = t276;
+        break;
+        case 957:;
+        c.call(0x3165B0u, 0x3121D0u, {}); // newObj
+        t277 = static_cast<uint32_t>(c.v0());
+        pObj = t277;
+        break;
+        case 958:;
+        c.call(0x316620u, 0x3121E0u, {}); // newObj
+        t278 = static_cast<uint32_t>(c.v0());
+        pObj = t278;
+        break;
+        case 959:;
+        c.call(0x316690u, 0x3121F0u, {}); // newObj
+        t279 = static_cast<uint32_t>(c.v0());
+        pObj = t279;
+        break;
+        case 960:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t280 = static_cast<uint32_t>(c.v0());
+        pObj = t280;
+        break;
+        case 961:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t281 = static_cast<uint32_t>(c.v0());
+        pObj = t281;
+        break;
+        case 962:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t282 = static_cast<uint32_t>(c.v0());
+        pObj = t282;
+        break;
+        case 963:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t283 = static_cast<uint32_t>(c.v0());
+        pObj = t283;
+        break;
+        case 964:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t284 = static_cast<uint32_t>(c.v0());
+        pObj = t284;
+        break;
+        case 965:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t285 = static_cast<uint32_t>(c.v0());
+        pObj = t285;
+        break;
+        case 966:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t286 = static_cast<uint32_t>(c.v0());
+        pObj = t286;
+        break;
+        case 967:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t287 = static_cast<uint32_t>(c.v0());
+        pObj = t287;
+        break;
+        case 968:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t288 = static_cast<uint32_t>(c.v0());
+        pObj = t288;
+        break;
+        case 969:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t289 = static_cast<uint32_t>(c.v0());
+        pObj = t289;
+        break;
+        case 970:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t290 = static_cast<uint32_t>(c.v0());
+        pObj = t290;
+        break;
+        case 971:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t291 = static_cast<uint32_t>(c.v0());
+        pObj = t291;
+        break;
+        case 972:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t292 = static_cast<uint32_t>(c.v0());
+        pObj = t292;
+        break;
+        case 973:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t293 = static_cast<uint32_t>(c.v0());
+        pObj = t293;
+        break;
+        case 974:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t294 = static_cast<uint32_t>(c.v0());
+        pObj = t294;
+        break;
+        case 975:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t295 = static_cast<uint32_t>(c.v0());
+        pObj = t295;
+        break;
+        case 976:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t296 = static_cast<uint32_t>(c.v0());
+        pObj = t296;
+        break;
+        case 977:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t297 = static_cast<uint32_t>(c.v0());
+        pObj = t297;
+        break;
+        case 978:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t298 = static_cast<uint32_t>(c.v0());
+        pObj = t298;
+        break;
+        case 979:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t299 = static_cast<uint32_t>(c.v0());
+        pObj = t299;
+        break;
+        case 980:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t300 = static_cast<uint32_t>(c.v0());
+        pObj = t300;
+        break;
+        case 981:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t301 = static_cast<uint32_t>(c.v0());
+        pObj = t301;
+        break;
+        case 982:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t302 = static_cast<uint32_t>(c.v0());
+        pObj = t302;
+        break;
+        case 983:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t303 = static_cast<uint32_t>(c.v0());
+        pObj = t303;
+        break;
+        case 984:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t304 = static_cast<uint32_t>(c.v0());
+        pObj = t304;
+        break;
+        case 985:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t305 = static_cast<uint32_t>(c.v0());
+        pObj = t305;
+        break;
+        case 986:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t306 = static_cast<uint32_t>(c.v0());
+        pObj = t306;
+        break;
+        case 987:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t307 = static_cast<uint32_t>(c.v0());
+        pObj = t307;
+        break;
+        case 988:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t308 = static_cast<uint32_t>(c.v0());
+        pObj = t308;
+        break;
+        case 989:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t309 = static_cast<uint32_t>(c.v0());
+        pObj = t309;
+        break;
+        case 990:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t310 = static_cast<uint32_t>(c.v0());
+        pObj = t310;
+        break;
+        case 991:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t311 = static_cast<uint32_t>(c.v0());
+        pObj = t311;
+        break;
+        case 992:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t312 = static_cast<uint32_t>(c.v0());
+        pObj = t312;
+        break;
+        case 993:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t313 = static_cast<uint32_t>(c.v0());
+        pObj = t313;
+        break;
+        case 994:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t314 = static_cast<uint32_t>(c.v0());
+        pObj = t314;
+        break;
+        case 995:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t315 = static_cast<uint32_t>(c.v0());
+        pObj = t315;
+        break;
+        case 996:;
+        c.call(0x316700u, 0x312200u, {}); // newObj
+        t316 = static_cast<uint32_t>(c.v0());
+        pObj = t316;
+        break;
+        case 997:;
+        c.call(0x316700u, 0x312200u, {}); // newObj
+        t317 = static_cast<uint32_t>(c.v0());
+        pObj = t317;
+        break;
+        case 998:;
+        c.call(0x316700u, 0x312200u, {}); // newObj
+        t318 = static_cast<uint32_t>(c.v0());
+        pObj = t318;
+        break;
+        case 999:;
+        c.call(0x316700u, 0x312200u, {}); // newObj
+        t319 = static_cast<uint32_t>(c.v0());
+        pObj = t319;
+        break;
+        case 1000:;
+        c.call(0x316700u, 0x312200u, {}); // newObj
+        t320 = static_cast<uint32_t>(c.v0());
+        pObj = t320;
+        break;
+        case 1001:;
+        c.call(0x316770u, 0x312210u, {}); // newObj
+        t321 = static_cast<uint32_t>(c.v0());
+        pObj = t321;
+        break;
+        case 1002:;
+        c.call(0x3167E0u, 0x312220u, {}); // newObj
+        t322 = static_cast<uint32_t>(c.v0());
+        pObj = t322;
+        break;
+        case 1003:;
+        c.call(0x316850u, 0x312230u, {}); // newObj
+        t323 = static_cast<uint32_t>(c.v0());
+        pObj = t323;
+        break;
+        case 1004:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t324 = static_cast<uint32_t>(c.v0());
+        pObj = t324;
+        break;
+        case 1005:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t325 = static_cast<uint32_t>(c.v0());
+        pObj = t325;
+        break;
+        case 1006:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t326 = static_cast<uint32_t>(c.v0());
+        pObj = t326;
+        break;
+        case 1007:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t327 = static_cast<uint32_t>(c.v0());
+        pObj = t327;
+        break;
+        case 1008:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t328 = static_cast<uint32_t>(c.v0());
+        pObj = t328;
+        break;
+        case 1009:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t329 = static_cast<uint32_t>(c.v0());
+        pObj = t329;
+        break;
+        case 1010:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t330 = static_cast<uint32_t>(c.v0());
+        pObj = t330;
+        break;
+        case 1011:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t331 = static_cast<uint32_t>(c.v0());
+        pObj = t331;
+        break;
+        case 1012:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t332 = static_cast<uint32_t>(c.v0());
+        pObj = t332;
+        break;
+        case 1013:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t333 = static_cast<uint32_t>(c.v0());
+        pObj = t333;
+        break;
+        case 1014:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t334 = static_cast<uint32_t>(c.v0());
+        pObj = t334;
+        break;
+        case 1015:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t335 = static_cast<uint32_t>(c.v0());
+        pObj = t335;
+        break;
+        case 1016:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t336 = static_cast<uint32_t>(c.v0());
+        pObj = t336;
+        break;
+        case 1017:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t337 = static_cast<uint32_t>(c.v0());
+        pObj = t337;
+        break;
+        case 1018:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t338 = static_cast<uint32_t>(c.v0());
+        pObj = t338;
+        break;
+        case 1019:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t339 = static_cast<uint32_t>(c.v0());
+        pObj = t339;
+        break;
+        case 1020:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t340 = static_cast<uint32_t>(c.v0());
+        pObj = t340;
+        break;
+        case 1021:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t341 = static_cast<uint32_t>(c.v0());
+        pObj = t341;
+        break;
+        case 1022:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t342 = static_cast<uint32_t>(c.v0());
+        pObj = t342;
+        break;
+        case 1023:;
+        c.call(0x316540u, 0x312240u, {}); // newObj
+        t343 = static_cast<uint32_t>(c.v0());
+        pObj = t343;
+        break;
+        case 1024:;
+        c.call(0x3168C0u, 0x312250u, {}); // newObj
+        t344 = static_cast<uint32_t>(c.v0());
+        pObj = t344;
+        break;
+        case 1025:;
+        c.call(0x316930u, 0x312260u, {}); // newObj
+        t345 = static_cast<uint32_t>(c.v0());
+        pObj = t345;
+        break;
+        case 1026:;
+        c.call(0x3169A0u, 0x312270u, {}); // newObj
+        t346 = static_cast<uint32_t>(c.v0());
+        pObj = t346;
+        break;
+        case 1027:;
+        c.call(0x316A10u, 0x312280u, {}); // newObj
+        t347 = static_cast<uint32_t>(c.v0());
+        pObj = t347;
+        break;
+        case 1028:;
+        c.call(0x316A80u, 0x312290u, {}); // newObj
+        t348 = static_cast<uint32_t>(c.v0());
+        pObj = t348;
+        break;
+        case 1029:;
+        c.call(0x316AF0u, 0x3122A0u, {}); // newObj
+        t349 = static_cast<uint32_t>(c.v0());
+        pObj = t349;
+        break;
+        case 1030:;
+        c.call(0x316B60u, 0x3122B0u, {}); // newObj
+        t350 = static_cast<uint32_t>(c.v0());
+        pObj = t350;
+        break;
+        case 1031:;
+        c.call(0x316BD0u, 0x3122C0u, {}); // newObj
+        t351 = static_cast<uint32_t>(c.v0());
+        pObj = t351;
+        break;
+        case 1032:;
+        c.call(0x316C40u, 0x3122D0u, {}); // newObj
+        t352 = static_cast<uint32_t>(c.v0());
+        pObj = t352;
+        break;
+        case 1033:;
+        c.call(0x316CB0u, 0x3122E0u, {}); // newObj
+        t353 = static_cast<uint32_t>(c.v0());
+        pObj = t353;
+        break;
+        case 1034:;
+        c.call(0x316D20u, 0x3122F0u, {}); // newObj
+        t354 = static_cast<uint32_t>(c.v0());
+        pObj = t354;
+        break;
+        case 1035:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t355 = static_cast<uint32_t>(c.v0());
+        pObj = t355;
+        break;
+        case 1036:;
+        c.call(0x316D90u, 0x312300u, {}); // newObj
+        t356 = static_cast<uint32_t>(c.v0());
+        pObj = t356;
+        break;
+        case 1037:;
+        c.call(0x316E00u, 0x312310u, {}); // newObj
+        t357 = static_cast<uint32_t>(c.v0());
+        pObj = t357;
+        break;
+        case 1038:;
+        c.call(0x316E70u, 0x312320u, {}); // newObj
+        t358 = static_cast<uint32_t>(c.v0());
+        pObj = t358;
+        break;
+        case 1039:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t359 = static_cast<uint32_t>(c.v0());
+        pObj = t359;
+        break;
+        case 1040:;
+        c.call(0x316EE0u, 0x312330u, {}); // newObj
+        t360 = static_cast<uint32_t>(c.v0());
+        pObj = t360;
+        break;
+        case 1041:;
+        c.call(0x316F50u, 0x312340u, {}); // newObj
+        t361 = static_cast<uint32_t>(c.v0());
+        pObj = t361;
+        break;
+        case 1042:;
+        c.call(0x316FC0u, 0x312350u, {}); // newObj
+        t362 = static_cast<uint32_t>(c.v0());
+        pObj = t362;
+        break;
+        case 1043:;
+        c.call(0x317030u, 0x312360u, {}); // newObj
+        t363 = static_cast<uint32_t>(c.v0());
+        pObj = t363;
+        break;
+        case 1044:;
+        c.call(0x3170A0u, 0x312370u, {}); // newObj
+        t364 = static_cast<uint32_t>(c.v0());
+        pObj = t364;
+        break;
+        case 1045:;
+        c.call(0x317110u, 0x312380u, {}); // newObj
+        t365 = static_cast<uint32_t>(c.v0());
+        pObj = t365;
+        break;
+        case 1046:;
+        c.call(0x317180u, 0x312390u, {}); // newObj
+        t366 = static_cast<uint32_t>(c.v0());
+        pObj = t366;
+        break;
+        case 1047:;
+        c.call(0x3171F0u, 0x3123A0u, {}); // newObj
+        t367 = static_cast<uint32_t>(c.v0());
+        pObj = t367;
+        break;
+        case 1048:;
+        c.call(0x317260u, 0x3123B0u, {}); // newObj
+        t368 = static_cast<uint32_t>(c.v0());
+        pObj = t368;
+        break;
+        case 1049:;
+        c.call(0x3172D0u, 0x3123C0u, {}); // newObj
+        t369 = static_cast<uint32_t>(c.v0());
+        pObj = t369;
+        break;
+        case 1050:;
+        c.call(0x317340u, 0x3123D0u, {}); // newObj
+        t370 = static_cast<uint32_t>(c.v0());
+        pObj = t370;
+        break;
+        case 1051:;
+        c.call(0x3173B0u, 0x3123E0u, {}); // newObj
+        t371 = static_cast<uint32_t>(c.v0());
+        pObj = t371;
+        break;
+        case 1052:;
+        c.call(0x317420u, 0x3123F0u, {}); // newObj
+        t372 = static_cast<uint32_t>(c.v0());
+        pObj = t372;
+        break;
+        case 1053:;
+        c.call(0x317490u, 0x312400u, {}); // newObj
+        t373 = static_cast<uint32_t>(c.v0());
+        pObj = t373;
+        break;
+        case 1054:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t374 = static_cast<uint32_t>(c.v0());
+        pObj = t374;
+        break;
+        case 1055:;
+        c.call(0x317500u, 0x312410u, {}); // newObj
+        t375 = static_cast<uint32_t>(c.v0());
+        pObj = t375;
+        break;
+        case 1056:;
+        c.call(0x317570u, 0x312420u, {}); // newObj
+        t376 = static_cast<uint32_t>(c.v0());
+        pObj = t376;
+        break;
+        case 1057:;
+        c.call(0x3175E0u, 0x312430u, {}); // newObj
+        t377 = static_cast<uint32_t>(c.v0());
+        pObj = t377;
+        break;
+        case 1058:;
+        c.call(0x317650u, 0x312440u, {}); // newObj
+        t378 = static_cast<uint32_t>(c.v0());
+        pObj = t378;
+        break;
+        case 1059:;
+        c.call(0x3176C0u, 0x312450u, {}); // newObj
+        t379 = static_cast<uint32_t>(c.v0());
+        pObj = t379;
+        break;
+        case 1060:;
+        c.call(0x317730u, 0x312460u, {}); // newObj
+        t380 = static_cast<uint32_t>(c.v0());
+        pObj = t380;
+        break;
+        case 1061:;
+        c.call(0x3177A0u, 0x312470u, {}); // newObj
+        t381 = static_cast<uint32_t>(c.v0());
+        pObj = t381;
+        break;
+        case 1062:;
+        c.call(0x317810u, 0x312480u, {}); // newObj
+        t382 = static_cast<uint32_t>(c.v0());
+        pObj = t382;
+        break;
+        case 1063:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t383 = static_cast<uint32_t>(c.v0());
+        pObj = t383;
+        break;
+        case 1064:;
+        c.call(0x317880u, 0x312490u, {}); // newObj
+        t384 = static_cast<uint32_t>(c.v0());
+        pObj = t384;
+        break;
+        case 1065:;
+        c.call(0x3178F0u, 0x3124A0u, {}); // newObj
+        t385 = static_cast<uint32_t>(c.v0());
+        pObj = t385;
+        break;
+        case 1066:;
+        c.call(0x316150u, 0x3124B0u, {}); // newObj
+        t386 = static_cast<uint32_t>(c.v0());
+        pObj = t386;
+        break;
+        case 1067:;
+        c.call(0x317960u, 0x3124C0u, {}); // newObj
+        t387 = static_cast<uint32_t>(c.v0());
+        pObj = t387;
+        break;
+        case 1068:;
+        c.call(0x3179D0u, 0x3124D0u, {}); // newObj
+        t388 = static_cast<uint32_t>(c.v0());
+        pObj = t388;
+        break;
+        case 1069:;
+        c.call(0x317A40u, 0x3124E0u, {}); // newObj
+        t389 = static_cast<uint32_t>(c.v0());
+        pObj = t389;
+        break;
+        case 1070:;
+        c.call(0x317AB0u, 0x3124F0u, {}); // newObj
+        t390 = static_cast<uint32_t>(c.v0());
+        pObj = t390;
+        break;
+        case 1071:;
+        c.call(0x317B20u, 0x312500u, {}); // newObj
+        t391 = static_cast<uint32_t>(c.v0());
+        pObj = t391;
+        break;
+        case 1072:;
+        c.call(0x317B90u, 0x312510u, {}); // newObj
+        t392 = static_cast<uint32_t>(c.v0());
+        pObj = t392;
+        break;
+        case 1073:;
+        c.call(0x317C00u, 0x312520u, {}); // newObj
+        t393 = static_cast<uint32_t>(c.v0());
+        pObj = t393;
+        break;
+        case 1074:;
+        c.call(0x317C70u, 0x312530u, {}); // newObj
+        t394 = static_cast<uint32_t>(c.v0());
+        pObj = t394;
+        break;
+        case 1075:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t395 = static_cast<uint32_t>(c.v0());
+        pObj = t395;
+        break;
+        case 1076:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t396 = static_cast<uint32_t>(c.v0());
+        pObj = t396;
+        break;
+        case 1077:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t397 = static_cast<uint32_t>(c.v0());
+        pObj = t397;
+        break;
+        case 1078:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t398 = static_cast<uint32_t>(c.v0());
+        pObj = t398;
+        break;
+        case 1079:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t399 = static_cast<uint32_t>(c.v0());
+        pObj = t399;
+        break;
+        case 1080:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t400 = static_cast<uint32_t>(c.v0());
+        pObj = t400;
+        break;
+        case 1081:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t401 = static_cast<uint32_t>(c.v0());
+        pObj = t401;
+        break;
+        case 1082:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t402 = static_cast<uint32_t>(c.v0());
+        pObj = t402;
+        break;
+        case 1083:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t403 = static_cast<uint32_t>(c.v0());
+        pObj = t403;
+        break;
+        case 1084:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t404 = static_cast<uint32_t>(c.v0());
+        pObj = t404;
+        break;
+        case 1085:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t405 = static_cast<uint32_t>(c.v0());
+        pObj = t405;
+        break;
+        case 1086:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t406 = static_cast<uint32_t>(c.v0());
+        pObj = t406;
+        break;
+        case 1087:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t407 = static_cast<uint32_t>(c.v0());
+        pObj = t407;
+        break;
+        case 1088:;
+        c.call(0x317CE0u, 0x312540u, {}); // newObj
+        t408 = static_cast<uint32_t>(c.v0());
+        pObj = t408;
+        break;
+        case 1089:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t409 = static_cast<uint32_t>(c.v0());
+        pObj = t409;
+        break;
+        case 1090:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t410 = static_cast<uint32_t>(c.v0());
+        pObj = t410;
+        break;
+        case 1091:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t411 = static_cast<uint32_t>(c.v0());
+        pObj = t411;
+        break;
+        case 1092:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t412 = static_cast<uint32_t>(c.v0());
+        pObj = t412;
+        break;
+        case 1093:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t413 = static_cast<uint32_t>(c.v0());
+        pObj = t413;
+        break;
+        case 1094:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t414 = static_cast<uint32_t>(c.v0());
+        pObj = t414;
+        break;
+        case 1095:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t415 = static_cast<uint32_t>(c.v0());
+        pObj = t415;
+        break;
+        case 1096:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t416 = static_cast<uint32_t>(c.v0());
+        pObj = t416;
+        break;
+        case 1097:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t417 = static_cast<uint32_t>(c.v0());
+        pObj = t417;
+        break;
+        case 1098:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t418 = static_cast<uint32_t>(c.v0());
+        pObj = t418;
+        break;
+        case 1099:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t419 = static_cast<uint32_t>(c.v0());
+        pObj = t419;
+        break;
+        case 1100:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t420 = static_cast<uint32_t>(c.v0());
+        pObj = t420;
+        break;
+        case 1101:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t421 = static_cast<uint32_t>(c.v0());
+        pObj = t421;
+        break;
+        case 1102:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t422 = static_cast<uint32_t>(c.v0());
+        pObj = t422;
+        break;
+        case 1103:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t423 = static_cast<uint32_t>(c.v0());
+        pObj = t423;
+        break;
+        case 1104:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t424 = static_cast<uint32_t>(c.v0());
+        pObj = t424;
+        break;
+        case 1105:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t425 = static_cast<uint32_t>(c.v0());
+        pObj = t425;
+        break;
+        case 1106:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t426 = static_cast<uint32_t>(c.v0());
+        pObj = t426;
+        break;
+        case 1107:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t427 = static_cast<uint32_t>(c.v0());
+        pObj = t427;
+        break;
+        case 1108:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t428 = static_cast<uint32_t>(c.v0());
+        pObj = t428;
+        break;
+        case 1109:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t429 = static_cast<uint32_t>(c.v0());
+        pObj = t429;
+        break;
+        case 1110:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t430 = static_cast<uint32_t>(c.v0());
+        pObj = t430;
+        break;
+        case 1111:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t431 = static_cast<uint32_t>(c.v0());
+        pObj = t431;
+        break;
+        case 1112:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t432 = static_cast<uint32_t>(c.v0());
+        pObj = t432;
+        break;
+        case 1113:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t433 = static_cast<uint32_t>(c.v0());
+        pObj = t433;
+        break;
+        case 1114:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t434 = static_cast<uint32_t>(c.v0());
+        pObj = t434;
+        break;
+        case 1115:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t435 = static_cast<uint32_t>(c.v0());
+        pObj = t435;
+        break;
+        case 1116:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t436 = static_cast<uint32_t>(c.v0());
+        pObj = t436;
+        break;
+        case 1117:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t437 = static_cast<uint32_t>(c.v0());
+        pObj = t437;
+        break;
+        case 1118:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t438 = static_cast<uint32_t>(c.v0());
+        pObj = t438;
+        break;
+        case 1119:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t439 = static_cast<uint32_t>(c.v0());
+        pObj = t439;
+        break;
+        case 1120:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t440 = static_cast<uint32_t>(c.v0());
+        pObj = t440;
+        break;
+        case 1121:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t441 = static_cast<uint32_t>(c.v0());
+        pObj = t441;
+        break;
+        case 1122:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t442 = static_cast<uint32_t>(c.v0());
+        pObj = t442;
+        break;
+        case 1123:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t443 = static_cast<uint32_t>(c.v0());
+        pObj = t443;
+        break;
+        case 1124:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t444 = static_cast<uint32_t>(c.v0());
+        pObj = t444;
+        break;
+        case 1125:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t445 = static_cast<uint32_t>(c.v0());
+        pObj = t445;
+        break;
+        case 1126:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t446 = static_cast<uint32_t>(c.v0());
+        pObj = t446;
+        break;
+        case 1127:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t447 = static_cast<uint32_t>(c.v0());
+        pObj = t447;
+        break;
+        case 1128:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t448 = static_cast<uint32_t>(c.v0());
+        pObj = t448;
+        break;
+        case 1129:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t449 = static_cast<uint32_t>(c.v0());
+        pObj = t449;
+        break;
+        case 1130:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t450 = static_cast<uint32_t>(c.v0());
+        pObj = t450;
+        break;
+        case 1131:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t451 = static_cast<uint32_t>(c.v0());
+        pObj = t451;
+        break;
+        case 1132:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t452 = static_cast<uint32_t>(c.v0());
+        pObj = t452;
+        break;
+        case 1133:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t453 = static_cast<uint32_t>(c.v0());
+        pObj = t453;
+        break;
+        case 1134:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t454 = static_cast<uint32_t>(c.v0());
+        pObj = t454;
+        break;
+        case 1135:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t455 = static_cast<uint32_t>(c.v0());
+        pObj = t455;
+        break;
+        case 1136:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t456 = static_cast<uint32_t>(c.v0());
+        pObj = t456;
+        break;
+        case 1137:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t457 = static_cast<uint32_t>(c.v0());
+        pObj = t457;
+        break;
+        case 1138:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t458 = static_cast<uint32_t>(c.v0());
+        pObj = t458;
+        break;
+        case 1139:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t459 = static_cast<uint32_t>(c.v0());
+        pObj = t459;
+        break;
+        case 1140:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t460 = static_cast<uint32_t>(c.v0());
+        pObj = t460;
+        break;
+        case 1141:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t461 = static_cast<uint32_t>(c.v0());
+        pObj = t461;
+        break;
+        case 1142:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t462 = static_cast<uint32_t>(c.v0());
+        pObj = t462;
+        break;
+        case 1143:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t463 = static_cast<uint32_t>(c.v0());
+        pObj = t463;
+        break;
+        case 1144:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t464 = static_cast<uint32_t>(c.v0());
+        pObj = t464;
+        break;
+        case 1145:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t465 = static_cast<uint32_t>(c.v0());
+        pObj = t465;
+        break;
+        case 1146:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t466 = static_cast<uint32_t>(c.v0());
+        pObj = t466;
+        break;
+        case 1147:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t467 = static_cast<uint32_t>(c.v0());
+        pObj = t467;
+        break;
+        case 1148:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t468 = static_cast<uint32_t>(c.v0());
+        pObj = t468;
+        break;
+        case 1149:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t469 = static_cast<uint32_t>(c.v0());
+        pObj = t469;
+        break;
+        case 1150:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t470 = static_cast<uint32_t>(c.v0());
+        pObj = t470;
+        break;
+        case 1151:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t471 = static_cast<uint32_t>(c.v0());
+        pObj = t471;
+        break;
+        case 1152:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t472 = static_cast<uint32_t>(c.v0());
+        pObj = t472;
+        break;
+        case 1153:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t473 = static_cast<uint32_t>(c.v0());
+        pObj = t473;
+        break;
+        case 1154:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t474 = static_cast<uint32_t>(c.v0());
+        pObj = t474;
+        break;
+        case 1155:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t475 = static_cast<uint32_t>(c.v0());
+        pObj = t475;
+        break;
+        case 1156:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t476 = static_cast<uint32_t>(c.v0());
+        pObj = t476;
+        break;
+        case 1157:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t477 = static_cast<uint32_t>(c.v0());
+        pObj = t477;
+        break;
+        case 1158:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t478 = static_cast<uint32_t>(c.v0());
+        pObj = t478;
+        break;
+        case 1159:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t479 = static_cast<uint32_t>(c.v0());
+        pObj = t479;
+        break;
+        case 1160:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t480 = static_cast<uint32_t>(c.v0());
+        pObj = t480;
+        break;
+        case 1161:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t481 = static_cast<uint32_t>(c.v0());
+        pObj = t481;
+        break;
+        case 1162:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t482 = static_cast<uint32_t>(c.v0());
+        pObj = t482;
+        break;
+        case 1163:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t483 = static_cast<uint32_t>(c.v0());
+        pObj = t483;
+        break;
+        case 1164:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t484 = static_cast<uint32_t>(c.v0());
+        pObj = t484;
+        break;
+        case 1165:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t485 = static_cast<uint32_t>(c.v0());
+        pObj = t485;
+        break;
+        case 1166:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t486 = static_cast<uint32_t>(c.v0());
+        pObj = t486;
+        break;
+        case 1167:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t487 = static_cast<uint32_t>(c.v0());
+        pObj = t487;
+        break;
+        case 1168:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t488 = static_cast<uint32_t>(c.v0());
+        pObj = t488;
+        break;
+        case 1169:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t489 = static_cast<uint32_t>(c.v0());
+        pObj = t489;
+        break;
+        case 1170:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t490 = static_cast<uint32_t>(c.v0());
+        pObj = t490;
+        break;
+        case 1171:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t491 = static_cast<uint32_t>(c.v0());
+        pObj = t491;
+        break;
+        case 1172:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t492 = static_cast<uint32_t>(c.v0());
+        pObj = t492;
+        break;
+        case 1173:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t493 = static_cast<uint32_t>(c.v0());
+        pObj = t493;
+        break;
+        case 1174:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t494 = static_cast<uint32_t>(c.v0());
+        pObj = t494;
+        break;
+        case 1175:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t495 = static_cast<uint32_t>(c.v0());
+        pObj = t495;
+        break;
+        case 1176:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t496 = static_cast<uint32_t>(c.v0());
+        pObj = t496;
+        break;
+        case 1177:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t497 = static_cast<uint32_t>(c.v0());
+        pObj = t497;
+        break;
+        case 1178:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t498 = static_cast<uint32_t>(c.v0());
+        pObj = t498;
+        break;
+        case 1179:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t499 = static_cast<uint32_t>(c.v0());
+        pObj = t499;
+        break;
+        case 1180:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t500 = static_cast<uint32_t>(c.v0());
+        pObj = t500;
+        break;
+        case 1181:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t501 = static_cast<uint32_t>(c.v0());
+        pObj = t501;
+        break;
+        case 1182:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t502 = static_cast<uint32_t>(c.v0());
+        pObj = t502;
+        break;
+        case 1183:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t503 = static_cast<uint32_t>(c.v0());
+        pObj = t503;
+        break;
+        case 1184:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t504 = static_cast<uint32_t>(c.v0());
+        pObj = t504;
+        break;
+        case 1185:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t505 = static_cast<uint32_t>(c.v0());
+        pObj = t505;
+        break;
+        case 1186:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t506 = static_cast<uint32_t>(c.v0());
+        pObj = t506;
+        break;
+        case 1187:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t507 = static_cast<uint32_t>(c.v0());
+        pObj = t507;
+        break;
+        case 1188:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t508 = static_cast<uint32_t>(c.v0());
+        pObj = t508;
+        break;
+        case 1189:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t509 = static_cast<uint32_t>(c.v0());
+        pObj = t509;
+        break;
+        case 1190:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t510 = static_cast<uint32_t>(c.v0());
+        pObj = t510;
+        break;
+        case 1191:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t511 = static_cast<uint32_t>(c.v0());
+        pObj = t511;
+        break;
+        case 1192:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t512 = static_cast<uint32_t>(c.v0());
+        pObj = t512;
+        break;
+        case 1193:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t513 = static_cast<uint32_t>(c.v0());
+        pObj = t513;
+        break;
+        case 1194:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t514 = static_cast<uint32_t>(c.v0());
+        pObj = t514;
+        break;
+        case 1195:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t515 = static_cast<uint32_t>(c.v0());
+        pObj = t515;
+        break;
+        case 1196:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t516 = static_cast<uint32_t>(c.v0());
+        pObj = t516;
+        break;
+        case 1197:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t517 = static_cast<uint32_t>(c.v0());
+        pObj = t517;
+        break;
+        case 1198:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t518 = static_cast<uint32_t>(c.v0());
+        pObj = t518;
+        break;
+        case 1199:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t519 = static_cast<uint32_t>(c.v0());
+        pObj = t519;
+        break;
+        case 1200:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t520 = static_cast<uint32_t>(c.v0());
+        pObj = t520;
+        break;
+        case 1201:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t521 = static_cast<uint32_t>(c.v0());
+        pObj = t521;
+        break;
+        case 1202:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t522 = static_cast<uint32_t>(c.v0());
+        pObj = t522;
+        break;
+        case 1203:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t523 = static_cast<uint32_t>(c.v0());
+        pObj = t523;
+        break;
+        case 1204:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t524 = static_cast<uint32_t>(c.v0());
+        pObj = t524;
+        break;
+        case 1205:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t525 = static_cast<uint32_t>(c.v0());
+        pObj = t525;
+        break;
+        case 1206:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t526 = static_cast<uint32_t>(c.v0());
+        pObj = t526;
+        break;
+        case 1207:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t527 = static_cast<uint32_t>(c.v0());
+        pObj = t527;
+        break;
+        case 1208:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t528 = static_cast<uint32_t>(c.v0());
+        pObj = t528;
+        break;
+        case 1209:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t529 = static_cast<uint32_t>(c.v0());
+        pObj = t529;
+        break;
+        case 1210:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t530 = static_cast<uint32_t>(c.v0());
+        pObj = t530;
+        break;
+        case 1211:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t531 = static_cast<uint32_t>(c.v0());
+        pObj = t531;
+        break;
+        case 1212:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t532 = static_cast<uint32_t>(c.v0());
+        pObj = t532;
+        break;
+        case 1213:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t533 = static_cast<uint32_t>(c.v0());
+        pObj = t533;
+        break;
+        case 1214:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t534 = static_cast<uint32_t>(c.v0());
+        pObj = t534;
+        break;
+        case 1215:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t535 = static_cast<uint32_t>(c.v0());
+        pObj = t535;
+        break;
+        case 1216:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t536 = static_cast<uint32_t>(c.v0());
+        pObj = t536;
+        break;
+        case 1217:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t537 = static_cast<uint32_t>(c.v0());
+        pObj = t537;
+        break;
+        case 1218:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t538 = static_cast<uint32_t>(c.v0());
+        pObj = t538;
+        break;
+        case 1219:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t539 = static_cast<uint32_t>(c.v0());
+        pObj = t539;
+        break;
+        case 1220:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t540 = static_cast<uint32_t>(c.v0());
+        pObj = t540;
+        break;
+        case 1221:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t541 = static_cast<uint32_t>(c.v0());
+        pObj = t541;
+        break;
+        case 1222:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t542 = static_cast<uint32_t>(c.v0());
+        pObj = t542;
+        break;
+        case 1223:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t543 = static_cast<uint32_t>(c.v0());
+        pObj = t543;
+        break;
+        case 1224:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t544 = static_cast<uint32_t>(c.v0());
+        pObj = t544;
+        break;
+        case 1225:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t545 = static_cast<uint32_t>(c.v0());
+        pObj = t545;
+        break;
+        case 1226:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t546 = static_cast<uint32_t>(c.v0());
+        pObj = t546;
+        break;
+        case 1227:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t547 = static_cast<uint32_t>(c.v0());
+        pObj = t547;
+        break;
+        case 1228:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t548 = static_cast<uint32_t>(c.v0());
+        pObj = t548;
+        break;
+        case 1229:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t549 = static_cast<uint32_t>(c.v0());
+        pObj = t549;
+        break;
+        case 1230:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t550 = static_cast<uint32_t>(c.v0());
+        pObj = t550;
+        break;
+        case 1231:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t551 = static_cast<uint32_t>(c.v0());
+        pObj = t551;
+        break;
+        case 1232:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t552 = static_cast<uint32_t>(c.v0());
+        pObj = t552;
+        break;
+        case 1233:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t553 = static_cast<uint32_t>(c.v0());
+        pObj = t553;
+        break;
+        case 1234:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t554 = static_cast<uint32_t>(c.v0());
+        pObj = t554;
+        break;
+        case 1235:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t555 = static_cast<uint32_t>(c.v0());
+        pObj = t555;
+        break;
+        case 1236:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t556 = static_cast<uint32_t>(c.v0());
+        pObj = t556;
+        break;
+        case 1237:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t557 = static_cast<uint32_t>(c.v0());
+        pObj = t557;
+        break;
+        case 1238:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t558 = static_cast<uint32_t>(c.v0());
+        pObj = t558;
+        break;
+        case 1239:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t559 = static_cast<uint32_t>(c.v0());
+        pObj = t559;
+        break;
+        case 1240:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t560 = static_cast<uint32_t>(c.v0());
+        pObj = t560;
+        break;
+        case 1241:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t561 = static_cast<uint32_t>(c.v0());
+        pObj = t561;
+        break;
+        case 1242:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t562 = static_cast<uint32_t>(c.v0());
+        pObj = t562;
+        break;
+        case 1243:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t563 = static_cast<uint32_t>(c.v0());
+        pObj = t563;
+        break;
+        case 1244:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t564 = static_cast<uint32_t>(c.v0());
+        pObj = t564;
+        break;
+        case 1245:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t565 = static_cast<uint32_t>(c.v0());
+        pObj = t565;
+        break;
+        case 1246:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t566 = static_cast<uint32_t>(c.v0());
+        pObj = t566;
+        break;
+        case 1247:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t567 = static_cast<uint32_t>(c.v0());
+        pObj = t567;
+        break;
+        case 1248:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t568 = static_cast<uint32_t>(c.v0());
+        pObj = t568;
+        break;
+        case 1249:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t569 = static_cast<uint32_t>(c.v0());
+        pObj = t569;
+        break;
+        case 1250:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t570 = static_cast<uint32_t>(c.v0());
+        pObj = t570;
+        break;
+        case 1251:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t571 = static_cast<uint32_t>(c.v0());
+        pObj = t571;
+        break;
+        case 1252:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t572 = static_cast<uint32_t>(c.v0());
+        pObj = t572;
+        break;
+        case 1253:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t573 = static_cast<uint32_t>(c.v0());
+        pObj = t573;
+        break;
+        case 1254:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t574 = static_cast<uint32_t>(c.v0());
+        pObj = t574;
+        break;
+        case 1255:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t575 = static_cast<uint32_t>(c.v0());
+        pObj = t575;
+        break;
+        case 1256:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t576 = static_cast<uint32_t>(c.v0());
+        pObj = t576;
+        break;
+        case 1257:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t577 = static_cast<uint32_t>(c.v0());
+        pObj = t577;
+        break;
+        case 1258:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t578 = static_cast<uint32_t>(c.v0());
+        pObj = t578;
+        break;
+        case 1259:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t579 = static_cast<uint32_t>(c.v0());
+        pObj = t579;
+        break;
+        case 1260:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t580 = static_cast<uint32_t>(c.v0());
+        pObj = t580;
+        break;
+        case 1261:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t581 = static_cast<uint32_t>(c.v0());
+        pObj = t581;
+        break;
+        case 1262:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t582 = static_cast<uint32_t>(c.v0());
+        pObj = t582;
+        break;
+        case 1263:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t583 = static_cast<uint32_t>(c.v0());
+        pObj = t583;
+        break;
+        case 1264:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t584 = static_cast<uint32_t>(c.v0());
+        pObj = t584;
+        break;
+        case 1265:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t585 = static_cast<uint32_t>(c.v0());
+        pObj = t585;
+        break;
+        case 1266:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t586 = static_cast<uint32_t>(c.v0());
+        pObj = t586;
+        break;
+        case 1267:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t587 = static_cast<uint32_t>(c.v0());
+        pObj = t587;
+        break;
+        case 1268:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t588 = static_cast<uint32_t>(c.v0());
+        pObj = t588;
+        break;
+        case 1269:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t589 = static_cast<uint32_t>(c.v0());
+        pObj = t589;
+        break;
+        case 1270:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t590 = static_cast<uint32_t>(c.v0());
+        pObj = t590;
+        break;
+        case 1271:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t591 = static_cast<uint32_t>(c.v0());
+        pObj = t591;
+        break;
+        case 1272:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t592 = static_cast<uint32_t>(c.v0());
+        pObj = t592;
+        break;
+        case 1273:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t593 = static_cast<uint32_t>(c.v0());
+        pObj = t593;
+        break;
+        case 1274:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t594 = static_cast<uint32_t>(c.v0());
+        pObj = t594;
+        break;
+        case 1275:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t595 = static_cast<uint32_t>(c.v0());
+        pObj = t595;
+        break;
+        case 1276:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t596 = static_cast<uint32_t>(c.v0());
+        pObj = t596;
+        break;
+        case 1277:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t597 = static_cast<uint32_t>(c.v0());
+        pObj = t597;
+        break;
+        case 1278:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t598 = static_cast<uint32_t>(c.v0());
+        pObj = t598;
+        break;
+        case 1279:;
+        c.call(0x314390u, 0x312550u, {}); // newObj
+        t599 = static_cast<uint32_t>(c.v0());
+        pObj = t599;
+        break;
+        case 1536:;
+        c.call(0x317D50u, 0x312560u, {}); // newObj
+        t600 = static_cast<uint32_t>(c.v0());
+        pObj = t600;
+        break;
+        case 0x1100:;
+        c.call(0x317E80u, 0x312570u, {}); // newObj
+        t601 = static_cast<uint32_t>(c.v0());
+        pObj = t601;
+        break;
+        case 0x1200:;
+        c.call(0x317F00u, 0x312580u, {}); // newObj
+        t602 = static_cast<uint32_t>(c.v0());
+        pObj = t602;
+        break;
+        case 0xFF02:;
+        c.call(0x317F70u, 0x312590u, {}); // newObj
         t603 = static_cast<uint32_t>(c.v0());
-        obj = t603;
+        pObj = t603;
         break;
         case 0xFF01:;
-        c.call(0x3139E0u, 0x3125A0u, {}); // CreateObjectWithVtableA
+        c.call(0x3139E0u, 0x3125A0u, {}); // newObj
         t604 = static_cast<uint32_t>(c.v0());
-        obj = t604;
+        pObj = t604;
+        break;
+        case 0xFFFF:;
+        pObj = 0x0u;
         break;
         default:;
-        obj = 0x0u;
+        pObj = 0x0u;
         break;
     }
-    if (obj == 0x0u)
+    if (!(pObj != 0))
     {
         result = 0x0u;
         goto done;
     }
-    c.put8((obj + 0x2FCu), c.u8(0x3C3D18u));
+    c.put8((pObj + 0x2FCu), c.u8(0x3C3D18u));
     c.put8(0x3C3D18u, static_cast<uint8_t>(c.u8(0x3C3D18u) + 1));
-    c.call(0x14E690u, 0x3125D4u, {I(obj), I(id)}); // cObj_setId
-    c.put16((obj + 0x300u), static_cast<uint16_t>(id));
-    c.call(0x3078E0u, 0x3125E0u, {I(static_cast<uint32_t>(id))}); // func_003078E0
-    t605 = static_cast<int32_t>(c.v0());
-    if (t605 != (-1))
+    c.call(0x14E690u, 0x3125D4u, {I(pObj), I(id)}); // cObj::setId
+    c.put16((pObj + 0x300u), static_cast<uint16_t>(id));
+    pObj_2 = pObj;
+    id_2 = id;
+    id2_2 = id2;
     {
-        c.call(0x1FEA48u, 0x3125F8u, {I(0x5864E0u), I(id)}); // cDataManager_useDataAddress
-        t606 = static_cast<uint32_t>(c.v0());
-        d = t606;
-        if (d != 0x0u)
+        c.call(0x3078E0u, 0x3125E0u, {I(id_2)}); // FileNoFromObjId
+        t606 = static_cast<int32_t>(c.v0());
+        if (t606 != (-1))
         {
-            c.put32((obj + 0x304u), d);
-            c.put32((obj + 0x2C8u), 0x754220u);
-            goto L1_done;
+            c.call(0x1FEA48u, 0x3125F8u, {I(0x5864E0u), I(id_2)}); // cDataManager::getDataAddress
+            t607 = static_cast<uint32_t>(c.v0());
+            pData = t607;
+            if (pData != 0)
+            {
+                c.put32((pObj_2 + 0x304u), pData);
+                c.put32((pObj_2 + 0x2C8u), 0x754220u);
+                t605 = pObj_2;
+                goto end1;
+            }
+            c.call(0x1FE8A0u, 0x312634u, {I(0x580D20u), I(static_cast<uint32_t>(c.u16((pObj_2 + 0x2FEu)))), I(0x754220u), I8(1u)}); // cDataManager::loadWait
+            t608 = static_cast<uint32_t>(c.v0());
+            c.put32((pObj_2 + 0x304u), t608);
+            c.put32((pObj_2 + 0x2C8u), 0x754220u);
+            c.put32((pObj_2 + 0x250u), c.u32((pObj_2 + 0x250u)) | 0x2000000u);
+            if (c.u32((pObj_2 + 0x304u)) != 0)
+            {
+                t605 = pObj_2;
+                goto end1;
+            }
         }
-        c.call(0x1FE8A0u, 0x312634u, {I(0x580D20u), I(static_cast<int32_t>(c.u16((obj + 0x2FEu)))), I(0x754220u), I(1)}); // cDataManager_loadWait
-        t607 = static_cast<uint32_t>(c.v0());
-        r = t607;
-        c.put32((obj + 0x2C8u), 0x754220u);
-        c.put32((obj + 0x304u), r);
-        c.put32((obj + 0x250u), c.s32((obj + 0x250u)) | 0x2000000);
-        if (r != 0x0u)
+        else
         {
-            result = obj;
-            goto done;
+            if (static_cast<int32_t>(id_2) == 1280)
+            {
+                c.put32((pObj_2 + 0x2C8u), 0x754240u);
+                t605 = pObj_2;
+                goto end1;
+            }
+            id_3 = id2_2;
+            {
+                t609 = static_cast<uint8_t>(static_cast<int32_t>(id_3) != 0xFFFF);
+            }
+            if (!(t609 != 0))
+            {
+                t605 = pObj_2;
+                goto end1;
+            }
+            c.call(0x1FEA48u, 0x312688u, {I(0x5864E0u), I(id2_2)}); // cDataManager::getDataAddress
+            t610 = static_cast<uint32_t>(c.v0());
+            pData = t610;
+            if (pData != 0)
+            {
+                c.put32((pObj_2 + 0x304u), pData);
+                c.put32((pObj_2 + 0x2C8u), 0x754220u);
+                t605 = pObj_2;
+                goto end1;
+            }
         }
+        c.call(0x1FE8A0u, 0x3126C0u, {I(0x580D20u), I(id2_2), I(0x754220u), I8(1u)}); // cDataManager::loadWait
+        t611 = static_cast<uint32_t>(c.v0());
+        c.put32((pObj_2 + 0x304u), t611);
+        c.put32((pObj_2 + 0x2C8u), 0x754220u);
+        c.put32((pObj_2 + 0x250u), c.u32((pObj_2 + 0x250u)) | 0x2000000u);
+        if (!(c.u32((pObj_2 + 0x304u)) != 0))
+        {
+            c.call(0x312778u, 0x3126E4u, {I(pObj_2)}); // delObj
+            t605 = 0x0u;
+            goto end1;
+        }
+        t605 = pObj_2;
     }
-    else
-    {
-        if (id == 1280)
-        {
-            c.put32((obj + 0x2C8u), 0x754240u);
-            goto L1_done;
-        }
-        d_2 = dataId;
-        {
-            t608 = static_cast<int32_t>(d_2 != 0xFFFF);
-            goto end2;
-        }
-    end2:;
-        if (!(t608 != 0))
-        {
-            result = obj;
-            goto done;
-        }
-        c.call(0x1FEA48u, 0x312688u, {I(0x5864E0u), I(dataId)}); // cDataManager_useDataAddress
-        t609 = static_cast<uint32_t>(c.v0());
-        d = t609;
-        if (d != 0x0u)
-        {
-            c.put32((obj + 0x304u), d);
-            c.put32((obj + 0x2C8u), 0x754220u);
-            result = obj;
-            goto done;
-        }
-    }
-    c.call(0x1FE8A0u, 0x3126C0u, {I(0x580D20u), I(dataId), I(0x754220u), I(1)}); // cDataManager_loadWait
-    t610 = static_cast<uint32_t>(c.v0());
-    r = t610;
-    c.put32((obj + 0x2C8u), 0x754220u);
-    c.put32((obj + 0x304u), r);
-    c.put32((obj + 0x250u), c.s32((obj + 0x250u)) | 0x2000000);
-    if (r == 0x0u)
-    {
-        c.call(0x312778u, 0x3126E4u, {I(obj)}); // delObj
-        obj = 0x0u;
-    }
-    L1_done:;
-    result = obj;
-    goto done;
-    c.noResult();
+end1:;
+    pObj = t605;
+    result = pObj;
 done:
     c.returnI(result);
     return c.leave();
