@@ -1,5 +1,6 @@
 // Written by tools/decomp (decomp.h): the decomp's C at 0x1C0000 to 0x1CFFFF, at a971489d77. Not edited by hand.
 // god-hand-decomp, its authors' work, MIT: LICENSE beside this file.
+// What stands under a file ntb/src/...: no-thanks-bro's decomp, at e3f2f86de5 (NOTICE beside this file).
 #include "kamite/decomp/code.h"
 #include "kamite/decomp/functions.h"
 #include "kamite/decomp/ours.h"
@@ -205,7 +206,7 @@ done:
     return c.leave();
 }
 
-// ---- ours/1C0450.c
+// ---- ntb/src/cOmItem.cpp
 
 // func_001C0450
 template <class Env>
@@ -214,170 +215,111 @@ bool f1C0450(Env &env, R5900Context *ctx)
     Code<Env> c(env, ctx, 0x50u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    int64_t flags{};
-    uint64_t bit{};
-    int64_t state{};
-    uint32_t a{};
-    uint32_t b{};
-    int32_t t1{};
-    uint32_t a_2{};
-    uint32_t b_2{};
-    int32_t t2{};
-    int32_t t3{};
+    uint32_t flag{};
+    uint8_t t1{};
     uint32_t self_2{};
-    int32_t id{};
-    uint32_t a_3{};
-    uint32_t self_3{};
-    int32_t slot{};
-    uint32_t t4{};
-    uint32_t e{};
+    uint32_t o{};
+    uint8_t t2{};
+    uint32_t o_2{};
+    uint8_t t3{};
+    int32_t t4{};
     uint32_t t5{};
-    uint32_t b_3{};
-    uint32_t self_4{};
-    int32_t slot_2{};
     uint32_t t6{};
-    uint32_t e_2{};
     uint32_t t7{};
-    uint32_t a_4{};
-    uint32_t b_4{};
-    int32_t t8{};
-    uint32_t a_5{};
-    uint32_t b_5{};
-    int32_t t9{};
-    uint32_t self_5{};
-    int32_t id_2{};
-    uint32_t a_6{};
-    uint32_t self_6{};
-    int32_t slot_3{};
-    uint32_t t10{};
-    uint32_t e_3{};
-    uint32_t t11{};
-    uint32_t b_6{};
-    uint32_t self_7{};
-    int32_t slot_4{};
-    uint32_t t12{};
-    uint32_t e_4{};
-    uint32_t t13{};
+    uint32_t t8{};
+    uint16_t t9{};
+    uint32_t flag_2{};
+    uint8_t t10{};
+    uint32_t self_3{};
+    uint32_t o_3{};
+    uint8_t t11{};
+    uint32_t o_4{};
+    uint8_t t12{};
+    int32_t t13{};
+    uint32_t t14{};
+    uint32_t t15{};
+    uint32_t t16{};
+    uint32_t t17{};
+    uint16_t t18{};
     self = static_cast<uint32_t>(c.arg(0));
-    flags = static_cast<int64_t>(static_cast<uint32_t>(c.s32((self + 0x5B0u))));
-    bit = static_cast<uint64_t>(((flags >> 5) & INT64_C(1)));
-    if (bit == UINT64_C(0x1))
+    flag = c.u32((self + 0x5B0u));
     {
-        goto done;
+        t1 = static_cast<uint8_t>(((static_cast<int64_t>(flag) >> 5) & INT64_C(1)) != 0);
     }
-    t3 = ((c.s32((self + 0x560u)) != c.s32((self + 0x67Cu))) || (static_cast<int32_t>(c.u8((self + 0x676u))) != static_cast<int32_t>(c.u8((self + 0x677u)))));
-    if (t3 == 0)
+    if (static_cast<int32_t>(t1) != 1)
     {
-        a = (self + 0x490u);
-        b = c.u32((self + 0xF0u));
+        t4 = ((c.s32((self + 0x560u)) != c.s32((self + 0x67Cu))) || (static_cast<int32_t>(c.u8((self + 0x676u))) != static_cast<int32_t>(c.u8((self + 0x677u)))));
+        if (t4 == 0)
         {
-            a_2 = a;
-            b_2 = b;
+            self_2 = (self + 0x490u);
+            o = c.u32((self + 0xF0u));
             {
-                if (((((!feq(c.f32(a_2), c.f32(b_2))) || (!feq(c.f32((a_2 + 0x4u)), c.f32((b_2 + 0x4u))))) || (!feq(c.f32((a_2 + 0x8u)), c.f32((b_2 + 0x8u))))) || (!feq(c.f32((a_2 + 0xCu)), c.f32((b_2 + 0xCu))))))
+                o_2 = o;
                 {
-                    t2 = 0;
-                    goto end2;
+                    if (((((!feq(c.f32(self_2), c.f32(o_2))) || (!feq(c.f32((self_2 + 0x4u)), c.f32((o_2 + 0x4u))))) || (!feq(c.f32((self_2 + 0x8u)), c.f32((o_2 + 0x8u))))) || (!feq(c.f32((self_2 + 0xCu)), c.f32((o_2 + 0xCu))))))
+                    {
+                        t3 = 0u;
+                        goto end3;
+                    }
+                    t3 = 1u;
                 }
-                t2 = 1;
-                goto end2;
+            end3:;
+                t2 = static_cast<uint8_t>(t3 ^ 1);
             }
-        end2:;
-            t1 = (t2 ^ 1);
-            goto end1;
+            t4 = t2 != 0;
         }
-    end1:;
-        t3 = t1 != 0;
-    }
-    if ((t3 != 0))
-    {
-        self_2 = self;
+        if ((t4 != 0))
         {
-            id = static_cast<int32_t>(c.u16((self_2 + 0x662u)));
-            self_3 = self_2;
-            slot = 16;
-            {
-                e = (c.u32((self_3 + 0x214u)) + static_cast<uint32_t>(slot) * 8u);
-                c.callAt(c.u32((e + 0x4u)), 0x1C0538u, {I((self_3 + static_cast<uint32_t>(static_cast<int32_t>(c.s16(e)))))});
-                t5 = static_cast<uint32_t>(c.v0());
-                t4 = t5;
-                goto end4;
-            }
-        end4:;
-            a_3 = t4;
-            self_4 = self_2;
-            slot_2 = 17;
-            {
-                e_2 = (c.u32((self_4 + 0x214u)) + static_cast<uint32_t>(slot_2) * 8u);
-                c.callAt(c.u32((e_2 + 0x4u)), 0x1C0550u, {I((self_4 + static_cast<uint32_t>(static_cast<int32_t>(c.s16(e_2)))))});
-                t7 = static_cast<uint32_t>(c.v0());
-                t6 = t7;
-                goto end5;
-            }
-        end5:;
-            b_3 = t6;
-            c.call(0x1FB1C0u, 0x1C056Cu, {I(0x569B70u), I16(static_cast<uint16_t>(id)), I(a_3), I(b_3), I(c.s32((self_2 + 0x560u))), I((self_2 + 0x676u))}); // func_001FB1C0
+            t9 = static_cast<uint16_t>(c.s16((self + 0x662u)));
+            t5 = c.u32((self + 0x214u)); // the table of cGameObj
+            c.callAt(c.u32((t5 + 0x84u)), 0x1C0538u, {I(self + static_cast<uint32_t>(c.s16((t5 + 0x80u))))}); // getPos__8cGameObj
+            t6 = static_cast<uint32_t>(c.v0());
+            t7 = c.u32((self + 0x214u)); // the table of cGameObj
+            c.callAt(c.u32((t7 + 0x8Cu)), 0x1C0550u, {I(self + static_cast<uint32_t>(c.s16((t7 + 0x88u))))}); // getRot__8cGameObj
+            t8 = static_cast<uint32_t>(c.v0());
+            c.call(0x1FB1C0u, 0x1C056Cu, {I(0x569B70u), I16(t9), I(t6), I(t8), I(c.s32((self + 0x560u))), I((self + 0x676u))}); // updateSaveItem__9cCoreSaveUsPC4cVecT2iRC9ITEM_FLAG
         }
-    }
-    else
-    {
-        state = static_cast<int64_t>(c.u8((self + 0x676u)));
-        bit = static_cast<uint64_t>(((state >> 1) & INT64_C(1)));
-        if (bit == UINT64_C(0x1))
+        else
         {
-            a_4 = (self + 0x5D0u);
-            b_4 = (self + 0x100u);
+            flag_2 = static_cast<uint32_t>(c.u8((self + 0x676u)));
             {
-                a_5 = a_4;
-                b_5 = b_4;
-                {
-                    if (((((!feq(c.f32(a_5), c.f32(b_5))) || (!feq(c.f32((a_5 + 0x4u)), c.f32((b_5 + 0x4u))))) || (!feq(c.f32((a_5 + 0x8u)), c.f32((b_5 + 0x8u))))) || (!feq(c.f32((a_5 + 0xCu)), c.f32((b_5 + 0xCu))))))
-                    {
-                        t9 = 0;
-                        goto end7;
-                    }
-                    t9 = 1;
-                    goto end7;
-                }
-            end7:;
-                t8 = (t9 ^ 1);
-                goto end6;
+                t10 = static_cast<uint8_t>(((static_cast<int64_t>(flag_2) >> 1) & INT64_C(1)) != 0);
             }
-        end6:;
-            if (t8 != 0)
+            t13 = static_cast<int32_t>(t10) == 1;
+            if (t13 != 0)
             {
-                self_5 = self;
+                self_3 = (self + 0x5D0u);
+                o_3 = (self + 0x100u);
                 {
-                    id_2 = static_cast<int32_t>(c.u16((self_5 + 0x662u)));
-                    self_6 = self_5;
-                    slot_3 = 16;
+                    o_4 = o_3;
                     {
-                        e_3 = (c.u32((self_6 + 0x214u)) + static_cast<uint32_t>(slot_3) * 8u);
-                        c.callAt(c.u32((e_3 + 0x4u)), 0x1C0618u, {I((self_6 + static_cast<uint32_t>(static_cast<int32_t>(c.s16(e_3)))))});
-                        t11 = static_cast<uint32_t>(c.v0());
-                        t10 = t11;
-                        goto end9;
+                        if (((((!feq(c.f32(self_3), c.f32(o_4))) || (!feq(c.f32((self_3 + 0x4u)), c.f32((o_4 + 0x4u))))) || (!feq(c.f32((self_3 + 0x8u)), c.f32((o_4 + 0x8u))))) || (!feq(c.f32((self_3 + 0xCu)), c.f32((o_4 + 0xCu))))))
+                        {
+                            t12 = 0u;
+                            goto end6;
+                        }
+                        t12 = 1u;
                     }
-                end9:;
-                    a_6 = t10;
-                    self_7 = self_5;
-                    slot_4 = 17;
-                    {
-                        e_4 = (c.u32((self_7 + 0x214u)) + static_cast<uint32_t>(slot_4) * 8u);
-                        c.callAt(c.u32((e_4 + 0x4u)), 0x1C0630u, {I((self_7 + static_cast<uint32_t>(static_cast<int32_t>(c.s16(e_4)))))});
-                        t13 = static_cast<uint32_t>(c.v0());
-                        t12 = t13;
-                        goto end10;
-                    }
-                end10:;
-                    b_6 = t12;
-                    c.call(0x1FB1C0u, 0x1C064Cu, {I(0x569B70u), I16(static_cast<uint16_t>(id_2)), I(a_6), I(b_6), I(c.s32((self_5 + 0x560u))), I((self_5 + 0x676u))}); // func_001FB1C0
+                end6:;
+                    t11 = static_cast<uint8_t>(t12 ^ 1);
                 }
+                t13 = t11 != 0;
+            }
+            if ((t13 != 0))
+            {
+                t18 = static_cast<uint16_t>(c.s16((self + 0x662u)));
+                t14 = c.u32((self + 0x214u)); // the table of cGameObj
+                c.callAt(c.u32((t14 + 0x84u)), 0x1C0618u, {I(self + static_cast<uint32_t>(c.s16((t14 + 0x80u))))}); // getPos__8cGameObj
+                t15 = static_cast<uint32_t>(c.v0());
+                t16 = c.u32((self + 0x214u)); // the table of cGameObj
+                c.callAt(c.u32((t16 + 0x8Cu)), 0x1C0630u, {I(self + static_cast<uint32_t>(c.s16((t16 + 0x88u))))}); // getRot__8cGameObj
+                t17 = static_cast<uint32_t>(c.v0());
+                c.call(0x1FB1C0u, 0x1C064Cu, {I(0x569B70u), I16(t18), I(t15), I(t17), I(c.s32((self + 0x560u))), I((self + 0x676u))}); // updateSaveItem__9cCoreSaveUsPC4cVecT2iRC9ITEM_FLAG
             }
         }
+        c.put32((self + 0x67Cu), c.s32((self + 0x560u)));
+        c.put8((self + 0x677u), c.u8((self + 0x676u)));
     }
-    c.put32((self + 0x67Cu), c.s32((self + 0x560u)));
-    c.put8((self + 0x677u), c.u8((self + 0x676u)));
 done:
     return c.leave();
 }
@@ -1435,7 +1377,7 @@ done:
     return c.leave();
 }
 
-// ---- ours/1C3090.c
+// ---- ntb/src/cOmScrfix.cpp
 
 // func_001C3090
 template <class Env>
@@ -1443,377 +1385,342 @@ bool f1C3090(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0xB0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // no
+    [[maybe_unused]] const uint32_t o1 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o2 = sp + 0x8u; // a temporary
+    [[maybe_unused]] const uint32_t o3 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o4 = sp + 0x8u; // a temporary
+    [[maybe_unused]] const uint32_t o5 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o6 = sp + 0x8u; // a temporary
+    [[maybe_unused]] const uint32_t o7 = sp + 0x10u; // spd
+    [[maybe_unused]] const uint32_t o8 = sp + 0x20u; // rot
+    [[maybe_unused]] const uint32_t o9 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o10 = sp + 0x8u; // a temporary
+    [[maybe_unused]] const uint32_t o11 = sp + 0x30u; // base
+    [[maybe_unused]] const uint32_t o12 = sp + 0x40u; // pos
+    [[maybe_unused]] const uint32_t o13 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o14 = sp + 0x8u; // a temporary
+    [[maybe_unused]] const uint32_t o15 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o16 = sp + 0x8u; // a temporary
+    [[maybe_unused]] const uint32_t o17 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o18 = sp + 0x8u; // a temporary
+    [[maybe_unused]] const uint32_t o19 = sp + 0x30u; // a temporary
     uint32_t self{};
-    uint32_t no{};
-    uint32_t vel{};
-    uint32_t spin{};
-    uint32_t b{};
-    uint32_t frame{};
-    int32_t idx{};
+    int32_t no{};
+    uint32_t speed{};
+    uint32_t rotSpeed{};
+    int32_t no_2{};
     uint32_t t1{};
-    int32_t n{};
-    int64_t in{};
-    int32_t below{};
-    uint32_t b_2{};
-    uint32_t frame_2{};
-    int32_t idx_2{};
-    uint32_t t2{};
-    int32_t n_2{};
-    int64_t in_2{};
-    int32_t below_2{};
-    uint32_t b_3{};
-    uint32_t frame_3{};
-    int32_t idx_3{};
-    uint32_t t3{};
-    int32_t n_3{};
-    int64_t in_3{};
-    int32_t below_3{};
-    uint32_t s_{};
-    uint32_t s__2{};
-    float t4{};
-    float t5{};
-    uint32_t b_4{};
-    uint32_t frame_4{};
-    int32_t idx_4{};
+    uint8_t t2{};
+    int32_t t3{};
+    int32_t no_3{};
+    uint32_t t4{};
+    uint8_t t5{};
+    uint32_t flag{};
+    int32_t no_4{};
     uint32_t t6{};
-    int32_t n_4{};
-    int64_t in_4{};
-    int32_t below_4{};
-    uint32_t part{};
-    float d{};
-    float s{};
-    uint32_t s__3{};
-    uint32_t t7{};
-    uint32_t b_5{};
-    uint32_t frame_5{};
-    int32_t idx_5{};
-    uint32_t t8{};
-    int32_t n_5{};
-    int64_t in_5{};
-    int32_t below_5{};
-    uint32_t v{};
-    float x{};
-    float y{};
-    float z{};
+    uint8_t t7{};
+    uint32_t flag_2{};
+    uint32_t o{};
+    uint32_t o_2{};
+    float t8{};
     float t9{};
-    float t10{};
-    float t11{};
-    __m128i g12{};
-    float t13{};
-    float t14{};
-    float t15{};
+    int32_t no_5{};
+    uint32_t t10{};
+    uint8_t t11{};
+    uint32_t t12{};
+    uint32_t t13{};
+    int32_t no_6{};
+    uint32_t t14{};
+    uint8_t t15{};
+    float vx{};
+    float vy{};
+    float vz{};
+    float height{};
+    float rate{};
     float t16{};
     float t17{};
     float t18{};
-    uint32_t b_6{};
-    uint32_t frame_6{};
-    int32_t idx_6{};
+    float s{};
     uint32_t t19{};
-    int32_t n_6{};
-    int64_t in_6{};
-    int32_t below_6{};
-    uint32_t b_7{};
-    uint32_t frame_7{};
-    int32_t idx_7{};
-    uint32_t t20{};
-    int32_t n_7{};
-    int64_t in_7{};
-    int32_t below_7{};
-    uint32_t t21{};
-    uint32_t rec{};
+    float s_2{};
+    __m128i g20{};
+    float t21{};
+    float t22{};
+    float t23{};
+    float t24{};
+    float t25{};
+    float t26{};
+    int32_t no_7{};
+    uint32_t t27{};
+    uint8_t t28{};
+    int32_t no_8{};
+    uint32_t t29{};
+    uint8_t t30{};
+    uint32_t self_2{};
     uint32_t mtx{};
-    uint32_t vel_2{};
-    uint32_t spin_2{};
     float gravity{};
-    uint32_t one{};
-    uint32_t v_2{};
-    float x_2{};
-    float y_2{};
-    float z_2{};
     __m128 vf4 = c.vf(4);
     __m128 vf5 = c.vf(5);
     self = static_cast<uint32_t>(c.arg(0));
-    no = static_cast<uint32_t>(c.arg(1));
-    vel = static_cast<uint32_t>(c.arg(2));
-    spin = static_cast<uint32_t>(c.arg(3));
-    if (no >= static_cast<uint32_t>(c.u8((self + 0x2B4u))))
+    no = static_cast<int32_t>(c.arg(1));
+    speed = static_cast<uint32_t>(c.arg(2));
+    rotSpeed = static_cast<uint32_t>(c.arg(3));
+    t3 = static_cast<uint32_t>(no) < static_cast<uint32_t>(c.u8((self + 0x2B4u)));
+    if (t3 != 0)
     {
-        goto done;
-    }
-    b = self;
-    frame = sp;
-    idx = static_cast<int32_t>(no);
-    {
-        n = static_cast<int32_t>(c.u8((b + 0x2B4u)));
-        in = INT64_C(0);
-        c.put32(frame, n);
-        if (idx >= 0)
+        no_2 = no;
+        c.put32(o0, no_2);
         {
-            below = static_cast<int32_t>(idx < n);
-            in = static_cast<int64_t>(below);
-        }
-        if ((in & INT64_C(255)) != 0)
-        {
-            t1 = c.u32((c.u32((b + 0x278u)) + static_cast<uint32_t>(idx) * 4u));
-            goto end1;
-        }
-        t1 = 0x0u;
-        goto end1;
-    }
-end1:;
-    if (t1 == 0x0u)
-    {
-        goto done;
-    }
-    b_2 = self;
-    frame_2 = sp;
-    idx_2 = static_cast<int32_t>(no);
-    {
-        n_2 = static_cast<int32_t>(c.u8((b_2 + 0x2B4u)));
-        in_2 = INT64_C(0);
-        c.put32(frame_2, n_2);
-        if (idx_2 >= 0)
-        {
-            below_2 = static_cast<int32_t>(idx_2 < n_2);
-            in_2 = static_cast<int64_t>(below_2);
-        }
-        if ((in_2 & INT64_C(255)) != 0)
-        {
-            t2 = c.u32((c.u32((b_2 + 0x278u)) + static_cast<uint32_t>(idx_2) * 4u));
-            goto end2;
-        }
-        t2 = 0x0u;
-        goto end2;
-    }
-end2:;
-    c.put32((t2 + 0x154u), c.s32((t2 + 0x154u)) | 8);
-    b_3 = self;
-    frame_3 = sp;
-    idx_3 = static_cast<int32_t>(no);
-    {
-        n_3 = static_cast<int32_t>(c.u8((b_3 + 0x2B4u)));
-        in_3 = INT64_C(0);
-        c.put32(frame_3, n_3);
-        if (idx_3 >= 0)
-        {
-            below_3 = static_cast<int32_t>(idx_3 < n_3);
-            in_3 = static_cast<int64_t>(below_3);
-        }
-        if ((in_3 & INT64_C(255)) != 0)
-        {
-            t3 = c.u32((c.u32((b_3 + 0x278u)) + static_cast<uint32_t>(idx_3) * 4u));
-            goto end3;
-        }
-        t3 = 0x0u;
-        goto end3;
-    }
-end3:;
-    c.put32((t3 + 0x154u), c.s32((t3 + 0x154u)) | 16);
-    s_ = vel;
-    vf4 = c.quad(s_);
-    c.putQuad((sp + 0x10u), vf4);
-    s__2 = spin;
-    vf4 = c.quad(s__2);
-    c.putQuad((sp + 0x20u), vf4);
-    switch (static_cast<int32_t>(c.u16((self + 0x2FEu))))
-    {
-        case 800:;
-        c.call(0x31D020u, 0x1C31B4u, {}); // fRand1_1
-        t4 = c.f0();
-        c.putF((sp + 0x10u), fadd(c.f32((sp + 0x10u)), (fmul(t4, 0.05f))));
-        c.putF((sp + 0x14u), fadd(c.f32((sp + 0x14u)), 0.0f));
-        c.call(0x31D020u, 0x1C33B8u, {}); // fRand1_1
-        t5 = c.f0();
-        c.putF((sp + 0x18u), fadd(c.f32((sp + 0x18u)), (fmul(t5, 0.05f))));
-        break;
-        case 1027:;
-        case 1028:;
-        case 1029:;
-        b_4 = self;
-        frame_4 = sp;
-        idx_4 = static_cast<int32_t>(no);
-        {
-            n_4 = static_cast<int32_t>(c.u8((b_4 + 0x2B4u)));
-            in_4 = INT64_C(0);
-            c.put32(frame_4, n_4);
-            if (idx_4 >= 0)
+            c.put32(o1, 0);
+            c.put32(o2, static_cast<int32_t>(c.u8((self + 0x2B4u))));
             {
-                below_4 = static_cast<int32_t>(idx_4 < n_4);
-                in_4 = static_cast<int64_t>(below_4);
+                t2 = static_cast<uint8_t>(((c.s32(o0) >= c.s32(o1)) && (c.s32(o0) < c.s32(o2))));
             }
-            if ((in_4 & INT64_C(255)) != 0)
+            if (t2 != 0)
             {
-                t6 = c.u32((c.u32((b_4 + 0x278u)) + static_cast<uint32_t>(idx_4) * 4u));
-                goto end4;
+                t1 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                goto end1;
+            }
+            t1 = 0x0u;
+        }
+    end1:;
+        t3 = t1 != 0;
+    }
+    if ((t3 != 0))
+    {
+        no_3 = no;
+        c.put32(o0, no_3);
+        {
+            c.put32(o3, 0);
+            c.put32(o4, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+            {
+                t5 = static_cast<uint8_t>(((c.s32(o0) >= c.s32(o3)) && (c.s32(o0) < c.s32(o4))));
+            }
+            if (t5 != 0)
+            {
+                t4 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                goto end3;
+            }
+            t4 = 0x0u;
+        }
+    end3:;
+        flag = (t4 + 0x154u);
+        {
+            c.put32(flag, c.u32(flag) | static_cast<uint32_t>((shl(1, 3))));
+        }
+        no_4 = no;
+        c.put32(o0, no_4);
+        {
+            c.put32(o5, 0);
+            c.put32(o6, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+            {
+                t7 = static_cast<uint8_t>(((c.s32(o0) >= c.s32(o5)) && (c.s32(o0) < c.s32(o6))));
+            }
+            if (t7 != 0)
+            {
+                t6 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                goto end6;
             }
             t6 = 0x0u;
-            goto end4;
         }
-    end4:;
-        if (t6 != 0x0u)
+    end6:;
+        flag_2 = (t6 + 0x154u);
         {
-            c.callAt(c.u32((c.u32((self + 0x214u)) + 0x84u)), 0x1C3238u, {I((self + static_cast<uint32_t>(static_cast<int32_t>(c.s16((c.u32((self + 0x214u)) + 0x80u))))))});
-            t7 = static_cast<uint32_t>(c.v0());
-            s__3 = t7;
-            vf4 = c.quad(s__3);
-            c.putQuad((sp + 0x30u), vf4);
-            b_5 = self;
-            frame_5 = sp;
-            idx_5 = static_cast<int32_t>(no);
+            c.put32(flag_2, c.u32(flag_2) | static_cast<uint32_t>((shl(1, 4))));
+        }
+        o = speed;
+        {
+            vf4 = c.quad(o);
+            c.putQuad(o7, vf4);
+        }
+        o_2 = rotSpeed;
+        {
+            vf4 = c.quad(o_2);
+            c.putQuad(o8, vf4);
+        }
+        switch (static_cast<int32_t>(c.u16((self + 0x2FEu))))
+        {
+            case 800:;
+            c.call(0x31D020u, 0x1C31B4u, {}); // fRand1_1__Fv
+            t8 = c.f0();
+            c.putF(o7, fadd(c.f32(o7), (fmul(t8, 0.05f))));
+            c.putF((o7 + 0x4u), fadd(c.f32((o7 + 0x4u)), 0.0f));
+            c.call(0x31D020u, 0x1C33B8u, {}); // fRand1_1__Fv
+            t9 = c.f0();
+            c.putF((o7 + 0x8u), fadd(c.f32((o7 + 0x8u)), (fmul(t9, 0.05f))));
+            break;
+            case 1027:;
+            case 1028:;
+            case 1029:;
+            no_5 = no;
+            c.put32(o0, no_5);
             {
-                n_5 = static_cast<int32_t>(c.u8((b_5 + 0x2B4u)));
-                in_5 = INT64_C(0);
-                c.put32(frame_5, n_5);
-                if (idx_5 >= 0)
+                c.put32(o9, 0);
+                c.put32(o10, static_cast<int32_t>(c.u8((self + 0x2B4u))));
                 {
-                    below_5 = static_cast<int32_t>(idx_5 < n_5);
-                    in_5 = static_cast<int64_t>(below_5);
+                    t11 = static_cast<uint8_t>(((c.s32(o0) >= c.s32(o9)) && (c.s32(o0) < c.s32(o10))));
                 }
-                if ((in_5 & INT64_C(255)) != 0)
+                if (t11 != 0)
                 {
-                    t8 = c.u32((c.u32((b_5 + 0x278u)) + static_cast<uint32_t>(idx_5) * 4u));
-                    goto end5;
+                    t10 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                    goto end11;
                 }
-                t8 = 0x0u;
-                goto end5;
+                t10 = 0x0u;
             }
-        end5:;
-            part = t8;
-            v = (sp + 0x40u);
-            x = c.f32((part + 0xB0u));
-            y = c.f32((part + 0xB4u));
-            z = c.f32((part + 0xB8u));
+        end11:;
+            if (t10 != 0)
             {
-                c.putF(v, x);
-                c.putF((v + 0x4u), y);
-                c.putF((v + 0x8u), z);
-                c.putF((v + 0xCu), 1.0f);
-            }
-            d = (fsub((fsub(c.f32((sp + 0x44u)), c.f32((sp + 0x34u)))), 2.0f));
-            if (flt(d, 0.0f))
-            {
-                s = 1.0f;
-            }
-            else
-            {
-                if ((fle(0.0f, d) && flt(d, 2.0f)))
+                c.unset(o11, 0x10u);
+                t12 = c.u32((self + 0x214u)); // the table of cGameObj
+                c.callAt(c.u32((t12 + 0x84u)), 0x1C3238u, {I(self + static_cast<uint32_t>(c.s16((t12 + 0x80u))))}); // getPos__8cGameObj
+                t13 = static_cast<uint32_t>(c.v0());
                 {
-                    s = (fmul((fsub(2.0f, d)), 0.5f));
+                    vf4 = c.quad(t13);
+                    c.putQuad(o11, vf4);
+                }
+                c.unset(o12, 0x10u);
+                no_6 = no;
+                c.put32(o0, no_6);
+                {
+                    c.put32(o13, 0);
+                    c.put32(o14, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+                    {
+                        t15 = static_cast<uint8_t>(((c.s32(o0) >= c.s32(o13)) && (c.s32(o0) < c.s32(o14))));
+                    }
+                    if (t15 != 0)
+                    {
+                        t14 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                        goto end14;
+                    }
+                    t14 = 0x0u;
+                }
+            end14:;
+                {
+                    vx = c.f32((t14 + 0xB0u));
+                    vy = c.f32((t14 + 0xB4u));
+                    vz = c.f32((t14 + 0xB8u));
+                    {
+                        c.putF(o12, vx);
+                        c.putF((o12 + 0x4u), vy);
+                        c.putF((o12 + 0x8u), vz);
+                        c.putF((o12 + 0xCu), 1.0f);
+                    }
+                }
+                height = (fsub((fsub(c.f32((o12 + 0x4u)), c.f32((o11 + 0x4u)))), 2.0f));
+                if (flt(height, 0.0f))
+                {
+                    rate = 1.0f;
                 }
                 else
                 {
-                    s = 0.0f;
+                    if ((fle(0.0f, height) && flt(height, 2.0f)))
+                    {
+                        rate = (fdiv((fsub(2.0f, height)), 2.0f));
+                    }
+                    else
+                    {
+                        rate = 0.0f;
+                    }
+                }
+                c.call(0x31D020u, 0x1C3310u, {}); // fRand1_1__Fv
+                t16 = c.f0();
+                c.putF(o7, fadd(c.f32(o7), (fmul(t16, 0.2f))));
+                c.call(0x31D000u, 0x1C3324u, {}); // fRand0_1__Fv
+                t17 = c.f0();
+                c.putF((o7 + 0x4u), fadd(c.f32((o7 + 0x4u)), (fmul(t17, 0.4f))));
+                c.call(0x31D020u, 0x1C3344u, {}); // fRand1_1__Fv
+                t18 = c.f0();
+                c.putF((o7 + 0x8u), fadd(c.f32((o7 + 0x8u)), (fmul(t18, 0.2f))));
+                s = rate;
+                {
+                    s_2 = s;
+                    {
+                        vf4 = c.quad(o7);
+                        g20 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_2)));
+                        vf5 = hold(_mm_castsi128_ps(g20));
+                        vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                        c.putQuad(o7, vf4);
+                    }
+                    t19 = o7;
                 }
             }
-            c.call(0x31D020u, 0x1C3310u, {}); // fRand1_1
-            t9 = c.f0();
-            c.putF((sp + 0x10u), fadd(c.f32((sp + 0x10u)), (fmul(t9, 0.2f))));
-            c.call(0x31D000u, 0x1C3324u, {}); // fRand0_1
-            t10 = c.f0();
-            c.putF((sp + 0x14u), fadd(c.f32((sp + 0x14u)), (fmul(t10, 0.4f))));
-            c.call(0x31D020u, 0x1C3344u, {}); // fRand1_1
-            t11 = c.f0();
-            c.putF((sp + 0x18u), fadd(c.f32((sp + 0x18u)), (fmul(t11, 0.2f))));
-            vf4 = c.quad((sp + 0x10u));
-            g12 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s)));
-            vf5 = hold(_mm_castsi128_ps(g12));
-            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-            c.putQuad((sp + 0x10u), vf4);
+            break;
+            default:;
+            c.call(0x31D020u, 0x1C3384u, {}); // fRand1_1__Fv
+            t21 = c.f0();
+            c.putF(o7, fadd(c.f32(o7), (fmul(t21, 0.2f))));
+            c.call(0x31D000u, 0x1C3398u, {}); // fRand0_1__Fv
+            t22 = c.f0();
+            c.putF((o7 + 0x4u), fadd(c.f32((o7 + 0x4u)), (fmul(t22, 0.4f))));
+            c.call(0x31D020u, 0x1C33B8u, {}); // fRand1_1__Fv
+            t23 = c.f0();
+            c.putF((o7 + 0x8u), fadd(c.f32((o7 + 0x8u)), (fmul(t23, 0.2f))));
+            break;
         }
-        break;
-        default:;
-        c.call(0x31D020u, 0x1C3384u, {}); // fRand1_1
-        t13 = c.f0();
-        c.putF((sp + 0x10u), fadd(c.f32((sp + 0x10u)), (fmul(t13, 0.2f))));
-        c.call(0x31D000u, 0x1C3398u, {}); // fRand0_1
-        t14 = c.f0();
-        c.putF((sp + 0x14u), fadd(c.f32((sp + 0x14u)), (fmul(t14, 0.4f))));
-        c.call(0x31D020u, 0x1C33B8u, {}); // fRand1_1
-        t15 = c.f0();
-        c.putF((sp + 0x18u), fadd(c.f32((sp + 0x18u)), (fmul(t15, 0.2f))));
-        break;
-    }
-    c.call(0x31D020u, 0x1C33DCu, {}); // fRand1_1
-    t16 = c.f0();
-    c.putF((sp + 0x20u), fadd(c.f32((sp + 0x20u)), (fmul(t16, 0.1f))));
-    c.call(0x31D020u, 0x1C33F0u, {}); // fRand1_1
-    t17 = c.f0();
-    c.putF((sp + 0x24u), fadd(c.f32((sp + 0x24u)), (fmul(t17, 0.1f))));
-    c.call(0x31D020u, 0x1C3404u, {}); // fRand1_1
-    t18 = c.f0();
-    c.putF((sp + 0x28u), fadd(c.f32((sp + 0x28u)), (fmul(t18, 0.1f))));
-    b_6 = self;
-    frame_6 = sp;
-    idx_6 = static_cast<int32_t>(no);
-    {
-        n_6 = static_cast<int32_t>(c.u8((b_6 + 0x2B4u)));
-        in_6 = INT64_C(0);
-        c.put32(frame_6, n_6);
-        if (idx_6 >= 0)
+        c.call(0x31D020u, 0x1C33DCu, {}); // fRand1_1__Fv
+        t24 = c.f0();
+        c.putF(o8, fadd(c.f32(o8), (fmul(t24, 0.1f))));
+        c.call(0x31D020u, 0x1C33F0u, {}); // fRand1_1__Fv
+        t25 = c.f0();
+        c.putF((o8 + 0x4u), fadd(c.f32((o8 + 0x4u)), (fmul(t25, 0.1f))));
+        c.call(0x31D020u, 0x1C3404u, {}); // fRand1_1__Fv
+        t26 = c.f0();
+        c.putF((o8 + 0x8u), fadd(c.f32((o8 + 0x8u)), (fmul(t26, 0.1f))));
+        no_7 = no;
+        c.put32(o0, no_7);
         {
-            below_6 = static_cast<int32_t>(idx_6 < n_6);
-            in_6 = static_cast<int64_t>(below_6);
+            c.put32(o15, 0);
+            c.put32(o16, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+            {
+                t28 = static_cast<uint8_t>(((c.s32(o0) >= c.s32(o15)) && (c.s32(o0) < c.s32(o16))));
+            }
+            if (t28 != 0)
+            {
+                t27 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                goto end20;
+            }
+            t27 = 0x0u;
         }
-        if ((in_6 & INT64_C(255)) != 0)
+    end20:;
+        if (t27 != 0)
         {
-            t19 = c.u32((c.u32((b_6 + 0x278u)) + static_cast<uint32_t>(idx_6) * 4u));
-            goto end7;
+            no_8 = no;
+            c.put32(o0, no_8);
+            {
+                c.put32(o17, 0);
+                c.put32(o18, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+                {
+                    t30 = static_cast<uint8_t>(((c.s32(o0) >= c.s32(o17)) && (c.s32(o0) < c.s32(o18))));
+                }
+                if (t30 != 0)
+                {
+                    t29 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                    goto end22;
+                }
+                t29 = 0x0u;
+            }
+        end22:;
+            self_2 = (c.u32((self + 0x608u)) + static_cast<uint32_t>(no) * 96u);
+            mtx = (t29 + 0x80u);
+            gravity = (-0.02f);
+            {
+                c.call(0x16F640u, 0x1C34ACu, {I(self_2), I8(1u)}); // setActive__9cScrPieceUc
+                c.call(0x173998u, 0x1C34B8u, {I(self_2), I(mtx)}); // setMat__9cScrPieceP7cMatrix
+                c.call(0x147C60u, 0x1C34C4u, {I(self_2), I(mtx)}); // MtxGetTrans__FR4cVecRC7cMatrix
+                c.call(0x147C88u, 0x1C34D4u, {I((self_2 + 0x10u)), I(mtx), I8(0u)}); // MtxGetRotVec__FR4cVecRC7cMatrixUc
+                c.call(0x173908u, 0x1C34E0u, {I(self_2), I(o7)}); // setSpeed__9cScrPieceRC4cVec
+                c.call(0x173938u, 0x1C34ECu, {I(self_2), I(o8)}); // setRotSpeed__9cScrPieceRC4cVec
+                {
+                    c.putF(o19, 1.0f);
+                    c.putF((o19 + 0x4u), 1.0f);
+                    c.putF((o19 + 0x8u), 1.0f);
+                    c.putF((o19 + 0xCu), 1.0f);
+                }
+                c.call(0x173968u, 0x1C3514u, {I(self_2), I(o19)}); // setScale__9cScrPieceRC4cVec
+                c.putF((self_2 + 0x58u), gravity);
+            }
         }
-        t19 = 0x0u;
-        goto end7;
-    }
-end7:;
-    if (t19 == 0x0u)
-    {
-        goto done;
-    }
-    t21 = (c.u32((self + 0x608u)) + no * 96u);
-    b_7 = self;
-    frame_7 = sp;
-    idx_7 = static_cast<int32_t>(no);
-    {
-        n_7 = static_cast<int32_t>(c.u8((b_7 + 0x2B4u)));
-        in_7 = INT64_C(0);
-        c.put32(frame_7, n_7);
-        if (idx_7 >= 0)
-        {
-            below_7 = static_cast<int32_t>(idx_7 < n_7);
-            in_7 = static_cast<int64_t>(below_7);
-        }
-        if ((in_7 & INT64_C(255)) != 0)
-        {
-            t20 = c.u32((c.u32((b_7 + 0x278u)) + static_cast<uint32_t>(idx_7) * 4u));
-            goto end8;
-        }
-        t20 = 0x0u;
-        goto end8;
-    }
-end8:;
-    rec = t21;
-    mtx = (t20 + 0x80u);
-    vel_2 = (sp + 0x10u);
-    spin_2 = (sp + 0x20u);
-    gravity = (-0.02f);
-    one = (sp + 0x30u);
-    {
-        c.call(0x16F640u, 0x1C34ACu, {I(rec), I(1)}); // Obj0000_Set_Byte_54
-        c.call(0x173998u, 0x1C34B8u, {I(rec), I(mtx)}); // Obj0000_Set_Field_50_173998
-        c.call(0x147C60u, 0x1C34C4u, {I(rec), I(mtx)}); // ForwardVec3At30_147C60
-        c.call(0x147C88u, 0x1C34D4u, {I((rec + 0x10u)), I(mtx), I(0)}); // func_00147C88
-        c.call(0x173908u, 0x1C34E0u, {I(rec), I(vel_2)}); // CopyVec3ToField20_173908
-        c.call(0x173938u, 0x1C34ECu, {I(rec), I(spin_2)}); // CopyVec3ToField30_173938
-        v_2 = one;
-        x_2 = 1.0f;
-        y_2 = 1.0f;
-        z_2 = 1.0f;
-        {
-            c.putF(v_2, x_2);
-            c.putF((v_2 + 0x4u), y_2);
-            c.putF((v_2 + 0x8u), z_2);
-            c.putF((v_2 + 0xCu), 1.0f);
-        }
-        c.call(0x173968u, 0x1C3514u, {I(rec), I(one)}); // CopyVec3ToField40_173968
-        c.putF((rec + 0x58u), gravity);
     }
 done:
     c.setVf(4, vf4);
@@ -1989,7 +1896,7 @@ done:
     return c.leave();
 }
 
-// ---- ours/1C3778.c
+// ---- ntb/src/cOmScrfix.cpp
 
 // cOmScrfix_setPos
 template <class Env>
@@ -1997,52 +1904,155 @@ bool f1C3778(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x30u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // no
+    [[maybe_unused]] const uint32_t o1 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o2 = sp + 0x8u; // a temporary
+    [[maybe_unused]] const uint32_t o3 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o4 = sp + 0x8u; // a temporary
+    [[maybe_unused]] const uint32_t o5 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o6 = sp + 0x8u; // a temporary
+    [[maybe_unused]] const uint32_t o7 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o8 = sp + 0x8u; // a temporary
     uint32_t self{};
     uint32_t pos{};
+    uint32_t flag{};
+    uint8_t t1{};
     int32_t i{};
     [[maybe_unused]] uint32_t once0{};
-    uint32_t t1{};
-    [[maybe_unused]] uint32_t once1{};
+    int32_t no{};
     uint32_t t2{};
+    uint8_t t3{};
+    uint32_t flag_2{};
+    int32_t no_2{};
+    uint32_t t4{};
+    uint8_t t5{};
+    uint32_t flag_3{};
+    int32_t i_2{};
+    [[maybe_unused]] uint32_t once1{};
+    int32_t no_3{};
+    uint32_t t6{};
+    uint8_t t7{};
+    uint32_t flag_4{};
+    int32_t no_4{};
+    uint32_t t8{};
+    uint8_t t9{};
+    uint32_t flag_5{};
     self = static_cast<uint32_t>(c.arg(0));
     pos = static_cast<uint32_t>(c.arg(1));
-    c.call(0x1B7E50u, 0x1C378Cu, {I(self), I(pos)}); // cOmBase_setPos
-    if ((c.s32((self + 0x5B0u)) & 2) != 0)
+    c.call(0x1B7E50u, 0x1C378Cu, {I(self), I(pos)}); // setPos__7cOmBaseRC4cVec
+    flag = c.u32((self + 0x5B0u));
     {
-        goto done;
+        t1 = static_cast<uint8_t>(((static_cast<int64_t>(flag) >> 1) & INT64_C(1)) != 0);
     }
-    i = 1;
-    once0 = 0u;
-    for (;;)
+    if (!(t1 != 0))
     {
-        if (!((i < static_cast<int32_t>(c.s8((self + 0x60Cu)))) && (i < static_cast<int32_t>(c.u8((self + 0x2B4u)))))) break;
-        if (once0 != 0u) c.loop();
-        once0 = 1u;
+        i = 1;
+        once0 = 0u;
+        for (;;)
         {
-            t1 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(i) * 4u));
-            c.put32((t1 + 0x154u), c.s32((t1 + 0x154u)) & (-25));
+            if (!(((i < static_cast<int32_t>(c.s8((self + 0x60Cu)))) && (i < static_cast<int32_t>(c.u8((self + 0x2B4u))))))) break;
+            if (once0 != 0u) c.loop();
+            once0 = 1u;
+            {
+                no = i;
+                c.put32(o0, no);
+                {
+                    c.put32(o1, 0);
+                    c.put32(o2, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+                    {
+                        t3 = static_cast<uint8_t>(((c.s32(o0) >= c.s32(o1)) && (c.s32(o0) < c.s32(o2))));
+                    }
+                    if (t3 != 0)
+                    {
+                        t2 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                        goto end3;
+                    }
+                    t2 = 0x0u;
+                }
+            end3:;
+                flag_2 = (t2 + 0x154u);
+                {
+                    c.put32(flag_2, c.u32(flag_2) & static_cast<uint32_t>((~(shl(1, 3)))));
+                }
+                no_2 = i;
+                c.put32(o0, no_2);
+                {
+                    c.put32(o3, 0);
+                    c.put32(o4, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+                    {
+                        t5 = static_cast<uint8_t>(((c.s32(o0) >= c.s32(o3)) && (c.s32(o0) < c.s32(o4))));
+                    }
+                    if (t5 != 0)
+                    {
+                        t4 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                        goto end6;
+                    }
+                    t4 = 0x0u;
+                }
+            end6:;
+                flag_3 = (t4 + 0x154u);
+                {
+                    c.put32(flag_3, c.u32(flag_3) & static_cast<uint32_t>((~(shl(1, 4)))));
+                }
+            }
+            i = add(i, 1);
         }
-        i = add(i, 1);
-    }
-    c.call(0x149EB8u, 0x1C3890u, {I(self)}); // cModel_calcParts
-    i = 1;
-    once1 = 0u;
-    for (;;)
-    {
-        if (!((i < static_cast<int32_t>(c.s8((self + 0x60Cu)))) && (i < static_cast<int32_t>(c.u8((self + 0x2B4u)))))) break;
-        if (once1 != 0u) c.loop();
-        once1 = 1u;
+        c.call(0x149EB8u, 0x1C3890u, {I(self)}); // calcParts__6cModel
+        i_2 = 1;
+        once1 = 0u;
+        for (;;)
         {
-            t2 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(i) * 4u));
-            c.put32((t2 + 0x154u), c.s32((t2 + 0x154u)) | 24);
+            if (!(((i_2 < static_cast<int32_t>(c.s8((self + 0x60Cu)))) && (i_2 < static_cast<int32_t>(c.u8((self + 0x2B4u))))))) break;
+            if (once1 != 0u) c.loop();
+            once1 = 1u;
+            {
+                no_3 = i_2;
+                c.put32(o0, no_3);
+                {
+                    c.put32(o5, 0);
+                    c.put32(o6, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+                    {
+                        t7 = static_cast<uint8_t>(((c.s32(o0) >= c.s32(o5)) && (c.s32(o0) < c.s32(o6))));
+                    }
+                    if (t7 != 0)
+                    {
+                        t6 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                        goto end10;
+                    }
+                    t6 = 0x0u;
+                }
+            end10:;
+                flag_4 = (t6 + 0x154u);
+                {
+                    c.put32(flag_4, c.u32(flag_4) | static_cast<uint32_t>((shl(1, 3))));
+                }
+                no_4 = i_2;
+                c.put32(o0, no_4);
+                {
+                    c.put32(o7, 0);
+                    c.put32(o8, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+                    {
+                        t9 = static_cast<uint8_t>(((c.s32(o0) >= c.s32(o7)) && (c.s32(o0) < c.s32(o8))));
+                    }
+                    if (t9 != 0)
+                    {
+                        t8 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                        goto end13;
+                    }
+                    t8 = 0x0u;
+                }
+            end13:;
+                flag_5 = (t8 + 0x154u);
+                {
+                    c.put32(flag_5, c.u32(flag_5) | static_cast<uint32_t>((shl(1, 4))));
+                }
+            }
+            i_2 = add(i_2, 1);
         }
-        i = add(i, 1);
     }
 done:
     return c.leave();
 }
-
-// ---- ours/1C3988.c
 
 // cOmScrfix_setRot
 template <class Env>
@@ -2050,46 +2060,151 @@ bool f1C3988(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x30u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // no
+    [[maybe_unused]] const uint32_t o1 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o2 = sp + 0x8u; // a temporary
+    [[maybe_unused]] const uint32_t o3 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o4 = sp + 0x8u; // a temporary
+    [[maybe_unused]] const uint32_t o5 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o6 = sp + 0x8u; // a temporary
+    [[maybe_unused]] const uint32_t o7 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o8 = sp + 0x8u; // a temporary
     uint32_t self{};
     uint32_t rot{};
+    uint32_t flag{};
+    uint8_t t1{};
     int32_t i{};
     [[maybe_unused]] uint32_t once0{};
-    uint32_t t1{};
-    [[maybe_unused]] uint32_t once1{};
+    int32_t no{};
     uint32_t t2{};
+    uint8_t t3{};
+    uint32_t flag_2{};
+    int32_t no_2{};
+    uint32_t t4{};
+    uint8_t t5{};
+    uint32_t flag_3{};
+    int32_t i_2{};
+    [[maybe_unused]] uint32_t once1{};
+    int32_t no_3{};
+    uint32_t t6{};
+    uint8_t t7{};
+    uint32_t flag_4{};
+    int32_t no_4{};
+    uint32_t t8{};
+    uint8_t t9{};
+    uint32_t flag_5{};
     self = static_cast<uint32_t>(c.arg(0));
     rot = static_cast<uint32_t>(c.arg(1));
-    c.call(0x1B7EA8u, 0x1C399Cu, {I(self), I(rot)}); // cOmBase_setRot
-    if ((c.s32((self + 0x5B0u)) & 2) != 0)
+    c.call(0x1B7EA8u, 0x1C399Cu, {I(self), I(rot)}); // setRot__7cOmBaseRC4cVec
+    flag = c.u32((self + 0x5B0u));
     {
-        goto done;
+        t1 = static_cast<uint8_t>(((static_cast<int64_t>(flag) >> 1) & INT64_C(1)) != 0);
     }
-    i = 1;
-    once0 = 0u;
-    for (;;)
+    if (!(t1 != 0))
     {
-        if (!((i < static_cast<int32_t>(c.s8((self + 0x60Cu)))) && (i < static_cast<int32_t>(c.u8((self + 0x2B4u)))))) break;
-        if (once0 != 0u) c.loop();
-        once0 = 1u;
+        i = 1;
+        once0 = 0u;
+        for (;;)
         {
-            t1 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(i) * 4u));
-            c.put32((t1 + 0x154u), c.s32((t1 + 0x154u)) & (-25));
+            if (!(((i < static_cast<int32_t>(c.s8((self + 0x60Cu)))) && (i < static_cast<int32_t>(c.u8((self + 0x2B4u))))))) break;
+            if (once0 != 0u) c.loop();
+            once0 = 1u;
+            {
+                no = i;
+                c.put32(o0, no);
+                {
+                    c.put32(o1, 0);
+                    c.put32(o2, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+                    {
+                        t3 = static_cast<uint8_t>(((c.s32(o0) >= c.s32(o1)) && (c.s32(o0) < c.s32(o2))));
+                    }
+                    if (t3 != 0)
+                    {
+                        t2 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                        goto end3;
+                    }
+                    t2 = 0x0u;
+                }
+            end3:;
+                flag_2 = (t2 + 0x154u);
+                {
+                    c.put32(flag_2, c.u32(flag_2) & static_cast<uint32_t>((~(shl(1, 3)))));
+                }
+                no_2 = i;
+                c.put32(o0, no_2);
+                {
+                    c.put32(o3, 0);
+                    c.put32(o4, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+                    {
+                        t5 = static_cast<uint8_t>(((c.s32(o0) >= c.s32(o3)) && (c.s32(o0) < c.s32(o4))));
+                    }
+                    if (t5 != 0)
+                    {
+                        t4 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                        goto end6;
+                    }
+                    t4 = 0x0u;
+                }
+            end6:;
+                flag_3 = (t4 + 0x154u);
+                {
+                    c.put32(flag_3, c.u32(flag_3) & static_cast<uint32_t>((~(shl(1, 4)))));
+                }
+            }
+            i = add(i, 1);
         }
-        i = add(i, 1);
-    }
-    c.call(0x149EB8u, 0x1C3AA0u, {I(self)}); // cModel_calcParts
-    i = 1;
-    once1 = 0u;
-    for (;;)
-    {
-        if (!((i < static_cast<int32_t>(c.s8((self + 0x60Cu)))) && (i < static_cast<int32_t>(c.u8((self + 0x2B4u)))))) break;
-        if (once1 != 0u) c.loop();
-        once1 = 1u;
+        c.call(0x149EB8u, 0x1C3AA0u, {I(self)}); // calcParts__6cModel
+        i_2 = 1;
+        once1 = 0u;
+        for (;;)
         {
-            t2 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(i) * 4u));
-            c.put32((t2 + 0x154u), c.s32((t2 + 0x154u)) | 24);
+            if (!(((i_2 < static_cast<int32_t>(c.s8((self + 0x60Cu)))) && (i_2 < static_cast<int32_t>(c.u8((self + 0x2B4u))))))) break;
+            if (once1 != 0u) c.loop();
+            once1 = 1u;
+            {
+                no_3 = i_2;
+                c.put32(o0, no_3);
+                {
+                    c.put32(o5, 0);
+                    c.put32(o6, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+                    {
+                        t7 = static_cast<uint8_t>(((c.s32(o0) >= c.s32(o5)) && (c.s32(o0) < c.s32(o6))));
+                    }
+                    if (t7 != 0)
+                    {
+                        t6 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                        goto end10;
+                    }
+                    t6 = 0x0u;
+                }
+            end10:;
+                flag_4 = (t6 + 0x154u);
+                {
+                    c.put32(flag_4, c.u32(flag_4) | static_cast<uint32_t>((shl(1, 3))));
+                }
+                no_4 = i_2;
+                c.put32(o0, no_4);
+                {
+                    c.put32(o7, 0);
+                    c.put32(o8, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+                    {
+                        t9 = static_cast<uint8_t>(((c.s32(o0) >= c.s32(o7)) && (c.s32(o0) < c.s32(o8))));
+                    }
+                    if (t9 != 0)
+                    {
+                        t8 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                        goto end13;
+                    }
+                    t8 = 0x0u;
+                }
+            end13:;
+                flag_5 = (t8 + 0x154u);
+                {
+                    c.put32(flag_5, c.u32(flag_5) | static_cast<uint32_t>((shl(1, 4))));
+                }
+            }
+            i_2 = add(i_2, 1);
         }
-        i = add(i, 1);
     }
 done:
     return c.leave();
@@ -2189,7 +2304,7 @@ done:
     return c.leave();
 }
 
-// ---- ours/1C3F38.c
+// ---- ntb/src/cOmSub.cpp
 
 // cOmSub_move
 template <class Env>
@@ -2197,37 +2312,36 @@ bool f1C3F38(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x30u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // func
     uint32_t self{};
-    int64_t a{};
-    int64_t b{};
-    int64_t c_{};
-    int32_t idx{};
     int32_t result{};
-    int32_t t1{};
+    uint32_t t1{};
+    uint32_t t2{};
+    uint32_t t3{};
+    uint32_t t4{};
     self = static_cast<uint32_t>(c.arg(0));
-    if (c.u32((self + 0x8u)) == 0x0u)
+    if (!(c.u32((self + 0x8u)) != 0))
     {
         result = 0;
         goto done;
     }
-    idx = static_cast<int32_t>(c.u8((self + 0x2u)));
-    a = c.s64(0x429D80u);
-    b = c.s64(0x429D88u);
-    c_ = c.s64(0x429D90u);
-    c.put64(sp, a);
-    c.put64((sp + 0x8u), b);
-    c.put64((sp + 0x10u), c_);
-    c.callAt(c.u32(((sp + static_cast<uint32_t>(idx) * 8u) + 0x4u)), 0x1C3FA8u, {I((self + static_cast<uint32_t>(static_cast<int32_t>(c.s16((sp + static_cast<uint32_t>(idx) * 8u))))))});
-    t1 = static_cast<int32_t>(c.v0());
-    result = t1;
-    goto done;
-    c.noResult();
+    c.unset(o0, 0x18u);
+    c.put32(o0, 0xFFFF0000u);
+    c.put32((o0 + 0x4u), 0x1C3FC0u); // move1
+    c.put32((o0 + 0x8u), 0xFFFF0000u);
+    c.put32((o0 + 0xCu), 0x1C5F40u); // move2
+    c.put32((o0 + 0x10u), 0xFFFF0000u);
+    c.put32((o0 + 0x14u), 0x1C5F48u); // move3
+    t1 = (o0 + c.u8((self + 0x2u)) * 8u);
+    t2 = self + static_cast<uint32_t>(c.s16(t1));
+    t3 = c.u32((t1 + 0x4u));
+    c.callAt(t3, 0x1C3FA8u, {I(t2)});
+    t4 = static_cast<uint32_t>(c.v0());
+    result = static_cast<int32_t>(t4);
 done:
     c.returnI(result);
     return c.leave();
 }
-
-// ---- ours/1C3FC0.c
 
 // func_001C3FC0
 template <class Env>
@@ -2235,1423 +2349,1465 @@ bool f1C3FC0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x180u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // vibPos
+    [[maybe_unused]] const uint32_t o1 = sp + 0x10u; // vibAng
+    [[maybe_unused]] const uint32_t o2 = sp + 0x20u; // evenPos
+    [[maybe_unused]] const uint32_t o3 = sp + 0x30u; // allPos
+    [[maybe_unused]] const uint32_t o4 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o5 = sp + 0x50u; // r
+    [[maybe_unused]] const uint32_t o6 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o7 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o8 = sp + 0x40u; // evenAng
+    [[maybe_unused]] const uint32_t o9 = sp + 0x50u; // allAng
+    [[maybe_unused]] const uint32_t o10 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o11 = sp + 0x70u; // r
+    [[maybe_unused]] const uint32_t o12 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o13 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o14 = sp + 0x60u; // restPos
+    [[maybe_unused]] const uint32_t o15 = sp + 0x70u; // beginPos
+    [[maybe_unused]] const uint32_t o16 = sp + 0x80u; // endPos
+    [[maybe_unused]] const uint32_t o17 = sp + 0x90u; // a temporary
+    [[maybe_unused]] const uint32_t o18 = sp + 0xA0u; // r
+    [[maybe_unused]] const uint32_t o19 = sp + 0x90u; // a temporary
+    [[maybe_unused]] const uint32_t o20 = sp + 0x90u; // a temporary
+    [[maybe_unused]] const uint32_t o21 = sp + 0x90u; // a temporary
+    [[maybe_unused]] const uint32_t o22 = sp + 0xA0u; // r
+    [[maybe_unused]] const uint32_t o23 = sp + 0x30u; // restAng
+    [[maybe_unused]] const uint32_t o24 = sp + 0x60u; // beginAng
+    [[maybe_unused]] const uint32_t o25 = sp + 0x90u; // endAng
+    [[maybe_unused]] const uint32_t o26 = sp + 0xA0u; // a temporary
+    [[maybe_unused]] const uint32_t o27 = sp + 0xB0u; // r
+    [[maybe_unused]] const uint32_t o28 = sp + 0xA0u; // a temporary
+    [[maybe_unused]] const uint32_t o29 = sp + 0xA0u; // a temporary
+    [[maybe_unused]] const uint32_t o30 = sp + 0xA0u; // a temporary
+    [[maybe_unused]] const uint32_t o31 = sp + 0xB0u; // r
+    [[maybe_unused]] const uint32_t o32 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o33 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o34 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o35 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o36 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o37 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o38 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o39 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o40 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o41 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o42 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o43 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o44 = sp + 0x20u; // a temporary
+    [[maybe_unused]] const uint32_t o45 = sp + 0x20u; // a temporary
+    [[maybe_unused]] const uint32_t o46 = sp + 0x20u; // a temporary
+    [[maybe_unused]] const uint32_t o47 = sp + 0x20u; // a temporary
+    [[maybe_unused]] const uint32_t o48 = sp + 0x20u; // pos
+    [[maybe_unused]] const uint32_t o49 = sp + 0x30u; // ang
+    [[maybe_unused]] const uint32_t o50 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o51 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o52 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o53 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o54 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o55 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o56 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o57 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o58 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o59 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o60 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o61 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o62 = sp + 0x40u; // ang
+    [[maybe_unused]] const uint32_t o63 = sp + 0x20u; // rot
+    [[maybe_unused]] const uint32_t o64 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o65 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o66 = sp + 0x60u; // trans
+    [[maybe_unused]] const uint32_t o67 = sp + 0x20u; // ofs
+    [[maybe_unused]] const uint32_t o68 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o69 = sp + 0x50u; // r
+    [[maybe_unused]] const uint32_t o70 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o71 = sp + 0x90u; // a temporary
+    [[maybe_unused]] const uint32_t o72 = sp + 0x20u; // pos
+    [[maybe_unused]] const uint32_t o73 = sp + 0x30u; // ang
+    [[maybe_unused]] const uint32_t o74 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o75 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o76 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o77 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o78 = sp + 0x40u; // add
+    [[maybe_unused]] const uint32_t o79 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o80 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o81 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o82 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o83 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o84 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o85 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o86 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o87 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o88 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o89 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o90 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o91 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o92 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o93 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o94 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o95 = sp + 0x50u; // ang
+    [[maybe_unused]] const uint32_t o96 = sp + 0x20u; // rot
+    [[maybe_unused]] const uint32_t o97 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o98 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o99 = sp + 0x70u; // trans
+    [[maybe_unused]] const uint32_t o100 = sp + 0x20u; // ofs
+    [[maybe_unused]] const uint32_t o101 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o102 = sp + 0x50u; // r
+    [[maybe_unused]] const uint32_t o103 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o104 = sp + 0xA0u; // a temporary
+    [[maybe_unused]] const uint32_t o105 = sp + 0x20u; // pos
+    [[maybe_unused]] const uint32_t o106 = sp + 0x30u; // ang
+    [[maybe_unused]] const uint32_t o107 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o108 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o109 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o110 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o111 = sp + 0x40u; // add
+    [[maybe_unused]] const uint32_t o112 = sp + 0x50u; // even
+    [[maybe_unused]] const uint32_t o113 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o114 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o115 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o116 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o117 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o118 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o119 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o120 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o121 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o122 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o123 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o124 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o125 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o126 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o127 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o128 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o129 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o130 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o131 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o132 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o133 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o134 = sp + 0x60u; // a temporary
+    [[maybe_unused]] const uint32_t o135 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o136 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o137 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o138 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o139 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o140 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o141 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o142 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o143 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o144 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o145 = sp + 0x60u; // ang
+    [[maybe_unused]] const uint32_t o146 = sp + 0x20u; // rot
+    [[maybe_unused]] const uint32_t o147 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o148 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o149 = sp + 0x80u; // trans
+    [[maybe_unused]] const uint32_t o150 = sp + 0x20u; // ofs
+    [[maybe_unused]] const uint32_t o151 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o152 = sp + 0x50u; // r
+    [[maybe_unused]] const uint32_t o153 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o154 = sp + 0xB0u; // a temporary
+    [[maybe_unused]] const uint32_t o155 = sp + 0x20u; // move
+    [[maybe_unused]] const uint32_t o156 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o157 = sp + 0x40u; // r
+    [[maybe_unused]] const uint32_t o158 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o159 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o160 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o161 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o162 = sp + 0x20u; // move
+    [[maybe_unused]] const uint32_t o163 = sp + 0x30u; // a temporary
+    [[maybe_unused]] const uint32_t o164 = sp + 0x40u; // r
+    [[maybe_unused]] const uint32_t o165 = sp + 0x50u; // ang
+    [[maybe_unused]] const uint32_t o166 = sp + 0x30u; // rot
+    [[maybe_unused]] const uint32_t o167 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o168 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o169 = sp + 0x70u; // trans
+    [[maybe_unused]] const uint32_t o170 = sp + 0x30u; // ofs
+    [[maybe_unused]] const uint32_t o171 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o172 = sp + 0x50u; // r
+    [[maybe_unused]] const uint32_t o173 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o174 = sp + 0xA0u; // a temporary
     uint32_t self{};
     float t1{};
-    float eased{};
-    float share{};
+    float all{};
     float sum{};
-    uint32_t out{};
+    float rate{};
     uint32_t a{};
     uint32_t b{};
-    uint32_t t{};
-    uint32_t d{};
-    uint32_t s{};
-    uint32_t out_2{};
-    uint32_t a_2{};
-    float by{};
-    uint32_t t_2{};
-    __m128i g2{};
+    uint32_t self_2{};
+    uint32_t o{};
+    uint32_t t2{};
+    float rate_2{};
+    float s{};
+    float s_2{};
     uint32_t t3{};
-    uint32_t d_2{};
-    uint32_t s_2{};
-    uint32_t out_3{};
-    uint32_t a_3{};
+    float s_3{};
+    __m128i g4{};
+    uint32_t t5{};
+    uint32_t a_2{};
     uint32_t b_2{};
-    uint32_t t_3{};
-    uint32_t t4{};
-    uint32_t d_3{};
-    uint32_t s_3{};
-    uint32_t out_4{};
-    uint32_t a_4{};
-    float by_2{};
-    uint32_t t_4{};
-    __m128i g5{};
+    uint32_t self_3{};
+    uint32_t o_2{};
     uint32_t t6{};
-    uint32_t d_4{};
-    uint32_t s_4{};
-    uint32_t out_5{};
-    uint32_t a_5{};
-    uint32_t b_3{};
-    uint32_t t_5{};
+    float rate_3{};
+    float s_4{};
+    float s_5{};
     uint32_t t7{};
-    uint32_t d_5{};
-    uint32_t s_5{};
-    uint32_t out_6{};
-    uint32_t a_6{};
-    float by_3{};
-    uint32_t t_6{};
+    float s_6{};
     __m128i g8{};
     uint32_t t9{};
-    uint32_t d_6{};
-    uint32_t s_6{};
-    uint32_t out_7{};
-    uint32_t a_7{};
-    uint32_t b_4{};
-    uint32_t t_7{};
     uint32_t t10{};
-    uint32_t d_7{};
-    uint32_t s_7{};
-    uint32_t v{};
-    uint32_t v_2{};
-    uint32_t out_8{};
-    uint32_t a_8{};
-    uint32_t b_5{};
-    uint32_t t_8{};
+    float rate_4{};
+    float s_7{};
+    float s_8{};
     uint32_t t11{};
-    uint32_t d_8{};
-    uint32_t s_8{};
-    uint32_t out_9{};
-    uint32_t a_9{};
-    float by_4{};
-    uint32_t t_9{};
+    float s_9{};
     __m128i g12{};
     uint32_t t13{};
-    uint32_t d_9{};
-    uint32_t s_9{};
-    uint32_t out_10{};
-    uint32_t a_10{};
-    uint32_t b_6{};
-    uint32_t t_10{};
     uint32_t t14{};
-    uint32_t d_10{};
-    uint32_t s_10{};
-    uint32_t v_3{};
-    uint32_t v_4{};
-    uint32_t out_11{};
-    uint32_t a_11{};
-    float by_5{};
-    uint32_t t_11{};
-    __m128i g15{};
+    uint32_t t15{};
+    float rate_5{};
+    float s_10{};
+    float s_11{};
     uint32_t t16{};
-    uint32_t d_11{};
-    uint32_t s_11{};
-    uint32_t out_12{};
-    uint32_t a_12{};
-    float by_6{};
-    uint32_t t_12{};
+    float s_12{};
     __m128i g17{};
     uint32_t t18{};
-    uint32_t d_12{};
-    uint32_t s_12{};
-    uint32_t v_5{};
-    uint32_t v_6{};
-    uint32_t out_13{};
-    uint32_t a_13{};
-    float by_7{};
-    uint32_t t_13{};
-    __m128i g19{};
+    uint32_t t19{};
+    float rate_6{};
+    uint32_t dst{};
+    float s_13{};
+    float s_14{};
     uint32_t t20{};
-    uint32_t d_13{};
-    uint32_t s_13{};
-    uint32_t out_14{};
-    uint32_t a_14{};
-    float by_8{};
-    uint32_t t_14{};
+    float s_15{};
     __m128i g21{};
     uint32_t t22{};
-    uint32_t d_14{};
-    uint32_t s_14{};
-    uint32_t v_7{};
-    uint32_t v_8{};
-    uint32_t out_15{};
-    uint32_t a_15{};
-    float by_9{};
-    uint32_t t_15{};
-    __m128i g23{};
+    uint32_t t23{};
+    float rate_7{};
+    uint32_t dst_2{};
+    float s_16{};
+    float s_17{};
     uint32_t t24{};
-    uint32_t d_15{};
-    uint32_t s_15{};
-    uint32_t out_16{};
-    uint32_t a_16{};
-    float by_10{};
-    uint32_t t_16{};
+    float s_18{};
     __m128i g25{};
     uint32_t t26{};
-    uint32_t d_16{};
-    uint32_t s_16{};
-    uint32_t out_17{};
-    uint32_t a_17{};
-    float by_11{};
-    uint32_t t_17{};
-    __m128i g27{};
+    uint32_t t27{};
+    uint32_t self_4{};
+    uint32_t self_5{};
+    float rate_8{};
+    uint32_t dst_3{};
+    float s_19{};
+    float s_20{};
     uint32_t t28{};
-    uint32_t d_17{};
-    uint32_t s_17{};
-    uint32_t out_18{};
-    uint32_t a_18{};
-    float by_12{};
-    uint32_t t_18{};
+    float s_21{};
     __m128i g29{};
     uint32_t t30{};
-    uint32_t d_18{};
-    uint32_t s_18{};
-    float half{};
-    uint32_t out_19{};
-    uint32_t a_19{};
-    float by_13{};
-    uint32_t t_19{};
-    __m128i g31{};
+    uint32_t t31{};
+    float rate_9{};
+    uint32_t dst_4{};
+    float s_22{};
+    float s_23{};
     uint32_t t32{};
-    uint32_t d_19{};
-    uint32_t s_19{};
-    uint32_t out_20{};
-    uint32_t a_20{};
-    float by_14{};
-    uint32_t t_20{};
+    float s_24{};
     __m128i g33{};
     uint32_t t34{};
-    uint32_t d_20{};
-    uint32_t s_20{};
-    uint32_t out_21{};
-    uint32_t a_21{};
-    uint32_t b_7{};
-    uint32_t t_21{};
     uint32_t t35{};
-    uint32_t d_21{};
-    uint32_t s_21{};
-    uint32_t out_22{};
-    uint32_t a_22{};
-    uint32_t b_8{};
-    uint32_t t_22{};
+    uint32_t self_6{};
+    uint32_t self_7{};
+    float rate_10{};
+    uint32_t dst_5{};
+    float s_25{};
+    float s_26{};
     uint32_t t36{};
-    uint32_t d_22{};
-    uint32_t s_22{};
-    uint32_t self_2{};
-    uint32_t by_15{};
-    uint32_t t_23{};
-    uint32_t i{};
-    uint32_t out_23{};
-    uint32_t a_23{};
-    uint32_t b_9{};
-    uint32_t t_24{};
-    uint32_t t37{};
-    uint32_t d_23{};
-    uint32_t s_23{};
-    [[maybe_unused]] uint32_t once0{};
-    uint32_t part{};
-    uint32_t out_24{};
-    uint32_t a_24{};
-    uint32_t b_10{};
-    uint32_t t_25{};
+    float s_27{};
+    __m128i g37{};
     uint32_t t38{};
-    uint32_t d_24{};
-    uint32_t s_24{};
-    uint32_t part_2{};
-    uint32_t obj{};
-    int32_t lo{};
-    int32_t hi{};
-    int64_t t39{};
-    int32_t id{};
-    int64_t in{};
-    int32_t below{};
-    uint32_t obj_2{};
-    int32_t lo_2{};
-    int32_t hi_2{};
-    int64_t t40{};
-    int32_t id_2{};
-    int64_t in_2{};
-    int32_t below_2{};
-    int32_t t41{};
-    uint32_t obj_3{};
-    int32_t lo_3{};
-    int32_t hi_3{};
-    int64_t t42{};
-    int32_t id_3{};
-    int64_t in_3{};
-    int32_t below_3{};
-    int32_t t43{};
-    uint32_t obj_4{};
-    int32_t lo_4{};
-    int32_t hi_4{};
-    int64_t t44{};
-    int32_t id_4{};
-    int64_t in_4{};
-    int32_t below_4{};
-    int32_t t45{};
-    uint32_t self_3{};
-    uint32_t by_16{};
-    uint32_t w{};
-    uint32_t i_2{};
+    uint32_t t39{};
+    float rate_11{};
+    uint32_t dst_6{};
+    float s_28{};
+    float s_29{};
+    uint32_t t40{};
+    float s_30{};
+    __m128i g41{};
+    uint32_t t42{};
+    uint32_t t43{};
+    uint32_t a_3{};
+    float rate_12{};
+    uint32_t dst_7{};
+    uint32_t self_8{};
+    float s_31{};
+    float s_32{};
+    uint32_t t44{};
+    float s_33{};
+    __m128i g45{};
     uint32_t t46{};
-    uint32_t d_25{};
-    uint32_t s_25{};
-    uint32_t out_25{};
-    uint32_t a_25{};
-    uint32_t b_11{};
-    uint32_t t_26{};
     uint32_t t47{};
-    uint32_t d_26{};
-    uint32_t s_26{};
-    uint32_t d_27{};
-    uint32_t s_27{};
+    uint32_t a_4{};
+    float rate_13{};
+    uint32_t dst_8{};
+    uint32_t self_9{};
+    float s_34{};
+    float s_35{};
     uint32_t t48{};
-    [[maybe_unused]] uint32_t once1{};
-    uint32_t part_3{};
-    uint32_t t49{};
-    uint32_t out_26{};
-    uint32_t a_26{};
-    uint32_t b_12{};
-    uint32_t t_27{};
+    float s_36{};
+    __m128i g49{};
     uint32_t t50{};
-    uint32_t d_28{};
-    uint32_t s_28{};
-    uint32_t out_27{};
-    uint32_t m{};
-    uint32_t a_27{};
-    uint32_t t_28{};
     uint32_t t51{};
-    uint32_t d_29{};
-    uint32_t s_29{};
-    uint32_t part_4{};
-    uint32_t obj_5{};
-    int32_t lo_5{};
-    int32_t hi_5{};
-    int64_t t52{};
-    int32_t id_5{};
-    int64_t in_5{};
-    int32_t below_5{};
-    uint32_t obj_6{};
-    int32_t lo_6{};
-    int32_t hi_6{};
-    int64_t t53{};
-    int32_t id_6{};
-    int64_t in_6{};
-    int32_t below_6{};
-    int32_t t54{};
-    uint32_t obj_7{};
-    int32_t lo_7{};
-    int32_t hi_7{};
-    int64_t t55{};
-    int32_t id_7{};
-    int64_t in_7{};
-    int32_t below_7{};
-    int32_t t56{};
-    uint32_t obj_8{};
-    int32_t lo_8{};
-    int32_t hi_8{};
-    int64_t t57{};
-    int32_t id_8{};
-    int64_t in_8{};
-    int32_t below_8{};
-    int32_t t58{};
-    int32_t result{};
-    float half_2{};
-    float now{};
-    uint32_t out_28{};
-    uint32_t a_28{};
-    float by_17{};
-    uint32_t t_29{};
-    __m128i g59{};
+    float way{};
+    uint32_t a_5{};
+    float rate_14{};
+    uint32_t self_10{};
+    float s_37{};
+    float s_38{};
+    uint32_t t52{};
+    float s_39{};
+    __m128i g53{};
+    uint32_t t54{};
+    uint32_t a_6{};
+    float rate_15{};
+    uint32_t self_11{};
+    float s_40{};
+    float s_41{};
+    uint32_t t55{};
+    float s_42{};
+    __m128i g56{};
+    uint32_t t57{};
+    uint32_t t58{};
+    uint32_t t59{};
     uint32_t t60{};
-    uint32_t d_30{};
-    uint32_t s_30{};
-    uint32_t out_29{};
-    uint32_t a_29{};
-    float by_18{};
-    uint32_t t_30{};
-    __m128i g61{};
+    uint32_t t61{};
+    uint32_t a_7{};
+    uint32_t dst_9{};
+    uint32_t self_12{};
     uint32_t t62{};
-    uint32_t d_31{};
-    uint32_t s_31{};
-    uint32_t out_30{};
-    uint32_t a_30{};
-    float by_19{};
-    uint32_t t_31{};
-    __m128i g63{};
+    uint32_t t63{};
     uint32_t t64{};
-    uint32_t d_32{};
-    uint32_t s_32{};
-    uint32_t out_31{};
-    uint32_t a_31{};
-    uint32_t b_13{};
-    uint32_t t_32{};
+    uint32_t i{};
+    [[maybe_unused]] uint32_t once0{};
+    uint32_t a_8{};
+    uint32_t dst_10{};
+    uint32_t self_13{};
     uint32_t t65{};
-    uint32_t d_33{};
-    uint32_t s_33{};
-    uint32_t out_32{};
-    uint32_t a_32{};
-    float by_20{};
-    uint32_t t_33{};
-    __m128i g66{};
+    uint32_t t66{};
     uint32_t t67{};
-    uint32_t d_34{};
-    uint32_t s_34{};
-    uint32_t out_33{};
-    uint32_t a_33{};
-    uint32_t b_14{};
-    uint32_t t_34{};
-    uint32_t t68{};
-    uint32_t d_35{};
-    uint32_t s_35{};
-    uint32_t out_34{};
-    uint32_t a_34{};
-    uint32_t b_15{};
-    uint32_t t_35{};
-    uint32_t t69{};
-    uint32_t d_36{};
-    uint32_t s_36{};
-    uint32_t out_35{};
-    uint32_t a_35{};
-    uint32_t b_16{};
-    uint32_t t_36{};
-    uint32_t t70{};
-    uint32_t d_37{};
-    uint32_t s_37{};
-    uint32_t self_4{};
-    uint32_t by_21{};
-    uint32_t t_37{};
-    uint32_t i_3{};
-    uint32_t out_36{};
-    uint32_t a_36{};
-    uint32_t b_17{};
-    uint32_t t_38{};
-    uint32_t t71{};
-    uint32_t d_38{};
-    uint32_t s_38{};
-    [[maybe_unused]] uint32_t once2{};
-    uint32_t part_5{};
-    uint32_t out_37{};
-    uint32_t a_37{};
-    uint32_t b_18{};
-    uint32_t t_39{};
-    uint32_t t72{};
-    uint32_t d_39{};
-    uint32_t s_39{};
-    uint32_t part_6{};
-    uint32_t obj_9{};
-    int32_t lo_9{};
-    int32_t hi_9{};
-    int64_t t73{};
-    int32_t id_9{};
-    int64_t in_9{};
-    int32_t below_9{};
-    uint32_t obj_10{};
-    int32_t lo_10{};
-    int32_t hi_10{};
-    int64_t t74{};
-    int32_t id_10{};
-    int64_t in_10{};
-    int32_t below_10{};
+    uint32_t pObj{};
+    int32_t t68{};
+    int32_t id{};
+    int32_t result_{};
+    int32_t id_2{};
+    uint8_t t69{};
+    int32_t id_3{};
+    uint8_t t70{};
+    int32_t t71{};
+    int32_t id_4{};
+    uint8_t t72{};
+    int32_t t73{};
+    int32_t id_5{};
+    uint8_t t74{};
     int32_t t75{};
-    uint32_t obj_11{};
-    int32_t lo_11{};
-    int32_t hi_11{};
-    int64_t t76{};
-    int32_t id_11{};
-    int64_t in_11{};
-    int32_t below_11{};
-    int32_t t77{};
-    uint32_t obj_12{};
-    int32_t lo_12{};
-    int32_t hi_12{};
-    int64_t t78{};
-    int32_t id_12{};
-    int64_t in_12{};
-    int32_t below_12{};
-    int32_t t79{};
-    uint32_t self_5{};
-    uint32_t by_22{};
-    uint32_t w_2{};
-    uint32_t i_4{};
+    uint32_t t76{};
+    uint32_t t77{};
+    uint32_t o_3{};
+    uint32_t t78{};
+    uint32_t t79{};
     uint32_t t80{};
-    uint32_t d_40{};
-    uint32_t s_40{};
-    uint32_t out_38{};
-    uint32_t a_38{};
-    uint32_t b_19{};
-    uint32_t t_40{};
     uint32_t t81{};
-    uint32_t d_41{};
-    uint32_t s_41{};
-    uint32_t d_42{};
-    uint32_t s_42{};
+    uint32_t self_14{};
     uint32_t t82{};
-    [[maybe_unused]] uint32_t once3{};
-    uint32_t part_7{};
+    uint32_t i_2{};
+    [[maybe_unused]] uint32_t once1{};
+    uint32_t pChild{};
+    uint32_t a_9{};
+    uint32_t self_15{};
     uint32_t t83{};
-    uint32_t out_39{};
-    uint32_t a_39{};
-    uint32_t b_20{};
-    uint32_t t_41{};
-    uint32_t t84{};
-    uint32_t d_43{};
-    uint32_t s_43{};
-    uint32_t out_40{};
+    uint32_t m{};
     uint32_t m_2{};
-    uint32_t a_40{};
-    uint32_t t_42{};
+    uint32_t t84{};
+    uint32_t self_16{};
     uint32_t t85{};
-    uint32_t d_44{};
-    uint32_t s_44{};
-    uint32_t part_8{};
-    uint32_t obj_13{};
-    int32_t lo_13{};
-    int32_t hi_13{};
-    int64_t t86{};
-    int32_t id_13{};
-    int64_t in_13{};
-    int32_t below_13{};
-    uint32_t obj_14{};
-    int32_t lo_14{};
-    int32_t hi_14{};
-    int64_t t87{};
-    int32_t id_14{};
-    int64_t in_14{};
-    int32_t below_14{};
-    int32_t t88{};
-    uint32_t obj_15{};
-    int32_t lo_15{};
-    int32_t hi_15{};
-    int64_t t89{};
-    int32_t id_15{};
-    int64_t in_15{};
-    int32_t below_15{};
-    int32_t t90{};
-    uint32_t obj_16{};
-    int32_t lo_16{};
-    int32_t hi_16{};
-    int64_t t91{};
-    int32_t id_16{};
-    int64_t in_16{};
-    int32_t below_16{};
-    int32_t t92{};
-    float half_3{};
-    float even{};
-    float now_2{};
-    uint32_t out_41{};
-    uint32_t a_41{};
-    float by_23{};
-    uint32_t t_43{};
-    __m128i g93{};
+    uint32_t pObj_2{};
+    int32_t t86{};
+    int32_t id_6{};
+    int32_t result__2{};
+    int32_t id_7{};
+    uint8_t t87{};
+    int32_t id_8{};
+    uint8_t t88{};
+    int32_t t89{};
+    int32_t id_9{};
+    uint8_t t90{};
+    int32_t t91{};
+    int32_t id_10{};
+    uint8_t t92{};
+    int32_t t93{};
     uint32_t t94{};
-    uint32_t d_45{};
-    uint32_t s_45{};
-    uint32_t out_42{};
-    uint32_t a_42{};
-    float by_24{};
-    uint32_t t_44{};
-    __m128i g95{};
+    uint32_t t95{};
+    float way_2{};
+    uint32_t a_10{};
+    float rate_16{};
+    uint32_t self_17{};
+    float s_43{};
+    float s_44{};
     uint32_t t96{};
-    uint32_t d_46{};
-    uint32_t s_46{};
-    uint32_t out_43{};
-    uint32_t a_43{};
-    float by_25{};
-    uint32_t t_45{};
+    float s_45{};
     __m128i g97{};
     uint32_t t98{};
-    uint32_t d_47{};
-    uint32_t s_47{};
-    uint32_t out_44{};
-    uint32_t a_44{};
-    uint32_t b_21{};
-    uint32_t t_46{};
+    uint32_t a_11{};
+    float rate_17{};
+    uint32_t self_18{};
+    float s_46{};
+    float s_47{};
     uint32_t t99{};
-    uint32_t d_48{};
-    uint32_t s_48{};
-    uint32_t out_45{};
-    uint32_t a_45{};
-    float by_26{};
-    uint32_t t_47{};
+    float s_48{};
     __m128i g100{};
     uint32_t t101{};
-    uint32_t d_49{};
-    uint32_t s_49{};
-    uint32_t out_46{};
-    uint32_t a_46{};
-    float by_27{};
-    uint32_t t_48{};
-    __m128i g102{};
-    uint32_t t103{};
-    uint32_t d_50{};
-    uint32_t s_50{};
-    uint32_t out_47{};
-    uint32_t a_47{};
-    uint32_t b_22{};
-    uint32_t t_49{};
+    float time{};
+    uint32_t a_12{};
+    float rate_18{};
+    uint32_t self_19{};
+    float s_49{};
+    float s_50{};
+    uint32_t t102{};
+    float s_51{};
+    __m128i g103{};
     uint32_t t104{};
-    uint32_t d_51{};
-    uint32_t s_51{};
-    uint32_t out_48{};
-    uint32_t a_48{};
-    uint32_t b_23{};
-    uint32_t t_50{};
     uint32_t t105{};
-    uint32_t d_52{};
-    uint32_t s_52{};
-    uint32_t out_49{};
-    uint32_t a_49{};
-    float by_28{};
-    uint32_t t_51{};
-    __m128i g106{};
+    uint32_t t106{};
+    uint32_t a_13{};
+    float rate_19{};
+    uint32_t self_20{};
+    float s_52{};
+    float s_53{};
     uint32_t t107{};
-    uint32_t d_53{};
-    uint32_t s_53{};
-    uint32_t out_50{};
-    uint32_t a_50{};
-    uint32_t b_24{};
-    uint32_t t_52{};
-    uint32_t t108{};
-    uint32_t d_54{};
-    uint32_t s_54{};
-    uint32_t out_51{};
-    uint32_t a_51{};
-    float by_29{};
-    uint32_t t_53{};
-    __m128i g109{};
+    float s_54{};
+    __m128i g108{};
+    uint32_t t109{};
     uint32_t t110{};
-    uint32_t d_55{};
-    uint32_t s_55{};
-    uint32_t out_52{};
-    uint32_t a_52{};
-    float by_30{};
-    uint32_t t_54{};
-    __m128i g111{};
+    uint32_t t111{};
     uint32_t t112{};
-    uint32_t d_56{};
-    uint32_t s_56{};
-    uint32_t out_53{};
-    uint32_t a_53{};
-    uint32_t b_25{};
-    uint32_t t_55{};
     uint32_t t113{};
-    uint32_t d_57{};
-    uint32_t s_57{};
-    uint32_t out_54{};
-    uint32_t a_54{};
-    uint32_t b_26{};
-    uint32_t t_56{};
     uint32_t t114{};
-    uint32_t d_58{};
-    uint32_t s_58{};
-    uint32_t out_55{};
-    uint32_t a_55{};
-    uint32_t b_27{};
-    uint32_t t_57{};
     uint32_t t115{};
-    uint32_t d_59{};
-    uint32_t s_59{};
-    uint32_t out_56{};
-    uint32_t a_56{};
-    uint32_t b_28{};
-    uint32_t t_58{};
+    uint32_t a_14{};
+    uint32_t dst_11{};
+    uint32_t self_21{};
     uint32_t t116{};
-    uint32_t d_60{};
-    uint32_t s_60{};
-    uint32_t self_6{};
-    uint32_t by_31{};
-    uint32_t t_59{};
-    uint32_t i_5{};
-    uint32_t out_57{};
-    uint32_t a_57{};
-    uint32_t b_29{};
-    uint32_t t_60{};
     uint32_t t117{};
-    uint32_t d_61{};
-    uint32_t s_61{};
-    [[maybe_unused]] uint32_t once4{};
-    uint32_t part_9{};
-    uint32_t out_58{};
-    uint32_t a_58{};
-    uint32_t b_30{};
-    uint32_t t_61{};
     uint32_t t118{};
-    uint32_t d_62{};
-    uint32_t s_62{};
-    uint32_t part_10{};
-    uint32_t obj_17{};
-    int32_t lo_17{};
-    int32_t hi_17{};
-    int64_t t119{};
-    int32_t id_17{};
-    int64_t in_17{};
-    int32_t below_17{};
-    uint32_t obj_18{};
-    int32_t lo_18{};
-    int32_t hi_18{};
-    int64_t t120{};
-    int32_t id_18{};
-    int64_t in_18{};
-    int32_t below_18{};
-    int32_t t121{};
-    uint32_t obj_19{};
-    int32_t lo_19{};
-    int32_t hi_19{};
-    int64_t t122{};
-    int32_t id_19{};
-    int64_t in_19{};
-    int32_t below_19{};
-    int32_t t123{};
-    uint32_t obj_20{};
-    int32_t lo_20{};
-    int32_t hi_20{};
-    int64_t t124{};
-    int32_t id_20{};
-    int64_t in_20{};
-    int32_t below_20{};
+    uint32_t i_3{};
+    [[maybe_unused]] uint32_t once2{};
+    uint32_t a_15{};
+    uint32_t dst_12{};
+    uint32_t self_22{};
+    uint32_t t119{};
+    uint32_t t120{};
+    uint32_t t121{};
+    uint32_t pObj_3{};
+    int32_t t122{};
+    int32_t id_11{};
+    int32_t result__3{};
+    int32_t id_12{};
+    uint8_t t123{};
+    int32_t id_13{};
+    uint8_t t124{};
     int32_t t125{};
-    uint32_t self_7{};
-    uint32_t by_32{};
-    uint32_t w_3{};
-    uint32_t i_6{};
-    uint32_t t126{};
-    uint32_t d_63{};
-    uint32_t s_63{};
-    uint32_t out_59{};
-    uint32_t a_59{};
-    uint32_t b_31{};
-    uint32_t t_62{};
-    uint32_t t127{};
-    uint32_t d_64{};
-    uint32_t s_64{};
-    uint32_t d_65{};
-    uint32_t s_65{};
-    uint32_t t128{};
-    [[maybe_unused]] uint32_t once5{};
-    uint32_t part_11{};
-    uint32_t t129{};
-    uint32_t out_60{};
-    uint32_t a_60{};
-    uint32_t b_32{};
-    uint32_t t_63{};
+    int32_t id_14{};
+    uint8_t t126{};
+    int32_t t127{};
+    int32_t id_15{};
+    uint8_t t128{};
+    int32_t t129{};
     uint32_t t130{};
-    uint32_t d_66{};
-    uint32_t s_66{};
-    uint32_t out_61{};
-    uint32_t m_3{};
-    uint32_t a_61{};
-    uint32_t t_64{};
     uint32_t t131{};
-    uint32_t d_67{};
-    uint32_t s_67{};
-    uint32_t part_12{};
-    uint32_t obj_21{};
-    int32_t lo_21{};
-    int32_t hi_21{};
-    int64_t t132{};
-    int32_t id_21{};
-    int64_t in_21{};
-    int32_t below_21{};
-    uint32_t obj_22{};
-    int32_t lo_22{};
-    int32_t hi_22{};
-    int64_t t133{};
-    int32_t id_22{};
-    int64_t in_22{};
-    int32_t below_22{};
-    int32_t t134{};
-    uint32_t obj_23{};
-    int32_t lo_23{};
-    int32_t hi_23{};
-    int64_t t135{};
-    int32_t id_23{};
-    int64_t in_23{};
-    int32_t below_23{};
-    int32_t t136{};
-    uint32_t obj_24{};
-    int32_t lo_24{};
-    int32_t hi_24{};
-    int64_t t137{};
-    int32_t id_24{};
-    int64_t in_24{};
-    int32_t below_24{};
-    int32_t t138{};
-    uint32_t out_62{};
-    uint32_t a_62{};
-    uint32_t b_33{};
-    uint32_t t_65{};
-    uint32_t t139{};
-    uint32_t d_68{};
-    uint32_t s_68{};
-    uint32_t self_8{};
-    uint32_t by_33{};
-    uint32_t t_66{};
-    uint32_t i_7{};
-    uint32_t out_63{};
-    uint32_t a_63{};
-    uint32_t b_34{};
-    uint32_t t_67{};
-    uint32_t t140{};
-    uint32_t d_69{};
-    uint32_t s_69{};
-    [[maybe_unused]] uint32_t once6{};
-    uint32_t part_13{};
-    uint32_t out_64{};
-    uint32_t a_64{};
-    uint32_t b_35{};
-    uint32_t t_68{};
-    uint32_t t141{};
-    uint32_t d_70{};
-    uint32_t s_70{};
-    uint32_t part_14{};
-    uint32_t obj_25{};
-    int32_t lo_25{};
-    int32_t hi_25{};
-    int64_t t142{};
-    int32_t id_25{};
-    int64_t in_25{};
-    int32_t below_25{};
-    uint32_t obj_26{};
-    int32_t lo_26{};
-    int32_t hi_26{};
-    int64_t t143{};
-    int32_t id_26{};
-    int64_t in_26{};
-    int32_t below_26{};
-    int32_t t144{};
-    uint32_t obj_27{};
-    int32_t lo_27{};
-    int32_t hi_27{};
-    int64_t t145{};
-    int32_t id_27{};
-    int64_t in_27{};
-    int32_t below_27{};
-    int32_t t146{};
-    uint32_t obj_28{};
-    int32_t lo_28{};
-    int32_t hi_28{};
-    int64_t t147{};
-    int32_t id_28{};
-    int64_t in_28{};
-    int32_t below_28{};
-    int32_t t148{};
-    uint32_t out_65{};
-    uint32_t a_65{};
-    uint32_t b_36{};
-    uint32_t t_69{};
-    uint32_t t149{};
-    uint32_t d_71{};
-    uint32_t s_71{};
-    uint32_t self_9{};
-    uint32_t by_34{};
-    uint32_t w_4{};
-    uint32_t i_8{};
-    uint32_t t150{};
-    uint32_t d_72{};
-    uint32_t s_72{};
-    uint32_t out_66{};
-    uint32_t a_66{};
-    uint32_t b_37{};
-    uint32_t t_70{};
-    uint32_t t151{};
-    uint32_t d_73{};
-    uint32_t s_73{};
-    uint32_t d_74{};
-    uint32_t s_74{};
-    uint32_t t152{};
-    [[maybe_unused]] uint32_t once7{};
-    uint32_t part_15{};
-    uint32_t t153{};
-    uint32_t out_67{};
-    uint32_t a_67{};
-    uint32_t b_38{};
-    uint32_t t_71{};
-    uint32_t t154{};
-    uint32_t d_75{};
-    uint32_t s_75{};
-    uint32_t out_68{};
+    uint32_t o_4{};
+    uint32_t t132{};
+    uint32_t t133{};
+    uint32_t t134{};
+    uint32_t t135{};
+    uint32_t self_23{};
+    uint32_t t136{};
+    uint32_t i_4{};
+    [[maybe_unused]] uint32_t once3{};
+    uint32_t pChild_2{};
+    uint32_t a_16{};
+    uint32_t self_24{};
+    uint32_t t137{};
+    uint32_t m_3{};
     uint32_t m_4{};
-    uint32_t a_68{};
-    uint32_t t_72{};
+    uint32_t t138{};
+    uint32_t self_25{};
+    uint32_t t139{};
+    uint32_t pObj_4{};
+    int32_t t140{};
+    int32_t id_16{};
+    int32_t result__4{};
+    int32_t id_17{};
+    uint8_t t141{};
+    int32_t id_18{};
+    uint8_t t142{};
+    int32_t t143{};
+    int32_t id_19{};
+    uint8_t t144{};
+    int32_t t145{};
+    int32_t id_20{};
+    uint8_t t146{};
+    int32_t t147{};
+    uint32_t t148{};
+    uint32_t t149{};
+    float way_3{};
+    uint32_t a_17{};
+    float rate_20{};
+    uint32_t self_26{};
+    float s_55{};
+    float s_56{};
+    uint32_t t150{};
+    float s_57{};
+    __m128i g151{};
+    uint32_t t152{};
+    uint32_t a_18{};
+    float rate_21{};
+    uint32_t self_27{};
+    float s_58{};
+    float s_59{};
+    uint32_t t153{};
+    float s_60{};
+    __m128i g154{};
     uint32_t t155{};
-    uint32_t d_76{};
-    uint32_t s_76{};
-    uint32_t part_16{};
-    uint32_t obj_29{};
-    int32_t lo_29{};
-    int32_t hi_29{};
-    int64_t t156{};
+    float time_2{};
+    uint32_t a_19{};
+    float rate_22{};
+    uint32_t self_28{};
+    float s_61{};
+    float s_62{};
+    uint32_t t156{};
+    float s_63{};
+    __m128i g157{};
+    uint32_t t158{};
+    uint32_t t159{};
+    uint32_t t160{};
+    uint32_t a_20{};
+    float rate_23{};
+    uint32_t self_29{};
+    float s_64{};
+    float s_65{};
+    uint32_t t161{};
+    float s_66{};
+    __m128i g162{};
+    uint32_t t163{};
+    uint32_t a_21{};
+    float rate_24{};
+    uint32_t self_30{};
+    float s_67{};
+    float s_68{};
+    uint32_t t164{};
+    float s_69{};
+    __m128i g165{};
+    uint32_t t166{};
+    uint32_t t167{};
+    uint32_t t168{};
+    uint32_t t169{};
+    uint32_t t170{};
+    uint32_t a_22{};
+    float rate_25{};
+    uint32_t self_31{};
+    float s_70{};
+    float s_71{};
+    uint32_t t171{};
+    float s_72{};
+    __m128i g172{};
+    uint32_t t173{};
+    uint32_t t174{};
+    uint32_t t175{};
+    uint32_t a_23{};
+    float rate_26{};
+    uint32_t self_32{};
+    float s_73{};
+    float s_74{};
+    uint32_t t176{};
+    float s_75{};
+    __m128i g177{};
+    uint32_t t178{};
+    uint32_t a_24{};
+    float rate_27{};
+    uint32_t self_33{};
+    float s_76{};
+    float s_77{};
+    uint32_t t179{};
+    float s_78{};
+    __m128i g180{};
+    uint32_t t181{};
+    uint32_t t182{};
+    uint32_t t183{};
+    uint32_t t184{};
+    uint32_t t185{};
+    uint32_t t186{};
+    uint32_t t187{};
+    uint32_t t188{};
+    uint32_t t189{};
+    uint32_t a_25{};
+    uint32_t dst_13{};
+    uint32_t self_34{};
+    uint32_t t190{};
+    uint32_t t191{};
+    uint32_t t192{};
+    uint32_t i_5{};
+    [[maybe_unused]] uint32_t once4{};
+    uint32_t a_26{};
+    uint32_t dst_14{};
+    uint32_t self_35{};
+    uint32_t t193{};
+    uint32_t t194{};
+    uint32_t t195{};
+    uint32_t pObj_5{};
+    int32_t t196{};
+    int32_t id_21{};
+    int32_t result__5{};
+    int32_t id_22{};
+    uint8_t t197{};
+    int32_t id_23{};
+    uint8_t t198{};
+    int32_t t199{};
+    int32_t id_24{};
+    uint8_t t200{};
+    int32_t t201{};
+    int32_t id_25{};
+    uint8_t t202{};
+    int32_t t203{};
+    uint32_t t204{};
+    uint32_t t205{};
+    uint32_t o_5{};
+    uint32_t t206{};
+    uint32_t t207{};
+    uint32_t t208{};
+    uint32_t t209{};
+    uint32_t self_36{};
+    uint32_t t210{};
+    uint32_t i_6{};
+    [[maybe_unused]] uint32_t once5{};
+    uint32_t pChild_3{};
+    uint32_t a_27{};
+    uint32_t self_37{};
+    uint32_t t211{};
+    uint32_t m_5{};
+    uint32_t m_6{};
+    uint32_t t212{};
+    uint32_t self_38{};
+    uint32_t t213{};
+    uint32_t pObj_6{};
+    int32_t t214{};
+    int32_t id_26{};
+    int32_t result__6{};
+    int32_t id_27{};
+    uint8_t t215{};
+    int32_t id_28{};
+    uint8_t t216{};
+    int32_t t217{};
     int32_t id_29{};
-    int64_t in_29{};
-    int32_t below_29{};
-    uint32_t obj_30{};
-    int32_t lo_30{};
-    int32_t hi_30{};
-    int64_t t157{};
+    uint8_t t218{};
+    int32_t t219{};
     int32_t id_30{};
-    int64_t in_30{};
-    int32_t below_30{};
-    int32_t t158{};
-    uint32_t obj_31{};
-    int32_t lo_31{};
-    int32_t hi_31{};
-    int64_t t159{};
+    uint8_t t220{};
+    int32_t t221{};
+    uint32_t t222{};
+    uint32_t t223{};
+    uint32_t pos{};
+    uint32_t a_28{};
+    uint32_t b_3{};
+    uint32_t self_39{};
+    uint32_t o_6{};
+    uint32_t t224{};
+    uint32_t a_29{};
+    uint32_t dst_15{};
+    uint32_t self_40{};
+    uint32_t t225{};
+    uint32_t t226{};
+    uint32_t t227{};
+    uint32_t i_7{};
+    [[maybe_unused]] uint32_t once6{};
+    uint32_t a_30{};
+    uint32_t dst_16{};
+    uint32_t self_41{};
+    uint32_t t228{};
+    uint32_t t229{};
+    uint32_t t230{};
+    uint32_t pObj_7{};
+    int32_t t231{};
     int32_t id_31{};
-    int64_t in_31{};
-    int32_t below_31{};
-    int32_t t160{};
-    uint32_t obj_32{};
-    int32_t lo_32{};
-    int32_t hi_32{};
-    int64_t t161{};
+    int32_t result__7{};
     int32_t id_32{};
-    int64_t in_32{};
-    int32_t below_32{};
-    int32_t t162{};
+    uint8_t t232{};
+    int32_t id_33{};
+    uint8_t t233{};
+    int32_t t234{};
+    int32_t id_34{};
+    uint8_t t235{};
+    int32_t t236{};
+    int32_t id_35{};
+    uint8_t t237{};
+    int32_t t238{};
+    uint32_t t239{};
+    uint32_t t240{};
+    uint32_t ang{};
+    uint32_t a_31{};
+    uint32_t b_4{};
+    uint32_t self_42{};
+    uint32_t o_7{};
+    uint32_t t241{};
+    uint32_t o_8{};
+    uint32_t t242{};
+    uint32_t t243{};
+    uint32_t t244{};
+    uint32_t t245{};
+    uint32_t self_43{};
+    uint32_t t246{};
+    uint32_t i_8{};
+    [[maybe_unused]] uint32_t once7{};
+    uint32_t pChild_4{};
+    uint32_t a_32{};
+    uint32_t self_44{};
+    uint32_t t247{};
+    uint32_t m_7{};
+    uint32_t m_8{};
+    uint32_t t248{};
+    uint32_t self_45{};
+    uint32_t t249{};
+    uint32_t pObj_8{};
+    int32_t t250{};
+    int32_t id_36{};
+    int32_t result__8{};
+    int32_t id_37{};
+    uint8_t t251{};
+    int32_t id_38{};
+    uint8_t t252{};
+    int32_t t253{};
+    int32_t id_39{};
+    uint8_t t254{};
+    int32_t t255{};
+    int32_t id_40{};
+    uint8_t t256{};
+    int32_t t257{};
+    uint32_t t258{};
+    uint32_t t259{};
+    int32_t result{};
     __m128 vf0 = c.vf(0);
     __m128 vf4 = c.vf(4);
     __m128 vf5 = c.vf(5);
     self = static_cast<uint32_t>(c.arg(0));
-    c.call(0x292F50u, 0x1C3FFCu, {I(0x5864F0u)}); // cEmManage_GetSpeedRate
+    c.call(0x292F50u, 0x1C3FFCu, {I(0x5864F0u)}); // GetSpeedRate__9cEmManage
     t1 = c.f0();
     c.putF((self + 0x2Cu), fadd(c.f32((self + 0x2Cu)), t1));
-    c.putQuad(sp, vf0);
-    c.putQuad((sp + 0x10u), vf0);
-    c.call(0x1C6CB8u, 0x1C4024u, {I(self), I(sp), I((sp + 0x10u))}); // func_001C6CB8
+    {
+        c.putQuad(o0, vf0);
+    }
+    {
+        c.putQuad(o1, vf0);
+    }
+    c.call(0x1C6CB8u, 0x1C4024u, {I(self), I(o0), I(o1)}); // getVibration__6cOmSubR4cVecT1
     switch (static_cast<int32_t>(c.u8(self)))
     {
         case 0:;
-        sum = (fadd(c.f32((self + 0x130u)), c.f32((self + 0x134u))));
-        if (flt(1.0f, sum))
+        all = (fadd(c.f32((self + 0x130u)), c.f32((self + 0x134u))));
+        if (flt(1.0f, all))
         {
-            c.putF((self + 0x134u), (fdiv(c.f32((self + 0x134u)), sum)));
-            c.putF((self + 0x130u), (fdiv(c.f32((self + 0x130u)), sum)));
+            c.putF((self + 0x130u), fdiv(c.f32((self + 0x130u)), all));
+            c.putF((self + 0x134u), fdiv(c.f32((self + 0x134u)), all));
         }
-        eased = (fadd(c.f32((self + 0x130u)), c.f32((self + 0x134u))));
+        sum = (fadd(c.f32((self + 0x130u)), c.f32((self + 0x134u))));
         c.putF((self + 0x34u), (fmul(c.f32((self + 0x30u)), c.f32((self + 0x130u)))));
         c.putF((self + 0x3Cu), (fmul(c.f32((self + 0x30u)), c.f32((self + 0x134u)))));
         c.putF((self + 0x38u), (fsub(c.f32((self + 0x30u)), (fadd(c.f32((self + 0x34u)), c.f32((self + 0x3Cu)))))));
-        share = (fdiv((fsub(1.0f, eased)), (fadd((fsub(1.0f, eased)), (fmul(eased, 0.5f))))));
-        c.putQuad((sp + 0x20u), vf0);
-        c.putQuad((sp + 0x30u), vf0);
-        out = (sp + 0x30u);
+        rate = (fdiv((fsub(1.0f, sum)), (fadd((fsub(1.0f, sum)), (fmul(sum, 0.5f))))));
+        {
+            c.putQuad(o2, vf0);
+        }
+        {
+            c.putQuad(o3, vf0);
+        }
         a = (self + 0xB0u);
         b = (self + 0xD0u);
-        t = (sp + 0xC0u);
         {
-            c.putQuad((t + 0x10u), vf0);
-            vf4 = c.quad(a);
-            vf5 = c.quad(b);
-            vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-            c.putQuad((t + 0x10u), vf4);
-            vf4 = c.quad((t + 0x10u));
-            c.putQuad(t, vf4);
-            d = out;
-            s = t;
+            self_2 = a;
+            o = b;
             {
-                if (d != s)
                 {
-                    c.putF(d, c.f32(s));
-                    c.putF((d + 0x4u), c.f32((s + 0x4u)));
-                    c.putF((d + 0x8u), c.f32((s + 0x8u)));
+                    c.putQuad(o5, vf0);
+                }
+                vf4 = c.quad(self_2);
+                vf5 = c.quad(o);
+                vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                c.putQuad(o5, vf4);
+                {
+                    vf4 = c.quad(o5);
+                    c.putQuad(o4, vf4);
                 }
             }
-        }
-        out_2 = (sp + 0x20u);
-        a_2 = (sp + 0x30u);
-        by = share;
-        t_2 = (sp + 0xC0u);
-        {
-            vf4 = c.quad(a_2);
-            c.putQuad((t_2 + 0x10u), vf4);
-            vf4 = c.quad((t_2 + 0x10u));
-            g2 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by)));
-            vf5 = hold(_mm_castsi128_ps(g2));
-            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-            c.putQuad((t_2 + 0x10u), vf4);
-            t3 = (t_2 + 0x10u);
-            vf4 = c.quad(t3);
-            c.putQuad(t_2, vf4);
-            d_2 = out_2;
-            s_2 = t_2;
             {
-                if (d_2 != s_2)
+                if (o3 != o4)
                 {
-                    c.putF(d_2, c.f32(s_2));
-                    c.putF((d_2 + 0x4u), c.f32((s_2 + 0x4u)));
-                    c.putF((d_2 + 0x8u), c.f32((s_2 + 0x8u)));
+                    c.putF(o3, c.f32(o4));
+                    c.putF((o3 + 0x4u), c.f32((o4 + 0x4u)));
+                    c.putF((o3 + 0x8u), c.f32((o4 + 0x8u)));
                 }
+                t2 = o3;
             }
         }
-        c.putQuad((sp + 0x40u), vf0);
-        c.putQuad((sp + 0x50u), vf0);
-        out_3 = (sp + 0x50u);
-        a_3 = (self + 0xC0u);
+        rate_2 = rate;
+        {
+            s = rate_2;
+            {
+                {
+                    vf4 = c.quad(o3);
+                    c.putQuad(o7, vf4);
+                }
+                s_2 = s;
+                {
+                    s_3 = s_2;
+                    {
+                        vf4 = c.quad(o7);
+                        g4 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_3)));
+                        vf5 = hold(_mm_castsi128_ps(g4));
+                        vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                        c.putQuad(o7, vf4);
+                    }
+                    t3 = o7;
+                }
+                {
+                    vf4 = c.quad(t3);
+                    c.putQuad(o6, vf4);
+                }
+            }
+            {
+                if (o2 != o6)
+                {
+                    c.putF(o2, c.f32(o6));
+                    c.putF((o2 + 0x4u), c.f32((o6 + 0x4u)));
+                    c.putF((o2 + 0x8u), c.f32((o6 + 0x8u)));
+                }
+                t5 = o2;
+            }
+        }
+        {
+            c.putQuad(o8, vf0);
+        }
+        {
+            c.putQuad(o9, vf0);
+        }
+        a_2 = (self + 0xC0u);
         b_2 = (self + 0xE0u);
-        t_3 = (sp + 0xC0u);
         {
-            c.putQuad((t_3 + 0x10u), vf0);
-            vf4 = c.quad(a_3);
-            vf5 = c.quad(b_2);
-            vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-            c.putQuad((t_3 + 0x10u), vf4);
-            t4 = (t_3 + 0x10u);
-            vf4 = c.quad(t4);
-            c.putQuad(t_3, vf4);
-            d_3 = out_3;
-            s_3 = t_3;
+            self_3 = a_2;
+            o_2 = b_2;
             {
-                if (d_3 != s_3)
                 {
-                    c.putF(d_3, c.f32(s_3));
-                    c.putF((d_3 + 0x4u), c.f32((s_3 + 0x4u)));
-                    c.putF((d_3 + 0x8u), c.f32((s_3 + 0x8u)));
+                    c.putQuad(o11, vf0);
                 }
+                vf4 = c.quad(self_3);
+                vf5 = c.quad(o_2);
+                vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                c.putQuad(o11, vf4);
+                {
+                    vf4 = c.quad(o11);
+                    c.putQuad(o10, vf4);
+                }
+            }
+            {
+                if (o9 != o10)
+                {
+                    c.putF(o9, c.f32(o10));
+                    c.putF((o9 + 0x4u), c.f32((o10 + 0x4u)));
+                    c.putF((o9 + 0x8u), c.f32((o10 + 0x8u)));
+                }
+                t6 = o9;
             }
         }
-        out_4 = (sp + 0x40u);
-        a_4 = (sp + 0x50u);
-        by_2 = share;
-        t_4 = (sp + 0xC0u);
+        rate_3 = rate;
         {
-            vf4 = c.quad(a_4);
-            c.putQuad((t_4 + 0x10u), vf4);
-            vf4 = c.quad((t_4 + 0x10u));
-            g5 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_2)));
-            vf5 = hold(_mm_castsi128_ps(g5));
-            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-            c.putQuad((t_4 + 0x10u), vf4);
-            t6 = (t_4 + 0x10u);
-            vf4 = c.quad(t6);
-            c.putQuad(t_4, vf4);
-            d_4 = out_4;
-            s_4 = t_4;
+            s_4 = rate_3;
             {
-                if (d_4 != s_4)
                 {
-                    c.putF(d_4, c.f32(s_4));
-                    c.putF((d_4 + 0x4u), c.f32((s_4 + 0x4u)));
-                    c.putF((d_4 + 0x8u), c.f32((s_4 + 0x8u)));
+                    vf4 = c.quad(o9);
+                    c.putQuad(o13, vf4);
                 }
+                s_5 = s_4;
+                {
+                    s_6 = s_5;
+                    {
+                        vf4 = c.quad(o13);
+                        g8 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_6)));
+                        vf5 = hold(_mm_castsi128_ps(g8));
+                        vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                        c.putQuad(o13, vf4);
+                    }
+                    t7 = o13;
+                }
+                {
+                    vf4 = c.quad(t7);
+                    c.putQuad(o12, vf4);
+                }
+            }
+            {
+                if (o8 != o12)
+                {
+                    c.putF(o8, c.f32(o12));
+                    c.putF((o8 + 0x4u), c.f32((o12 + 0x4u)));
+                    c.putF((o8 + 0x8u), c.f32((o12 + 0x8u)));
+                }
+                t9 = o8;
             }
         }
-        c.putQuad((sp + 0x60u), vf0);
-        c.putQuad((sp + 0x70u), vf0);
-        c.putQuad((sp + 0x80u), vf0);
-        if (flt(0.0f, eased))
         {
-            out_5 = (sp + 0x60u);
-            a_5 = (sp + 0x30u);
-            b_3 = (sp + 0x20u);
-            t_5 = (sp + 0xC0u);
+            c.putQuad(o14, vf0);
+        }
+        {
+            c.putQuad(o15, vf0);
+        }
+        {
+            c.putQuad(o16, vf0);
+        }
+        if (flt(0.0f, sum))
+        {
             {
-                c.putQuad((t_5 + 0x10u), vf0);
-                vf4 = c.quad(a_5);
-                vf5 = c.quad(b_3);
-                vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-                c.putQuad((t_5 + 0x10u), vf4);
-                t7 = (t_5 + 0x10u);
-                vf4 = c.quad(t7);
-                c.putQuad(t_5, vf4);
-                d_5 = out_5;
-                s_5 = t_5;
                 {
-                    if (d_5 != s_5)
                     {
-                        c.putF(d_5, c.f32(s_5));
-                        c.putF((d_5 + 0x4u), c.f32((s_5 + 0x4u)));
-                        c.putF((d_5 + 0x8u), c.f32((s_5 + 0x8u)));
+                        c.putQuad(o18, vf0);
+                    }
+                    vf4 = c.quad(o3);
+                    vf5 = c.quad(o2);
+                    vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                    c.putQuad(o18, vf4);
+                    {
+                        vf4 = c.quad(o18);
+                        c.putQuad(o17, vf4);
                     }
                 }
-            }
-            out_6 = (sp + 0x70u);
-            a_6 = (sp + 0x60u);
-            by_3 = (fdiv(c.f32((self + 0x130u)), eased));
-            t_6 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_6);
-                c.putQuad((t_6 + 0x10u), vf4);
-                vf4 = c.quad((t_6 + 0x10u));
-                g8 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_3)));
-                vf5 = hold(_mm_castsi128_ps(g8));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_6 + 0x10u), vf4);
-                t9 = (t_6 + 0x10u);
-                vf4 = c.quad(t9);
-                c.putQuad(t_6, vf4);
-                d_6 = out_6;
-                s_6 = t_6;
                 {
-                    if (d_6 != s_6)
+                    if (o14 != o17)
                     {
-                        c.putF(d_6, c.f32(s_6));
-                        c.putF((d_6 + 0x4u), c.f32((s_6 + 0x4u)));
-                        c.putF((d_6 + 0x8u), c.f32((s_6 + 0x8u)));
+                        c.putF(o14, c.f32(o17));
+                        c.putF((o14 + 0x4u), c.f32((o17 + 0x4u)));
+                        c.putF((o14 + 0x8u), c.f32((o17 + 0x8u)));
                     }
+                    t10 = o14;
                 }
             }
-            out_7 = (sp + 0x80u);
-            a_7 = (sp + 0x60u);
-            b_4 = (sp + 0x70u);
-            t_7 = (sp + 0xC0u);
+            rate_4 = (fdiv(c.f32((self + 0x130u)), sum));
             {
-                c.putQuad((t_7 + 0x10u), vf0);
-                vf4 = c.quad(a_7);
-                vf5 = c.quad(b_4);
-                vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-                c.putQuad((t_7 + 0x10u), vf4);
-                t10 = (t_7 + 0x10u);
-                vf4 = c.quad(t10);
-                c.putQuad(t_7, vf4);
-                d_7 = out_7;
-                s_7 = t_7;
+                s_7 = rate_4;
                 {
-                    if (d_7 != s_7)
                     {
-                        c.putF(d_7, c.f32(s_7));
-                        c.putF((d_7 + 0x4u), c.f32((s_7 + 0x4u)));
-                        c.putF((d_7 + 0x8u), c.f32((s_7 + 0x8u)));
+                        vf4 = c.quad(o14);
+                        c.putQuad(o20, vf4);
                     }
+                    s_8 = s_7;
+                    {
+                        s_9 = s_8;
+                        {
+                            vf4 = c.quad(o20);
+                            g12 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_9)));
+                            vf5 = hold(_mm_castsi128_ps(g12));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o20, vf4);
+                        }
+                        t11 = o20;
+                    }
+                    {
+                        vf4 = c.quad(t11);
+                        c.putQuad(o19, vf4);
+                    }
+                }
+                {
+                    if (o15 != o19)
+                    {
+                        c.putF(o15, c.f32(o19));
+                        c.putF((o15 + 0x4u), c.f32((o19 + 0x4u)));
+                        c.putF((o15 + 0x8u), c.f32((o19 + 0x8u)));
+                    }
+                    t13 = o15;
+                }
+            }
+            {
+                {
+                    {
+                        c.putQuad(o22, vf0);
+                    }
+                    vf4 = c.quad(o14);
+                    vf5 = c.quad(o15);
+                    vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                    c.putQuad(o22, vf4);
+                    {
+                        vf4 = c.quad(o22);
+                        c.putQuad(o21, vf4);
+                    }
+                }
+                {
+                    if (o16 != o21)
+                    {
+                        c.putF(o16, c.f32(o21));
+                        c.putF((o16 + 0x4u), c.f32((o21 + 0x4u)));
+                        c.putF((o16 + 0x8u), c.f32((o21 + 0x8u)));
+                    }
+                    t14 = o16;
                 }
             }
         }
         else
         {
-            v = (sp + 0x70u);
             {
-                c.putF(v, 0.0f);
-                c.putF((v + 0x4u), 0.0f);
-                c.putF((v + 0x8u), 0.0f);
+                c.putF(o15, 0.0f);
+                c.putF((o15 + 0x4u), 0.0f);
+                c.putF((o15 + 0x8u), 0.0f);
             }
-            v_2 = (sp + 0x80u);
             {
-                c.putF(v_2, 0.0f);
-                c.putF((v_2 + 0x4u), 0.0f);
-                c.putF((v_2 + 0x8u), 0.0f);
+                c.putF(o16, 0.0f);
+                c.putF((o16 + 0x4u), 0.0f);
+                c.putF((o16 + 0x8u), 0.0f);
             }
         }
-        c.putQuad((sp + 0x90u), vf0);
-        c.putQuad((sp + 0xA0u), vf0);
-        c.putQuad((sp + 0xB0u), vf0);
-        if (flt(0.0f, eased))
         {
-            out_8 = (sp + 0x90u);
-            a_8 = (sp + 0x50u);
-            b_5 = (sp + 0x40u);
-            t_8 = (sp + 0xC0u);
+            c.putQuad(o23, vf0);
+        }
+        {
+            c.putQuad(o24, vf0);
+        }
+        {
+            c.putQuad(o25, vf0);
+        }
+        if (flt(0.0f, sum))
+        {
             {
-                c.putQuad((t_8 + 0x10u), vf0);
-                vf4 = c.quad(a_8);
-                vf5 = c.quad(b_5);
-                vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-                c.putQuad((t_8 + 0x10u), vf4);
-                t11 = (t_8 + 0x10u);
-                vf4 = c.quad(t11);
-                c.putQuad(t_8, vf4);
-                d_8 = out_8;
-                s_8 = t_8;
                 {
-                    if (d_8 != s_8)
                     {
-                        c.putF(d_8, c.f32(s_8));
-                        c.putF((d_8 + 0x4u), c.f32((s_8 + 0x4u)));
-                        c.putF((d_8 + 0x8u), c.f32((s_8 + 0x8u)));
+                        c.putQuad(o27, vf0);
+                    }
+                    vf4 = c.quad(o9);
+                    vf5 = c.quad(o8);
+                    vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                    c.putQuad(o27, vf4);
+                    {
+                        vf4 = c.quad(o27);
+                        c.putQuad(o26, vf4);
                     }
                 }
-            }
-            out_9 = (sp + 0xA0u);
-            a_9 = (sp + 0x90u);
-            by_4 = (fdiv(c.f32((self + 0x130u)), eased));
-            t_9 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_9);
-                c.putQuad((t_9 + 0x10u), vf4);
-                vf4 = c.quad((t_9 + 0x10u));
-                g12 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_4)));
-                vf5 = hold(_mm_castsi128_ps(g12));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_9 + 0x10u), vf4);
-                t13 = (t_9 + 0x10u);
-                vf4 = c.quad(t13);
-                c.putQuad(t_9, vf4);
-                d_9 = out_9;
-                s_9 = t_9;
                 {
-                    if (d_9 != s_9)
+                    if (o23 != o26)
                     {
-                        c.putF(d_9, c.f32(s_9));
-                        c.putF((d_9 + 0x4u), c.f32((s_9 + 0x4u)));
-                        c.putF((d_9 + 0x8u), c.f32((s_9 + 0x8u)));
+                        c.putF(o23, c.f32(o26));
+                        c.putF((o23 + 0x4u), c.f32((o26 + 0x4u)));
+                        c.putF((o23 + 0x8u), c.f32((o26 + 0x8u)));
                     }
+                    t15 = o23;
                 }
             }
-            out_10 = (sp + 0xB0u);
-            a_10 = (sp + 0x90u);
-            b_6 = (sp + 0xA0u);
-            t_10 = (sp + 0xC0u);
+            rate_5 = (fdiv(c.f32((self + 0x130u)), sum));
             {
-                c.putQuad((t_10 + 0x10u), vf0);
-                vf4 = c.quad(a_10);
-                vf5 = c.quad(b_6);
-                vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-                c.putQuad((t_10 + 0x10u), vf4);
-                t14 = (t_10 + 0x10u);
-                vf4 = c.quad(t14);
-                c.putQuad(t_10, vf4);
-                d_10 = out_10;
-                s_10 = t_10;
+                s_10 = rate_5;
                 {
-                    if (d_10 != s_10)
                     {
-                        c.putF(d_10, c.f32(s_10));
-                        c.putF((d_10 + 0x4u), c.f32((s_10 + 0x4u)));
-                        c.putF((d_10 + 0x8u), c.f32((s_10 + 0x8u)));
+                        vf4 = c.quad(o23);
+                        c.putQuad(o29, vf4);
                     }
+                    s_11 = s_10;
+                    {
+                        s_12 = s_11;
+                        {
+                            vf4 = c.quad(o29);
+                            g17 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_12)));
+                            vf5 = hold(_mm_castsi128_ps(g17));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o29, vf4);
+                        }
+                        t16 = o29;
+                    }
+                    {
+                        vf4 = c.quad(t16);
+                        c.putQuad(o28, vf4);
+                    }
+                }
+                {
+                    if (o24 != o28)
+                    {
+                        c.putF(o24, c.f32(o28));
+                        c.putF((o24 + 0x4u), c.f32((o28 + 0x4u)));
+                        c.putF((o24 + 0x8u), c.f32((o28 + 0x8u)));
+                    }
+                    t18 = o24;
+                }
+            }
+            {
+                {
+                    {
+                        c.putQuad(o31, vf0);
+                    }
+                    vf4 = c.quad(o23);
+                    vf5 = c.quad(o24);
+                    vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                    c.putQuad(o31, vf4);
+                    {
+                        vf4 = c.quad(o31);
+                        c.putQuad(o30, vf4);
+                    }
+                }
+                {
+                    if (o25 != o30)
+                    {
+                        c.putF(o25, c.f32(o30));
+                        c.putF((o25 + 0x4u), c.f32((o30 + 0x4u)));
+                        c.putF((o25 + 0x8u), c.f32((o30 + 0x8u)));
+                    }
+                    t19 = o25;
                 }
             }
         }
         else
         {
-            v_3 = (sp + 0xA0u);
             {
-                c.putF(v_3, 0.0f);
-                c.putF((v_3 + 0x4u), 0.0f);
-                c.putF((v_3 + 0x8u), 0.0f);
+                c.putF(o24, 0.0f);
+                c.putF((o24 + 0x4u), 0.0f);
+                c.putF((o24 + 0x8u), 0.0f);
             }
-            v_4 = (sp + 0xB0u);
             {
-                c.putF(v_4, 0.0f);
-                c.putF((v_4 + 0x4u), 0.0f);
-                c.putF((v_4 + 0x8u), 0.0f);
+                c.putF(o25, 0.0f);
+                c.putF((o25 + 0x4u), 0.0f);
+                c.putF((o25 + 0x8u), 0.0f);
             }
         }
         if (flt(0.0f, c.f32((self + 0x34u))))
         {
-            out_11 = (self + 0xF0u);
-            a_11 = (sp + 0x70u);
-            by_5 = (fdiv(2.0f, (fmul(c.f32((self + 0x34u)), c.f32((self + 0x34u))))));
-            t_11 = (sp + 0xC0u);
+            rate_6 = (fdiv(2.0f, (fmul(c.f32((self + 0x34u)), c.f32((self + 0x34u))))));
+            dst = (self + 0xF0u);
             {
-                vf4 = c.quad(a_11);
-                c.putQuad((t_11 + 0x10u), vf4);
-                vf4 = c.quad((t_11 + 0x10u));
-                g15 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_5)));
-                vf5 = hold(_mm_castsi128_ps(g15));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_11 + 0x10u), vf4);
-                t16 = (t_11 + 0x10u);
-                vf4 = c.quad(t16);
-                c.putQuad(t_11, vf4);
-                d_11 = out_11;
-                s_11 = t_11;
+                t22 = dst;
+                s_13 = rate_6;
                 {
-                    if (d_11 != s_11)
                     {
-                        c.putF(d_11, c.f32(s_11));
-                        c.putF((d_11 + 0x4u), c.f32((s_11 + 0x4u)));
-                        c.putF((d_11 + 0x8u), c.f32((s_11 + 0x8u)));
+                        vf4 = c.quad(o15);
+                        c.putQuad(o33, vf4);
+                    }
+                    s_14 = s_13;
+                    {
+                        s_15 = s_14;
+                        {
+                            vf4 = c.quad(o33);
+                            g21 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_15)));
+                            vf5 = hold(_mm_castsi128_ps(g21));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o33, vf4);
+                        }
+                        t20 = o33;
+                    }
+                    {
+                        vf4 = c.quad(t20);
+                        c.putQuad(o32, vf4);
                     }
                 }
-            }
-            out_12 = (self + 0x110u);
-            a_12 = (sp + 0xA0u);
-            by_6 = (fdiv(2.0f, (fmul(c.f32((self + 0x34u)), c.f32((self + 0x34u))))));
-            t_12 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_12);
-                c.putQuad((t_12 + 0x10u), vf4);
-                vf4 = c.quad((t_12 + 0x10u));
-                g17 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_6)));
-                vf5 = hold(_mm_castsi128_ps(g17));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_12 + 0x10u), vf4);
-                t18 = (t_12 + 0x10u);
-                vf4 = c.quad(t18);
-                c.putQuad(t_12, vf4);
-                d_12 = out_12;
-                s_12 = t_12;
                 {
-                    if (d_12 != s_12)
+                    if (t22 != o32)
                     {
-                        c.putF(d_12, c.f32(s_12));
-                        c.putF((d_12 + 0x4u), c.f32((s_12 + 0x4u)));
-                        c.putF((d_12 + 0x8u), c.f32((s_12 + 0x8u)));
+                        c.putF(t22, c.f32(o32));
+                        c.putF((t22 + 0x4u), c.f32((o32 + 0x4u)));
+                        c.putF((t22 + 0x8u), c.f32((o32 + 0x8u)));
                     }
+                    t23 = t22;
+                }
+            }
+            rate_7 = (fdiv(2.0f, (fmul(c.f32((self + 0x34u)), c.f32((self + 0x34u))))));
+            dst_2 = (self + 0x110u);
+            {
+                t26 = dst_2;
+                s_16 = rate_7;
+                {
+                    {
+                        vf4 = c.quad(o24);
+                        c.putQuad(o35, vf4);
+                    }
+                    s_17 = s_16;
+                    {
+                        s_18 = s_17;
+                        {
+                            vf4 = c.quad(o35);
+                            g25 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_18)));
+                            vf5 = hold(_mm_castsi128_ps(g25));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o35, vf4);
+                        }
+                        t24 = o35;
+                    }
+                    {
+                        vf4 = c.quad(t24);
+                        c.putQuad(o34, vf4);
+                    }
+                }
+                {
+                    if (t26 != o34)
+                    {
+                        c.putF(t26, c.f32(o34));
+                        c.putF((t26 + 0x4u), c.f32((o34 + 0x4u)));
+                        c.putF((t26 + 0x8u), c.f32((o34 + 0x8u)));
+                    }
+                    t27 = t26;
                 }
             }
         }
         else
         {
-            v_5 = (self + 0xF0u);
+            self_4 = (self + 0xF0u);
             {
-                c.putF(v_5, 0.0f);
-                c.putF((v_5 + 0x4u), 0.0f);
-                c.putF((v_5 + 0x8u), 0.0f);
+                c.putF(self_4, 0.0f);
+                c.putF((self_4 + 0x4u), 0.0f);
+                c.putF((self_4 + 0x8u), 0.0f);
             }
-            v_6 = (self + 0x110u);
+            self_5 = (self + 0x110u);
             {
-                c.putF(v_6, 0.0f);
-                c.putF((v_6 + 0x4u), 0.0f);
-                c.putF((v_6 + 0x8u), 0.0f);
+                c.putF(self_5, 0.0f);
+                c.putF((self_5 + 0x4u), 0.0f);
+                c.putF((self_5 + 0x8u), 0.0f);
             }
         }
         if (flt(0.0f, c.f32((self + 0x3Cu))))
         {
-            out_13 = (self + 0x100u);
-            a_13 = (sp + 0x80u);
-            by_7 = (fdiv((-2.0f), (fmul(c.f32((self + 0x3Cu)), c.f32((self + 0x3Cu))))));
-            t_13 = (sp + 0xC0u);
+            rate_8 = (fdiv((-2.0f), (fmul(c.f32((self + 0x3Cu)), c.f32((self + 0x3Cu))))));
+            dst_3 = (self + 0x100u);
             {
-                vf4 = c.quad(a_13);
-                c.putQuad((t_13 + 0x10u), vf4);
-                vf4 = c.quad((t_13 + 0x10u));
-                g19 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_7)));
-                vf5 = hold(_mm_castsi128_ps(g19));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_13 + 0x10u), vf4);
-                t20 = (t_13 + 0x10u);
-                vf4 = c.quad(t20);
-                c.putQuad(t_13, vf4);
-                d_13 = out_13;
-                s_13 = t_13;
+                t30 = dst_3;
+                s_19 = rate_8;
                 {
-                    if (d_13 != s_13)
                     {
-                        c.putF(d_13, c.f32(s_13));
-                        c.putF((d_13 + 0x4u), c.f32((s_13 + 0x4u)));
-                        c.putF((d_13 + 0x8u), c.f32((s_13 + 0x8u)));
+                        vf4 = c.quad(o16);
+                        c.putQuad(o37, vf4);
+                    }
+                    s_20 = s_19;
+                    {
+                        s_21 = s_20;
+                        {
+                            vf4 = c.quad(o37);
+                            g29 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_21)));
+                            vf5 = hold(_mm_castsi128_ps(g29));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o37, vf4);
+                        }
+                        t28 = o37;
+                    }
+                    {
+                        vf4 = c.quad(t28);
+                        c.putQuad(o36, vf4);
                     }
                 }
-            }
-            out_14 = (self + 0x120u);
-            a_14 = (sp + 0xB0u);
-            by_8 = (fdiv((-2.0f), (fmul(c.f32((self + 0x3Cu)), c.f32((self + 0x3Cu))))));
-            t_14 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_14);
-                c.putQuad((t_14 + 0x10u), vf4);
-                vf4 = c.quad((t_14 + 0x10u));
-                g21 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_8)));
-                vf5 = hold(_mm_castsi128_ps(g21));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_14 + 0x10u), vf4);
-                t22 = (t_14 + 0x10u);
-                vf4 = c.quad(t22);
-                c.putQuad(t_14, vf4);
-                d_14 = out_14;
-                s_14 = t_14;
                 {
-                    if (d_14 != s_14)
+                    if (t30 != o36)
                     {
-                        c.putF(d_14, c.f32(s_14));
-                        c.putF((d_14 + 0x4u), c.f32((s_14 + 0x4u)));
-                        c.putF((d_14 + 0x8u), c.f32((s_14 + 0x8u)));
+                        c.putF(t30, c.f32(o36));
+                        c.putF((t30 + 0x4u), c.f32((o36 + 0x4u)));
+                        c.putF((t30 + 0x8u), c.f32((o36 + 0x8u)));
                     }
+                    t31 = t30;
+                }
+            }
+            rate_9 = (fdiv((-2.0f), (fmul(c.f32((self + 0x3Cu)), c.f32((self + 0x3Cu))))));
+            dst_4 = (self + 0x120u);
+            {
+                t34 = dst_4;
+                s_22 = rate_9;
+                {
+                    {
+                        vf4 = c.quad(o25);
+                        c.putQuad(o39, vf4);
+                    }
+                    s_23 = s_22;
+                    {
+                        s_24 = s_23;
+                        {
+                            vf4 = c.quad(o39);
+                            g33 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_24)));
+                            vf5 = hold(_mm_castsi128_ps(g33));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o39, vf4);
+                        }
+                        t32 = o39;
+                    }
+                    {
+                        vf4 = c.quad(t32);
+                        c.putQuad(o38, vf4);
+                    }
+                }
+                {
+                    if (t34 != o38)
+                    {
+                        c.putF(t34, c.f32(o38));
+                        c.putF((t34 + 0x4u), c.f32((o38 + 0x4u)));
+                        c.putF((t34 + 0x8u), c.f32((o38 + 0x8u)));
+                    }
+                    t35 = t34;
                 }
             }
         }
         else
         {
-            v_7 = (self + 0x100u);
+            self_6 = (self + 0x100u);
             {
-                c.putF(v_7, 0.0f);
-                c.putF((v_7 + 0x4u), 0.0f);
-                c.putF((v_7 + 0x8u), 0.0f);
+                c.putF(self_6, 0.0f);
+                c.putF((self_6 + 0x4u), 0.0f);
+                c.putF((self_6 + 0x8u), 0.0f);
             }
-            v_8 = (self + 0x120u);
+            self_7 = (self + 0x120u);
             {
-                c.putF(v_8, 0.0f);
-                c.putF((v_8 + 0x4u), 0.0f);
-                c.putF((v_8 + 0x8u), 0.0f);
+                c.putF(self_7, 0.0f);
+                c.putF((self_7 + 0x4u), 0.0f);
+                c.putF((self_7 + 0x8u), 0.0f);
             }
         }
         if (flt(0.0f, c.f32((self + 0x38u))))
         {
-            out_15 = (self + 0x50u);
-            a_15 = (sp + 0x20u);
-            by_9 = (fdiv(1.0f, c.f32((self + 0x38u))));
-            t_15 = (sp + 0xC0u);
+            rate_10 = (fdiv(1.0f, c.f32((self + 0x38u))));
+            dst_5 = (self + 0x50u);
             {
-                vf4 = c.quad(a_15);
-                c.putQuad((t_15 + 0x10u), vf4);
-                vf4 = c.quad((t_15 + 0x10u));
-                g23 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_9)));
-                vf5 = hold(_mm_castsi128_ps(g23));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_15 + 0x10u), vf4);
-                t24 = (t_15 + 0x10u);
-                vf4 = c.quad(t24);
-                c.putQuad(t_15, vf4);
-                d_15 = out_15;
-                s_15 = t_15;
+                t38 = dst_5;
+                s_25 = rate_10;
                 {
-                    if (d_15 != s_15)
                     {
-                        c.putF(d_15, c.f32(s_15));
-                        c.putF((d_15 + 0x4u), c.f32((s_15 + 0x4u)));
-                        c.putF((d_15 + 0x8u), c.f32((s_15 + 0x8u)));
+                        vf4 = c.quad(o2);
+                        c.putQuad(o41, vf4);
+                    }
+                    s_26 = s_25;
+                    {
+                        s_27 = s_26;
+                        {
+                            vf4 = c.quad(o41);
+                            g37 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_27)));
+                            vf5 = hold(_mm_castsi128_ps(g37));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o41, vf4);
+                        }
+                        t36 = o41;
+                    }
+                    {
+                        vf4 = c.quad(t36);
+                        c.putQuad(o40, vf4);
                     }
                 }
-            }
-            out_16 = (self + 0x60u);
-            a_16 = (sp + 0x40u);
-            by_10 = (fdiv(1.0f, c.f32((self + 0x38u))));
-            t_16 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_16);
-                c.putQuad((t_16 + 0x10u), vf4);
-                vf4 = c.quad((t_16 + 0x10u));
-                g25 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_10)));
-                vf5 = hold(_mm_castsi128_ps(g25));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_16 + 0x10u), vf4);
-                t26 = (t_16 + 0x10u);
-                vf4 = c.quad(t26);
-                c.putQuad(t_16, vf4);
-                d_16 = out_16;
-                s_16 = t_16;
                 {
-                    if (d_16 != s_16)
+                    if (t38 != o40)
                     {
-                        c.putF(d_16, c.f32(s_16));
-                        c.putF((d_16 + 0x4u), c.f32((s_16 + 0x4u)));
-                        c.putF((d_16 + 0x8u), c.f32((s_16 + 0x8u)));
+                        c.putF(t38, c.f32(o40));
+                        c.putF((t38 + 0x4u), c.f32((o40 + 0x4u)));
+                        c.putF((t38 + 0x8u), c.f32((o40 + 0x8u)));
                     }
+                    t39 = t38;
+                }
+            }
+            rate_11 = (fdiv(1.0f, c.f32((self + 0x38u))));
+            dst_6 = (self + 0x60u);
+            {
+                t42 = dst_6;
+                s_28 = rate_11;
+                {
+                    {
+                        vf4 = c.quad(o8);
+                        c.putQuad(o43, vf4);
+                    }
+                    s_29 = s_28;
+                    {
+                        s_30 = s_29;
+                        {
+                            vf4 = c.quad(o43);
+                            g41 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_30)));
+                            vf5 = hold(_mm_castsi128_ps(g41));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o43, vf4);
+                        }
+                        t40 = o43;
+                    }
+                    {
+                        vf4 = c.quad(t40);
+                        c.putQuad(o42, vf4);
+                    }
+                }
+                {
+                    if (t42 != o42)
+                    {
+                        c.putF(t42, c.f32(o42));
+                        c.putF((t42 + 0x4u), c.f32((o42 + 0x4u)));
+                        c.putF((t42 + 0x8u), c.f32((o42 + 0x8u)));
+                    }
+                    t43 = t42;
                 }
             }
         }
         else
         {
-            out_17 = (self + 0x50u);
-            a_17 = (self + 0xF0u);
-            by_11 = c.f32((self + 0x34u));
-            t_17 = (sp + 0xC0u);
+            a_3 = (self + 0xF0u);
+            rate_12 = c.f32((self + 0x34u));
+            dst_7 = (self + 0x50u);
             {
-                vf4 = c.quad(a_17);
-                c.putQuad((t_17 + 0x10u), vf4);
-                vf4 = c.quad((t_17 + 0x10u));
-                g27 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_11)));
-                vf5 = hold(_mm_castsi128_ps(g27));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_17 + 0x10u), vf4);
-                t28 = (t_17 + 0x10u);
-                vf4 = c.quad(t28);
-                c.putQuad(t_17, vf4);
-                d_17 = out_17;
-                s_17 = t_17;
+                t46 = dst_7;
+                self_8 = a_3;
+                s_31 = rate_12;
                 {
-                    if (d_17 != s_17)
                     {
-                        c.putF(d_17, c.f32(s_17));
-                        c.putF((d_17 + 0x4u), c.f32((s_17 + 0x4u)));
-                        c.putF((d_17 + 0x8u), c.f32((s_17 + 0x8u)));
+                        vf4 = c.quad(self_8);
+                        c.putQuad(o45, vf4);
+                    }
+                    s_32 = s_31;
+                    {
+                        s_33 = s_32;
+                        {
+                            vf4 = c.quad(o45);
+                            g45 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_33)));
+                            vf5 = hold(_mm_castsi128_ps(g45));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o45, vf4);
+                        }
+                        t44 = o45;
+                    }
+                    {
+                        vf4 = c.quad(t44);
+                        c.putQuad(o44, vf4);
                     }
                 }
-            }
-            out_18 = (self + 0x60u);
-            a_18 = (self + 0x110u);
-            by_12 = c.f32((self + 0x34u));
-            t_18 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_18);
-                c.putQuad((t_18 + 0x10u), vf4);
-                vf4 = c.quad((t_18 + 0x10u));
-                g29 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_12)));
-                vf5 = hold(_mm_castsi128_ps(g29));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_18 + 0x10u), vf4);
-                t30 = (t_18 + 0x10u);
-                vf4 = c.quad(t30);
-                c.putQuad(t_18, vf4);
-                d_18 = out_18;
-                s_18 = t_18;
                 {
-                    if (d_18 != s_18)
+                    if (t46 != o44)
                     {
-                        c.putF(d_18, c.f32(s_18));
-                        c.putF((d_18 + 0x4u), c.f32((s_18 + 0x4u)));
-                        c.putF((d_18 + 0x8u), c.f32((s_18 + 0x8u)));
+                        c.putF(t46, c.f32(o44));
+                        c.putF((t46 + 0x4u), c.f32((o44 + 0x4u)));
+                        c.putF((t46 + 0x8u), c.f32((o44 + 0x8u)));
                     }
+                    t47 = t46;
+                }
+            }
+            a_4 = (self + 0x110u);
+            rate_13 = c.f32((self + 0x34u));
+            dst_8 = (self + 0x60u);
+            {
+                t50 = dst_8;
+                self_9 = a_4;
+                s_34 = rate_13;
+                {
+                    {
+                        vf4 = c.quad(self_9);
+                        c.putQuad(o47, vf4);
+                    }
+                    s_35 = s_34;
+                    {
+                        s_36 = s_35;
+                        {
+                            vf4 = c.quad(o47);
+                            g49 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_36)));
+                            vf5 = hold(_mm_castsi128_ps(g49));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o47, vf4);
+                        }
+                        t48 = o47;
+                    }
+                    {
+                        vf4 = c.quad(t48);
+                        c.putQuad(o46, vf4);
+                    }
+                }
+                {
+                    if (t50 != o46)
+                    {
+                        c.putF(t50, c.f32(o46));
+                        c.putF((t50 + 0x4u), c.f32((o46 + 0x4u)));
+                        c.putF((t50 + 0x8u), c.f32((o46 + 0x8u)));
+                    }
+                    t51 = t50;
                 }
             }
         }
@@ -3660,475 +3816,464 @@ bool f1C3FC0(Env &env, R5900Context *ctx)
         case 1:;
         if (fle(c.f32((self + 0x2Cu)), c.f32((self + 0x34u))))
         {
-            half = (fmul((fmul(c.f32((self + 0x2Cu)), c.f32((self + 0x2Cu)))), 0.5f));
-            c.putQuad((sp + 0x20u), vf0);
-            c.putQuad((sp + 0x30u), vf0);
-            out_19 = (sp + 0x20u);
-            a_19 = (self + 0xF0u);
-            by_13 = half;
-            t_19 = (sp + 0xC0u);
             {
-                vf4 = c.quad(a_19);
-                c.putQuad((t_19 + 0x10u), vf4);
-                vf4 = c.quad((t_19 + 0x10u));
-                g31 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_13)));
-                vf5 = hold(_mm_castsi128_ps(g31));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_19 + 0x10u), vf4);
-                t32 = (t_19 + 0x10u);
-                vf4 = c.quad(t32);
-                c.putQuad(t_19, vf4);
-                d_19 = out_19;
-                s_19 = t_19;
-                {
-                    if (d_19 != s_19)
-                    {
-                        c.putF(d_19, c.f32(s_19));
-                        c.putF((d_19 + 0x4u), c.f32((s_19 + 0x4u)));
-                        c.putF((d_19 + 0x8u), c.f32((s_19 + 0x8u)));
-                    }
-                }
+                c.putQuad(o48, vf0);
             }
-            out_20 = (sp + 0x30u);
-            a_20 = (self + 0x110u);
-            by_14 = half;
-            t_20 = (sp + 0xC0u);
             {
-                vf4 = c.quad(a_20);
-                c.putQuad((t_20 + 0x10u), vf4);
-                vf4 = c.quad((t_20 + 0x10u));
-                g33 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_14)));
-                vf5 = hold(_mm_castsi128_ps(g33));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_20 + 0x10u), vf4);
-                t34 = (t_20 + 0x10u);
-                vf4 = c.quad(t34);
-                c.putQuad(t_20, vf4);
-                d_20 = out_20;
-                s_20 = t_20;
-                {
-                    if (d_20 != s_20)
-                    {
-                        c.putF(d_20, c.f32(s_20));
-                        c.putF((d_20 + 0x4u), c.f32((s_20 + 0x4u)));
-                        c.putF((d_20 + 0x8u), c.f32((s_20 + 0x8u)));
-                    }
-                }
+                c.putQuad(o49, vf0);
             }
-            out_21 = (sp + 0x20u);
-            a_21 = (sp + 0x20u);
-            b_7 = sp;
-            t_21 = (sp + 0xC0u);
+            way = (fmul((fmul(c.f32((self + 0x2Cu)), c.f32((self + 0x2Cu)))), 0.5f));
+            a_5 = (self + 0xF0u);
+            rate_14 = way;
             {
-                vf4 = c.quad(a_21);
-                c.putQuad((t_21 + 0x10u), vf4);
-                vf4 = c.quad((t_21 + 0x10u));
-                vf5 = c.quad(b_7);
-                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                c.putQuad((t_21 + 0x10u), vf4);
-                t35 = (t_21 + 0x10u);
-                vf4 = c.quad(t35);
-                c.putQuad(t_21, vf4);
-                d_21 = out_21;
-                s_21 = t_21;
+                self_10 = a_5;
+                s_37 = rate_14;
                 {
-                    if (d_21 != s_21)
                     {
-                        c.putF(d_21, c.f32(s_21));
-                        c.putF((d_21 + 0x4u), c.f32((s_21 + 0x4u)));
-                        c.putF((d_21 + 0x8u), c.f32((s_21 + 0x8u)));
+                        vf4 = c.quad(self_10);
+                        c.putQuad(o51, vf4);
                     }
-                }
-            }
-            out_22 = (sp + 0x30u);
-            a_22 = (sp + 0x30u);
-            b_8 = (sp + 0x10u);
-            t_22 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_22);
-                c.putQuad((t_22 + 0x10u), vf4);
-                vf4 = c.quad((t_22 + 0x10u));
-                vf5 = c.quad(b_8);
-                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                c.putQuad((t_22 + 0x10u), vf4);
-                t36 = (t_22 + 0x10u);
-                vf4 = c.quad(t36);
-                c.putQuad(t_22, vf4);
-                d_22 = out_22;
-                s_22 = t_22;
-                {
-                    if (d_22 != s_22)
+                    s_38 = s_37;
                     {
-                        c.putF(d_22, c.f32(s_22));
-                        c.putF((d_22 + 0x4u), c.f32((s_22 + 0x4u)));
-                        c.putF((d_22 + 0x8u), c.f32((s_22 + 0x8u)));
-                    }
-                }
-            }
-            c.call(0x1C7310u, 0x1C487Cu, {I(self)}); // func_001C7310
-            if (((!((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) != 0)) && (c.u32((self + 0x8u)) != 0x0u)))
-            {
-                self_2 = self;
-                by_15 = (sp + 0x20u);
-                t_23 = (sp + 0xC0u);
-                {
-                    out_23 = c.u32((self_2 + 0x40u));
-                    a_23 = c.u32((self_2 + 0x40u));
-                    b_9 = by_15;
-                    t_24 = t_23;
-                    {
-                        vf4 = c.quad(a_23);
-                        c.putQuad((t_24 + 0x10u), vf4);
-                        vf4 = c.quad((t_24 + 0x10u));
-                        vf5 = c.quad(b_9);
-                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                        c.putQuad((t_24 + 0x10u), vf4);
-                        t37 = (t_24 + 0x10u);
-                        vf4 = c.quad(t37);
-                        c.putQuad(t_24, vf4);
-                        d_23 = out_23;
-                        s_23 = t_24;
+                        s_39 = s_38;
                         {
-                            if (d_23 != s_23)
-                            {
-                                c.putF(d_23, c.f32(s_23));
-                                c.putF((d_23 + 0x4u), c.f32((s_23 + 0x4u)));
-                                c.putF((d_23 + 0x8u), c.f32((s_23 + 0x8u)));
-                            }
+                            vf4 = c.quad(o51);
+                            g53 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_39)));
+                            vf5 = hold(_mm_castsi128_ps(g53));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o51, vf4);
                         }
+                        t52 = o51;
                     }
-                    i = 0u;
-                    once0 = 0u;
-                    for (;;)
                     {
-                        if (!(i < 8u)) break;
-                        if (once0 != 0u) c.loop();
-                        once0 = 1u;
+                        vf4 = c.quad(t52);
+                        c.putQuad(o50, vf4);
+                    }
+                }
+                {
+                    if (o48 != o50)
+                    {
+                        c.putF(o48, c.f32(o50));
+                        c.putF((o48 + 0x4u), c.f32((o50 + 0x4u)));
+                        c.putF((o48 + 0x8u), c.f32((o50 + 0x8u)));
+                    }
+                    t54 = o48;
+                }
+            }
+            a_6 = (self + 0x110u);
+            rate_15 = way;
+            {
+                self_11 = a_6;
+                s_40 = rate_15;
+                {
+                    {
+                        vf4 = c.quad(self_11);
+                        c.putQuad(o53, vf4);
+                    }
+                    s_41 = s_40;
+                    {
+                        s_42 = s_41;
                         {
-                            part = c.u32(((self_2 + i * 4u) + 0xCu));
-                            if (part != 0x0u)
+                            vf4 = c.quad(o53);
+                            g56 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_42)));
+                            vf5 = hold(_mm_castsi128_ps(g56));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o53, vf4);
+                        }
+                        t55 = o53;
+                    }
+                    {
+                        vf4 = c.quad(t55);
+                        c.putQuad(o52, vf4);
+                    }
+                }
+                {
+                    if (o49 != o52)
+                    {
+                        c.putF(o49, c.f32(o52));
+                        c.putF((o49 + 0x4u), c.f32((o52 + 0x4u)));
+                        c.putF((o49 + 0x8u), c.f32((o52 + 0x8u)));
+                    }
+                    t57 = o49;
+                }
+            }
+            {
+                {
+                    {
+                        vf4 = c.quad(o48);
+                        c.putQuad(o55, vf4);
+                    }
+                    {
+                        vf4 = c.quad(o55);
+                        vf5 = c.quad(o0);
+                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                        c.putQuad(o55, vf4);
+                        t58 = o55;
+                    }
+                    {
+                        vf4 = c.quad(t58);
+                        c.putQuad(o54, vf4);
+                    }
+                }
+                {
+                    if (o48 != o54)
+                    {
+                        c.putF(o48, c.f32(o54));
+                        c.putF((o48 + 0x4u), c.f32((o54 + 0x4u)));
+                        c.putF((o48 + 0x8u), c.f32((o54 + 0x8u)));
+                    }
+                    t59 = o48;
+                }
+            }
+            {
+                {
+                    {
+                        vf4 = c.quad(o49);
+                        c.putQuad(o57, vf4);
+                    }
+                    {
+                        vf4 = c.quad(o57);
+                        vf5 = c.quad(o1);
+                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                        c.putQuad(o57, vf4);
+                        t60 = o57;
+                    }
+                    {
+                        vf4 = c.quad(t60);
+                        c.putQuad(o56, vf4);
+                    }
+                }
+                {
+                    if (o49 != o56)
+                    {
+                        c.putF(o49, c.f32(o56));
+                        c.putF((o49 + 0x4u), c.f32((o56 + 0x4u)));
+                        c.putF((o49 + 0x8u), c.f32((o56 + 0x8u)));
+                    }
+                    t61 = o49;
+                }
+            }
+            c.call(0x1C7310u, 0x1C487Cu, {I(self)}); // setStartPos__6cOmSub
+            {
+                if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) == 0)
+                {
+                    if (c.u32((self + 0x8u)) != 0)
+                    {
+                        a_7 = c.u32((self + 0x40u));
+                        dst_9 = c.u32((self + 0x40u));
+                        {
+                            t63 = dst_9;
+                            self_12 = a_7;
                             {
-                                out_24 = c.u32((part + 0xF0u));
-                                a_24 = c.u32((part + 0xF0u));
-                                b_10 = by_15;
-                                t_25 = t_23;
                                 {
-                                    vf4 = c.quad(a_24);
-                                    c.putQuad((t_25 + 0x10u), vf4);
-                                    vf4 = c.quad((t_25 + 0x10u));
-                                    vf5 = c.quad(b_10);
+                                    vf4 = c.quad(self_12);
+                                    c.putQuad(o59, vf4);
+                                }
+                                {
+                                    vf4 = c.quad(o59);
+                                    vf5 = c.quad(o48);
                                     vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                                    c.putQuad((t_25 + 0x10u), vf4);
-                                    t38 = (t_25 + 0x10u);
-                                    vf4 = c.quad(t38);
-                                    c.putQuad(t_25, vf4);
-                                    d_24 = out_24;
-                                    s_24 = t_25;
-                                    {
-                                        if (d_24 != s_24)
-                                        {
-                                            c.putF(d_24, c.f32(s_24));
-                                            c.putF((d_24 + 0x4u), c.f32((s_24 + 0x4u)));
-                                            c.putF((d_24 + 0x8u), c.f32((s_24 + 0x8u)));
-                                        }
-                                    }
+                                    c.putQuad(o59, vf4);
+                                    t62 = o59;
                                 }
-                                part_2 = c.u32(((self_2 + i * 4u) + 0xCu));
                                 {
-                                    obj = part_2;
-                                    lo = 256;
-                                    hi = 511;
+                                    vf4 = c.quad(t62);
+                                    c.putQuad(o58, vf4);
+                                }
+                            }
+                            {
+                                if (t63 != o58)
+                                {
+                                    c.putF(t63, c.f32(o58));
+                                    c.putF((t63 + 0x4u), c.f32((o58 + 0x4u)));
+                                    c.putF((t63 + 0x8u), c.f32((o58 + 0x8u)));
+                                }
+                                t64 = t63;
+                            }
+                        }
+                        i = 0u;
+                        once0 = 0u;
+                        for (;;)
+                        {
+                            if (!(i < 8u)) break;
+                            if (once0 != 0u) c.loop();
+                            once0 = 1u;
+                            {
+                                if (c.u32(((self + i * 4u) + 0xCu)) != 0)
+                                {
+                                    a_8 = c.u32((c.u32(((self + i * 4u) + 0xCu)) + 0xF0u));
+                                    dst_10 = c.u32((c.u32(((self + i * 4u) + 0xCu)) + 0xF0u));
                                     {
-                                        id = static_cast<int32_t>(c.u16((obj + 0x2FEu)));
-                                        in = INT64_C(0);
-                                        if (id >= lo)
+                                        t66 = dst_10;
+                                        self_13 = a_8;
                                         {
-                                            below = static_cast<int32_t>(id < hi);
-                                            in = static_cast<int64_t>(below);
-                                        }
-                                        t39 = in;
-                                        goto end60;
-                                    }
-                                end60:;
-                                    t41 = (t39 & INT64_C(255)) != 0;
-                                    if (t41 == 0)
-                                    {
-                                        obj_2 = part_2;
-                                        lo_2 = 512;
-                                        hi_2 = 768;
-                                        {
-                                            id_2 = static_cast<int32_t>(c.u16((obj_2 + 0x2FEu)));
-                                            in_2 = INT64_C(0);
-                                            if (id_2 >= lo_2)
                                             {
-                                                below_2 = static_cast<int32_t>(id_2 < hi_2);
-                                                in_2 = static_cast<int64_t>(below_2);
+                                                vf4 = c.quad(self_13);
+                                                c.putQuad(o61, vf4);
                                             }
-                                            t40 = in_2;
-                                            goto end61;
-                                        }
-                                    end61:;
-                                        t41 = (t40 & INT64_C(255)) != 0;
-                                    }
-                                    t43 = (t41 != 0);
-                                    if (t43 == 0)
-                                    {
-                                        obj_3 = part_2;
-                                        lo_3 = 768;
-                                        hi_3 = 1280;
-                                        {
-                                            id_3 = static_cast<int32_t>(c.u16((obj_3 + 0x2FEu)));
-                                            in_3 = INT64_C(0);
-                                            if (id_3 >= lo_3)
                                             {
-                                                below_3 = static_cast<int32_t>(id_3 < hi_3);
-                                                in_3 = static_cast<int64_t>(below_3);
+                                                vf4 = c.quad(o61);
+                                                vf5 = c.quad(o48);
+                                                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                                c.putQuad(o61, vf4);
+                                                t65 = o61;
                                             }
-                                            t42 = in_3;
-                                            goto end62;
-                                        }
-                                    end62:;
-                                        t43 = (t42 & INT64_C(255)) != 0;
-                                    }
-                                    t45 = (t43 != 0);
-                                    if (t45 == 0)
-                                    {
-                                        obj_4 = part_2;
-                                        lo_4 = 1280;
-                                        hi_4 = 1536;
-                                        {
-                                            id_4 = static_cast<int32_t>(c.u16((obj_4 + 0x2FEu)));
-                                            in_4 = INT64_C(0);
-                                            if (id_4 >= lo_4)
                                             {
-                                                below_4 = static_cast<int32_t>(id_4 < hi_4);
-                                                in_4 = static_cast<int64_t>(below_4);
+                                                vf4 = c.quad(t65);
+                                                c.putQuad(o60, vf4);
                                             }
-                                            t44 = in_4;
-                                            goto end63;
                                         }
-                                    end63:;
-                                        t45 = (t44 & INT64_C(255)) != 0;
+                                        {
+                                            if (t66 != o60)
+                                            {
+                                                c.putF(t66, c.f32(o60));
+                                                c.putF((t66 + 0x4u), c.f32((o60 + 0x4u)));
+                                                c.putF((t66 + 0x8u), c.f32((o60 + 0x8u)));
+                                            }
+                                            t67 = t66;
+                                        }
                                     }
-                                    if ((t45 != 0))
+                                    pObj = c.u32(((self + i * 4u) + 0xCu));
                                     {
-                                        c.callAt(c.u32((c.u32((part_2 + 0x214u)) + 0x74u)), 0x1C49E4u, {I((part_2 + static_cast<uint32_t>(static_cast<int32_t>(c.s16((c.u32((part_2 + 0x214u)) + 0x70u)))))), I(c.u32((part_2 + 0xF0u)))});
+                                        id = static_cast<int32_t>(c.u16((pObj + 0x2FEu)));
+                                        result_ = 0;
+                                        id_2 = id;
+                                        {
+                                            t69 = static_cast<uint8_t>(((id_2 >= 256) && (id_2 < 511)));
+                                        }
+                                        t71 = t69 != 0;
+                                        if (t71 == 0)
+                                        {
+                                            id_3 = id;
+                                            {
+                                                t70 = static_cast<uint8_t>(((id_3 >= 512) && (id_3 < 768)));
+                                            }
+                                            t71 = t70 != 0;
+                                        }
+                                        t73 = (t71 != 0);
+                                        if (t73 == 0)
+                                        {
+                                            id_4 = id;
+                                            {
+                                                t72 = static_cast<uint8_t>(((id_4 >= 768) && (id_4 < 1280)));
+                                            }
+                                            t73 = t72 != 0;
+                                        }
+                                        t75 = (t73 != 0);
+                                        if (t75 == 0)
+                                        {
+                                            id_5 = id;
+                                            {
+                                                t74 = static_cast<uint8_t>(((id_5 >= 1280) && (id_5 < 1536)));
+                                            }
+                                            t75 = t74 != 0;
+                                        }
+                                        if ((t75 != 0))
+                                        {
+                                            result_ = 1;
+                                        }
+                                        t68 = result_;
+                                    }
+                                    if (t68 == 1)
+                                    {
+                                        t76 = c.u32(((self + i * 4u) + 0xCu));
+                                        t77 = c.u32((t76 + 0x214u)); // the table of cGameObj
+                                        c.callAt(c.u32((t77 + 0x74u)), 0x1C49E4u, {I(t76 + static_cast<uint32_t>(c.s16((t77 + 0x70u)))), I(c.u32((c.u32(((self + i * 4u) + 0xCu)) + 0xF0u)))}); // setPos__8cGameObjRC4cVec
                                     }
                                 }
                             }
+                            i = i + 1u;
                         }
-                        i = i + 1u;
                     }
                 }
             }
-            if (((!((static_cast<int32_t>(c.u8((self + 0x3u))) & 1) != 0)) && (c.u32((self + 0x8u)) != 0x0u)))
             {
-                self_3 = self;
-                by_16 = (sp + 0x30u);
-                w = (sp + 0x40u);
+                if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 1) == 0)
                 {
-                    c.putQuad(w, vf0);
-                    t46 = (w + 0x10u);
-                    c.putQuad(t46, vf0);
-                    d_25 = (w + 0x10u);
-                    s_25 = (c.u32((self_3 + 0x8u)) + 0x100u);
+                    if (c.u32((self + 0x8u)) != 0)
                     {
-                        if (d_25 != s_25)
                         {
-                            c.putF(d_25, c.f32(s_25));
-                            c.putF((d_25 + 0x4u), c.f32((s_25 + 0x4u)));
-                            c.putF((d_25 + 0x8u), c.f32((s_25 + 0x8u)));
+                            c.putQuad(o62, vf0);
                         }
-                    }
-                    out_25 = w;
-                    a_25 = (w + 0x10u);
-                    b_11 = by_16;
-                    t_26 = (w + 0x20u);
-                    {
-                        vf4 = c.quad(a_25);
-                        c.putQuad((t_26 + 0x10u), vf4);
-                        vf4 = c.quad((t_26 + 0x10u));
-                        vf5 = c.quad(b_11);
-                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                        c.putQuad((t_26 + 0x10u), vf4);
-                        t47 = (t_26 + 0x10u);
-                        vf4 = c.quad(t47);
-                        c.putQuad(t_26, vf4);
-                        d_26 = out_25;
-                        s_26 = t_26;
                         {
-                            if (d_26 != s_26)
+                            c.putQuad(o63, vf0);
+                        }
+                        o_3 = (c.u32((self + 0x8u)) + 0x100u);
+                        {
+                            if (o63 != o_3)
                             {
-                                c.putF(d_26, c.f32(s_26));
-                                c.putF((d_26 + 0x4u), c.f32((s_26 + 0x4u)));
-                                c.putF((d_26 + 0x8u), c.f32((s_26 + 0x8u)));
+                                c.putF(o63, c.f32(o_3));
+                                c.putF((o63 + 0x4u), c.f32((o_3 + 0x4u)));
+                                c.putF((o63 + 0x8u), c.f32((o_3 + 0x8u)));
+                            }
+                            t78 = o63;
+                        }
+                        {
+                            {
+                                {
+                                    vf4 = c.quad(o63);
+                                    c.putQuad(o65, vf4);
+                                }
+                                {
+                                    vf4 = c.quad(o65);
+                                    vf5 = c.quad(o49);
+                                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                    c.putQuad(o65, vf4);
+                                    t79 = o65;
+                                }
+                                {
+                                    vf4 = c.quad(t79);
+                                    c.putQuad(o64, vf4);
+                                }
+                            }
+                            {
+                                if (o62 != o64)
+                                {
+                                    c.putF(o62, c.f32(o64));
+                                    c.putF((o62 + 0x4u), c.f32((o64 + 0x4u)));
+                                    c.putF((o62 + 0x8u), c.f32((o64 + 0x8u)));
+                                }
+                                t80 = o62;
                             }
                         }
-                    }
-                    c.call(0x1F7DA0u, 0x1C4A8Cu, {I(w)}); // Adjust_theta_vec
-                    d_27 = (c.u32((self_3 + 0x8u)) + 0x100u);
-                    s_27 = w;
-                    {
-                        if (d_27 != s_27)
+                        c.call(0x1F7DA0u, 0x1C4A8Cu, {I(o62)}); // Adjust_theta_vec__FPf
+                        self_14 = (c.u32((self + 0x8u)) + 0x100u);
                         {
-                            c.putF(d_27, c.f32(s_27));
-                            c.putF((d_27 + 0x4u), c.f32((s_27 + 0x4u)));
-                            c.putF((d_27 + 0x8u), c.f32((s_27 + 0x8u)));
-                        }
-                    }
-                    c.call(0x149EB8u, 0x1C4AB8u, {I(c.u32((self_3 + 0x4u)))}); // cModel_calcParts
-                    t48 = (w + 0x20u);
-                    c.putQuad(t48, vf0);
-                    c.call(0x147C60u, 0x1C4AD4u, {I((w + 0x20u)), I((c.u32((self_3 + 0x8u)) + 0x80u))}); // ForwardVec3At30_147C60
-                    i_2 = 0u;
-                    once1 = 0u;
-                    for (;;)
-                    {
-                        if (!(i_2 < 8u)) break;
-                        if (once1 != 0u) c.loop();
-                        once1 = 1u;
-                        {
-                            part_3 = c.u32(((self_3 + i_2 * 4u) + 0xCu));
-                            if (part_3 != 0x0u)
+                            if (self_14 != o62)
                             {
-                                t49 = (w + 0x30u);
-                                c.putQuad(t49, vf0);
-                                out_26 = (w + 0x30u);
-                                a_26 = c.u32((part_3 + 0xF0u));
-                                b_12 = (w + 0x20u);
-                                t_27 = (w + 0x40u);
+                                c.putF(self_14, c.f32(o62));
+                                c.putF((self_14 + 0x4u), c.f32((o62 + 0x4u)));
+                                c.putF((self_14 + 0x8u), c.f32((o62 + 0x8u)));
+                            }
+                            t82 = self_14;
+                        }
+                        c.call(0x149EB8u, 0x1C4AB8u, {I(c.u32((self + 0x4u)))}); // calcParts__6cModel
+                        {
+                            c.putQuad(o66, vf0);
+                        }
+                        c.call(0x147C60u, 0x1C4AD4u, {I(o66), I((c.u32((self + 0x8u)) + 0x80u))}); // MtxGetTrans__FR4cVecRC7cMatrix
+                        i_2 = 0u;
+                        once1 = 0u;
+                        for (;;)
+                        {
+                            if (!(i_2 < 8u)) break;
+                            if (once1 != 0u) c.loop();
+                            once1 = 1u;
+                            {
+                                pChild = c.u32(((self + i_2 * 4u) + 0xCu));
+                                if (pChild != 0)
                                 {
-                                    c.putQuad((t_27 + 0x10u), vf0);
-                                    vf4 = c.quad(a_26);
-                                    vf5 = c.quad(b_12);
-                                    vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-                                    c.putQuad((t_27 + 0x10u), vf4);
-                                    t50 = (t_27 + 0x10u);
-                                    vf4 = c.quad(t50);
-                                    c.putQuad(t_27, vf4);
-                                    d_28 = out_26;
-                                    s_28 = t_27;
                                     {
-                                        if (d_28 != s_28)
-                                        {
-                                            c.putF(d_28, c.f32(s_28));
-                                            c.putF((d_28 + 0x4u), c.f32((s_28 + 0x4u)));
-                                            c.putF((d_28 + 0x8u), c.f32((s_28 + 0x8u)));
-                                        }
+                                        c.putQuad(o67, vf0);
                                     }
-                                }
-                                out_27 = c.u32((part_3 + 0xF0u));
-                                m = (c.u32((self_3 + 0x8u)) + 0x80u);
-                                a_27 = (w + 0x30u);
-                                t_28 = (w + 0x40u);
-                                {
-                                    vf4 = c.quad(a_27);
-                                    c.putQuad((t_28 + 0x10u), vf4);
-                                    c.call(0x30A2B0u, 0x1C4B48u, {I((t_28 + 0x10u)), I(m), I((t_28 + 0x10u))}); // sceVu0ApplyMatrix
-                                    t51 = (t_28 + 0x10u);
-                                    vf4 = c.quad(t51);
-                                    c.putQuad(t_28, vf4);
-                                    d_29 = out_27;
-                                    s_29 = t_28;
+                                    a_9 = c.u32((pChild + 0xF0u));
                                     {
-                                        if (d_29 != s_29)
+                                        self_15 = a_9;
                                         {
-                                            c.putF(d_29, c.f32(s_29));
-                                            c.putF((d_29 + 0x4u), c.f32((s_29 + 0x4u)));
-                                            c.putF((d_29 + 0x8u), c.f32((s_29 + 0x8u)));
-                                        }
-                                    }
-                                }
-                                part_4 = c.u32(((self_3 + i_2 * 4u) + 0xCu));
-                                {
-                                    obj_5 = part_4;
-                                    lo_5 = 256;
-                                    hi_5 = 511;
-                                    {
-                                        id_5 = static_cast<int32_t>(c.u16((obj_5 + 0x2FEu)));
-                                        in_5 = INT64_C(0);
-                                        if (id_5 >= lo_5)
-                                        {
-                                            below_5 = static_cast<int32_t>(id_5 < hi_5);
-                                            in_5 = static_cast<int64_t>(below_5);
-                                        }
-                                        t52 = in_5;
-                                        goto end75;
-                                    }
-                                end75:;
-                                    t54 = (t52 & INT64_C(255)) != 0;
-                                    if (t54 == 0)
-                                    {
-                                        obj_6 = part_4;
-                                        lo_6 = 512;
-                                        hi_6 = 768;
-                                        {
-                                            id_6 = static_cast<int32_t>(c.u16((obj_6 + 0x2FEu)));
-                                            in_6 = INT64_C(0);
-                                            if (id_6 >= lo_6)
                                             {
-                                                below_6 = static_cast<int32_t>(id_6 < hi_6);
-                                                in_6 = static_cast<int64_t>(below_6);
+                                                c.putQuad(o69, vf0);
                                             }
-                                            t53 = in_6;
-                                            goto end76;
-                                        }
-                                    end76:;
-                                        t54 = (t53 & INT64_C(255)) != 0;
-                                    }
-                                    t56 = (t54 != 0);
-                                    if (t56 == 0)
-                                    {
-                                        obj_7 = part_4;
-                                        lo_7 = 768;
-                                        hi_7 = 1280;
-                                        {
-                                            id_7 = static_cast<int32_t>(c.u16((obj_7 + 0x2FEu)));
-                                            in_7 = INT64_C(0);
-                                            if (id_7 >= lo_7)
+                                            vf4 = c.quad(self_15);
+                                            vf5 = c.quad(o66);
+                                            vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                                            c.putQuad(o69, vf4);
                                             {
-                                                below_7 = static_cast<int32_t>(id_7 < hi_7);
-                                                in_7 = static_cast<int64_t>(below_7);
+                                                vf4 = c.quad(o69);
+                                                c.putQuad(o68, vf4);
                                             }
-                                            t55 = in_7;
-                                            goto end77;
                                         }
-                                    end77:;
-                                        t56 = (t55 & INT64_C(255)) != 0;
-                                    }
-                                    t58 = (t56 != 0);
-                                    if (t58 == 0)
-                                    {
-                                        obj_8 = part_4;
-                                        lo_8 = 1280;
-                                        hi_8 = 1536;
                                         {
-                                            id_8 = static_cast<int32_t>(c.u16((obj_8 + 0x2FEu)));
-                                            in_8 = INT64_C(0);
-                                            if (id_8 >= lo_8)
+                                            if (o67 != o68)
                                             {
-                                                below_8 = static_cast<int32_t>(id_8 < hi_8);
-                                                in_8 = static_cast<int64_t>(below_8);
+                                                c.putF(o67, c.f32(o68));
+                                                c.putF((o67 + 0x4u), c.f32((o68 + 0x4u)));
+                                                c.putF((o67 + 0x8u), c.f32((o68 + 0x8u)));
                                             }
-                                            t57 = in_8;
-                                            goto end78;
+                                            t83 = o67;
                                         }
-                                    end78:;
-                                        t58 = (t57 & INT64_C(255)) != 0;
                                     }
-                                    if ((t58 != 0))
+                                    c.unset(o70, 0x10u);
+                                    m = (c.u32((self + 0x8u)) + 0x80u);
                                     {
-                                        c.callAt(c.u32((c.u32((part_4 + 0x214u)) + 0x74u)), 0x1C4C28u, {I((part_4 + static_cast<uint32_t>(static_cast<int32_t>(c.s16((c.u32((part_4 + 0x214u)) + 0x70u)))))), I(c.u32((part_4 + 0xF0u)))});
+                                        {
+                                            vf4 = c.quad(o67);
+                                            c.putQuad(o71, vf4);
+                                        }
+                                        m_2 = m;
+                                        {
+                                            c.call(0x30A2B0u, 0x1C4B48u, {I(o71), I(m_2), I(o71)}); // sceVu0ApplyMatrix
+                                            t84 = o71;
+                                        }
+                                        {
+                                            vf4 = c.quad(t84);
+                                            c.putQuad(o70, vf4);
+                                        }
+                                    }
+                                    self_16 = c.u32((pChild + 0xF0u));
+                                    {
+                                        if (self_16 != o70)
+                                        {
+                                            c.putF(self_16, c.f32(o70));
+                                            c.putF((self_16 + 0x4u), c.f32((o70 + 0x4u)));
+                                            c.putF((self_16 + 0x8u), c.f32((o70 + 0x8u)));
+                                        }
+                                        t85 = self_16;
+                                    }
+                                    pObj_2 = c.u32(((self + i_2 * 4u) + 0xCu));
+                                    {
+                                        id_6 = static_cast<int32_t>(c.u16((pObj_2 + 0x2FEu)));
+                                        result__2 = 0;
+                                        id_7 = id_6;
+                                        {
+                                            t87 = static_cast<uint8_t>(((id_7 >= 256) && (id_7 < 511)));
+                                        }
+                                        t89 = t87 != 0;
+                                        if (t89 == 0)
+                                        {
+                                            id_8 = id_6;
+                                            {
+                                                t88 = static_cast<uint8_t>(((id_8 >= 512) && (id_8 < 768)));
+                                            }
+                                            t89 = t88 != 0;
+                                        }
+                                        t91 = (t89 != 0);
+                                        if (t91 == 0)
+                                        {
+                                            id_9 = id_6;
+                                            {
+                                                t90 = static_cast<uint8_t>(((id_9 >= 768) && (id_9 < 1280)));
+                                            }
+                                            t91 = t90 != 0;
+                                        }
+                                        t93 = (t91 != 0);
+                                        if (t93 == 0)
+                                        {
+                                            id_10 = id_6;
+                                            {
+                                                t92 = static_cast<uint8_t>(((id_10 >= 1280) && (id_10 < 1536)));
+                                            }
+                                            t93 = t92 != 0;
+                                        }
+                                        if ((t93 != 0))
+                                        {
+                                            result__2 = 1;
+                                        }
+                                        t86 = result__2;
+                                    }
+                                    if (t86 == 1)
+                                    {
+                                        t94 = c.u32(((self + i_2 * 4u) + 0xCu));
+                                        t95 = c.u32((t94 + 0x214u)); // the table of cGameObj
+                                        c.callAt(c.u32((t95 + 0x74u)), 0x1C4C28u, {I(t94 + static_cast<uint32_t>(c.s16((t95 + 0x70u)))), I(c.u32((c.u32(((self + i_2 * 4u) + 0xCu)) + 0xF0u)))}); // setPos__8cGameObjRC4cVec
                                     }
                                 }
                             }
+                            i_2 = i_2 + 1u;
                         }
-                        i_2 = i_2 + 1u;
                     }
                 }
             }
-            result = 1;
-            goto done;
+            break;
         }
         c.put8(self, static_cast<uint8_t>(c.u8(self) + 1));
         case 2:;
@@ -4136,579 +4281,598 @@ bool f1C3FC0(Env &env, R5900Context *ctx)
         case 3:;
         if (fle(c.f32((self + 0x2Cu)), (fadd(c.f32((self + 0x34u)), c.f32((self + 0x38u))))))
         {
-            half_2 = (fmul((fmul(c.f32((self + 0x34u)), c.f32((self + 0x34u)))), 0.5f));
-            now = (fsub(c.f32((self + 0x2Cu)), c.f32((self + 0x34u))));
-            c.putQuad((sp + 0x20u), vf0);
-            c.putQuad((sp + 0x30u), vf0);
-            out_28 = (sp + 0x20u);
-            a_28 = (self + 0xF0u);
-            by_17 = half_2;
-            t_29 = (sp + 0xC0u);
             {
-                vf4 = c.quad(a_28);
-                c.putQuad((t_29 + 0x10u), vf4);
-                vf4 = c.quad((t_29 + 0x10u));
-                g59 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_17)));
-                vf5 = hold(_mm_castsi128_ps(g59));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_29 + 0x10u), vf4);
-                t60 = (t_29 + 0x10u);
-                vf4 = c.quad(t60);
-                c.putQuad(t_29, vf4);
-                d_30 = out_28;
-                s_30 = t_29;
-                {
-                    if (d_30 != s_30)
-                    {
-                        c.putF(d_30, c.f32(s_30));
-                        c.putF((d_30 + 0x4u), c.f32((s_30 + 0x4u)));
-                        c.putF((d_30 + 0x8u), c.f32((s_30 + 0x8u)));
-                    }
-                }
+                c.putQuad(o72, vf0);
             }
-            out_29 = (sp + 0x30u);
-            a_29 = (self + 0x110u);
-            by_18 = half_2;
-            t_30 = (sp + 0xC0u);
             {
-                vf4 = c.quad(a_29);
-                c.putQuad((t_30 + 0x10u), vf4);
-                vf4 = c.quad((t_30 + 0x10u));
-                g61 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_18)));
-                vf5 = hold(_mm_castsi128_ps(g61));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_30 + 0x10u), vf4);
-                t62 = (t_30 + 0x10u);
-                vf4 = c.quad(t62);
-                c.putQuad(t_30, vf4);
-                d_31 = out_29;
-                s_31 = t_30;
-                {
-                    if (d_31 != s_31)
-                    {
-                        c.putF(d_31, c.f32(s_31));
-                        c.putF((d_31 + 0x4u), c.f32((s_31 + 0x4u)));
-                        c.putF((d_31 + 0x8u), c.f32((s_31 + 0x8u)));
-                    }
-                }
+                c.putQuad(o73, vf0);
             }
-            c.putQuad((sp + 0x40u), vf0);
-            out_30 = (sp + 0x40u);
-            a_30 = (self + 0x50u);
-            by_19 = now;
-            t_31 = (sp + 0xC0u);
+            way_2 = (fmul((fmul(c.f32((self + 0x34u)), c.f32((self + 0x34u)))), 0.5f));
+            a_10 = (self + 0xF0u);
+            rate_16 = way_2;
             {
-                vf4 = c.quad(a_30);
-                c.putQuad((t_31 + 0x10u), vf4);
-                vf4 = c.quad((t_31 + 0x10u));
-                g63 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_19)));
-                vf5 = hold(_mm_castsi128_ps(g63));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_31 + 0x10u), vf4);
-                t64 = (t_31 + 0x10u);
-                vf4 = c.quad(t64);
-                c.putQuad(t_31, vf4);
-                d_32 = out_30;
-                s_32 = t_31;
+                self_17 = a_10;
+                s_43 = rate_16;
                 {
-                    if (d_32 != s_32)
                     {
-                        c.putF(d_32, c.f32(s_32));
-                        c.putF((d_32 + 0x4u), c.f32((s_32 + 0x4u)));
-                        c.putF((d_32 + 0x8u), c.f32((s_32 + 0x8u)));
+                        vf4 = c.quad(self_17);
+                        c.putQuad(o75, vf4);
                     }
-                }
-            }
-            out_31 = (sp + 0x20u);
-            a_31 = (sp + 0x20u);
-            b_13 = (sp + 0x40u);
-            t_32 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_31);
-                c.putQuad((t_32 + 0x10u), vf4);
-                vf4 = c.quad((t_32 + 0x10u));
-                vf5 = c.quad(b_13);
-                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                c.putQuad((t_32 + 0x10u), vf4);
-                t65 = (t_32 + 0x10u);
-                vf4 = c.quad(t65);
-                c.putQuad(t_32, vf4);
-                d_33 = out_31;
-                s_33 = t_32;
-                {
-                    if (d_33 != s_33)
+                    s_44 = s_43;
                     {
-                        c.putF(d_33, c.f32(s_33));
-                        c.putF((d_33 + 0x4u), c.f32((s_33 + 0x4u)));
-                        c.putF((d_33 + 0x8u), c.f32((s_33 + 0x8u)));
-                    }
-                }
-            }
-            out_32 = (sp + 0x40u);
-            a_32 = (self + 0x60u);
-            by_20 = now;
-            t_33 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_32);
-                c.putQuad((t_33 + 0x10u), vf4);
-                vf4 = c.quad((t_33 + 0x10u));
-                g66 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_20)));
-                vf5 = hold(_mm_castsi128_ps(g66));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_33 + 0x10u), vf4);
-                t67 = (t_33 + 0x10u);
-                vf4 = c.quad(t67);
-                c.putQuad(t_33, vf4);
-                d_34 = out_32;
-                s_34 = t_33;
-                {
-                    if (d_34 != s_34)
-                    {
-                        c.putF(d_34, c.f32(s_34));
-                        c.putF((d_34 + 0x4u), c.f32((s_34 + 0x4u)));
-                        c.putF((d_34 + 0x8u), c.f32((s_34 + 0x8u)));
-                    }
-                }
-            }
-            out_33 = (sp + 0x30u);
-            a_33 = (sp + 0x30u);
-            b_14 = (sp + 0x40u);
-            t_34 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_33);
-                c.putQuad((t_34 + 0x10u), vf4);
-                vf4 = c.quad((t_34 + 0x10u));
-                vf5 = c.quad(b_14);
-                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                c.putQuad((t_34 + 0x10u), vf4);
-                t68 = (t_34 + 0x10u);
-                vf4 = c.quad(t68);
-                c.putQuad(t_34, vf4);
-                d_35 = out_33;
-                s_35 = t_34;
-                {
-                    if (d_35 != s_35)
-                    {
-                        c.putF(d_35, c.f32(s_35));
-                        c.putF((d_35 + 0x4u), c.f32((s_35 + 0x4u)));
-                        c.putF((d_35 + 0x8u), c.f32((s_35 + 0x8u)));
-                    }
-                }
-            }
-            out_34 = (sp + 0x20u);
-            a_34 = (sp + 0x20u);
-            b_15 = sp;
-            t_35 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_34);
-                c.putQuad((t_35 + 0x10u), vf4);
-                vf4 = c.quad((t_35 + 0x10u));
-                vf5 = c.quad(b_15);
-                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                c.putQuad((t_35 + 0x10u), vf4);
-                t69 = (t_35 + 0x10u);
-                vf4 = c.quad(t69);
-                c.putQuad(t_35, vf4);
-                d_36 = out_34;
-                s_36 = t_35;
-                {
-                    if (d_36 != s_36)
-                    {
-                        c.putF(d_36, c.f32(s_36));
-                        c.putF((d_36 + 0x4u), c.f32((s_36 + 0x4u)));
-                        c.putF((d_36 + 0x8u), c.f32((s_36 + 0x8u)));
-                    }
-                }
-            }
-            out_35 = (sp + 0x30u);
-            a_35 = (sp + 0x30u);
-            b_16 = (sp + 0x10u);
-            t_36 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_35);
-                c.putQuad((t_36 + 0x10u), vf4);
-                vf4 = c.quad((t_36 + 0x10u));
-                vf5 = c.quad(b_16);
-                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                c.putQuad((t_36 + 0x10u), vf4);
-                t70 = (t_36 + 0x10u);
-                vf4 = c.quad(t70);
-                c.putQuad(t_36, vf4);
-                d_37 = out_35;
-                s_37 = t_36;
-                {
-                    if (d_37 != s_37)
-                    {
-                        c.putF(d_37, c.f32(s_37));
-                        c.putF((d_37 + 0x4u), c.f32((s_37 + 0x4u)));
-                        c.putF((d_37 + 0x8u), c.f32((s_37 + 0x8u)));
-                    }
-                }
-            }
-            c.call(0x1C7310u, 0x1C4E9Cu, {I(self)}); // func_001C7310
-            if (((!((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) != 0)) && (c.u32((self + 0x8u)) != 0x0u)))
-            {
-                self_4 = self;
-                by_21 = (sp + 0x20u);
-                t_37 = (sp + 0xC0u);
-                {
-                    out_36 = c.u32((self_4 + 0x40u));
-                    a_36 = c.u32((self_4 + 0x40u));
-                    b_17 = by_21;
-                    t_38 = t_37;
-                    {
-                        vf4 = c.quad(a_36);
-                        c.putQuad((t_38 + 0x10u), vf4);
-                        vf4 = c.quad((t_38 + 0x10u));
-                        vf5 = c.quad(b_17);
-                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                        c.putQuad((t_38 + 0x10u), vf4);
-                        t71 = (t_38 + 0x10u);
-                        vf4 = c.quad(t71);
-                        c.putQuad(t_38, vf4);
-                        d_38 = out_36;
-                        s_38 = t_38;
+                        s_45 = s_44;
                         {
-                            if (d_38 != s_38)
-                            {
-                                c.putF(d_38, c.f32(s_38));
-                                c.putF((d_38 + 0x4u), c.f32((s_38 + 0x4u)));
-                                c.putF((d_38 + 0x8u), c.f32((s_38 + 0x8u)));
-                            }
+                            vf4 = c.quad(o75);
+                            g97 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_45)));
+                            vf5 = hold(_mm_castsi128_ps(g97));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o75, vf4);
                         }
+                        t96 = o75;
                     }
-                    i_3 = 0u;
-                    once2 = 0u;
-                    for (;;)
                     {
-                        if (!(i_3 < 8u)) break;
-                        if (once2 != 0u) c.loop();
-                        once2 = 1u;
+                        vf4 = c.quad(t96);
+                        c.putQuad(o74, vf4);
+                    }
+                }
+                {
+                    if (o72 != o74)
+                    {
+                        c.putF(o72, c.f32(o74));
+                        c.putF((o72 + 0x4u), c.f32((o74 + 0x4u)));
+                        c.putF((o72 + 0x8u), c.f32((o74 + 0x8u)));
+                    }
+                    t98 = o72;
+                }
+            }
+            a_11 = (self + 0x110u);
+            rate_17 = way_2;
+            {
+                self_18 = a_11;
+                s_46 = rate_17;
+                {
+                    {
+                        vf4 = c.quad(self_18);
+                        c.putQuad(o77, vf4);
+                    }
+                    s_47 = s_46;
+                    {
+                        s_48 = s_47;
                         {
-                            part_5 = c.u32(((self_4 + i_3 * 4u) + 0xCu));
-                            if (part_5 != 0x0u)
+                            vf4 = c.quad(o77);
+                            g100 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_48)));
+                            vf5 = hold(_mm_castsi128_ps(g100));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o77, vf4);
+                        }
+                        t99 = o77;
+                    }
+                    {
+                        vf4 = c.quad(t99);
+                        c.putQuad(o76, vf4);
+                    }
+                }
+                {
+                    if (o73 != o76)
+                    {
+                        c.putF(o73, c.f32(o76));
+                        c.putF((o73 + 0x4u), c.f32((o76 + 0x4u)));
+                        c.putF((o73 + 0x8u), c.f32((o76 + 0x8u)));
+                    }
+                    t101 = o73;
+                }
+            }
+            {
+                c.putQuad(o78, vf0);
+            }
+            time = (fsub(c.f32((self + 0x2Cu)), c.f32((self + 0x34u))));
+            a_12 = (self + 0x50u);
+            rate_18 = time;
+            {
+                self_19 = a_12;
+                s_49 = rate_18;
+                {
+                    {
+                        vf4 = c.quad(self_19);
+                        c.putQuad(o80, vf4);
+                    }
+                    s_50 = s_49;
+                    {
+                        s_51 = s_50;
+                        {
+                            vf4 = c.quad(o80);
+                            g103 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_51)));
+                            vf5 = hold(_mm_castsi128_ps(g103));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o80, vf4);
+                        }
+                        t102 = o80;
+                    }
+                    {
+                        vf4 = c.quad(t102);
+                        c.putQuad(o79, vf4);
+                    }
+                }
+                {
+                    if (o78 != o79)
+                    {
+                        c.putF(o78, c.f32(o79));
+                        c.putF((o78 + 0x4u), c.f32((o79 + 0x4u)));
+                        c.putF((o78 + 0x8u), c.f32((o79 + 0x8u)));
+                    }
+                    t104 = o78;
+                }
+            }
+            {
+                {
+                    {
+                        vf4 = c.quad(o72);
+                        c.putQuad(o82, vf4);
+                    }
+                    {
+                        vf4 = c.quad(o82);
+                        vf5 = c.quad(o78);
+                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                        c.putQuad(o82, vf4);
+                        t105 = o82;
+                    }
+                    {
+                        vf4 = c.quad(t105);
+                        c.putQuad(o81, vf4);
+                    }
+                }
+                {
+                    if (o72 != o81)
+                    {
+                        c.putF(o72, c.f32(o81));
+                        c.putF((o72 + 0x4u), c.f32((o81 + 0x4u)));
+                        c.putF((o72 + 0x8u), c.f32((o81 + 0x8u)));
+                    }
+                    t106 = o72;
+                }
+            }
+            a_13 = (self + 0x60u);
+            rate_19 = time;
+            {
+                self_20 = a_13;
+                s_52 = rate_19;
+                {
+                    {
+                        vf4 = c.quad(self_20);
+                        c.putQuad(o84, vf4);
+                    }
+                    s_53 = s_52;
+                    {
+                        s_54 = s_53;
+                        {
+                            vf4 = c.quad(o84);
+                            g108 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_54)));
+                            vf5 = hold(_mm_castsi128_ps(g108));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o84, vf4);
+                        }
+                        t107 = o84;
+                    }
+                    {
+                        vf4 = c.quad(t107);
+                        c.putQuad(o83, vf4);
+                    }
+                }
+                {
+                    if (o78 != o83)
+                    {
+                        c.putF(o78, c.f32(o83));
+                        c.putF((o78 + 0x4u), c.f32((o83 + 0x4u)));
+                        c.putF((o78 + 0x8u), c.f32((o83 + 0x8u)));
+                    }
+                    t109 = o78;
+                }
+            }
+            {
+                {
+                    {
+                        vf4 = c.quad(o73);
+                        c.putQuad(o86, vf4);
+                    }
+                    {
+                        vf4 = c.quad(o86);
+                        vf5 = c.quad(o78);
+                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                        c.putQuad(o86, vf4);
+                        t110 = o86;
+                    }
+                    {
+                        vf4 = c.quad(t110);
+                        c.putQuad(o85, vf4);
+                    }
+                }
+                {
+                    if (o73 != o85)
+                    {
+                        c.putF(o73, c.f32(o85));
+                        c.putF((o73 + 0x4u), c.f32((o85 + 0x4u)));
+                        c.putF((o73 + 0x8u), c.f32((o85 + 0x8u)));
+                    }
+                    t111 = o73;
+                }
+            }
+            {
+                {
+                    {
+                        vf4 = c.quad(o72);
+                        c.putQuad(o88, vf4);
+                    }
+                    {
+                        vf4 = c.quad(o88);
+                        vf5 = c.quad(o0);
+                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                        c.putQuad(o88, vf4);
+                        t112 = o88;
+                    }
+                    {
+                        vf4 = c.quad(t112);
+                        c.putQuad(o87, vf4);
+                    }
+                }
+                {
+                    if (o72 != o87)
+                    {
+                        c.putF(o72, c.f32(o87));
+                        c.putF((o72 + 0x4u), c.f32((o87 + 0x4u)));
+                        c.putF((o72 + 0x8u), c.f32((o87 + 0x8u)));
+                    }
+                    t113 = o72;
+                }
+            }
+            {
+                {
+                    {
+                        vf4 = c.quad(o73);
+                        c.putQuad(o90, vf4);
+                    }
+                    {
+                        vf4 = c.quad(o90);
+                        vf5 = c.quad(o1);
+                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                        c.putQuad(o90, vf4);
+                        t114 = o90;
+                    }
+                    {
+                        vf4 = c.quad(t114);
+                        c.putQuad(o89, vf4);
+                    }
+                }
+                {
+                    if (o73 != o89)
+                    {
+                        c.putF(o73, c.f32(o89));
+                        c.putF((o73 + 0x4u), c.f32((o89 + 0x4u)));
+                        c.putF((o73 + 0x8u), c.f32((o89 + 0x8u)));
+                    }
+                    t115 = o73;
+                }
+            }
+            c.call(0x1C7310u, 0x1C4E9Cu, {I(self)}); // setStartPos__6cOmSub
+            {
+                if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) == 0)
+                {
+                    if (c.u32((self + 0x8u)) != 0)
+                    {
+                        a_14 = c.u32((self + 0x40u));
+                        dst_11 = c.u32((self + 0x40u));
+                        {
+                            t117 = dst_11;
+                            self_21 = a_14;
                             {
-                                out_37 = c.u32((part_5 + 0xF0u));
-                                a_37 = c.u32((part_5 + 0xF0u));
-                                b_18 = by_21;
-                                t_39 = t_37;
                                 {
-                                    vf4 = c.quad(a_37);
-                                    c.putQuad((t_39 + 0x10u), vf4);
-                                    vf4 = c.quad((t_39 + 0x10u));
-                                    vf5 = c.quad(b_18);
+                                    vf4 = c.quad(self_21);
+                                    c.putQuad(o92, vf4);
+                                }
+                                {
+                                    vf4 = c.quad(o92);
+                                    vf5 = c.quad(o72);
                                     vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                                    c.putQuad((t_39 + 0x10u), vf4);
-                                    t72 = (t_39 + 0x10u);
-                                    vf4 = c.quad(t72);
-                                    c.putQuad(t_39, vf4);
-                                    d_39 = out_37;
-                                    s_39 = t_39;
-                                    {
-                                        if (d_39 != s_39)
-                                        {
-                                            c.putF(d_39, c.f32(s_39));
-                                            c.putF((d_39 + 0x4u), c.f32((s_39 + 0x4u)));
-                                            c.putF((d_39 + 0x8u), c.f32((s_39 + 0x8u)));
-                                        }
-                                    }
+                                    c.putQuad(o92, vf4);
+                                    t116 = o92;
                                 }
-                                part_6 = c.u32(((self_4 + i_3 * 4u) + 0xCu));
                                 {
-                                    obj_9 = part_6;
-                                    lo_9 = 256;
-                                    hi_9 = 511;
+                                    vf4 = c.quad(t116);
+                                    c.putQuad(o91, vf4);
+                                }
+                            }
+                            {
+                                if (t117 != o91)
+                                {
+                                    c.putF(t117, c.f32(o91));
+                                    c.putF((t117 + 0x4u), c.f32((o91 + 0x4u)));
+                                    c.putF((t117 + 0x8u), c.f32((o91 + 0x8u)));
+                                }
+                                t118 = t117;
+                            }
+                        }
+                        i_3 = 0u;
+                        once2 = 0u;
+                        for (;;)
+                        {
+                            if (!(i_3 < 8u)) break;
+                            if (once2 != 0u) c.loop();
+                            once2 = 1u;
+                            {
+                                if (c.u32(((self + i_3 * 4u) + 0xCu)) != 0)
+                                {
+                                    a_15 = c.u32((c.u32(((self + i_3 * 4u) + 0xCu)) + 0xF0u));
+                                    dst_12 = c.u32((c.u32(((self + i_3 * 4u) + 0xCu)) + 0xF0u));
                                     {
-                                        id_9 = static_cast<int32_t>(c.u16((obj_9 + 0x2FEu)));
-                                        in_9 = INT64_C(0);
-                                        if (id_9 >= lo_9)
+                                        t120 = dst_12;
+                                        self_22 = a_15;
                                         {
-                                            below_9 = static_cast<int32_t>(id_9 < hi_9);
-                                            in_9 = static_cast<int64_t>(below_9);
-                                        }
-                                        t73 = in_9;
-                                        goto end102;
-                                    }
-                                end102:;
-                                    t75 = (t73 & INT64_C(255)) != 0;
-                                    if (t75 == 0)
-                                    {
-                                        obj_10 = part_6;
-                                        lo_10 = 512;
-                                        hi_10 = 768;
-                                        {
-                                            id_10 = static_cast<int32_t>(c.u16((obj_10 + 0x2FEu)));
-                                            in_10 = INT64_C(0);
-                                            if (id_10 >= lo_10)
                                             {
-                                                below_10 = static_cast<int32_t>(id_10 < hi_10);
-                                                in_10 = static_cast<int64_t>(below_10);
+                                                vf4 = c.quad(self_22);
+                                                c.putQuad(o94, vf4);
                                             }
-                                            t74 = in_10;
-                                            goto end103;
-                                        }
-                                    end103:;
-                                        t75 = (t74 & INT64_C(255)) != 0;
-                                    }
-                                    t77 = (t75 != 0);
-                                    if (t77 == 0)
-                                    {
-                                        obj_11 = part_6;
-                                        lo_11 = 768;
-                                        hi_11 = 1280;
-                                        {
-                                            id_11 = static_cast<int32_t>(c.u16((obj_11 + 0x2FEu)));
-                                            in_11 = INT64_C(0);
-                                            if (id_11 >= lo_11)
                                             {
-                                                below_11 = static_cast<int32_t>(id_11 < hi_11);
-                                                in_11 = static_cast<int64_t>(below_11);
+                                                vf4 = c.quad(o94);
+                                                vf5 = c.quad(o72);
+                                                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                                c.putQuad(o94, vf4);
+                                                t119 = o94;
                                             }
-                                            t76 = in_11;
-                                            goto end104;
-                                        }
-                                    end104:;
-                                        t77 = (t76 & INT64_C(255)) != 0;
-                                    }
-                                    t79 = (t77 != 0);
-                                    if (t79 == 0)
-                                    {
-                                        obj_12 = part_6;
-                                        lo_12 = 1280;
-                                        hi_12 = 1536;
-                                        {
-                                            id_12 = static_cast<int32_t>(c.u16((obj_12 + 0x2FEu)));
-                                            in_12 = INT64_C(0);
-                                            if (id_12 >= lo_12)
                                             {
-                                                below_12 = static_cast<int32_t>(id_12 < hi_12);
-                                                in_12 = static_cast<int64_t>(below_12);
+                                                vf4 = c.quad(t119);
+                                                c.putQuad(o93, vf4);
                                             }
-                                            t78 = in_12;
-                                            goto end105;
                                         }
-                                    end105:;
-                                        t79 = (t78 & INT64_C(255)) != 0;
+                                        {
+                                            if (t120 != o93)
+                                            {
+                                                c.putF(t120, c.f32(o93));
+                                                c.putF((t120 + 0x4u), c.f32((o93 + 0x4u)));
+                                                c.putF((t120 + 0x8u), c.f32((o93 + 0x8u)));
+                                            }
+                                            t121 = t120;
+                                        }
                                     }
-                                    if ((t79 != 0))
+                                    pObj_3 = c.u32(((self + i_3 * 4u) + 0xCu));
                                     {
-                                        c.callAt(c.u32((c.u32((part_6 + 0x214u)) + 0x74u)), 0x1C5004u, {I((part_6 + static_cast<uint32_t>(static_cast<int32_t>(c.s16((c.u32((part_6 + 0x214u)) + 0x70u)))))), I(c.u32((part_6 + 0xF0u)))});
+                                        id_11 = static_cast<int32_t>(c.u16((pObj_3 + 0x2FEu)));
+                                        result__3 = 0;
+                                        id_12 = id_11;
+                                        {
+                                            t123 = static_cast<uint8_t>(((id_12 >= 256) && (id_12 < 511)));
+                                        }
+                                        t125 = t123 != 0;
+                                        if (t125 == 0)
+                                        {
+                                            id_13 = id_11;
+                                            {
+                                                t124 = static_cast<uint8_t>(((id_13 >= 512) && (id_13 < 768)));
+                                            }
+                                            t125 = t124 != 0;
+                                        }
+                                        t127 = (t125 != 0);
+                                        if (t127 == 0)
+                                        {
+                                            id_14 = id_11;
+                                            {
+                                                t126 = static_cast<uint8_t>(((id_14 >= 768) && (id_14 < 1280)));
+                                            }
+                                            t127 = t126 != 0;
+                                        }
+                                        t129 = (t127 != 0);
+                                        if (t129 == 0)
+                                        {
+                                            id_15 = id_11;
+                                            {
+                                                t128 = static_cast<uint8_t>(((id_15 >= 1280) && (id_15 < 1536)));
+                                            }
+                                            t129 = t128 != 0;
+                                        }
+                                        if ((t129 != 0))
+                                        {
+                                            result__3 = 1;
+                                        }
+                                        t122 = result__3;
+                                    }
+                                    if (t122 == 1)
+                                    {
+                                        t130 = c.u32(((self + i_3 * 4u) + 0xCu));
+                                        t131 = c.u32((t130 + 0x214u)); // the table of cGameObj
+                                        c.callAt(c.u32((t131 + 0x74u)), 0x1C5004u, {I(t130 + static_cast<uint32_t>(c.s16((t131 + 0x70u)))), I(c.u32((c.u32(((self + i_3 * 4u) + 0xCu)) + 0xF0u)))}); // setPos__8cGameObjRC4cVec
                                     }
                                 }
                             }
+                            i_3 = i_3 + 1u;
                         }
-                        i_3 = i_3 + 1u;
                     }
                 }
             }
-            if (((!((static_cast<int32_t>(c.u8((self + 0x3u))) & 1) != 0)) && (c.u32((self + 0x8u)) != 0x0u)))
             {
-                self_5 = self;
-                by_22 = (sp + 0x30u);
-                w_2 = (sp + 0x50u);
+                if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 1) == 0)
                 {
-                    c.putQuad(w_2, vf0);
-                    t80 = (w_2 + 0x10u);
-                    c.putQuad(t80, vf0);
-                    d_40 = (w_2 + 0x10u);
-                    s_40 = (c.u32((self_5 + 0x8u)) + 0x100u);
+                    if (c.u32((self + 0x8u)) != 0)
                     {
-                        if (d_40 != s_40)
                         {
-                            c.putF(d_40, c.f32(s_40));
-                            c.putF((d_40 + 0x4u), c.f32((s_40 + 0x4u)));
-                            c.putF((d_40 + 0x8u), c.f32((s_40 + 0x8u)));
+                            c.putQuad(o95, vf0);
                         }
-                    }
-                    out_38 = w_2;
-                    a_38 = (w_2 + 0x10u);
-                    b_19 = by_22;
-                    t_40 = (w_2 + 0x20u);
-                    {
-                        vf4 = c.quad(a_38);
-                        c.putQuad((t_40 + 0x10u), vf4);
-                        vf4 = c.quad((t_40 + 0x10u));
-                        vf5 = c.quad(b_19);
-                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                        c.putQuad((t_40 + 0x10u), vf4);
-                        t81 = (t_40 + 0x10u);
-                        vf4 = c.quad(t81);
-                        c.putQuad(t_40, vf4);
-                        d_41 = out_38;
-                        s_41 = t_40;
                         {
-                            if (d_41 != s_41)
+                            c.putQuad(o96, vf0);
+                        }
+                        o_4 = (c.u32((self + 0x8u)) + 0x100u);
+                        {
+                            if (o96 != o_4)
                             {
-                                c.putF(d_41, c.f32(s_41));
-                                c.putF((d_41 + 0x4u), c.f32((s_41 + 0x4u)));
-                                c.putF((d_41 + 0x8u), c.f32((s_41 + 0x8u)));
+                                c.putF(o96, c.f32(o_4));
+                                c.putF((o96 + 0x4u), c.f32((o_4 + 0x4u)));
+                                c.putF((o96 + 0x8u), c.f32((o_4 + 0x8u)));
+                            }
+                            t132 = o96;
+                        }
+                        {
+                            {
+                                {
+                                    vf4 = c.quad(o96);
+                                    c.putQuad(o98, vf4);
+                                }
+                                {
+                                    vf4 = c.quad(o98);
+                                    vf5 = c.quad(o73);
+                                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                    c.putQuad(o98, vf4);
+                                    t133 = o98;
+                                }
+                                {
+                                    vf4 = c.quad(t133);
+                                    c.putQuad(o97, vf4);
+                                }
+                            }
+                            {
+                                if (o95 != o97)
+                                {
+                                    c.putF(o95, c.f32(o97));
+                                    c.putF((o95 + 0x4u), c.f32((o97 + 0x4u)));
+                                    c.putF((o95 + 0x8u), c.f32((o97 + 0x8u)));
+                                }
+                                t134 = o95;
                             }
                         }
-                    }
-                    c.call(0x1F7DA0u, 0x1C50ACu, {I(w_2)}); // Adjust_theta_vec
-                    d_42 = (c.u32((self_5 + 0x8u)) + 0x100u);
-                    s_42 = w_2;
-                    {
-                        if (d_42 != s_42)
+                        c.call(0x1F7DA0u, 0x1C50ACu, {I(o95)}); // Adjust_theta_vec__FPf
+                        self_23 = (c.u32((self + 0x8u)) + 0x100u);
                         {
-                            c.putF(d_42, c.f32(s_42));
-                            c.putF((d_42 + 0x4u), c.f32((s_42 + 0x4u)));
-                            c.putF((d_42 + 0x8u), c.f32((s_42 + 0x8u)));
-                        }
-                    }
-                    c.call(0x149EB8u, 0x1C50D8u, {I(c.u32((self_5 + 0x4u)))}); // cModel_calcParts
-                    t82 = (w_2 + 0x20u);
-                    c.putQuad(t82, vf0);
-                    c.call(0x147C60u, 0x1C50F4u, {I((w_2 + 0x20u)), I((c.u32((self_5 + 0x8u)) + 0x80u))}); // ForwardVec3At30_147C60
-                    i_4 = 0u;
-                    once3 = 0u;
-                    for (;;)
-                    {
-                        if (!(i_4 < 8u)) break;
-                        if (once3 != 0u) c.loop();
-                        once3 = 1u;
-                        {
-                            part_7 = c.u32(((self_5 + i_4 * 4u) + 0xCu));
-                            if (part_7 != 0x0u)
+                            if (self_23 != o95)
                             {
-                                t83 = (w_2 + 0x30u);
-                                c.putQuad(t83, vf0);
-                                out_39 = (w_2 + 0x30u);
-                                a_39 = c.u32((part_7 + 0xF0u));
-                                b_20 = (w_2 + 0x20u);
-                                t_41 = (w_2 + 0x40u);
+                                c.putF(self_23, c.f32(o95));
+                                c.putF((self_23 + 0x4u), c.f32((o95 + 0x4u)));
+                                c.putF((self_23 + 0x8u), c.f32((o95 + 0x8u)));
+                            }
+                            t136 = self_23;
+                        }
+                        c.call(0x149EB8u, 0x1C50D8u, {I(c.u32((self + 0x4u)))}); // calcParts__6cModel
+                        {
+                            c.putQuad(o99, vf0);
+                        }
+                        c.call(0x147C60u, 0x1C50F4u, {I(o99), I((c.u32((self + 0x8u)) + 0x80u))}); // MtxGetTrans__FR4cVecRC7cMatrix
+                        i_4 = 0u;
+                        once3 = 0u;
+                        for (;;)
+                        {
+                            if (!(i_4 < 8u)) break;
+                            if (once3 != 0u) c.loop();
+                            once3 = 1u;
+                            {
+                                pChild_2 = c.u32(((self + i_4 * 4u) + 0xCu));
+                                if (pChild_2 != 0)
                                 {
-                                    c.putQuad((t_41 + 0x10u), vf0);
-                                    vf4 = c.quad(a_39);
-                                    vf5 = c.quad(b_20);
-                                    vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-                                    c.putQuad((t_41 + 0x10u), vf4);
-                                    t84 = (t_41 + 0x10u);
-                                    vf4 = c.quad(t84);
-                                    c.putQuad(t_41, vf4);
-                                    d_43 = out_39;
-                                    s_43 = t_41;
                                     {
-                                        if (d_43 != s_43)
-                                        {
-                                            c.putF(d_43, c.f32(s_43));
-                                            c.putF((d_43 + 0x4u), c.f32((s_43 + 0x4u)));
-                                            c.putF((d_43 + 0x8u), c.f32((s_43 + 0x8u)));
-                                        }
+                                        c.putQuad(o100, vf0);
                                     }
-                                }
-                                out_40 = c.u32((part_7 + 0xF0u));
-                                m_2 = (c.u32((self_5 + 0x8u)) + 0x80u);
-                                a_40 = (w_2 + 0x30u);
-                                t_42 = (w_2 + 0x40u);
-                                {
-                                    vf4 = c.quad(a_40);
-                                    c.putQuad((t_42 + 0x10u), vf4);
-                                    c.call(0x30A2B0u, 0x1C5168u, {I((t_42 + 0x10u)), I(m_2), I((t_42 + 0x10u))}); // sceVu0ApplyMatrix
-                                    t85 = (t_42 + 0x10u);
-                                    vf4 = c.quad(t85);
-                                    c.putQuad(t_42, vf4);
-                                    d_44 = out_40;
-                                    s_44 = t_42;
+                                    a_16 = c.u32((pChild_2 + 0xF0u));
                                     {
-                                        if (d_44 != s_44)
+                                        self_24 = a_16;
                                         {
-                                            c.putF(d_44, c.f32(s_44));
-                                            c.putF((d_44 + 0x4u), c.f32((s_44 + 0x4u)));
-                                            c.putF((d_44 + 0x8u), c.f32((s_44 + 0x8u)));
-                                        }
-                                    }
-                                }
-                                part_8 = c.u32(((self_5 + i_4 * 4u) + 0xCu));
-                                {
-                                    obj_13 = part_8;
-                                    lo_13 = 256;
-                                    hi_13 = 511;
-                                    {
-                                        id_13 = static_cast<int32_t>(c.u16((obj_13 + 0x2FEu)));
-                                        in_13 = INT64_C(0);
-                                        if (id_13 >= lo_13)
-                                        {
-                                            below_13 = static_cast<int32_t>(id_13 < hi_13);
-                                            in_13 = static_cast<int64_t>(below_13);
-                                        }
-                                        t86 = in_13;
-                                        goto end117;
-                                    }
-                                end117:;
-                                    t88 = (t86 & INT64_C(255)) != 0;
-                                    if (t88 == 0)
-                                    {
-                                        obj_14 = part_8;
-                                        lo_14 = 512;
-                                        hi_14 = 768;
-                                        {
-                                            id_14 = static_cast<int32_t>(c.u16((obj_14 + 0x2FEu)));
-                                            in_14 = INT64_C(0);
-                                            if (id_14 >= lo_14)
                                             {
-                                                below_14 = static_cast<int32_t>(id_14 < hi_14);
-                                                in_14 = static_cast<int64_t>(below_14);
+                                                c.putQuad(o102, vf0);
                                             }
-                                            t87 = in_14;
-                                            goto end118;
-                                        }
-                                    end118:;
-                                        t88 = (t87 & INT64_C(255)) != 0;
-                                    }
-                                    t90 = (t88 != 0);
-                                    if (t90 == 0)
-                                    {
-                                        obj_15 = part_8;
-                                        lo_15 = 768;
-                                        hi_15 = 1280;
-                                        {
-                                            id_15 = static_cast<int32_t>(c.u16((obj_15 + 0x2FEu)));
-                                            in_15 = INT64_C(0);
-                                            if (id_15 >= lo_15)
+                                            vf4 = c.quad(self_24);
+                                            vf5 = c.quad(o99);
+                                            vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                                            c.putQuad(o102, vf4);
                                             {
-                                                below_15 = static_cast<int32_t>(id_15 < hi_15);
-                                                in_15 = static_cast<int64_t>(below_15);
+                                                vf4 = c.quad(o102);
+                                                c.putQuad(o101, vf4);
                                             }
-                                            t89 = in_15;
-                                            goto end119;
                                         }
-                                    end119:;
-                                        t90 = (t89 & INT64_C(255)) != 0;
-                                    }
-                                    t92 = (t90 != 0);
-                                    if (t92 == 0)
-                                    {
-                                        obj_16 = part_8;
-                                        lo_16 = 1280;
-                                        hi_16 = 1536;
                                         {
-                                            id_16 = static_cast<int32_t>(c.u16((obj_16 + 0x2FEu)));
-                                            in_16 = INT64_C(0);
-                                            if (id_16 >= lo_16)
+                                            if (o100 != o101)
                                             {
-                                                below_16 = static_cast<int32_t>(id_16 < hi_16);
-                                                in_16 = static_cast<int64_t>(below_16);
+                                                c.putF(o100, c.f32(o101));
+                                                c.putF((o100 + 0x4u), c.f32((o101 + 0x4u)));
+                                                c.putF((o100 + 0x8u), c.f32((o101 + 0x8u)));
                                             }
-                                            t91 = in_16;
-                                            goto end120;
+                                            t137 = o100;
                                         }
-                                    end120:;
-                                        t92 = (t91 & INT64_C(255)) != 0;
                                     }
-                                    if ((t92 != 0))
+                                    c.unset(o103, 0x10u);
+                                    m_3 = (c.u32((self + 0x8u)) + 0x80u);
                                     {
-                                        c.callAt(c.u32((c.u32((part_8 + 0x214u)) + 0x74u)), 0x1C5248u, {I((part_8 + static_cast<uint32_t>(static_cast<int32_t>(c.s16((c.u32((part_8 + 0x214u)) + 0x70u)))))), I(c.u32((part_8 + 0xF0u)))});
+                                        {
+                                            vf4 = c.quad(o100);
+                                            c.putQuad(o104, vf4);
+                                        }
+                                        m_4 = m_3;
+                                        {
+                                            c.call(0x30A2B0u, 0x1C5168u, {I(o104), I(m_4), I(o104)}); // sceVu0ApplyMatrix
+                                            t138 = o104;
+                                        }
+                                        {
+                                            vf4 = c.quad(t138);
+                                            c.putQuad(o103, vf4);
+                                        }
+                                    }
+                                    self_25 = c.u32((pChild_2 + 0xF0u));
+                                    {
+                                        if (self_25 != o103)
+                                        {
+                                            c.putF(self_25, c.f32(o103));
+                                            c.putF((self_25 + 0x4u), c.f32((o103 + 0x4u)));
+                                            c.putF((self_25 + 0x8u), c.f32((o103 + 0x8u)));
+                                        }
+                                        t139 = self_25;
+                                    }
+                                    pObj_4 = c.u32(((self + i_4 * 4u) + 0xCu));
+                                    {
+                                        id_16 = static_cast<int32_t>(c.u16((pObj_4 + 0x2FEu)));
+                                        result__4 = 0;
+                                        id_17 = id_16;
+                                        {
+                                            t141 = static_cast<uint8_t>(((id_17 >= 256) && (id_17 < 511)));
+                                        }
+                                        t143 = t141 != 0;
+                                        if (t143 == 0)
+                                        {
+                                            id_18 = id_16;
+                                            {
+                                                t142 = static_cast<uint8_t>(((id_18 >= 512) && (id_18 < 768)));
+                                            }
+                                            t143 = t142 != 0;
+                                        }
+                                        t145 = (t143 != 0);
+                                        if (t145 == 0)
+                                        {
+                                            id_19 = id_16;
+                                            {
+                                                t144 = static_cast<uint8_t>(((id_19 >= 768) && (id_19 < 1280)));
+                                            }
+                                            t145 = t144 != 0;
+                                        }
+                                        t147 = (t145 != 0);
+                                        if (t147 == 0)
+                                        {
+                                            id_20 = id_16;
+                                            {
+                                                t146 = static_cast<uint8_t>(((id_20 >= 1280) && (id_20 < 1536)));
+                                            }
+                                            t147 = t146 != 0;
+                                        }
+                                        if ((t147 != 0))
+                                        {
+                                            result__4 = 1;
+                                        }
+                                        t140 = result__4;
+                                    }
+                                    if (t140 == 1)
+                                    {
+                                        t148 = c.u32(((self + i_4 * 4u) + 0xCu));
+                                        t149 = c.u32((t148 + 0x214u)); // the table of cGameObj
+                                        c.callAt(c.u32((t149 + 0x74u)), 0x1C5248u, {I(t148 + static_cast<uint32_t>(c.s16((t149 + 0x70u)))), I(c.u32((c.u32(((self + i_4 * 4u) + 0xCu)) + 0xF0u)))}); // setPos__8cGameObjRC4cVec
                                     }
                                 }
                             }
+                            i_4 = i_4 + 1u;
                         }
-                        i_4 = i_4 + 1u;
                     }
                 }
             }
-            result = 1;
-            goto done;
+            break;
         }
         c.put8(self, static_cast<uint8_t>(c.u8(self) + 1));
         case 4:;
@@ -4716,1202 +4880,1253 @@ bool f1C3FC0(Env &env, R5900Context *ctx)
         case 5:;
         if (fle(c.f32((self + 0x2Cu)), (fadd((fadd(c.f32((self + 0x34u)), c.f32((self + 0x38u)))), c.f32((self + 0x3Cu))))))
         {
-            half_3 = (fmul((fmul(c.f32((self + 0x34u)), c.f32((self + 0x34u)))), 0.5f));
-            even = c.f32((self + 0x38u));
-            now_2 = (fsub(c.f32((self + 0x2Cu)), (fadd(c.f32((self + 0x34u)), even))));
-            c.putQuad((sp + 0x20u), vf0);
-            c.putQuad((sp + 0x30u), vf0);
-            out_41 = (sp + 0x20u);
-            a_41 = (self + 0xF0u);
-            by_23 = half_3;
-            t_43 = (sp + 0xC0u);
             {
-                vf4 = c.quad(a_41);
-                c.putQuad((t_43 + 0x10u), vf4);
-                vf4 = c.quad((t_43 + 0x10u));
-                g93 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_23)));
-                vf5 = hold(_mm_castsi128_ps(g93));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_43 + 0x10u), vf4);
-                t94 = (t_43 + 0x10u);
-                vf4 = c.quad(t94);
-                c.putQuad(t_43, vf4);
-                d_45 = out_41;
-                s_45 = t_43;
-                {
-                    if (d_45 != s_45)
-                    {
-                        c.putF(d_45, c.f32(s_45));
-                        c.putF((d_45 + 0x4u), c.f32((s_45 + 0x4u)));
-                        c.putF((d_45 + 0x8u), c.f32((s_45 + 0x8u)));
-                    }
-                }
+                c.putQuad(o105, vf0);
             }
-            out_42 = (sp + 0x30u);
-            a_42 = (self + 0x110u);
-            by_24 = half_3;
-            t_44 = (sp + 0xC0u);
             {
-                vf4 = c.quad(a_42);
-                c.putQuad((t_44 + 0x10u), vf4);
-                vf4 = c.quad((t_44 + 0x10u));
-                g95 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_24)));
-                vf5 = hold(_mm_castsi128_ps(g95));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_44 + 0x10u), vf4);
-                t96 = (t_44 + 0x10u);
-                vf4 = c.quad(t96);
-                c.putQuad(t_44, vf4);
-                d_46 = out_42;
-                s_46 = t_44;
-                {
-                    if (d_46 != s_46)
-                    {
-                        c.putF(d_46, c.f32(s_46));
-                        c.putF((d_46 + 0x4u), c.f32((s_46 + 0x4u)));
-                        c.putF((d_46 + 0x8u), c.f32((s_46 + 0x8u)));
-                    }
-                }
+                c.putQuad(o106, vf0);
             }
-            half_3 = (fmul((fmul(now_2, now_2)), 0.5f));
-            c.putQuad((sp + 0x40u), vf0);
-            c.putQuad((sp + 0x50u), vf0);
-            out_43 = (sp + 0x40u);
-            a_43 = (self + 0x50u);
-            by_25 = even;
-            t_45 = (sp + 0xC0u);
+            way_3 = (fmul((fmul(c.f32((self + 0x34u)), c.f32((self + 0x34u)))), 0.5f));
+            a_17 = (self + 0xF0u);
+            rate_20 = way_3;
             {
-                vf4 = c.quad(a_43);
-                c.putQuad((t_45 + 0x10u), vf4);
-                vf4 = c.quad((t_45 + 0x10u));
-                g97 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_25)));
-                vf5 = hold(_mm_castsi128_ps(g97));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_45 + 0x10u), vf4);
-                t98 = (t_45 + 0x10u);
-                vf4 = c.quad(t98);
-                c.putQuad(t_45, vf4);
-                d_47 = out_43;
-                s_47 = t_45;
+                self_26 = a_17;
+                s_55 = rate_20;
                 {
-                    if (d_47 != s_47)
                     {
-                        c.putF(d_47, c.f32(s_47));
-                        c.putF((d_47 + 0x4u), c.f32((s_47 + 0x4u)));
-                        c.putF((d_47 + 0x8u), c.f32((s_47 + 0x8u)));
+                        vf4 = c.quad(self_26);
+                        c.putQuad(o108, vf4);
                     }
-                }
-            }
-            out_44 = (sp + 0x20u);
-            a_44 = (sp + 0x20u);
-            b_21 = (sp + 0x40u);
-            t_46 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_44);
-                c.putQuad((t_46 + 0x10u), vf4);
-                vf4 = c.quad((t_46 + 0x10u));
-                vf5 = c.quad(b_21);
-                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                c.putQuad((t_46 + 0x10u), vf4);
-                t99 = (t_46 + 0x10u);
-                vf4 = c.quad(t99);
-                c.putQuad(t_46, vf4);
-                d_48 = out_44;
-                s_48 = t_46;
-                {
-                    if (d_48 != s_48)
+                    s_56 = s_55;
                     {
-                        c.putF(d_48, c.f32(s_48));
-                        c.putF((d_48 + 0x4u), c.f32((s_48 + 0x4u)));
-                        c.putF((d_48 + 0x8u), c.f32((s_48 + 0x8u)));
-                    }
-                }
-            }
-            out_45 = (sp + 0x50u);
-            a_45 = (self + 0x50u);
-            by_26 = now_2;
-            t_47 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_45);
-                c.putQuad((t_47 + 0x10u), vf4);
-                vf4 = c.quad((t_47 + 0x10u));
-                g100 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_26)));
-                vf5 = hold(_mm_castsi128_ps(g100));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_47 + 0x10u), vf4);
-                t101 = (t_47 + 0x10u);
-                vf4 = c.quad(t101);
-                c.putQuad(t_47, vf4);
-                d_49 = out_45;
-                s_49 = t_47;
-                {
-                    if (d_49 != s_49)
-                    {
-                        c.putF(d_49, c.f32(s_49));
-                        c.putF((d_49 + 0x4u), c.f32((s_49 + 0x4u)));
-                        c.putF((d_49 + 0x8u), c.f32((s_49 + 0x8u)));
-                    }
-                }
-            }
-            out_46 = (sp + 0x40u);
-            a_46 = (self + 0x100u);
-            by_27 = half_3;
-            t_48 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_46);
-                c.putQuad((t_48 + 0x10u), vf4);
-                vf4 = c.quad((t_48 + 0x10u));
-                g102 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_27)));
-                vf5 = hold(_mm_castsi128_ps(g102));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_48 + 0x10u), vf4);
-                t103 = (t_48 + 0x10u);
-                vf4 = c.quad(t103);
-                c.putQuad(t_48, vf4);
-                d_50 = out_46;
-                s_50 = t_48;
-                {
-                    if (d_50 != s_50)
-                    {
-                        c.putF(d_50, c.f32(s_50));
-                        c.putF((d_50 + 0x4u), c.f32((s_50 + 0x4u)));
-                        c.putF((d_50 + 0x8u), c.f32((s_50 + 0x8u)));
-                    }
-                }
-            }
-            out_47 = (sp + 0x20u);
-            a_47 = (sp + 0x20u);
-            b_22 = (sp + 0x50u);
-            t_49 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_47);
-                c.putQuad((t_49 + 0x10u), vf4);
-                vf4 = c.quad((t_49 + 0x10u));
-                vf5 = c.quad(b_22);
-                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                c.putQuad((t_49 + 0x10u), vf4);
-                t104 = (t_49 + 0x10u);
-                vf4 = c.quad(t104);
-                c.putQuad(t_49, vf4);
-                d_51 = out_47;
-                s_51 = t_49;
-                {
-                    if (d_51 != s_51)
-                    {
-                        c.putF(d_51, c.f32(s_51));
-                        c.putF((d_51 + 0x4u), c.f32((s_51 + 0x4u)));
-                        c.putF((d_51 + 0x8u), c.f32((s_51 + 0x8u)));
-                    }
-                }
-            }
-            out_48 = (sp + 0x20u);
-            a_48 = (sp + 0x20u);
-            b_23 = (sp + 0x40u);
-            t_50 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_48);
-                c.putQuad((t_50 + 0x10u), vf4);
-                vf4 = c.quad((t_50 + 0x10u));
-                vf5 = c.quad(b_23);
-                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                c.putQuad((t_50 + 0x10u), vf4);
-                t105 = (t_50 + 0x10u);
-                vf4 = c.quad(t105);
-                c.putQuad(t_50, vf4);
-                d_52 = out_48;
-                s_52 = t_50;
-                {
-                    if (d_52 != s_52)
-                    {
-                        c.putF(d_52, c.f32(s_52));
-                        c.putF((d_52 + 0x4u), c.f32((s_52 + 0x4u)));
-                        c.putF((d_52 + 0x8u), c.f32((s_52 + 0x8u)));
-                    }
-                }
-            }
-            out_49 = (sp + 0x40u);
-            a_49 = (self + 0x60u);
-            by_28 = even;
-            t_51 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_49);
-                c.putQuad((t_51 + 0x10u), vf4);
-                vf4 = c.quad((t_51 + 0x10u));
-                g106 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_28)));
-                vf5 = hold(_mm_castsi128_ps(g106));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_51 + 0x10u), vf4);
-                t107 = (t_51 + 0x10u);
-                vf4 = c.quad(t107);
-                c.putQuad(t_51, vf4);
-                d_53 = out_49;
-                s_53 = t_51;
-                {
-                    if (d_53 != s_53)
-                    {
-                        c.putF(d_53, c.f32(s_53));
-                        c.putF((d_53 + 0x4u), c.f32((s_53 + 0x4u)));
-                        c.putF((d_53 + 0x8u), c.f32((s_53 + 0x8u)));
-                    }
-                }
-            }
-            out_50 = (sp + 0x30u);
-            a_50 = (sp + 0x30u);
-            b_24 = (sp + 0x40u);
-            t_52 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_50);
-                c.putQuad((t_52 + 0x10u), vf4);
-                vf4 = c.quad((t_52 + 0x10u));
-                vf5 = c.quad(b_24);
-                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                c.putQuad((t_52 + 0x10u), vf4);
-                t108 = (t_52 + 0x10u);
-                vf4 = c.quad(t108);
-                c.putQuad(t_52, vf4);
-                d_54 = out_50;
-                s_54 = t_52;
-                {
-                    if (d_54 != s_54)
-                    {
-                        c.putF(d_54, c.f32(s_54));
-                        c.putF((d_54 + 0x4u), c.f32((s_54 + 0x4u)));
-                        c.putF((d_54 + 0x8u), c.f32((s_54 + 0x8u)));
-                    }
-                }
-            }
-            out_51 = (sp + 0x50u);
-            a_51 = (self + 0x60u);
-            by_29 = now_2;
-            t_53 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_51);
-                c.putQuad((t_53 + 0x10u), vf4);
-                vf4 = c.quad((t_53 + 0x10u));
-                g109 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_29)));
-                vf5 = hold(_mm_castsi128_ps(g109));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_53 + 0x10u), vf4);
-                t110 = (t_53 + 0x10u);
-                vf4 = c.quad(t110);
-                c.putQuad(t_53, vf4);
-                d_55 = out_51;
-                s_55 = t_53;
-                {
-                    if (d_55 != s_55)
-                    {
-                        c.putF(d_55, c.f32(s_55));
-                        c.putF((d_55 + 0x4u), c.f32((s_55 + 0x4u)));
-                        c.putF((d_55 + 0x8u), c.f32((s_55 + 0x8u)));
-                    }
-                }
-            }
-            out_52 = (sp + 0x40u);
-            a_52 = (self + 0x120u);
-            by_30 = half_3;
-            t_54 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_52);
-                c.putQuad((t_54 + 0x10u), vf4);
-                vf4 = c.quad((t_54 + 0x10u));
-                g111 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_30)));
-                vf5 = hold(_mm_castsi128_ps(g111));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t_54 + 0x10u), vf4);
-                t112 = (t_54 + 0x10u);
-                vf4 = c.quad(t112);
-                c.putQuad(t_54, vf4);
-                d_56 = out_52;
-                s_56 = t_54;
-                {
-                    if (d_56 != s_56)
-                    {
-                        c.putF(d_56, c.f32(s_56));
-                        c.putF((d_56 + 0x4u), c.f32((s_56 + 0x4u)));
-                        c.putF((d_56 + 0x8u), c.f32((s_56 + 0x8u)));
-                    }
-                }
-            }
-            out_53 = (sp + 0x30u);
-            a_53 = (sp + 0x30u);
-            b_25 = (sp + 0x50u);
-            t_55 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_53);
-                c.putQuad((t_55 + 0x10u), vf4);
-                vf4 = c.quad((t_55 + 0x10u));
-                vf5 = c.quad(b_25);
-                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                c.putQuad((t_55 + 0x10u), vf4);
-                t113 = (t_55 + 0x10u);
-                vf4 = c.quad(t113);
-                c.putQuad(t_55, vf4);
-                d_57 = out_53;
-                s_57 = t_55;
-                {
-                    if (d_57 != s_57)
-                    {
-                        c.putF(d_57, c.f32(s_57));
-                        c.putF((d_57 + 0x4u), c.f32((s_57 + 0x4u)));
-                        c.putF((d_57 + 0x8u), c.f32((s_57 + 0x8u)));
-                    }
-                }
-            }
-            out_54 = (sp + 0x30u);
-            a_54 = (sp + 0x30u);
-            b_26 = (sp + 0x40u);
-            t_56 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_54);
-                c.putQuad((t_56 + 0x10u), vf4);
-                vf4 = c.quad((t_56 + 0x10u));
-                vf5 = c.quad(b_26);
-                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                c.putQuad((t_56 + 0x10u), vf4);
-                t114 = (t_56 + 0x10u);
-                vf4 = c.quad(t114);
-                c.putQuad(t_56, vf4);
-                d_58 = out_54;
-                s_58 = t_56;
-                {
-                    if (d_58 != s_58)
-                    {
-                        c.putF(d_58, c.f32(s_58));
-                        c.putF((d_58 + 0x4u), c.f32((s_58 + 0x4u)));
-                        c.putF((d_58 + 0x8u), c.f32((s_58 + 0x8u)));
-                    }
-                }
-            }
-            out_55 = (sp + 0x20u);
-            a_55 = (sp + 0x20u);
-            b_27 = sp;
-            t_57 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_55);
-                c.putQuad((t_57 + 0x10u), vf4);
-                vf4 = c.quad((t_57 + 0x10u));
-                vf5 = c.quad(b_27);
-                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                c.putQuad((t_57 + 0x10u), vf4);
-                t115 = (t_57 + 0x10u);
-                vf4 = c.quad(t115);
-                c.putQuad(t_57, vf4);
-                d_59 = out_55;
-                s_59 = t_57;
-                {
-                    if (d_59 != s_59)
-                    {
-                        c.putF(d_59, c.f32(s_59));
-                        c.putF((d_59 + 0x4u), c.f32((s_59 + 0x4u)));
-                        c.putF((d_59 + 0x8u), c.f32((s_59 + 0x8u)));
-                    }
-                }
-            }
-            out_56 = (sp + 0x30u);
-            a_56 = (sp + 0x30u);
-            b_28 = (sp + 0x10u);
-            t_58 = (sp + 0xC0u);
-            {
-                vf4 = c.quad(a_56);
-                c.putQuad((t_58 + 0x10u), vf4);
-                vf4 = c.quad((t_58 + 0x10u));
-                vf5 = c.quad(b_28);
-                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                c.putQuad((t_58 + 0x10u), vf4);
-                t116 = (t_58 + 0x10u);
-                vf4 = c.quad(t116);
-                c.putQuad(t_58, vf4);
-                d_60 = out_56;
-                s_60 = t_58;
-                {
-                    if (d_60 != s_60)
-                    {
-                        c.putF(d_60, c.f32(s_60));
-                        c.putF((d_60 + 0x4u), c.f32((s_60 + 0x4u)));
-                        c.putF((d_60 + 0x8u), c.f32((s_60 + 0x8u)));
-                    }
-                }
-            }
-            c.call(0x1C7310u, 0x1C56A8u, {I(self)}); // func_001C7310
-            if (((!((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) != 0)) && (c.u32((self + 0x8u)) != 0x0u)))
-            {
-                self_6 = self;
-                by_31 = (sp + 0x20u);
-                t_59 = (sp + 0xC0u);
-                {
-                    out_57 = c.u32((self_6 + 0x40u));
-                    a_57 = c.u32((self_6 + 0x40u));
-                    b_29 = by_31;
-                    t_60 = t_59;
-                    {
-                        vf4 = c.quad(a_57);
-                        c.putQuad((t_60 + 0x10u), vf4);
-                        vf4 = c.quad((t_60 + 0x10u));
-                        vf5 = c.quad(b_29);
-                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                        c.putQuad((t_60 + 0x10u), vf4);
-                        t117 = (t_60 + 0x10u);
-                        vf4 = c.quad(t117);
-                        c.putQuad(t_60, vf4);
-                        d_61 = out_57;
-                        s_61 = t_60;
+                        s_57 = s_56;
                         {
-                            if (d_61 != s_61)
-                            {
-                                c.putF(d_61, c.f32(s_61));
-                                c.putF((d_61 + 0x4u), c.f32((s_61 + 0x4u)));
-                                c.putF((d_61 + 0x8u), c.f32((s_61 + 0x8u)));
-                            }
+                            vf4 = c.quad(o108);
+                            g151 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_57)));
+                            vf5 = hold(_mm_castsi128_ps(g151));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o108, vf4);
                         }
+                        t150 = o108;
                     }
-                    i_5 = 0u;
-                    once4 = 0u;
-                    for (;;)
                     {
-                        if (!(i_5 < 8u)) break;
-                        if (once4 != 0u) c.loop();
-                        once4 = 1u;
+                        vf4 = c.quad(t150);
+                        c.putQuad(o107, vf4);
+                    }
+                }
+                {
+                    if (o105 != o107)
+                    {
+                        c.putF(o105, c.f32(o107));
+                        c.putF((o105 + 0x4u), c.f32((o107 + 0x4u)));
+                        c.putF((o105 + 0x8u), c.f32((o107 + 0x8u)));
+                    }
+                    t152 = o105;
+                }
+            }
+            a_18 = (self + 0x110u);
+            rate_21 = way_3;
+            {
+                self_27 = a_18;
+                s_58 = rate_21;
+                {
+                    {
+                        vf4 = c.quad(self_27);
+                        c.putQuad(o110, vf4);
+                    }
+                    s_59 = s_58;
+                    {
+                        s_60 = s_59;
                         {
-                            part_9 = c.u32(((self_6 + i_5 * 4u) + 0xCu));
-                            if (part_9 != 0x0u)
+                            vf4 = c.quad(o110);
+                            g154 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_60)));
+                            vf5 = hold(_mm_castsi128_ps(g154));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o110, vf4);
+                        }
+                        t153 = o110;
+                    }
+                    {
+                        vf4 = c.quad(t153);
+                        c.putQuad(o109, vf4);
+                    }
+                }
+                {
+                    if (o106 != o109)
+                    {
+                        c.putF(o106, c.f32(o109));
+                        c.putF((o106 + 0x4u), c.f32((o109 + 0x4u)));
+                        c.putF((o106 + 0x8u), c.f32((o109 + 0x8u)));
+                    }
+                    t155 = o106;
+                }
+            }
+            {
+                c.putQuad(o111, vf0);
+            }
+            {
+                c.putQuad(o112, vf0);
+            }
+            time_2 = (fsub(c.f32((self + 0x2Cu)), (fadd(c.f32((self + 0x34u)), c.f32((self + 0x38u))))));
+            a_19 = (self + 0x50u);
+            rate_22 = c.f32((self + 0x38u));
+            {
+                self_28 = a_19;
+                s_61 = rate_22;
+                {
+                    {
+                        vf4 = c.quad(self_28);
+                        c.putQuad(o114, vf4);
+                    }
+                    s_62 = s_61;
+                    {
+                        s_63 = s_62;
+                        {
+                            vf4 = c.quad(o114);
+                            g157 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_63)));
+                            vf5 = hold(_mm_castsi128_ps(g157));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o114, vf4);
+                        }
+                        t156 = o114;
+                    }
+                    {
+                        vf4 = c.quad(t156);
+                        c.putQuad(o113, vf4);
+                    }
+                }
+                {
+                    if (o111 != o113)
+                    {
+                        c.putF(o111, c.f32(o113));
+                        c.putF((o111 + 0x4u), c.f32((o113 + 0x4u)));
+                        c.putF((o111 + 0x8u), c.f32((o113 + 0x8u)));
+                    }
+                    t158 = o111;
+                }
+            }
+            {
+                {
+                    {
+                        vf4 = c.quad(o105);
+                        c.putQuad(o116, vf4);
+                    }
+                    {
+                        vf4 = c.quad(o116);
+                        vf5 = c.quad(o111);
+                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                        c.putQuad(o116, vf4);
+                        t159 = o116;
+                    }
+                    {
+                        vf4 = c.quad(t159);
+                        c.putQuad(o115, vf4);
+                    }
+                }
+                {
+                    if (o105 != o115)
+                    {
+                        c.putF(o105, c.f32(o115));
+                        c.putF((o105 + 0x4u), c.f32((o115 + 0x4u)));
+                        c.putF((o105 + 0x8u), c.f32((o115 + 0x8u)));
+                    }
+                    t160 = o105;
+                }
+            }
+            a_20 = (self + 0x50u);
+            rate_23 = time_2;
+            {
+                self_29 = a_20;
+                s_64 = rate_23;
+                {
+                    {
+                        vf4 = c.quad(self_29);
+                        c.putQuad(o118, vf4);
+                    }
+                    s_65 = s_64;
+                    {
+                        s_66 = s_65;
+                        {
+                            vf4 = c.quad(o118);
+                            g162 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_66)));
+                            vf5 = hold(_mm_castsi128_ps(g162));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o118, vf4);
+                        }
+                        t161 = o118;
+                    }
+                    {
+                        vf4 = c.quad(t161);
+                        c.putQuad(o117, vf4);
+                    }
+                }
+                {
+                    if (o112 != o117)
+                    {
+                        c.putF(o112, c.f32(o117));
+                        c.putF((o112 + 0x4u), c.f32((o117 + 0x4u)));
+                        c.putF((o112 + 0x8u), c.f32((o117 + 0x8u)));
+                    }
+                    t163 = o112;
+                }
+            }
+            a_21 = (self + 0x100u);
+            rate_24 = (fmul((fmul(time_2, time_2)), 0.5f));
+            {
+                self_30 = a_21;
+                s_67 = rate_24;
+                {
+                    {
+                        vf4 = c.quad(self_30);
+                        c.putQuad(o120, vf4);
+                    }
+                    s_68 = s_67;
+                    {
+                        s_69 = s_68;
+                        {
+                            vf4 = c.quad(o120);
+                            g165 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_69)));
+                            vf5 = hold(_mm_castsi128_ps(g165));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o120, vf4);
+                        }
+                        t164 = o120;
+                    }
+                    {
+                        vf4 = c.quad(t164);
+                        c.putQuad(o119, vf4);
+                    }
+                }
+                {
+                    if (o111 != o119)
+                    {
+                        c.putF(o111, c.f32(o119));
+                        c.putF((o111 + 0x4u), c.f32((o119 + 0x4u)));
+                        c.putF((o111 + 0x8u), c.f32((o119 + 0x8u)));
+                    }
+                    t166 = o111;
+                }
+            }
+            {
+                {
+                    {
+                        vf4 = c.quad(o105);
+                        c.putQuad(o122, vf4);
+                    }
+                    {
+                        vf4 = c.quad(o122);
+                        vf5 = c.quad(o112);
+                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                        c.putQuad(o122, vf4);
+                        t167 = o122;
+                    }
+                    {
+                        vf4 = c.quad(t167);
+                        c.putQuad(o121, vf4);
+                    }
+                }
+                {
+                    if (o105 != o121)
+                    {
+                        c.putF(o105, c.f32(o121));
+                        c.putF((o105 + 0x4u), c.f32((o121 + 0x4u)));
+                        c.putF((o105 + 0x8u), c.f32((o121 + 0x8u)));
+                    }
+                    t168 = o105;
+                }
+            }
+            {
+                {
+                    {
+                        vf4 = c.quad(o105);
+                        c.putQuad(o124, vf4);
+                    }
+                    {
+                        vf4 = c.quad(o124);
+                        vf5 = c.quad(o111);
+                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                        c.putQuad(o124, vf4);
+                        t169 = o124;
+                    }
+                    {
+                        vf4 = c.quad(t169);
+                        c.putQuad(o123, vf4);
+                    }
+                }
+                {
+                    if (o105 != o123)
+                    {
+                        c.putF(o105, c.f32(o123));
+                        c.putF((o105 + 0x4u), c.f32((o123 + 0x4u)));
+                        c.putF((o105 + 0x8u), c.f32((o123 + 0x8u)));
+                    }
+                    t170 = o105;
+                }
+            }
+            a_22 = (self + 0x60u);
+            rate_25 = c.f32((self + 0x38u));
+            {
+                self_31 = a_22;
+                s_70 = rate_25;
+                {
+                    {
+                        vf4 = c.quad(self_31);
+                        c.putQuad(o126, vf4);
+                    }
+                    s_71 = s_70;
+                    {
+                        s_72 = s_71;
+                        {
+                            vf4 = c.quad(o126);
+                            g172 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_72)));
+                            vf5 = hold(_mm_castsi128_ps(g172));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o126, vf4);
+                        }
+                        t171 = o126;
+                    }
+                    {
+                        vf4 = c.quad(t171);
+                        c.putQuad(o125, vf4);
+                    }
+                }
+                {
+                    if (o111 != o125)
+                    {
+                        c.putF(o111, c.f32(o125));
+                        c.putF((o111 + 0x4u), c.f32((o125 + 0x4u)));
+                        c.putF((o111 + 0x8u), c.f32((o125 + 0x8u)));
+                    }
+                    t173 = o111;
+                }
+            }
+            {
+                {
+                    {
+                        vf4 = c.quad(o106);
+                        c.putQuad(o128, vf4);
+                    }
+                    {
+                        vf4 = c.quad(o128);
+                        vf5 = c.quad(o111);
+                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                        c.putQuad(o128, vf4);
+                        t174 = o128;
+                    }
+                    {
+                        vf4 = c.quad(t174);
+                        c.putQuad(o127, vf4);
+                    }
+                }
+                {
+                    if (o106 != o127)
+                    {
+                        c.putF(o106, c.f32(o127));
+                        c.putF((o106 + 0x4u), c.f32((o127 + 0x4u)));
+                        c.putF((o106 + 0x8u), c.f32((o127 + 0x8u)));
+                    }
+                    t175 = o106;
+                }
+            }
+            a_23 = (self + 0x60u);
+            rate_26 = time_2;
+            {
+                self_32 = a_23;
+                s_73 = rate_26;
+                {
+                    {
+                        vf4 = c.quad(self_32);
+                        c.putQuad(o130, vf4);
+                    }
+                    s_74 = s_73;
+                    {
+                        s_75 = s_74;
+                        {
+                            vf4 = c.quad(o130);
+                            g177 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_75)));
+                            vf5 = hold(_mm_castsi128_ps(g177));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o130, vf4);
+                        }
+                        t176 = o130;
+                    }
+                    {
+                        vf4 = c.quad(t176);
+                        c.putQuad(o129, vf4);
+                    }
+                }
+                {
+                    if (o112 != o129)
+                    {
+                        c.putF(o112, c.f32(o129));
+                        c.putF((o112 + 0x4u), c.f32((o129 + 0x4u)));
+                        c.putF((o112 + 0x8u), c.f32((o129 + 0x8u)));
+                    }
+                    t178 = o112;
+                }
+            }
+            a_24 = (self + 0x120u);
+            rate_27 = (fmul((fmul(time_2, time_2)), 0.5f));
+            {
+                self_33 = a_24;
+                s_76 = rate_27;
+                {
+                    {
+                        vf4 = c.quad(self_33);
+                        c.putQuad(o132, vf4);
+                    }
+                    s_77 = s_76;
+                    {
+                        s_78 = s_77;
+                        {
+                            vf4 = c.quad(o132);
+                            g180 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_78)));
+                            vf5 = hold(_mm_castsi128_ps(g180));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o132, vf4);
+                        }
+                        t179 = o132;
+                    }
+                    {
+                        vf4 = c.quad(t179);
+                        c.putQuad(o131, vf4);
+                    }
+                }
+                {
+                    if (o111 != o131)
+                    {
+                        c.putF(o111, c.f32(o131));
+                        c.putF((o111 + 0x4u), c.f32((o131 + 0x4u)));
+                        c.putF((o111 + 0x8u), c.f32((o131 + 0x8u)));
+                    }
+                    t181 = o111;
+                }
+            }
+            {
+                {
+                    {
+                        vf4 = c.quad(o106);
+                        c.putQuad(o134, vf4);
+                    }
+                    {
+                        vf4 = c.quad(o134);
+                        vf5 = c.quad(o112);
+                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                        c.putQuad(o134, vf4);
+                        t182 = o134;
+                    }
+                    {
+                        vf4 = c.quad(t182);
+                        c.putQuad(o133, vf4);
+                    }
+                }
+                {
+                    if (o106 != o133)
+                    {
+                        c.putF(o106, c.f32(o133));
+                        c.putF((o106 + 0x4u), c.f32((o133 + 0x4u)));
+                        c.putF((o106 + 0x8u), c.f32((o133 + 0x8u)));
+                    }
+                    t183 = o106;
+                }
+            }
+            {
+                {
+                    {
+                        vf4 = c.quad(o106);
+                        c.putQuad(o136, vf4);
+                    }
+                    {
+                        vf4 = c.quad(o136);
+                        vf5 = c.quad(o111);
+                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                        c.putQuad(o136, vf4);
+                        t184 = o136;
+                    }
+                    {
+                        vf4 = c.quad(t184);
+                        c.putQuad(o135, vf4);
+                    }
+                }
+                {
+                    if (o106 != o135)
+                    {
+                        c.putF(o106, c.f32(o135));
+                        c.putF((o106 + 0x4u), c.f32((o135 + 0x4u)));
+                        c.putF((o106 + 0x8u), c.f32((o135 + 0x8u)));
+                    }
+                    t185 = o106;
+                }
+            }
+            {
+                {
+                    {
+                        vf4 = c.quad(o105);
+                        c.putQuad(o138, vf4);
+                    }
+                    {
+                        vf4 = c.quad(o138);
+                        vf5 = c.quad(o0);
+                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                        c.putQuad(o138, vf4);
+                        t186 = o138;
+                    }
+                    {
+                        vf4 = c.quad(t186);
+                        c.putQuad(o137, vf4);
+                    }
+                }
+                {
+                    if (o105 != o137)
+                    {
+                        c.putF(o105, c.f32(o137));
+                        c.putF((o105 + 0x4u), c.f32((o137 + 0x4u)));
+                        c.putF((o105 + 0x8u), c.f32((o137 + 0x8u)));
+                    }
+                    t187 = o105;
+                }
+            }
+            {
+                {
+                    {
+                        vf4 = c.quad(o106);
+                        c.putQuad(o140, vf4);
+                    }
+                    {
+                        vf4 = c.quad(o140);
+                        vf5 = c.quad(o1);
+                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                        c.putQuad(o140, vf4);
+                        t188 = o140;
+                    }
+                    {
+                        vf4 = c.quad(t188);
+                        c.putQuad(o139, vf4);
+                    }
+                }
+                {
+                    if (o106 != o139)
+                    {
+                        c.putF(o106, c.f32(o139));
+                        c.putF((o106 + 0x4u), c.f32((o139 + 0x4u)));
+                        c.putF((o106 + 0x8u), c.f32((o139 + 0x8u)));
+                    }
+                    t189 = o106;
+                }
+            }
+            c.call(0x1C7310u, 0x1C56A8u, {I(self)}); // setStartPos__6cOmSub
+            {
+                if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) == 0)
+                {
+                    if (c.u32((self + 0x8u)) != 0)
+                    {
+                        a_25 = c.u32((self + 0x40u));
+                        dst_13 = c.u32((self + 0x40u));
+                        {
+                            t191 = dst_13;
+                            self_34 = a_25;
                             {
-                                out_58 = c.u32((part_9 + 0xF0u));
-                                a_58 = c.u32((part_9 + 0xF0u));
-                                b_30 = by_31;
-                                t_61 = t_59;
                                 {
-                                    vf4 = c.quad(a_58);
-                                    c.putQuad((t_61 + 0x10u), vf4);
-                                    vf4 = c.quad((t_61 + 0x10u));
-                                    vf5 = c.quad(b_30);
+                                    vf4 = c.quad(self_34);
+                                    c.putQuad(o142, vf4);
+                                }
+                                {
+                                    vf4 = c.quad(o142);
+                                    vf5 = c.quad(o105);
                                     vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                                    c.putQuad((t_61 + 0x10u), vf4);
-                                    t118 = (t_61 + 0x10u);
-                                    vf4 = c.quad(t118);
-                                    c.putQuad(t_61, vf4);
-                                    d_62 = out_58;
-                                    s_62 = t_61;
-                                    {
-                                        if (d_62 != s_62)
-                                        {
-                                            c.putF(d_62, c.f32(s_62));
-                                            c.putF((d_62 + 0x4u), c.f32((s_62 + 0x4u)));
-                                            c.putF((d_62 + 0x8u), c.f32((s_62 + 0x8u)));
-                                        }
-                                    }
+                                    c.putQuad(o142, vf4);
+                                    t190 = o142;
                                 }
-                                part_10 = c.u32(((self_6 + i_5 * 4u) + 0xCu));
                                 {
-                                    obj_17 = part_10;
-                                    lo_17 = 256;
-                                    hi_17 = 511;
+                                    vf4 = c.quad(t190);
+                                    c.putQuad(o141, vf4);
+                                }
+                            }
+                            {
+                                if (t191 != o141)
+                                {
+                                    c.putF(t191, c.f32(o141));
+                                    c.putF((t191 + 0x4u), c.f32((o141 + 0x4u)));
+                                    c.putF((t191 + 0x8u), c.f32((o141 + 0x8u)));
+                                }
+                                t192 = t191;
+                            }
+                        }
+                        i_5 = 0u;
+                        once4 = 0u;
+                        for (;;)
+                        {
+                            if (!(i_5 < 8u)) break;
+                            if (once4 != 0u) c.loop();
+                            once4 = 1u;
+                            {
+                                if (c.u32(((self + i_5 * 4u) + 0xCu)) != 0)
+                                {
+                                    a_26 = c.u32((c.u32(((self + i_5 * 4u) + 0xCu)) + 0xF0u));
+                                    dst_14 = c.u32((c.u32(((self + i_5 * 4u) + 0xCu)) + 0xF0u));
                                     {
-                                        id_17 = static_cast<int32_t>(c.u16((obj_17 + 0x2FEu)));
-                                        in_17 = INT64_C(0);
-                                        if (id_17 >= lo_17)
+                                        t194 = dst_14;
+                                        self_35 = a_26;
                                         {
-                                            below_17 = static_cast<int32_t>(id_17 < hi_17);
-                                            in_17 = static_cast<int64_t>(below_17);
-                                        }
-                                        t119 = in_17;
-                                        goto end160;
-                                    }
-                                end160:;
-                                    t121 = (t119 & INT64_C(255)) != 0;
-                                    if (t121 == 0)
-                                    {
-                                        obj_18 = part_10;
-                                        lo_18 = 512;
-                                        hi_18 = 768;
-                                        {
-                                            id_18 = static_cast<int32_t>(c.u16((obj_18 + 0x2FEu)));
-                                            in_18 = INT64_C(0);
-                                            if (id_18 >= lo_18)
                                             {
-                                                below_18 = static_cast<int32_t>(id_18 < hi_18);
-                                                in_18 = static_cast<int64_t>(below_18);
+                                                vf4 = c.quad(self_35);
+                                                c.putQuad(o144, vf4);
                                             }
-                                            t120 = in_18;
-                                            goto end161;
-                                        }
-                                    end161:;
-                                        t121 = (t120 & INT64_C(255)) != 0;
-                                    }
-                                    t123 = (t121 != 0);
-                                    if (t123 == 0)
-                                    {
-                                        obj_19 = part_10;
-                                        lo_19 = 768;
-                                        hi_19 = 1280;
-                                        {
-                                            id_19 = static_cast<int32_t>(c.u16((obj_19 + 0x2FEu)));
-                                            in_19 = INT64_C(0);
-                                            if (id_19 >= lo_19)
                                             {
-                                                below_19 = static_cast<int32_t>(id_19 < hi_19);
-                                                in_19 = static_cast<int64_t>(below_19);
+                                                vf4 = c.quad(o144);
+                                                vf5 = c.quad(o105);
+                                                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                                c.putQuad(o144, vf4);
+                                                t193 = o144;
                                             }
-                                            t122 = in_19;
-                                            goto end162;
-                                        }
-                                    end162:;
-                                        t123 = (t122 & INT64_C(255)) != 0;
-                                    }
-                                    t125 = (t123 != 0);
-                                    if (t125 == 0)
-                                    {
-                                        obj_20 = part_10;
-                                        lo_20 = 1280;
-                                        hi_20 = 1536;
-                                        {
-                                            id_20 = static_cast<int32_t>(c.u16((obj_20 + 0x2FEu)));
-                                            in_20 = INT64_C(0);
-                                            if (id_20 >= lo_20)
                                             {
-                                                below_20 = static_cast<int32_t>(id_20 < hi_20);
-                                                in_20 = static_cast<int64_t>(below_20);
+                                                vf4 = c.quad(t193);
+                                                c.putQuad(o143, vf4);
                                             }
-                                            t124 = in_20;
-                                            goto end163;
                                         }
-                                    end163:;
-                                        t125 = (t124 & INT64_C(255)) != 0;
+                                        {
+                                            if (t194 != o143)
+                                            {
+                                                c.putF(t194, c.f32(o143));
+                                                c.putF((t194 + 0x4u), c.f32((o143 + 0x4u)));
+                                                c.putF((t194 + 0x8u), c.f32((o143 + 0x8u)));
+                                            }
+                                            t195 = t194;
+                                        }
                                     }
-                                    if ((t125 != 0))
+                                    pObj_5 = c.u32(((self + i_5 * 4u) + 0xCu));
                                     {
-                                        c.callAt(c.u32((c.u32((part_10 + 0x214u)) + 0x74u)), 0x1C5818u, {I((part_10 + static_cast<uint32_t>(static_cast<int32_t>(c.s16((c.u32((part_10 + 0x214u)) + 0x70u)))))), I(c.u32((part_10 + 0xF0u)))});
+                                        id_21 = static_cast<int32_t>(c.u16((pObj_5 + 0x2FEu)));
+                                        result__5 = 0;
+                                        id_22 = id_21;
+                                        {
+                                            t197 = static_cast<uint8_t>(((id_22 >= 256) && (id_22 < 511)));
+                                        }
+                                        t199 = t197 != 0;
+                                        if (t199 == 0)
+                                        {
+                                            id_23 = id_21;
+                                            {
+                                                t198 = static_cast<uint8_t>(((id_23 >= 512) && (id_23 < 768)));
+                                            }
+                                            t199 = t198 != 0;
+                                        }
+                                        t201 = (t199 != 0);
+                                        if (t201 == 0)
+                                        {
+                                            id_24 = id_21;
+                                            {
+                                                t200 = static_cast<uint8_t>(((id_24 >= 768) && (id_24 < 1280)));
+                                            }
+                                            t201 = t200 != 0;
+                                        }
+                                        t203 = (t201 != 0);
+                                        if (t203 == 0)
+                                        {
+                                            id_25 = id_21;
+                                            {
+                                                t202 = static_cast<uint8_t>(((id_25 >= 1280) && (id_25 < 1536)));
+                                            }
+                                            t203 = t202 != 0;
+                                        }
+                                        if ((t203 != 0))
+                                        {
+                                            result__5 = 1;
+                                        }
+                                        t196 = result__5;
+                                    }
+                                    if (t196 == 1)
+                                    {
+                                        t204 = c.u32(((self + i_5 * 4u) + 0xCu));
+                                        t205 = c.u32((t204 + 0x214u)); // the table of cGameObj
+                                        c.callAt(c.u32((t205 + 0x74u)), 0x1C5818u, {I(t204 + static_cast<uint32_t>(c.s16((t205 + 0x70u)))), I(c.u32((c.u32(((self + i_5 * 4u) + 0xCu)) + 0xF0u)))}); // setPos__8cGameObjRC4cVec
                                     }
                                 }
                             }
+                            i_5 = i_5 + 1u;
                         }
-                        i_5 = i_5 + 1u;
                     }
                 }
             }
-            if (((!((static_cast<int32_t>(c.u8((self + 0x3u))) & 1) != 0)) && (c.u32((self + 0x8u)) != 0x0u)))
             {
-                self_7 = self;
-                by_32 = (sp + 0x30u);
-                w_3 = (sp + 0x60u);
+                if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 1) == 0)
                 {
-                    c.putQuad(w_3, vf0);
-                    t126 = (w_3 + 0x10u);
-                    c.putQuad(t126, vf0);
-                    d_63 = (w_3 + 0x10u);
-                    s_63 = (c.u32((self_7 + 0x8u)) + 0x100u);
+                    if (c.u32((self + 0x8u)) != 0)
                     {
-                        if (d_63 != s_63)
                         {
-                            c.putF(d_63, c.f32(s_63));
-                            c.putF((d_63 + 0x4u), c.f32((s_63 + 0x4u)));
-                            c.putF((d_63 + 0x8u), c.f32((s_63 + 0x8u)));
+                            c.putQuad(o145, vf0);
                         }
-                    }
-                    out_59 = w_3;
-                    a_59 = (w_3 + 0x10u);
-                    b_31 = by_32;
-                    t_62 = (w_3 + 0x20u);
-                    {
-                        vf4 = c.quad(a_59);
-                        c.putQuad((t_62 + 0x10u), vf4);
-                        vf4 = c.quad((t_62 + 0x10u));
-                        vf5 = c.quad(b_31);
-                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                        c.putQuad((t_62 + 0x10u), vf4);
-                        t127 = (t_62 + 0x10u);
-                        vf4 = c.quad(t127);
-                        c.putQuad(t_62, vf4);
-                        d_64 = out_59;
-                        s_64 = t_62;
                         {
-                            if (d_64 != s_64)
+                            c.putQuad(o146, vf0);
+                        }
+                        o_5 = (c.u32((self + 0x8u)) + 0x100u);
+                        {
+                            if (o146 != o_5)
                             {
-                                c.putF(d_64, c.f32(s_64));
-                                c.putF((d_64 + 0x4u), c.f32((s_64 + 0x4u)));
-                                c.putF((d_64 + 0x8u), c.f32((s_64 + 0x8u)));
+                                c.putF(o146, c.f32(o_5));
+                                c.putF((o146 + 0x4u), c.f32((o_5 + 0x4u)));
+                                c.putF((o146 + 0x8u), c.f32((o_5 + 0x8u)));
+                            }
+                            t206 = o146;
+                        }
+                        {
+                            {
+                                {
+                                    vf4 = c.quad(o146);
+                                    c.putQuad(o148, vf4);
+                                }
+                                {
+                                    vf4 = c.quad(o148);
+                                    vf5 = c.quad(o106);
+                                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                    c.putQuad(o148, vf4);
+                                    t207 = o148;
+                                }
+                                {
+                                    vf4 = c.quad(t207);
+                                    c.putQuad(o147, vf4);
+                                }
+                            }
+                            {
+                                if (o145 != o147)
+                                {
+                                    c.putF(o145, c.f32(o147));
+                                    c.putF((o145 + 0x4u), c.f32((o147 + 0x4u)));
+                                    c.putF((o145 + 0x8u), c.f32((o147 + 0x8u)));
+                                }
+                                t208 = o145;
                             }
                         }
-                    }
-                    c.call(0x1F7DA0u, 0x1C58CCu, {I(w_3)}); // Adjust_theta_vec
-                    d_65 = (c.u32((self_7 + 0x8u)) + 0x100u);
-                    s_65 = w_3;
-                    {
-                        if (d_65 != s_65)
+                        c.call(0x1F7DA0u, 0x1C58CCu, {I(o145)}); // Adjust_theta_vec__FPf
+                        self_36 = (c.u32((self + 0x8u)) + 0x100u);
                         {
-                            c.putF(d_65, c.f32(s_65));
-                            c.putF((d_65 + 0x4u), c.f32((s_65 + 0x4u)));
-                            c.putF((d_65 + 0x8u), c.f32((s_65 + 0x8u)));
-                        }
-                    }
-                    c.call(0x149EB8u, 0x1C58F8u, {I(c.u32((self_7 + 0x4u)))}); // cModel_calcParts
-                    t128 = (w_3 + 0x20u);
-                    c.putQuad(t128, vf0);
-                    c.call(0x147C60u, 0x1C5914u, {I((w_3 + 0x20u)), I((c.u32((self_7 + 0x8u)) + 0x80u))}); // ForwardVec3At30_147C60
-                    i_6 = 0u;
-                    once5 = 0u;
-                    for (;;)
-                    {
-                        if (!(i_6 < 8u)) break;
-                        if (once5 != 0u) c.loop();
-                        once5 = 1u;
-                        {
-                            part_11 = c.u32(((self_7 + i_6 * 4u) + 0xCu));
-                            if (part_11 != 0x0u)
+                            if (self_36 != o145)
                             {
-                                t129 = (w_3 + 0x30u);
-                                c.putQuad(t129, vf0);
-                                out_60 = (w_3 + 0x30u);
-                                a_60 = c.u32((part_11 + 0xF0u));
-                                b_32 = (w_3 + 0x20u);
-                                t_63 = (w_3 + 0x40u);
+                                c.putF(self_36, c.f32(o145));
+                                c.putF((self_36 + 0x4u), c.f32((o145 + 0x4u)));
+                                c.putF((self_36 + 0x8u), c.f32((o145 + 0x8u)));
+                            }
+                            t210 = self_36;
+                        }
+                        c.call(0x149EB8u, 0x1C58F8u, {I(c.u32((self + 0x4u)))}); // calcParts__6cModel
+                        {
+                            c.putQuad(o149, vf0);
+                        }
+                        c.call(0x147C60u, 0x1C5914u, {I(o149), I((c.u32((self + 0x8u)) + 0x80u))}); // MtxGetTrans__FR4cVecRC7cMatrix
+                        i_6 = 0u;
+                        once5 = 0u;
+                        for (;;)
+                        {
+                            if (!(i_6 < 8u)) break;
+                            if (once5 != 0u) c.loop();
+                            once5 = 1u;
+                            {
+                                pChild_3 = c.u32(((self + i_6 * 4u) + 0xCu));
+                                if (pChild_3 != 0)
                                 {
-                                    c.putQuad((t_63 + 0x10u), vf0);
-                                    vf4 = c.quad(a_60);
-                                    vf5 = c.quad(b_32);
-                                    vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-                                    c.putQuad((t_63 + 0x10u), vf4);
-                                    t130 = (t_63 + 0x10u);
-                                    vf4 = c.quad(t130);
-                                    c.putQuad(t_63, vf4);
-                                    d_66 = out_60;
-                                    s_66 = t_63;
                                     {
-                                        if (d_66 != s_66)
-                                        {
-                                            c.putF(d_66, c.f32(s_66));
-                                            c.putF((d_66 + 0x4u), c.f32((s_66 + 0x4u)));
-                                            c.putF((d_66 + 0x8u), c.f32((s_66 + 0x8u)));
-                                        }
+                                        c.putQuad(o150, vf0);
                                     }
-                                }
-                                out_61 = c.u32((part_11 + 0xF0u));
-                                m_3 = (c.u32((self_7 + 0x8u)) + 0x80u);
-                                a_61 = (w_3 + 0x30u);
-                                t_64 = (w_3 + 0x40u);
-                                {
-                                    vf4 = c.quad(a_61);
-                                    c.putQuad((t_64 + 0x10u), vf4);
-                                    c.call(0x30A2B0u, 0x1C5984u, {I((t_64 + 0x10u)), I(m_3), I((t_64 + 0x10u))}); // sceVu0ApplyMatrix
-                                    t131 = (t_64 + 0x10u);
-                                    vf4 = c.quad(t131);
-                                    c.putQuad(t_64, vf4);
-                                    d_67 = out_61;
-                                    s_67 = t_64;
+                                    a_27 = c.u32((pChild_3 + 0xF0u));
                                     {
-                                        if (d_67 != s_67)
+                                        self_37 = a_27;
                                         {
-                                            c.putF(d_67, c.f32(s_67));
-                                            c.putF((d_67 + 0x4u), c.f32((s_67 + 0x4u)));
-                                            c.putF((d_67 + 0x8u), c.f32((s_67 + 0x8u)));
-                                        }
-                                    }
-                                }
-                                part_12 = c.u32(((self_7 + i_6 * 4u) + 0xCu));
-                                {
-                                    obj_21 = part_12;
-                                    lo_21 = 256;
-                                    hi_21 = 511;
-                                    {
-                                        id_21 = static_cast<int32_t>(c.u16((obj_21 + 0x2FEu)));
-                                        in_21 = INT64_C(0);
-                                        if (id_21 >= lo_21)
-                                        {
-                                            below_21 = static_cast<int32_t>(id_21 < hi_21);
-                                            in_21 = static_cast<int64_t>(below_21);
-                                        }
-                                        t132 = in_21;
-                                        goto end175;
-                                    }
-                                end175:;
-                                    t134 = (t132 & INT64_C(255)) != 0;
-                                    if (t134 == 0)
-                                    {
-                                        obj_22 = part_12;
-                                        lo_22 = 512;
-                                        hi_22 = 768;
-                                        {
-                                            id_22 = static_cast<int32_t>(c.u16((obj_22 + 0x2FEu)));
-                                            in_22 = INT64_C(0);
-                                            if (id_22 >= lo_22)
                                             {
-                                                below_22 = static_cast<int32_t>(id_22 < hi_22);
-                                                in_22 = static_cast<int64_t>(below_22);
+                                                c.putQuad(o152, vf0);
                                             }
-                                            t133 = in_22;
-                                            goto end176;
-                                        }
-                                    end176:;
-                                        t134 = (t133 & INT64_C(255)) != 0;
-                                    }
-                                    t136 = (t134 != 0);
-                                    if (t136 == 0)
-                                    {
-                                        obj_23 = part_12;
-                                        lo_23 = 768;
-                                        hi_23 = 1280;
-                                        {
-                                            id_23 = static_cast<int32_t>(c.u16((obj_23 + 0x2FEu)));
-                                            in_23 = INT64_C(0);
-                                            if (id_23 >= lo_23)
+                                            vf4 = c.quad(self_37);
+                                            vf5 = c.quad(o149);
+                                            vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                                            c.putQuad(o152, vf4);
                                             {
-                                                below_23 = static_cast<int32_t>(id_23 < hi_23);
-                                                in_23 = static_cast<int64_t>(below_23);
+                                                vf4 = c.quad(o152);
+                                                c.putQuad(o151, vf4);
                                             }
-                                            t135 = in_23;
-                                            goto end177;
                                         }
-                                    end177:;
-                                        t136 = (t135 & INT64_C(255)) != 0;
-                                    }
-                                    t138 = (t136 != 0);
-                                    if (t138 == 0)
-                                    {
-                                        obj_24 = part_12;
-                                        lo_24 = 1280;
-                                        hi_24 = 1536;
                                         {
-                                            id_24 = static_cast<int32_t>(c.u16((obj_24 + 0x2FEu)));
-                                            in_24 = INT64_C(0);
-                                            if (id_24 >= lo_24)
+                                            if (o150 != o151)
                                             {
-                                                below_24 = static_cast<int32_t>(id_24 < hi_24);
-                                                in_24 = static_cast<int64_t>(below_24);
+                                                c.putF(o150, c.f32(o151));
+                                                c.putF((o150 + 0x4u), c.f32((o151 + 0x4u)));
+                                                c.putF((o150 + 0x8u), c.f32((o151 + 0x8u)));
                                             }
-                                            t137 = in_24;
-                                            goto end178;
+                                            t211 = o150;
                                         }
-                                    end178:;
-                                        t138 = (t137 & INT64_C(255)) != 0;
                                     }
-                                    if ((t138 != 0))
+                                    c.unset(o153, 0x10u);
+                                    m_5 = (c.u32((self + 0x8u)) + 0x80u);
                                     {
-                                        c.callAt(c.u32((c.u32((part_12 + 0x214u)) + 0x74u)), 0x1C5A64u, {I((part_12 + static_cast<uint32_t>(static_cast<int32_t>(c.s16((c.u32((part_12 + 0x214u)) + 0x70u)))))), I(c.u32((part_12 + 0xF0u)))});
+                                        {
+                                            vf4 = c.quad(o150);
+                                            c.putQuad(o154, vf4);
+                                        }
+                                        m_6 = m_5;
+                                        {
+                                            c.call(0x30A2B0u, 0x1C5984u, {I(o154), I(m_6), I(o154)}); // sceVu0ApplyMatrix
+                                            t212 = o154;
+                                        }
+                                        {
+                                            vf4 = c.quad(t212);
+                                            c.putQuad(o153, vf4);
+                                        }
+                                    }
+                                    self_38 = c.u32((pChild_3 + 0xF0u));
+                                    {
+                                        if (self_38 != o153)
+                                        {
+                                            c.putF(self_38, c.f32(o153));
+                                            c.putF((self_38 + 0x4u), c.f32((o153 + 0x4u)));
+                                            c.putF((self_38 + 0x8u), c.f32((o153 + 0x8u)));
+                                        }
+                                        t213 = self_38;
+                                    }
+                                    pObj_6 = c.u32(((self + i_6 * 4u) + 0xCu));
+                                    {
+                                        id_26 = static_cast<int32_t>(c.u16((pObj_6 + 0x2FEu)));
+                                        result__6 = 0;
+                                        id_27 = id_26;
+                                        {
+                                            t215 = static_cast<uint8_t>(((id_27 >= 256) && (id_27 < 511)));
+                                        }
+                                        t217 = t215 != 0;
+                                        if (t217 == 0)
+                                        {
+                                            id_28 = id_26;
+                                            {
+                                                t216 = static_cast<uint8_t>(((id_28 >= 512) && (id_28 < 768)));
+                                            }
+                                            t217 = t216 != 0;
+                                        }
+                                        t219 = (t217 != 0);
+                                        if (t219 == 0)
+                                        {
+                                            id_29 = id_26;
+                                            {
+                                                t218 = static_cast<uint8_t>(((id_29 >= 768) && (id_29 < 1280)));
+                                            }
+                                            t219 = t218 != 0;
+                                        }
+                                        t221 = (t219 != 0);
+                                        if (t221 == 0)
+                                        {
+                                            id_30 = id_26;
+                                            {
+                                                t220 = static_cast<uint8_t>(((id_30 >= 1280) && (id_30 < 1536)));
+                                            }
+                                            t221 = t220 != 0;
+                                        }
+                                        if ((t221 != 0))
+                                        {
+                                            result__6 = 1;
+                                        }
+                                        t214 = result__6;
+                                    }
+                                    if (t214 == 1)
+                                    {
+                                        t222 = c.u32(((self + i_6 * 4u) + 0xCu));
+                                        t223 = c.u32((t222 + 0x214u)); // the table of cGameObj
+                                        c.callAt(c.u32((t223 + 0x74u)), 0x1C5A64u, {I(t222 + static_cast<uint32_t>(c.s16((t223 + 0x70u)))), I(c.u32((c.u32(((self + i_6 * 4u) + 0xCu)) + 0xF0u)))}); // setPos__8cGameObjRC4cVec
                                     }
                                 }
                             }
+                            i_6 = i_6 + 1u;
                         }
-                        i_6 = i_6 + 1u;
                     }
                 }
             }
-            result = 1;
-            goto done;
+            break;
         }
         c.put8(self, static_cast<uint8_t>(c.u8(self) + 1));
         case 6:;
-        if (c.u32((self + 0x8u)) != 0x0u)
+        pos = (self + 0xB0u);
         {
-            c.putQuad((sp + 0x20u), vf0);
-            out_62 = (sp + 0x20u);
-            a_62 = (self + 0xB0u);
-            b_33 = c.u32((self + 0x40u));
-            t_65 = (sp + 0xC0u);
+            if (c.u32((self + 0x8u)) != 0)
             {
-                c.putQuad((t_65 + 0x10u), vf0);
-                vf4 = c.quad(a_62);
-                vf5 = c.quad(b_33);
-                vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-                c.putQuad((t_65 + 0x10u), vf4);
-                t139 = (t_65 + 0x10u);
-                vf4 = c.quad(t139);
-                c.putQuad(t_65, vf4);
-                d_68 = out_62;
-                s_68 = t_65;
                 {
-                    if (d_68 != s_68)
+                    c.putQuad(o155, vf0);
+                }
+                a_28 = pos;
+                b_3 = c.u32((self + 0x40u));
+                {
+                    self_39 = a_28;
+                    o_6 = b_3;
                     {
-                        c.putF(d_68, c.f32(s_68));
-                        c.putF((d_68 + 0x4u), c.f32((s_68 + 0x4u)));
-                        c.putF((d_68 + 0x8u), c.f32((s_68 + 0x8u)));
+                        {
+                            c.putQuad(o157, vf0);
+                        }
+                        vf4 = c.quad(self_39);
+                        vf5 = c.quad(o_6);
+                        vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                        c.putQuad(o157, vf4);
+                        {
+                            vf4 = c.quad(o157);
+                            c.putQuad(o156, vf4);
+                        }
+                    }
+                    {
+                        if (o155 != o156)
+                        {
+                            c.putF(o155, c.f32(o156));
+                            c.putF((o155 + 0x4u), c.f32((o156 + 0x4u)));
+                            c.putF((o155 + 0x8u), c.f32((o156 + 0x8u)));
+                        }
+                        t224 = o155;
                     }
                 }
-            }
-            if (!((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) != 0))
-            {
-                self_8 = self;
-                by_33 = (sp + 0x20u);
-                t_66 = (sp + 0xC0u);
                 {
-                    out_63 = c.u32((self_8 + 0x40u));
-                    a_63 = c.u32((self_8 + 0x40u));
-                    b_34 = by_33;
-                    t_67 = t_66;
+                    if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) == 0)
                     {
-                        vf4 = c.quad(a_63);
-                        c.putQuad((t_67 + 0x10u), vf4);
-                        vf4 = c.quad((t_67 + 0x10u));
-                        vf5 = c.quad(b_34);
-                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                        c.putQuad((t_67 + 0x10u), vf4);
-                        t140 = (t_67 + 0x10u);
-                        vf4 = c.quad(t140);
-                        c.putQuad(t_67, vf4);
-                        d_69 = out_63;
-                        s_69 = t_67;
+                        if (c.u32((self + 0x8u)) != 0)
                         {
-                            if (d_69 != s_69)
+                            a_29 = c.u32((self + 0x40u));
+                            dst_15 = c.u32((self + 0x40u));
                             {
-                                c.putF(d_69, c.f32(s_69));
-                                c.putF((d_69 + 0x4u), c.f32((s_69 + 0x4u)));
-                                c.putF((d_69 + 0x8u), c.f32((s_69 + 0x8u)));
-                            }
-                        }
-                    }
-                    i_7 = 0u;
-                    once6 = 0u;
-                    for (;;)
-                    {
-                        if (!(i_7 < 8u)) break;
-                        if (once6 != 0u) c.loop();
-                        once6 = 1u;
-                        {
-                            part_13 = c.u32(((self_8 + i_7 * 4u) + 0xCu));
-                            if (part_13 != 0x0u)
-                            {
-                                out_64 = c.u32((part_13 + 0xF0u));
-                                a_64 = c.u32((part_13 + 0xF0u));
-                                b_35 = by_33;
-                                t_68 = t_66;
+                                t226 = dst_15;
+                                self_40 = a_29;
                                 {
-                                    vf4 = c.quad(a_64);
-                                    c.putQuad((t_68 + 0x10u), vf4);
-                                    vf4 = c.quad((t_68 + 0x10u));
-                                    vf5 = c.quad(b_35);
-                                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                                    c.putQuad((t_68 + 0x10u), vf4);
-                                    t141 = (t_68 + 0x10u);
-                                    vf4 = c.quad(t141);
-                                    c.putQuad(t_68, vf4);
-                                    d_70 = out_64;
-                                    s_70 = t_68;
                                     {
-                                        if (d_70 != s_70)
+                                        vf4 = c.quad(self_40);
+                                        c.putQuad(o159, vf4);
+                                    }
+                                    {
+                                        vf4 = c.quad(o159);
+                                        vf5 = c.quad(o155);
+                                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                        c.putQuad(o159, vf4);
+                                        t225 = o159;
+                                    }
+                                    {
+                                        vf4 = c.quad(t225);
+                                        c.putQuad(o158, vf4);
+                                    }
+                                }
+                                {
+                                    if (t226 != o158)
+                                    {
+                                        c.putF(t226, c.f32(o158));
+                                        c.putF((t226 + 0x4u), c.f32((o158 + 0x4u)));
+                                        c.putF((t226 + 0x8u), c.f32((o158 + 0x8u)));
+                                    }
+                                    t227 = t226;
+                                }
+                            }
+                            i_7 = 0u;
+                            once6 = 0u;
+                            for (;;)
+                            {
+                                if (!(i_7 < 8u)) break;
+                                if (once6 != 0u) c.loop();
+                                once6 = 1u;
+                                {
+                                    if (c.u32(((self + i_7 * 4u) + 0xCu)) != 0)
+                                    {
+                                        a_30 = c.u32((c.u32(((self + i_7 * 4u) + 0xCu)) + 0xF0u));
+                                        dst_16 = c.u32((c.u32(((self + i_7 * 4u) + 0xCu)) + 0xF0u));
                                         {
-                                            c.putF(d_70, c.f32(s_70));
-                                            c.putF((d_70 + 0x4u), c.f32((s_70 + 0x4u)));
-                                            c.putF((d_70 + 0x8u), c.f32((s_70 + 0x8u)));
+                                            t229 = dst_16;
+                                            self_41 = a_30;
+                                            {
+                                                {
+                                                    vf4 = c.quad(self_41);
+                                                    c.putQuad(o161, vf4);
+                                                }
+                                                {
+                                                    vf4 = c.quad(o161);
+                                                    vf5 = c.quad(o155);
+                                                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                                    c.putQuad(o161, vf4);
+                                                    t228 = o161;
+                                                }
+                                                {
+                                                    vf4 = c.quad(t228);
+                                                    c.putQuad(o160, vf4);
+                                                }
+                                            }
+                                            {
+                                                if (t229 != o160)
+                                                {
+                                                    c.putF(t229, c.f32(o160));
+                                                    c.putF((t229 + 0x4u), c.f32((o160 + 0x4u)));
+                                                    c.putF((t229 + 0x8u), c.f32((o160 + 0x8u)));
+                                                }
+                                                t230 = t229;
+                                            }
+                                        }
+                                        pObj_7 = c.u32(((self + i_7 * 4u) + 0xCu));
+                                        {
+                                            id_31 = static_cast<int32_t>(c.u16((pObj_7 + 0x2FEu)));
+                                            result__7 = 0;
+                                            id_32 = id_31;
+                                            {
+                                                t232 = static_cast<uint8_t>(((id_32 >= 256) && (id_32 < 511)));
+                                            }
+                                            t234 = t232 != 0;
+                                            if (t234 == 0)
+                                            {
+                                                id_33 = id_31;
+                                                {
+                                                    t233 = static_cast<uint8_t>(((id_33 >= 512) && (id_33 < 768)));
+                                                }
+                                                t234 = t233 != 0;
+                                            }
+                                            t236 = (t234 != 0);
+                                            if (t236 == 0)
+                                            {
+                                                id_34 = id_31;
+                                                {
+                                                    t235 = static_cast<uint8_t>(((id_34 >= 768) && (id_34 < 1280)));
+                                                }
+                                                t236 = t235 != 0;
+                                            }
+                                            t238 = (t236 != 0);
+                                            if (t238 == 0)
+                                            {
+                                                id_35 = id_31;
+                                                {
+                                                    t237 = static_cast<uint8_t>(((id_35 >= 1280) && (id_35 < 1536)));
+                                                }
+                                                t238 = t237 != 0;
+                                            }
+                                            if ((t238 != 0))
+                                            {
+                                                result__7 = 1;
+                                            }
+                                            t231 = result__7;
+                                        }
+                                        if (t231 == 1)
+                                        {
+                                            t239 = c.u32(((self + i_7 * 4u) + 0xCu));
+                                            t240 = c.u32((t239 + 0x214u)); // the table of cGameObj
+                                            c.callAt(c.u32((t240 + 0x74u)), 0x1C5C44u, {I(t239 + static_cast<uint32_t>(c.s16((t240 + 0x70u)))), I(c.u32((c.u32(((self + i_7 * 4u) + 0xCu)) + 0xF0u)))}); // setPos__8cGameObjRC4cVec
                                         }
                                     }
                                 }
-                                part_14 = c.u32(((self_8 + i_7 * 4u) + 0xCu));
-                                {
-                                    obj_25 = part_14;
-                                    lo_25 = 256;
-                                    hi_25 = 511;
-                                    {
-                                        id_25 = static_cast<int32_t>(c.u16((obj_25 + 0x2FEu)));
-                                        in_25 = INT64_C(0);
-                                        if (id_25 >= lo_25)
-                                        {
-                                            below_25 = static_cast<int32_t>(id_25 < hi_25);
-                                            in_25 = static_cast<int64_t>(below_25);
-                                        }
-                                        t142 = in_25;
-                                        goto end188;
-                                    }
-                                end188:;
-                                    t144 = (t142 & INT64_C(255)) != 0;
-                                    if (t144 == 0)
-                                    {
-                                        obj_26 = part_14;
-                                        lo_26 = 512;
-                                        hi_26 = 768;
-                                        {
-                                            id_26 = static_cast<int32_t>(c.u16((obj_26 + 0x2FEu)));
-                                            in_26 = INT64_C(0);
-                                            if (id_26 >= lo_26)
-                                            {
-                                                below_26 = static_cast<int32_t>(id_26 < hi_26);
-                                                in_26 = static_cast<int64_t>(below_26);
-                                            }
-                                            t143 = in_26;
-                                            goto end189;
-                                        }
-                                    end189:;
-                                        t144 = (t143 & INT64_C(255)) != 0;
-                                    }
-                                    t146 = (t144 != 0);
-                                    if (t146 == 0)
-                                    {
-                                        obj_27 = part_14;
-                                        lo_27 = 768;
-                                        hi_27 = 1280;
-                                        {
-                                            id_27 = static_cast<int32_t>(c.u16((obj_27 + 0x2FEu)));
-                                            in_27 = INT64_C(0);
-                                            if (id_27 >= lo_27)
-                                            {
-                                                below_27 = static_cast<int32_t>(id_27 < hi_27);
-                                                in_27 = static_cast<int64_t>(below_27);
-                                            }
-                                            t145 = in_27;
-                                            goto end190;
-                                        }
-                                    end190:;
-                                        t146 = (t145 & INT64_C(255)) != 0;
-                                    }
-                                    t148 = (t146 != 0);
-                                    if (t148 == 0)
-                                    {
-                                        obj_28 = part_14;
-                                        lo_28 = 1280;
-                                        hi_28 = 1536;
-                                        {
-                                            id_28 = static_cast<int32_t>(c.u16((obj_28 + 0x2FEu)));
-                                            in_28 = INT64_C(0);
-                                            if (id_28 >= lo_28)
-                                            {
-                                                below_28 = static_cast<int32_t>(id_28 < hi_28);
-                                                in_28 = static_cast<int64_t>(below_28);
-                                            }
-                                            t147 = in_28;
-                                            goto end191;
-                                        }
-                                    end191:;
-                                        t148 = (t147 & INT64_C(255)) != 0;
-                                    }
-                                    if ((t148 != 0))
-                                    {
-                                        c.callAt(c.u32((c.u32((part_14 + 0x214u)) + 0x74u)), 0x1C5C44u, {I((part_14 + static_cast<uint32_t>(static_cast<int32_t>(c.s16((c.u32((part_14 + 0x214u)) + 0x70u)))))), I(c.u32((part_14 + 0xF0u)))});
-                                    }
-                                }
+                                i_7 = i_7 + 1u;
                             }
                         }
-                        i_7 = i_7 + 1u;
                     }
                 }
             }
         }
-        if (c.u32((self + 0x8u)) != 0x0u)
+        ang = (self + 0xC0u);
         {
-            c.putQuad((sp + 0x20u), vf0);
-            out_65 = (sp + 0x20u);
-            a_65 = (self + 0xC0u);
-            b_36 = (c.u32((self + 0x8u)) + 0x100u);
-            t_69 = (sp + 0xC0u);
+            if (c.u32((self + 0x8u)) != 0)
             {
-                c.putQuad((t_69 + 0x10u), vf0);
-                vf4 = c.quad(a_65);
-                vf5 = c.quad(b_36);
-                vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-                c.putQuad((t_69 + 0x10u), vf4);
-                t149 = (t_69 + 0x10u);
-                vf4 = c.quad(t149);
-                c.putQuad(t_69, vf4);
-                d_71 = out_65;
-                s_71 = t_69;
                 {
-                    if (d_71 != s_71)
+                    c.putQuad(o162, vf0);
+                }
+                a_31 = ang;
+                b_4 = (c.u32((self + 0x8u)) + 0x100u);
+                {
+                    self_42 = a_31;
+                    o_7 = b_4;
                     {
-                        c.putF(d_71, c.f32(s_71));
-                        c.putF((d_71 + 0x4u), c.f32((s_71 + 0x4u)));
-                        c.putF((d_71 + 0x8u), c.f32((s_71 + 0x8u)));
+                        {
+                            c.putQuad(o164, vf0);
+                        }
+                        vf4 = c.quad(self_42);
+                        vf5 = c.quad(o_7);
+                        vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                        c.putQuad(o164, vf4);
+                        {
+                            vf4 = c.quad(o164);
+                            c.putQuad(o163, vf4);
+                        }
+                    }
+                    {
+                        if (o162 != o163)
+                        {
+                            c.putF(o162, c.f32(o163));
+                            c.putF((o162 + 0x4u), c.f32((o163 + 0x4u)));
+                            c.putF((o162 + 0x8u), c.f32((o163 + 0x8u)));
+                        }
+                        t241 = o162;
                     }
                 }
-            }
-            if (!((static_cast<int32_t>(c.u8((self + 0x3u))) & 1) != 0))
-            {
-                self_9 = self;
-                by_34 = (sp + 0x20u);
-                w_4 = (sp + 0x50u);
                 {
-                    c.putQuad(w_4, vf0);
-                    t150 = (w_4 + 0x10u);
-                    c.putQuad(t150, vf0);
-                    d_72 = (w_4 + 0x10u);
-                    s_72 = (c.u32((self_9 + 0x8u)) + 0x100u);
+                    if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 1) == 0)
                     {
-                        if (d_72 != s_72)
+                        if (c.u32((self + 0x8u)) != 0)
                         {
-                            c.putF(d_72, c.f32(s_72));
-                            c.putF((d_72 + 0x4u), c.f32((s_72 + 0x4u)));
-                            c.putF((d_72 + 0x8u), c.f32((s_72 + 0x8u)));
-                        }
-                    }
-                    out_66 = w_4;
-                    a_66 = (w_4 + 0x10u);
-                    b_37 = by_34;
-                    t_70 = (w_4 + 0x20u);
-                    {
-                        vf4 = c.quad(a_66);
-                        c.putQuad((t_70 + 0x10u), vf4);
-                        vf4 = c.quad((t_70 + 0x10u));
-                        vf5 = c.quad(b_37);
-                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                        c.putQuad((t_70 + 0x10u), vf4);
-                        t151 = (t_70 + 0x10u);
-                        vf4 = c.quad(t151);
-                        c.putQuad(t_70, vf4);
-                        d_73 = out_66;
-                        s_73 = t_70;
-                        {
-                            if (d_73 != s_73)
                             {
-                                c.putF(d_73, c.f32(s_73));
-                                c.putF((d_73 + 0x4u), c.f32((s_73 + 0x4u)));
-                                c.putF((d_73 + 0x8u), c.f32((s_73 + 0x8u)));
+                                c.putQuad(o165, vf0);
                             }
-                        }
-                    }
-                    c.call(0x1F7DA0u, 0x1C5D4Cu, {I(w_4)}); // Adjust_theta_vec
-                    d_74 = (c.u32((self_9 + 0x8u)) + 0x100u);
-                    s_74 = w_4;
-                    {
-                        if (d_74 != s_74)
-                        {
-                            c.putF(d_74, c.f32(s_74));
-                            c.putF((d_74 + 0x4u), c.f32((s_74 + 0x4u)));
-                            c.putF((d_74 + 0x8u), c.f32((s_74 + 0x8u)));
-                        }
-                    }
-                    c.call(0x149EB8u, 0x1C5D78u, {I(c.u32((self_9 + 0x4u)))}); // cModel_calcParts
-                    t152 = (w_4 + 0x20u);
-                    c.putQuad(t152, vf0);
-                    c.call(0x147C60u, 0x1C5D94u, {I((w_4 + 0x20u)), I((c.u32((self_9 + 0x8u)) + 0x80u))}); // ForwardVec3At30_147C60
-                    i_8 = 0u;
-                    once7 = 0u;
-                    for (;;)
-                    {
-                        if (!(i_8 < 8u)) break;
-                        if (once7 != 0u) c.loop();
-                        once7 = 1u;
-                        {
-                            part_15 = c.u32(((self_9 + i_8 * 4u) + 0xCu));
-                            if (part_15 != 0x0u)
                             {
-                                t153 = (w_4 + 0x30u);
-                                c.putQuad(t153, vf0);
-                                out_67 = (w_4 + 0x30u);
-                                a_67 = c.u32((part_15 + 0xF0u));
-                                b_38 = (w_4 + 0x20u);
-                                t_71 = (w_4 + 0x40u);
+                                c.putQuad(o166, vf0);
+                            }
+                            o_8 = (c.u32((self + 0x8u)) + 0x100u);
+                            {
+                                if (o166 != o_8)
                                 {
-                                    c.putQuad((t_71 + 0x10u), vf0);
-                                    vf4 = c.quad(a_67);
-                                    vf5 = c.quad(b_38);
-                                    vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-                                    c.putQuad((t_71 + 0x10u), vf4);
-                                    t154 = (t_71 + 0x10u);
-                                    vf4 = c.quad(t154);
-                                    c.putQuad(t_71, vf4);
-                                    d_75 = out_67;
-                                    s_75 = t_71;
+                                    c.putF(o166, c.f32(o_8));
+                                    c.putF((o166 + 0x4u), c.f32((o_8 + 0x4u)));
+                                    c.putF((o166 + 0x8u), c.f32((o_8 + 0x8u)));
+                                }
+                                t242 = o166;
+                            }
+                            {
+                                {
                                     {
-                                        if (d_75 != s_75)
-                                        {
-                                            c.putF(d_75, c.f32(s_75));
-                                            c.putF((d_75 + 0x4u), c.f32((s_75 + 0x4u)));
-                                            c.putF((d_75 + 0x8u), c.f32((s_75 + 0x8u)));
-                                        }
+                                        vf4 = c.quad(o166);
+                                        c.putQuad(o168, vf4);
+                                    }
+                                    {
+                                        vf4 = c.quad(o168);
+                                        vf5 = c.quad(o162);
+                                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                        c.putQuad(o168, vf4);
+                                        t243 = o168;
+                                    }
+                                    {
+                                        vf4 = c.quad(t243);
+                                        c.putQuad(o167, vf4);
                                     }
                                 }
-                                out_68 = c.u32((part_15 + 0xF0u));
-                                m_4 = (c.u32((self_9 + 0x8u)) + 0x80u);
-                                a_68 = (w_4 + 0x30u);
-                                t_72 = (w_4 + 0x40u);
                                 {
-                                    vf4 = c.quad(a_68);
-                                    c.putQuad((t_72 + 0x10u), vf4);
-                                    c.call(0x30A2B0u, 0x1C5E08u, {I((t_72 + 0x10u)), I(m_4), I((t_72 + 0x10u))}); // sceVu0ApplyMatrix
-                                    t155 = (t_72 + 0x10u);
-                                    vf4 = c.quad(t155);
-                                    c.putQuad(t_72, vf4);
-                                    d_76 = out_68;
-                                    s_76 = t_72;
+                                    if (o165 != o167)
                                     {
-                                        if (d_76 != s_76)
-                                        {
-                                            c.putF(d_76, c.f32(s_76));
-                                            c.putF((d_76 + 0x4u), c.f32((s_76 + 0x4u)));
-                                            c.putF((d_76 + 0x8u), c.f32((s_76 + 0x8u)));
-                                        }
+                                        c.putF(o165, c.f32(o167));
+                                        c.putF((o165 + 0x4u), c.f32((o167 + 0x4u)));
+                                        c.putF((o165 + 0x8u), c.f32((o167 + 0x8u)));
                                     }
-                                }
-                                part_16 = c.u32(((self_9 + i_8 * 4u) + 0xCu));
-                                {
-                                    obj_29 = part_16;
-                                    lo_29 = 256;
-                                    hi_29 = 511;
-                                    {
-                                        id_29 = static_cast<int32_t>(c.u16((obj_29 + 0x2FEu)));
-                                        in_29 = INT64_C(0);
-                                        if (id_29 >= lo_29)
-                                        {
-                                            below_29 = static_cast<int32_t>(id_29 < hi_29);
-                                            in_29 = static_cast<int64_t>(below_29);
-                                        }
-                                        t156 = in_29;
-                                        goto end205;
-                                    }
-                                end205:;
-                                    t158 = (t156 & INT64_C(255)) != 0;
-                                    if (t158 == 0)
-                                    {
-                                        obj_30 = part_16;
-                                        lo_30 = 512;
-                                        hi_30 = 768;
-                                        {
-                                            id_30 = static_cast<int32_t>(c.u16((obj_30 + 0x2FEu)));
-                                            in_30 = INT64_C(0);
-                                            if (id_30 >= lo_30)
-                                            {
-                                                below_30 = static_cast<int32_t>(id_30 < hi_30);
-                                                in_30 = static_cast<int64_t>(below_30);
-                                            }
-                                            t157 = in_30;
-                                            goto end206;
-                                        }
-                                    end206:;
-                                        t158 = (t157 & INT64_C(255)) != 0;
-                                    }
-                                    t160 = (t158 != 0);
-                                    if (t160 == 0)
-                                    {
-                                        obj_31 = part_16;
-                                        lo_31 = 768;
-                                        hi_31 = 1280;
-                                        {
-                                            id_31 = static_cast<int32_t>(c.u16((obj_31 + 0x2FEu)));
-                                            in_31 = INT64_C(0);
-                                            if (id_31 >= lo_31)
-                                            {
-                                                below_31 = static_cast<int32_t>(id_31 < hi_31);
-                                                in_31 = static_cast<int64_t>(below_31);
-                                            }
-                                            t159 = in_31;
-                                            goto end207;
-                                        }
-                                    end207:;
-                                        t160 = (t159 & INT64_C(255)) != 0;
-                                    }
-                                    t162 = (t160 != 0);
-                                    if (t162 == 0)
-                                    {
-                                        obj_32 = part_16;
-                                        lo_32 = 1280;
-                                        hi_32 = 1536;
-                                        {
-                                            id_32 = static_cast<int32_t>(c.u16((obj_32 + 0x2FEu)));
-                                            in_32 = INT64_C(0);
-                                            if (id_32 >= lo_32)
-                                            {
-                                                below_32 = static_cast<int32_t>(id_32 < hi_32);
-                                                in_32 = static_cast<int64_t>(below_32);
-                                            }
-                                            t161 = in_32;
-                                            goto end208;
-                                        }
-                                    end208:;
-                                        t162 = (t161 & INT64_C(255)) != 0;
-                                    }
-                                    if ((t162 != 0))
-                                    {
-                                        c.callAt(c.u32((c.u32((part_16 + 0x214u)) + 0x74u)), 0x1C5EE8u, {I((part_16 + static_cast<uint32_t>(static_cast<int32_t>(c.s16((c.u32((part_16 + 0x214u)) + 0x70u)))))), I(c.u32((part_16 + 0xF0u)))});
-                                    }
+                                    t244 = o165;
                                 }
                             }
+                            c.call(0x1F7DA0u, 0x1C5D4Cu, {I(o165)}); // Adjust_theta_vec__FPf
+                            self_43 = (c.u32((self + 0x8u)) + 0x100u);
+                            {
+                                if (self_43 != o165)
+                                {
+                                    c.putF(self_43, c.f32(o165));
+                                    c.putF((self_43 + 0x4u), c.f32((o165 + 0x4u)));
+                                    c.putF((self_43 + 0x8u), c.f32((o165 + 0x8u)));
+                                }
+                                t246 = self_43;
+                            }
+                            c.call(0x149EB8u, 0x1C5D78u, {I(c.u32((self + 0x4u)))}); // calcParts__6cModel
+                            {
+                                c.putQuad(o169, vf0);
+                            }
+                            c.call(0x147C60u, 0x1C5D94u, {I(o169), I((c.u32((self + 0x8u)) + 0x80u))}); // MtxGetTrans__FR4cVecRC7cMatrix
+                            i_8 = 0u;
+                            once7 = 0u;
+                            for (;;)
+                            {
+                                if (!(i_8 < 8u)) break;
+                                if (once7 != 0u) c.loop();
+                                once7 = 1u;
+                                {
+                                    pChild_4 = c.u32(((self + i_8 * 4u) + 0xCu));
+                                    if (pChild_4 != 0)
+                                    {
+                                        {
+                                            c.putQuad(o170, vf0);
+                                        }
+                                        a_32 = c.u32((pChild_4 + 0xF0u));
+                                        {
+                                            self_44 = a_32;
+                                            {
+                                                {
+                                                    c.putQuad(o172, vf0);
+                                                }
+                                                vf4 = c.quad(self_44);
+                                                vf5 = c.quad(o169);
+                                                vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                                                c.putQuad(o172, vf4);
+                                                {
+                                                    vf4 = c.quad(o172);
+                                                    c.putQuad(o171, vf4);
+                                                }
+                                            }
+                                            {
+                                                if (o170 != o171)
+                                                {
+                                                    c.putF(o170, c.f32(o171));
+                                                    c.putF((o170 + 0x4u), c.f32((o171 + 0x4u)));
+                                                    c.putF((o170 + 0x8u), c.f32((o171 + 0x8u)));
+                                                }
+                                                t247 = o170;
+                                            }
+                                        }
+                                        c.unset(o173, 0x10u);
+                                        m_7 = (c.u32((self + 0x8u)) + 0x80u);
+                                        {
+                                            {
+                                                vf4 = c.quad(o170);
+                                                c.putQuad(o174, vf4);
+                                            }
+                                            m_8 = m_7;
+                                            {
+                                                c.call(0x30A2B0u, 0x1C5E08u, {I(o174), I(m_8), I(o174)}); // sceVu0ApplyMatrix
+                                                t248 = o174;
+                                            }
+                                            {
+                                                vf4 = c.quad(t248);
+                                                c.putQuad(o173, vf4);
+                                            }
+                                        }
+                                        self_45 = c.u32((pChild_4 + 0xF0u));
+                                        {
+                                            if (self_45 != o173)
+                                            {
+                                                c.putF(self_45, c.f32(o173));
+                                                c.putF((self_45 + 0x4u), c.f32((o173 + 0x4u)));
+                                                c.putF((self_45 + 0x8u), c.f32((o173 + 0x8u)));
+                                            }
+                                            t249 = self_45;
+                                        }
+                                        pObj_8 = c.u32(((self + i_8 * 4u) + 0xCu));
+                                        {
+                                            id_36 = static_cast<int32_t>(c.u16((pObj_8 + 0x2FEu)));
+                                            result__8 = 0;
+                                            id_37 = id_36;
+                                            {
+                                                t251 = static_cast<uint8_t>(((id_37 >= 256) && (id_37 < 511)));
+                                            }
+                                            t253 = t251 != 0;
+                                            if (t253 == 0)
+                                            {
+                                                id_38 = id_36;
+                                                {
+                                                    t252 = static_cast<uint8_t>(((id_38 >= 512) && (id_38 < 768)));
+                                                }
+                                                t253 = t252 != 0;
+                                            }
+                                            t255 = (t253 != 0);
+                                            if (t255 == 0)
+                                            {
+                                                id_39 = id_36;
+                                                {
+                                                    t254 = static_cast<uint8_t>(((id_39 >= 768) && (id_39 < 1280)));
+                                                }
+                                                t255 = t254 != 0;
+                                            }
+                                            t257 = (t255 != 0);
+                                            if (t257 == 0)
+                                            {
+                                                id_40 = id_36;
+                                                {
+                                                    t256 = static_cast<uint8_t>(((id_40 >= 1280) && (id_40 < 1536)));
+                                                }
+                                                t257 = t256 != 0;
+                                            }
+                                            if ((t257 != 0))
+                                            {
+                                                result__8 = 1;
+                                            }
+                                            t250 = result__8;
+                                        }
+                                        if (t250 == 1)
+                                        {
+                                            t258 = c.u32(((self + i_8 * 4u) + 0xCu));
+                                            t259 = c.u32((t258 + 0x214u)); // the table of cGameObj
+                                            c.callAt(c.u32((t259 + 0x74u)), 0x1C5EE8u, {I(t258 + static_cast<uint32_t>(c.s16((t259 + 0x70u)))), I(c.u32((c.u32(((self + i_8 * 4u) + 0xCu)) + 0xF0u)))}); // setPos__8cGameObjRC4cVec
+                                        }
+                                    }
+                                }
+                                i_8 = i_8 + 1u;
+                            }
                         }
-                        i_8 = i_8 + 1u;
                     }
                 }
             }
@@ -5922,8 +6137,6 @@ bool f1C3FC0(Env &env, R5900Context *ctx)
         goto done;
     }
     result = 1;
-    goto done;
-    c.noResult();
 done:
     c.setVf(4, vf4);
     c.setVf(5, vf5);
@@ -5948,7 +6161,7 @@ done:
     return c.leave();
 }
 
-// ---- ours/1C5F48.c
+// ---- ntb/src/cOmSub.cpp
 
 // func_001C5F48
 template <class Env>
@@ -5956,264 +6169,220 @@ bool f1C5F48(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0xB0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // move
+    [[maybe_unused]] const uint32_t o1 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o2 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o3 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o4 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o5 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o6 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o7 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o8 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o9 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o10 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o11 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o12 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o13 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o14 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o15 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o16 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o17 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o18 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o19 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o20 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o21 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o22 = sp + 0x20u; // r
+    [[maybe_unused]] const uint32_t o23 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o24 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o25 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o26 = sp + 0x10u; // a temporary
     uint32_t self{};
     float rate{};
     float t1{};
-    uint32_t out{};
     uint32_t a{};
-    float by{};
-    uint32_t t{};
-    __m128i g2{};
-    uint32_t d{};
-    uint32_t s{};
-    uint32_t out_2{};
-    uint32_t a_2{};
-    float by_2{};
-    uint32_t t_2{};
+    float rate_2{};
+    uint32_t dst{};
+    uint32_t self_2{};
+    float s{};
+    float s_2{};
+    uint32_t t2{};
+    float s_3{};
     __m128i g3{};
     uint32_t t4{};
-    uint32_t d_2{};
-    uint32_t s_2{};
-    uint32_t out_3{};
-    uint32_t a_3{};
-    uint32_t b{};
-    uint32_t t_3{};
     uint32_t t5{};
-    uint32_t d_3{};
-    uint32_t s_3{};
-    uint32_t out_4{};
-    uint32_t a_4{};
-    float by_3{};
-    uint32_t t_4{};
-    __m128i g6{};
-    uint32_t t7{};
-    uint32_t d_4{};
-    uint32_t s_4{};
-    uint32_t self_2{};
-    uint32_t by_4{};
-    uint32_t t_5{};
-    uint32_t i{};
-    uint32_t out_5{};
-    uint32_t a_5{};
-    uint32_t b_2{};
-    uint32_t t_6{};
-    uint32_t t8{};
-    uint32_t d_5{};
-    uint32_t s_5{};
-    [[maybe_unused]] uint32_t once0{};
-    uint32_t part{};
-    uint32_t out_6{};
-    uint32_t a_6{};
-    uint32_t b_3{};
-    uint32_t t_7{};
-    uint32_t t9{};
-    uint32_t d_6{};
-    uint32_t s_6{};
-    uint32_t part_2{};
-    uint32_t obj{};
-    int32_t lo{};
-    int32_t hi{};
-    int64_t t10{};
-    int32_t id{};
-    int64_t in{};
-    int32_t below{};
-    uint32_t obj_2{};
-    int32_t lo_2{};
-    int32_t hi_2{};
-    int64_t t11{};
-    int32_t id_2{};
-    int64_t in_2{};
-    int32_t below_2{};
-    int32_t t12{};
-    uint32_t obj_3{};
-    int32_t lo_3{};
-    int32_t hi_3{};
-    int64_t t13{};
-    int32_t id_3{};
-    int64_t in_3{};
-    int32_t below_3{};
-    int32_t t14{};
-    uint32_t obj_4{};
-    int32_t lo_4{};
-    int32_t hi_4{};
-    int64_t t15{};
-    int32_t id_4{};
-    int64_t in_4{};
-    int32_t below_4{};
-    int32_t t16{};
-    int32_t result{};
+    uint32_t a_2{};
+    float rate_3{};
     uint32_t self_3{};
-    uint32_t by_5{};
-    uint32_t t_8{};
-    uint32_t i_2{};
-    uint32_t out_7{};
-    uint32_t a_7{};
-    uint32_t b_4{};
-    uint32_t t_9{};
-    uint32_t t17{};
-    uint32_t d_7{};
-    uint32_t s_7{};
-    [[maybe_unused]] uint32_t once1{};
-    uint32_t part_3{};
-    uint32_t out_8{};
-    uint32_t a_8{};
-    uint32_t b_5{};
-    uint32_t t_10{};
-    uint32_t t18{};
-    uint32_t d_8{};
-    uint32_t s_8{};
-    uint32_t part_4{};
-    uint32_t obj_5{};
-    int32_t lo_5{};
-    int32_t hi_5{};
-    int64_t t19{};
-    int32_t id_5{};
-    int64_t in_5{};
-    int32_t below_5{};
-    uint32_t obj_6{};
-    int32_t lo_6{};
-    int32_t hi_6{};
-    int64_t t20{};
-    int32_t id_6{};
-    int64_t in_6{};
-    int32_t below_6{};
-    int32_t t21{};
-    uint32_t obj_7{};
-    int32_t lo_7{};
-    int32_t hi_7{};
-    int64_t t22{};
-    int32_t id_7{};
-    int64_t in_7{};
-    int32_t below_7{};
-    int32_t t23{};
-    uint32_t obj_8{};
-    int32_t lo_8{};
-    int32_t hi_8{};
-    int64_t t24{};
-    int32_t id_8{};
-    int64_t in_8{};
-    int32_t below_8{};
-    int32_t t25{};
-    uint32_t d_9{};
-    uint32_t s_9{};
+    float s_4{};
+    float s_5{};
+    uint32_t t6{};
+    float s_6{};
+    __m128i g7{};
+    uint32_t t8{};
+    uint32_t a_3{};
+    uint32_t dst_2{};
     uint32_t self_4{};
-    uint32_t by_6{};
-    uint32_t t_11{};
-    uint32_t i_3{};
-    uint32_t out_9{};
-    uint32_t a_9{};
-    uint32_t b_6{};
-    uint32_t t_12{};
-    uint32_t t26{};
-    uint32_t d_10{};
-    uint32_t s_10{};
-    [[maybe_unused]] uint32_t once2{};
-    uint32_t part_5{};
-    uint32_t out_10{};
-    uint32_t a_10{};
-    uint32_t b_7{};
-    uint32_t t_13{};
-    uint32_t t27{};
-    uint32_t d_11{};
-    uint32_t s_11{};
-    uint32_t part_6{};
-    uint32_t obj_9{};
-    int32_t lo_9{};
-    int32_t hi_9{};
-    int64_t t28{};
-    int32_t id_9{};
-    int64_t in_9{};
-    int32_t below_9{};
-    uint32_t obj_10{};
-    int32_t lo_10{};
-    int32_t hi_10{};
-    int64_t t29{};
-    int32_t id_10{};
-    int64_t in_10{};
-    int32_t below_10{};
-    int32_t t30{};
-    uint32_t obj_11{};
-    int32_t lo_11{};
-    int32_t hi_11{};
-    int64_t t31{};
-    int32_t id_11{};
-    int64_t in_11{};
-    int32_t below_11{};
-    int32_t t32{};
-    uint32_t obj_12{};
-    int32_t lo_12{};
-    int32_t hi_12{};
-    int64_t t33{};
-    int32_t id_12{};
-    int64_t in_12{};
-    int32_t below_12{};
-    int32_t t34{};
-    uint32_t out_11{};
-    uint32_t a_11{};
-    uint32_t b_8{};
-    uint32_t t_14{};
-    uint32_t t35{};
-    uint32_t d_12{};
-    uint32_t s_12{};
+    uint32_t t9{};
+    uint32_t t10{};
+    uint32_t t11{};
+    uint32_t a_4{};
+    float rate_4{};
     uint32_t self_5{};
-    uint32_t by_7{};
-    uint32_t t_15{};
-    uint32_t i_4{};
-    uint32_t out_12{};
-    uint32_t a_12{};
-    uint32_t b_9{};
-    uint32_t t_16{};
+    float s_7{};
+    float s_8{};
+    uint32_t t12{};
+    float s_9{};
+    __m128i g13{};
+    uint32_t t14{};
+    uint32_t a_5{};
+    uint32_t dst_3{};
+    uint32_t self_6{};
+    uint32_t t15{};
+    uint32_t t16{};
+    uint32_t t17{};
+    uint32_t i{};
+    [[maybe_unused]] uint32_t once0{};
+    uint32_t a_6{};
+    uint32_t dst_4{};
+    uint32_t self_7{};
+    uint32_t t18{};
+    uint32_t t19{};
+    uint32_t t20{};
+    uint32_t pObj{};
+    int32_t t21{};
+    int32_t id{};
+    int32_t result_{};
+    int32_t id_2{};
+    uint8_t t22{};
+    int32_t id_3{};
+    uint8_t t23{};
+    int32_t t24{};
+    int32_t id_4{};
+    uint8_t t25{};
+    int32_t t26{};
+    int32_t id_5{};
+    uint8_t t27{};
+    int32_t t28{};
+    uint32_t t29{};
+    uint32_t t30{};
+    int32_t result{};
+    uint32_t a_7{};
+    uint32_t dst_5{};
+    uint32_t self_8{};
+    uint32_t t31{};
+    uint32_t t32{};
+    uint32_t t33{};
+    uint32_t i_2{};
+    [[maybe_unused]] uint32_t once1{};
+    uint32_t a_8{};
+    uint32_t dst_6{};
+    uint32_t self_9{};
+    uint32_t t34{};
+    uint32_t t35{};
     uint32_t t36{};
-    uint32_t d_13{};
-    uint32_t s_13{};
-    [[maybe_unused]] uint32_t once3{};
-    uint32_t part_7{};
-    uint32_t out_13{};
-    uint32_t a_13{};
-    uint32_t b_10{};
-    uint32_t t_17{};
-    uint32_t t37{};
-    uint32_t d_14{};
-    uint32_t s_14{};
-    uint32_t part_8{};
-    uint32_t obj_13{};
-    int32_t lo_13{};
-    int32_t hi_13{};
-    int64_t t38{};
-    int32_t id_13{};
-    int64_t in_13{};
-    int32_t below_13{};
-    uint32_t obj_14{};
-    int32_t lo_14{};
-    int32_t hi_14{};
-    int64_t t39{};
-    int32_t id_14{};
-    int64_t in_14{};
-    int32_t below_14{};
+    uint32_t pObj_2{};
+    int32_t t37{};
+    int32_t id_6{};
+    int32_t result__2{};
+    int32_t id_7{};
+    uint8_t t38{};
+    int32_t id_8{};
+    uint8_t t39{};
     int32_t t40{};
-    uint32_t obj_15{};
-    int32_t lo_15{};
-    int32_t hi_15{};
-    int64_t t41{};
-    int32_t id_15{};
-    int64_t in_15{};
-    int32_t below_15{};
+    int32_t id_9{};
+    uint8_t t41{};
     int32_t t42{};
-    uint32_t obj_16{};
-    int32_t lo_16{};
-    int32_t hi_16{};
-    int64_t t43{};
-    int32_t id_16{};
-    int64_t in_16{};
-    int32_t below_16{};
+    int32_t id_10{};
+    uint8_t t43{};
     int32_t t44{};
+    uint32_t t45{};
+    uint32_t t46{};
+    uint32_t o{};
+    uint32_t t47{};
+    uint32_t a_9{};
+    uint32_t dst_7{};
+    uint32_t self_10{};
+    uint32_t t48{};
+    uint32_t t49{};
+    uint32_t t50{};
+    uint32_t i_3{};
+    [[maybe_unused]] uint32_t once2{};
+    uint32_t a_10{};
+    uint32_t dst_8{};
+    uint32_t self_11{};
+    uint32_t t51{};
+    uint32_t t52{};
+    uint32_t t53{};
+    uint32_t pObj_3{};
+    int32_t t54{};
+    int32_t id_11{};
+    int32_t result__3{};
+    int32_t id_12{};
+    uint8_t t55{};
+    int32_t id_13{};
+    uint8_t t56{};
+    int32_t t57{};
+    int32_t id_14{};
+    uint8_t t58{};
+    int32_t t59{};
+    int32_t id_15{};
+    uint8_t t60{};
+    int32_t t61{};
+    uint32_t t62{};
+    uint32_t t63{};
+    float x{};
+    float t64{};
+    float r{};
+    float t65{};
+    float x_2{};
+    float t66{};
+    float r_2{};
+    float t67{};
+    uint32_t a_11{};
+    uint32_t b{};
+    uint32_t self_12{};
+    uint32_t o_2{};
+    uint32_t t68{};
+    uint32_t a_12{};
+    uint32_t dst_9{};
+    uint32_t self_13{};
+    uint32_t t69{};
+    uint32_t t70{};
+    uint32_t t71{};
+    uint32_t i_4{};
+    [[maybe_unused]] uint32_t once3{};
+    uint32_t a_13{};
+    uint32_t dst_10{};
+    uint32_t self_14{};
+    uint32_t t72{};
+    uint32_t t73{};
+    uint32_t t74{};
+    uint32_t pObj_4{};
+    int32_t t75{};
+    int32_t id_16{};
+    int32_t result__4{};
+    int32_t id_17{};
+    uint8_t t76{};
+    int32_t id_18{};
+    uint8_t t77{};
+    int32_t t78{};
+    int32_t id_19{};
+    uint8_t t79{};
+    int32_t t80{};
+    int32_t id_20{};
+    uint8_t t81{};
+    int32_t t82{};
+    uint32_t t83{};
+    uint32_t t84{};
     __m128 vf0 = c.vf(0);
     __m128 vf4 = c.vf(4);
     __m128 vf5 = c.vf(5);
     self = static_cast<uint32_t>(c.arg(0));
     c.putF((self + 0x2Cu), fadd(c.f32((self + 0x2Cu)), 1.0f));
-    c.putQuad(sp, vf0);
-    c.call(0x292F50u, 0x1C5F94u, {I(0x5864F0u)}); // cEmManage_GetSpeedRate
+    {
+        c.putQuad(o0, vf0);
+    }
+    c.call(0x292F50u, 0x1C5F94u, {I(0x5864F0u)}); // GetSpeedRate__9cEmManage
     t1 = c.f0();
     rate = t1;
     switch (static_cast<int32_t>(c.u8(self)))
@@ -6221,270 +6390,291 @@ bool f1C5F48(Env &env, R5900Context *ctx)
         case 0:;
         if (static_cast<int32_t>(c.u8((self + 0x1u))) == 1)
         {
-            out = (self + 0xF0u);
             a = (self + 0xF0u);
-            by = (-1.0f);
-            t = (sp + 0x10u);
+            rate_2 = (-1.0f);
+            dst = (self + 0xF0u);
             {
-                vf4 = c.quad(a);
-                c.putQuad((t + 0x10u), vf4);
-                vf4 = c.quad((t + 0x10u));
-                g2 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by)));
-                vf5 = hold(_mm_castsi128_ps(g2));
-                vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-                c.putQuad((t + 0x10u), vf4);
-                vf4 = c.quad((t + 0x10u));
-                c.putQuad(t, vf4);
-                d = out;
-                s = t;
+                t4 = dst;
+                self_2 = a;
+                s = rate_2;
                 {
-                    if (d != s)
                     {
-                        c.putF(d, c.f32(s));
-                        c.putF((d + 0x4u), c.f32((s + 0x4u)));
-                        c.putF((d + 0x8u), c.f32((s + 0x8u)));
+                        vf4 = c.quad(self_2);
+                        c.putQuad(o2, vf4);
                     }
+                    s_2 = s;
+                    {
+                        s_3 = s_2;
+                        {
+                            vf4 = c.quad(o2);
+                            g3 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_3)));
+                            vf5 = hold(_mm_castsi128_ps(g3));
+                            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                            c.putQuad(o2, vf4);
+                        }
+                        t2 = o2;
+                    }
+                    {
+                        vf4 = c.quad(t2);
+                        c.putQuad(o1, vf4);
+                    }
+                }
+                {
+                    if (t4 != o1)
+                    {
+                        c.putF(t4, c.f32(o1));
+                        c.putF((t4 + 0x4u), c.f32((o1 + 0x4u)));
+                        c.putF((t4 + 0x8u), c.f32((o1 + 0x8u)));
+                    }
+                    t5 = t4;
                 }
             }
         }
         c.putF((self + 0x2Cu), 1.0f);
         c.put8(self, static_cast<uint8_t>(c.u8(self) + 1));
         case 1:;
-        out_2 = sp;
         a_2 = (self + 0xF0u);
-        by_2 = rate;
-        t_2 = (sp + 0x10u);
+        rate_3 = rate;
         {
-            vf4 = c.quad(a_2);
-            c.putQuad((t_2 + 0x10u), vf4);
-            vf4 = c.quad((t_2 + 0x10u));
-            g3 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_2)));
-            vf5 = hold(_mm_castsi128_ps(g3));
-            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-            c.putQuad((t_2 + 0x10u), vf4);
-            t4 = (t_2 + 0x10u);
-            vf4 = c.quad(t4);
-            c.putQuad(t_2, vf4);
-            d_2 = out_2;
-            s_2 = t_2;
+            self_3 = a_2;
+            s_4 = rate_3;
             {
-                if (d_2 != s_2)
                 {
-                    c.putF(d_2, c.f32(s_2));
-                    c.putF((d_2 + 0x4u), c.f32((s_2 + 0x4u)));
-                    c.putF((d_2 + 0x8u), c.f32((s_2 + 0x8u)));
+                    vf4 = c.quad(self_3);
+                    c.putQuad(o4, vf4);
+                }
+                s_5 = s_4;
+                {
+                    s_6 = s_5;
+                    {
+                        vf4 = c.quad(o4);
+                        g7 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_6)));
+                        vf5 = hold(_mm_castsi128_ps(g7));
+                        vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                        c.putQuad(o4, vf4);
+                    }
+                    t6 = o4;
+                }
+                {
+                    vf4 = c.quad(t6);
+                    c.putQuad(o3, vf4);
                 }
             }
+            {
+                if (o0 != o3)
+                {
+                    c.putF(o0, c.f32(o3));
+                    c.putF((o0 + 0x4u), c.f32((o3 + 0x4u)));
+                    c.putF((o0 + 0x8u), c.f32((o3 + 0x8u)));
+                }
+                t8 = o0;
+            }
         }
-        out_3 = (self + 0x50u);
         a_3 = (self + 0x50u);
-        b = sp;
-        t_3 = (sp + 0x10u);
+        dst_2 = (self + 0x50u);
         {
-            vf4 = c.quad(a_3);
-            c.putQuad((t_3 + 0x10u), vf4);
-            vf4 = c.quad((t_3 + 0x10u));
-            vf5 = c.quad(b);
-            vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-            c.putQuad((t_3 + 0x10u), vf4);
-            t5 = (t_3 + 0x10u);
-            vf4 = c.quad(t5);
-            c.putQuad(t_3, vf4);
-            d_3 = out_3;
-            s_3 = t_3;
+            t10 = dst_2;
+            self_4 = a_3;
             {
-                if (d_3 != s_3)
                 {
-                    c.putF(d_3, c.f32(s_3));
-                    c.putF((d_3 + 0x4u), c.f32((s_3 + 0x4u)));
-                    c.putF((d_3 + 0x8u), c.f32((s_3 + 0x8u)));
+                    vf4 = c.quad(self_4);
+                    c.putQuad(o6, vf4);
+                }
+                {
+                    vf4 = c.quad(o6);
+                    vf5 = c.quad(o0);
+                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                    c.putQuad(o6, vf4);
+                    t9 = o6;
+                }
+                {
+                    vf4 = c.quad(t9);
+                    c.putQuad(o5, vf4);
                 }
             }
-        }
-        out_4 = sp;
-        a_4 = (self + 0x50u);
-        by_3 = rate;
-        t_4 = (sp + 0x10u);
-        {
-            vf4 = c.quad(a_4);
-            c.putQuad((t_4 + 0x10u), vf4);
-            vf4 = c.quad((t_4 + 0x10u));
-            g6 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(by_3)));
-            vf5 = hold(_mm_castsi128_ps(g6));
-            vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-            c.putQuad((t_4 + 0x10u), vf4);
-            t7 = (t_4 + 0x10u);
-            vf4 = c.quad(t7);
-            c.putQuad(t_4, vf4);
-            d_4 = out_4;
-            s_4 = t_4;
             {
-                if (d_4 != s_4)
+                if (t10 != o5)
                 {
-                    c.putF(d_4, c.f32(s_4));
-                    c.putF((d_4 + 0x4u), c.f32((s_4 + 0x4u)));
-                    c.putF((d_4 + 0x8u), c.f32((s_4 + 0x8u)));
+                    c.putF(t10, c.f32(o5));
+                    c.putF((t10 + 0x4u), c.f32((o5 + 0x4u)));
+                    c.putF((t10 + 0x8u), c.f32((o5 + 0x8u)));
                 }
+                t11 = t10;
+            }
+        }
+        a_4 = (self + 0x50u);
+        rate_4 = rate;
+        {
+            self_5 = a_4;
+            s_7 = rate_4;
+            {
+                {
+                    vf4 = c.quad(self_5);
+                    c.putQuad(o8, vf4);
+                }
+                s_8 = s_7;
+                {
+                    s_9 = s_8;
+                    {
+                        vf4 = c.quad(o8);
+                        g13 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s_9)));
+                        vf5 = hold(_mm_castsi128_ps(g13));
+                        vf4 = blend<7>(vf4, PS2_VMUL(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+                        c.putQuad(o8, vf4);
+                    }
+                    t12 = o8;
+                }
+                {
+                    vf4 = c.quad(t12);
+                    c.putQuad(o7, vf4);
+                }
+            }
+            {
+                if (o0 != o7)
+                {
+                    c.putF(o0, c.f32(o7));
+                    c.putF((o0 + 0x4u), c.f32((o7 + 0x4u)));
+                    c.putF((o0 + 0x8u), c.f32((o7 + 0x8u)));
+                }
+                t14 = o0;
             }
         }
         if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 16) != 0)
         {
             if (flt(0.0f, c.f32((self + 0xF4u))))
             {
-                if (flt((fadd(c.f32((c.u32((self + 0x40u)) + 0x4u)), c.f32((sp + 0x4u)))), c.f32((self + 0xB4u))))
+                if (flt((fadd(c.f32((c.u32((self + 0x40u)) + 0x4u)), c.f32((o0 + 0x4u)))), c.f32((self + 0xB4u))))
                 {
-                    if (((!((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) != 0)) && (c.u32((self + 0x8u)) != 0x0u)))
                     {
-                        self_2 = self;
-                        by_4 = sp;
-                        t_5 = (sp + 0x10u);
+                        if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) == 0)
                         {
-                            out_5 = c.u32((self_2 + 0x40u));
-                            a_5 = c.u32((self_2 + 0x40u));
-                            b_2 = by_4;
-                            t_6 = t_5;
+                            if (c.u32((self + 0x8u)) != 0)
                             {
-                                vf4 = c.quad(a_5);
-                                c.putQuad((t_6 + 0x10u), vf4);
-                                vf4 = c.quad((t_6 + 0x10u));
-                                vf5 = c.quad(b_2);
-                                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                                c.putQuad((t_6 + 0x10u), vf4);
-                                t8 = (t_6 + 0x10u);
-                                vf4 = c.quad(t8);
-                                c.putQuad(t_6, vf4);
-                                d_5 = out_5;
-                                s_5 = t_6;
+                                a_5 = c.u32((self + 0x40u));
+                                dst_3 = c.u32((self + 0x40u));
                                 {
-                                    if (d_5 != s_5)
+                                    t16 = dst_3;
+                                    self_6 = a_5;
                                     {
-                                        c.putF(d_5, c.f32(s_5));
-                                        c.putF((d_5 + 0x4u), c.f32((s_5 + 0x4u)));
-                                        c.putF((d_5 + 0x8u), c.f32((s_5 + 0x8u)));
-                                    }
-                                }
-                            }
-                            i = 0u;
-                            once0 = 0u;
-                            for (;;)
-                            {
-                                if (!(i < 8u)) break;
-                                if (once0 != 0u) c.loop();
-                                once0 = 1u;
-                                {
-                                    part = c.u32(((self_2 + i * 4u) + 0xCu));
-                                    if (part != 0x0u)
-                                    {
-                                        out_6 = c.u32((part + 0xF0u));
-                                        a_6 = c.u32((part + 0xF0u));
-                                        b_3 = by_4;
-                                        t_7 = t_5;
                                         {
-                                            vf4 = c.quad(a_6);
-                                            c.putQuad((t_7 + 0x10u), vf4);
-                                            vf4 = c.quad((t_7 + 0x10u));
-                                            vf5 = c.quad(b_3);
+                                            vf4 = c.quad(self_6);
+                                            c.putQuad(o10, vf4);
+                                        }
+                                        {
+                                            vf4 = c.quad(o10);
+                                            vf5 = c.quad(o0);
                                             vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                                            c.putQuad((t_7 + 0x10u), vf4);
-                                            t9 = (t_7 + 0x10u);
-                                            vf4 = c.quad(t9);
-                                            c.putQuad(t_7, vf4);
-                                            d_6 = out_6;
-                                            s_6 = t_7;
-                                            {
-                                                if (d_6 != s_6)
-                                                {
-                                                    c.putF(d_6, c.f32(s_6));
-                                                    c.putF((d_6 + 0x4u), c.f32((s_6 + 0x4u)));
-                                                    c.putF((d_6 + 0x8u), c.f32((s_6 + 0x8u)));
-                                                }
-                                            }
+                                            c.putQuad(o10, vf4);
+                                            t15 = o10;
                                         }
-                                        part_2 = c.u32(((self_2 + i * 4u) + 0xCu));
                                         {
-                                            obj = part_2;
-                                            lo = 256;
-                                            hi = 511;
+                                            vf4 = c.quad(t15);
+                                            c.putQuad(o9, vf4);
+                                        }
+                                    }
+                                    {
+                                        if (t16 != o9)
+                                        {
+                                            c.putF(t16, c.f32(o9));
+                                            c.putF((t16 + 0x4u), c.f32((o9 + 0x4u)));
+                                            c.putF((t16 + 0x8u), c.f32((o9 + 0x8u)));
+                                        }
+                                        t17 = t16;
+                                    }
+                                }
+                                i = 0u;
+                                once0 = 0u;
+                                for (;;)
+                                {
+                                    if (!(i < 8u)) break;
+                                    if (once0 != 0u) c.loop();
+                                    once0 = 1u;
+                                    {
+                                        if (c.u32(((self + i * 4u) + 0xCu)) != 0)
+                                        {
+                                            a_6 = c.u32((c.u32(((self + i * 4u) + 0xCu)) + 0xF0u));
+                                            dst_4 = c.u32((c.u32(((self + i * 4u) + 0xCu)) + 0xF0u));
                                             {
-                                                id = static_cast<int32_t>(c.u16((obj + 0x2FEu)));
-                                                in = INT64_C(0);
-                                                if (id >= lo)
+                                                t19 = dst_4;
+                                                self_7 = a_6;
                                                 {
-                                                    below = static_cast<int32_t>(id < hi);
-                                                    in = static_cast<int64_t>(below);
-                                                }
-                                                t10 = in;
-                                                goto end16;
-                                            }
-                                        end16:;
-                                            t12 = (t10 & INT64_C(255)) != 0;
-                                            if (t12 == 0)
-                                            {
-                                                obj_2 = part_2;
-                                                lo_2 = 512;
-                                                hi_2 = 768;
-                                                {
-                                                    id_2 = static_cast<int32_t>(c.u16((obj_2 + 0x2FEu)));
-                                                    in_2 = INT64_C(0);
-                                                    if (id_2 >= lo_2)
                                                     {
-                                                        below_2 = static_cast<int32_t>(id_2 < hi_2);
-                                                        in_2 = static_cast<int64_t>(below_2);
+                                                        vf4 = c.quad(self_7);
+                                                        c.putQuad(o12, vf4);
                                                     }
-                                                    t11 = in_2;
-                                                    goto end17;
-                                                }
-                                            end17:;
-                                                t12 = (t11 & INT64_C(255)) != 0;
-                                            }
-                                            t14 = (t12 != 0);
-                                            if (t14 == 0)
-                                            {
-                                                obj_3 = part_2;
-                                                lo_3 = 768;
-                                                hi_3 = 1280;
-                                                {
-                                                    id_3 = static_cast<int32_t>(c.u16((obj_3 + 0x2FEu)));
-                                                    in_3 = INT64_C(0);
-                                                    if (id_3 >= lo_3)
                                                     {
-                                                        below_3 = static_cast<int32_t>(id_3 < hi_3);
-                                                        in_3 = static_cast<int64_t>(below_3);
+                                                        vf4 = c.quad(o12);
+                                                        vf5 = c.quad(o0);
+                                                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                                        c.putQuad(o12, vf4);
+                                                        t18 = o12;
                                                     }
-                                                    t13 = in_3;
-                                                    goto end18;
-                                                }
-                                            end18:;
-                                                t14 = (t13 & INT64_C(255)) != 0;
-                                            }
-                                            t16 = (t14 != 0);
-                                            if (t16 == 0)
-                                            {
-                                                obj_4 = part_2;
-                                                lo_4 = 1280;
-                                                hi_4 = 1536;
-                                                {
-                                                    id_4 = static_cast<int32_t>(c.u16((obj_4 + 0x2FEu)));
-                                                    in_4 = INT64_C(0);
-                                                    if (id_4 >= lo_4)
                                                     {
-                                                        below_4 = static_cast<int32_t>(id_4 < hi_4);
-                                                        in_4 = static_cast<int64_t>(below_4);
+                                                        vf4 = c.quad(t18);
+                                                        c.putQuad(o11, vf4);
                                                     }
-                                                    t15 = in_4;
-                                                    goto end19;
                                                 }
-                                            end19:;
-                                                t16 = (t15 & INT64_C(255)) != 0;
+                                                {
+                                                    if (t19 != o11)
+                                                    {
+                                                        c.putF(t19, c.f32(o11));
+                                                        c.putF((t19 + 0x4u), c.f32((o11 + 0x4u)));
+                                                        c.putF((t19 + 0x8u), c.f32((o11 + 0x8u)));
+                                                    }
+                                                    t20 = t19;
+                                                }
                                             }
-                                            if ((t16 != 0))
+                                            pObj = c.u32(((self + i * 4u) + 0xCu));
                                             {
-                                                c.callAt(c.u32((c.u32((part_2 + 0x214u)) + 0x74u)), 0x1C62CCu, {I((part_2 + static_cast<uint32_t>(static_cast<int32_t>(c.s16((c.u32((part_2 + 0x214u)) + 0x70u)))))), I(c.u32((part_2 + 0xF0u)))});
+                                                id = static_cast<int32_t>(c.u16((pObj + 0x2FEu)));
+                                                result_ = 0;
+                                                id_2 = id;
+                                                {
+                                                    t22 = static_cast<uint8_t>(((id_2 >= 256) && (id_2 < 511)));
+                                                }
+                                                t24 = t22 != 0;
+                                                if (t24 == 0)
+                                                {
+                                                    id_3 = id;
+                                                    {
+                                                        t23 = static_cast<uint8_t>(((id_3 >= 512) && (id_3 < 768)));
+                                                    }
+                                                    t24 = t23 != 0;
+                                                }
+                                                t26 = (t24 != 0);
+                                                if (t26 == 0)
+                                                {
+                                                    id_4 = id;
+                                                    {
+                                                        t25 = static_cast<uint8_t>(((id_4 >= 768) && (id_4 < 1280)));
+                                                    }
+                                                    t26 = t25 != 0;
+                                                }
+                                                t28 = (t26 != 0);
+                                                if (t28 == 0)
+                                                {
+                                                    id_5 = id;
+                                                    {
+                                                        t27 = static_cast<uint8_t>(((id_5 >= 1280) && (id_5 < 1536)));
+                                                    }
+                                                    t28 = t27 != 0;
+                                                }
+                                                if ((t28 != 0))
+                                                {
+                                                    result_ = 1;
+                                                }
+                                                t21 = result_;
+                                            }
+                                            if (t21 == 1)
+                                            {
+                                                t29 = c.u32(((self + i * 4u) + 0xCu));
+                                                t30 = c.u32((t29 + 0x214u)); // the table of cGameObj
+                                                c.callAt(c.u32((t30 + 0x74u)), 0x1C62CCu, {I(t29 + static_cast<uint32_t>(c.s16((t30 + 0x70u)))), I(c.u32((c.u32(((self + i * 4u) + 0xCu)) + 0xF0u)))}); // setPos__8cGameObjRC4cVec
                                             }
                                         }
                                     }
+                                    i = i + 1u;
                                 }
-                                i = i + 1u;
                             }
                         }
                     }
@@ -6494,160 +6684,138 @@ bool f1C5F48(Env &env, R5900Context *ctx)
             }
             else
             {
-                if (flt(c.f32((self + 0xB4u)), (fadd(c.f32((c.u32((self + 0x40u)) + 0x4u)), c.f32((sp + 0x4u))))))
+                if (flt(c.f32((self + 0xB4u)), (fadd(c.f32((c.u32((self + 0x40u)) + 0x4u)), c.f32((o0 + 0x4u))))))
                 {
-                    if (((!((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) != 0)) && (c.u32((self + 0x8u)) != 0x0u)))
                     {
-                        self_3 = self;
-                        by_5 = sp;
-                        t_8 = (sp + 0x10u);
+                        if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) == 0)
                         {
-                            out_7 = c.u32((self_3 + 0x40u));
-                            a_7 = c.u32((self_3 + 0x40u));
-                            b_4 = by_5;
-                            t_9 = t_8;
+                            if (c.u32((self + 0x8u)) != 0)
                             {
-                                vf4 = c.quad(a_7);
-                                c.putQuad((t_9 + 0x10u), vf4);
-                                vf4 = c.quad((t_9 + 0x10u));
-                                vf5 = c.quad(b_4);
-                                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                                c.putQuad((t_9 + 0x10u), vf4);
-                                t17 = (t_9 + 0x10u);
-                                vf4 = c.quad(t17);
-                                c.putQuad(t_9, vf4);
-                                d_7 = out_7;
-                                s_7 = t_9;
+                                a_7 = c.u32((self + 0x40u));
+                                dst_5 = c.u32((self + 0x40u));
                                 {
-                                    if (d_7 != s_7)
+                                    t32 = dst_5;
+                                    self_8 = a_7;
                                     {
-                                        c.putF(d_7, c.f32(s_7));
-                                        c.putF((d_7 + 0x4u), c.f32((s_7 + 0x4u)));
-                                        c.putF((d_7 + 0x8u), c.f32((s_7 + 0x8u)));
-                                    }
-                                }
-                            }
-                            i_2 = 0u;
-                            once1 = 0u;
-                            for (;;)
-                            {
-                                if (!(i_2 < 8u)) break;
-                                if (once1 != 0u) c.loop();
-                                once1 = 1u;
-                                {
-                                    part_3 = c.u32(((self_3 + i_2 * 4u) + 0xCu));
-                                    if (part_3 != 0x0u)
-                                    {
-                                        out_8 = c.u32((part_3 + 0xF0u));
-                                        a_8 = c.u32((part_3 + 0xF0u));
-                                        b_5 = by_5;
-                                        t_10 = t_8;
                                         {
-                                            vf4 = c.quad(a_8);
-                                            c.putQuad((t_10 + 0x10u), vf4);
-                                            vf4 = c.quad((t_10 + 0x10u));
-                                            vf5 = c.quad(b_5);
+                                            vf4 = c.quad(self_8);
+                                            c.putQuad(o14, vf4);
+                                        }
+                                        {
+                                            vf4 = c.quad(o14);
+                                            vf5 = c.quad(o0);
                                             vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                                            c.putQuad((t_10 + 0x10u), vf4);
-                                            t18 = (t_10 + 0x10u);
-                                            vf4 = c.quad(t18);
-                                            c.putQuad(t_10, vf4);
-                                            d_8 = out_8;
-                                            s_8 = t_10;
-                                            {
-                                                if (d_8 != s_8)
-                                                {
-                                                    c.putF(d_8, c.f32(s_8));
-                                                    c.putF((d_8 + 0x4u), c.f32((s_8 + 0x4u)));
-                                                    c.putF((d_8 + 0x8u), c.f32((s_8 + 0x8u)));
-                                                }
-                                            }
+                                            c.putQuad(o14, vf4);
+                                            t31 = o14;
                                         }
-                                        part_4 = c.u32(((self_3 + i_2 * 4u) + 0xCu));
                                         {
-                                            obj_5 = part_4;
-                                            lo_5 = 256;
-                                            hi_5 = 511;
+                                            vf4 = c.quad(t31);
+                                            c.putQuad(o13, vf4);
+                                        }
+                                    }
+                                    {
+                                        if (t32 != o13)
+                                        {
+                                            c.putF(t32, c.f32(o13));
+                                            c.putF((t32 + 0x4u), c.f32((o13 + 0x4u)));
+                                            c.putF((t32 + 0x8u), c.f32((o13 + 0x8u)));
+                                        }
+                                        t33 = t32;
+                                    }
+                                }
+                                i_2 = 0u;
+                                once1 = 0u;
+                                for (;;)
+                                {
+                                    if (!(i_2 < 8u)) break;
+                                    if (once1 != 0u) c.loop();
+                                    once1 = 1u;
+                                    {
+                                        if (c.u32(((self + i_2 * 4u) + 0xCu)) != 0)
+                                        {
+                                            a_8 = c.u32((c.u32(((self + i_2 * 4u) + 0xCu)) + 0xF0u));
+                                            dst_6 = c.u32((c.u32(((self + i_2 * 4u) + 0xCu)) + 0xF0u));
                                             {
-                                                id_5 = static_cast<int32_t>(c.u16((obj_5 + 0x2FEu)));
-                                                in_5 = INT64_C(0);
-                                                if (id_5 >= lo_5)
+                                                t35 = dst_6;
+                                                self_9 = a_8;
                                                 {
-                                                    below_5 = static_cast<int32_t>(id_5 < hi_5);
-                                                    in_5 = static_cast<int64_t>(below_5);
-                                                }
-                                                t19 = in_5;
-                                                goto end27;
-                                            }
-                                        end27:;
-                                            t21 = (t19 & INT64_C(255)) != 0;
-                                            if (t21 == 0)
-                                            {
-                                                obj_6 = part_4;
-                                                lo_6 = 512;
-                                                hi_6 = 768;
-                                                {
-                                                    id_6 = static_cast<int32_t>(c.u16((obj_6 + 0x2FEu)));
-                                                    in_6 = INT64_C(0);
-                                                    if (id_6 >= lo_6)
                                                     {
-                                                        below_6 = static_cast<int32_t>(id_6 < hi_6);
-                                                        in_6 = static_cast<int64_t>(below_6);
+                                                        vf4 = c.quad(self_9);
+                                                        c.putQuad(o16, vf4);
                                                     }
-                                                    t20 = in_6;
-                                                    goto end28;
-                                                }
-                                            end28:;
-                                                t21 = (t20 & INT64_C(255)) != 0;
-                                            }
-                                            t23 = (t21 != 0);
-                                            if (t23 == 0)
-                                            {
-                                                obj_7 = part_4;
-                                                lo_7 = 768;
-                                                hi_7 = 1280;
-                                                {
-                                                    id_7 = static_cast<int32_t>(c.u16((obj_7 + 0x2FEu)));
-                                                    in_7 = INT64_C(0);
-                                                    if (id_7 >= lo_7)
                                                     {
-                                                        below_7 = static_cast<int32_t>(id_7 < hi_7);
-                                                        in_7 = static_cast<int64_t>(below_7);
+                                                        vf4 = c.quad(o16);
+                                                        vf5 = c.quad(o0);
+                                                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                                        c.putQuad(o16, vf4);
+                                                        t34 = o16;
                                                     }
-                                                    t22 = in_7;
-                                                    goto end29;
-                                                }
-                                            end29:;
-                                                t23 = (t22 & INT64_C(255)) != 0;
-                                            }
-                                            t25 = (t23 != 0);
-                                            if (t25 == 0)
-                                            {
-                                                obj_8 = part_4;
-                                                lo_8 = 1280;
-                                                hi_8 = 1536;
-                                                {
-                                                    id_8 = static_cast<int32_t>(c.u16((obj_8 + 0x2FEu)));
-                                                    in_8 = INT64_C(0);
-                                                    if (id_8 >= lo_8)
                                                     {
-                                                        below_8 = static_cast<int32_t>(id_8 < hi_8);
-                                                        in_8 = static_cast<int64_t>(below_8);
+                                                        vf4 = c.quad(t34);
+                                                        c.putQuad(o15, vf4);
                                                     }
-                                                    t24 = in_8;
-                                                    goto end30;
                                                 }
-                                            end30:;
-                                                t25 = (t24 & INT64_C(255)) != 0;
+                                                {
+                                                    if (t35 != o15)
+                                                    {
+                                                        c.putF(t35, c.f32(o15));
+                                                        c.putF((t35 + 0x4u), c.f32((o15 + 0x4u)));
+                                                        c.putF((t35 + 0x8u), c.f32((o15 + 0x8u)));
+                                                    }
+                                                    t36 = t35;
+                                                }
                                             }
-                                            if ((t25 != 0))
+                                            pObj_2 = c.u32(((self + i_2 * 4u) + 0xCu));
                                             {
-                                                c.callAt(c.u32((c.u32((part_4 + 0x214u)) + 0x74u)), 0x1C645Cu, {I((part_4 + static_cast<uint32_t>(static_cast<int32_t>(c.s16((c.u32((part_4 + 0x214u)) + 0x70u)))))), I(c.u32((part_4 + 0xF0u)))});
+                                                id_6 = static_cast<int32_t>(c.u16((pObj_2 + 0x2FEu)));
+                                                result__2 = 0;
+                                                id_7 = id_6;
+                                                {
+                                                    t38 = static_cast<uint8_t>(((id_7 >= 256) && (id_7 < 511)));
+                                                }
+                                                t40 = t38 != 0;
+                                                if (t40 == 0)
+                                                {
+                                                    id_8 = id_6;
+                                                    {
+                                                        t39 = static_cast<uint8_t>(((id_8 >= 512) && (id_8 < 768)));
+                                                    }
+                                                    t40 = t39 != 0;
+                                                }
+                                                t42 = (t40 != 0);
+                                                if (t42 == 0)
+                                                {
+                                                    id_9 = id_6;
+                                                    {
+                                                        t41 = static_cast<uint8_t>(((id_9 >= 768) && (id_9 < 1280)));
+                                                    }
+                                                    t42 = t41 != 0;
+                                                }
+                                                t44 = (t42 != 0);
+                                                if (t44 == 0)
+                                                {
+                                                    id_10 = id_6;
+                                                    {
+                                                        t43 = static_cast<uint8_t>(((id_10 >= 1280) && (id_10 < 1536)));
+                                                    }
+                                                    t44 = t43 != 0;
+                                                }
+                                                if ((t44 != 0))
+                                                {
+                                                    result__2 = 1;
+                                                }
+                                                t37 = result__2;
+                                            }
+                                            if (t37 == 1)
+                                            {
+                                                t45 = c.u32(((self + i_2 * 4u) + 0xCu));
+                                                t46 = c.u32((t45 + 0x214u)); // the table of cGameObj
+                                                c.callAt(c.u32((t46 + 0x74u)), 0x1C645Cu, {I(t45 + static_cast<uint32_t>(c.s16((t46 + 0x70u)))), I(c.u32((c.u32(((self + i_2 * 4u) + 0xCu)) + 0xF0u)))}); // setPos__8cGameObjRC4cVec
                                             }
                                         }
                                     }
+                                    i_2 = i_2 + 1u;
                                 }
-                                i_2 = i_2 + 1u;
                             }
                         }
                     }
@@ -6655,174 +6823,164 @@ bool f1C5F48(Env &env, R5900Context *ctx)
                     goto done;
                 }
             }
-            d_9 = sp;
-            s_9 = (self + 0x50u);
+            o = (self + 0x50u);
             {
-                if (d_9 != s_9)
+                if (o0 != o)
                 {
-                    c.putF(d_9, c.f32(s_9));
-                    c.putF((d_9 + 0x4u), c.f32((s_9 + 0x4u)));
-                    c.putF((d_9 + 0x8u), c.f32((s_9 + 0x8u)));
+                    c.putF(o0, c.f32(o));
+                    c.putF((o0 + 0x4u), c.f32((o + 0x4u)));
+                    c.putF((o0 + 0x8u), c.f32((o + 0x8u)));
                 }
+                t47 = o0;
             }
-            c.putF((sp + 0x4u), fsub(c.f32((sp + 0x4u)), (fsub((fadd(c.f32((c.u32((self + 0x40u)) + 0x4u)), c.f32((self + 0x54u)))), c.f32((self + 0xB4u))))));
-            if (((!((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) != 0)) && (c.u32((self + 0x8u)) != 0x0u)))
+            c.putF((o0 + 0x4u), fsub(c.f32((o0 + 0x4u)), (fsub((fadd(c.f32((c.u32((self + 0x40u)) + 0x4u)), c.f32((self + 0x54u)))), c.f32((self + 0xB4u))))));
             {
-                self_4 = self;
-                by_6 = sp;
-                t_11 = (sp + 0x10u);
+                if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) == 0)
                 {
-                    out_9 = c.u32((self_4 + 0x40u));
-                    a_9 = c.u32((self_4 + 0x40u));
-                    b_6 = by_6;
-                    t_12 = t_11;
+                    if (c.u32((self + 0x8u)) != 0)
                     {
-                        vf4 = c.quad(a_9);
-                        c.putQuad((t_12 + 0x10u), vf4);
-                        vf4 = c.quad((t_12 + 0x10u));
-                        vf5 = c.quad(b_6);
-                        vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                        c.putQuad((t_12 + 0x10u), vf4);
-                        t26 = (t_12 + 0x10u);
-                        vf4 = c.quad(t26);
-                        c.putQuad(t_12, vf4);
-                        d_10 = out_9;
-                        s_10 = t_12;
+                        a_9 = c.u32((self + 0x40u));
+                        dst_7 = c.u32((self + 0x40u));
                         {
-                            if (d_10 != s_10)
+                            t49 = dst_7;
+                            self_10 = a_9;
                             {
-                                c.putF(d_10, c.f32(s_10));
-                                c.putF((d_10 + 0x4u), c.f32((s_10 + 0x4u)));
-                                c.putF((d_10 + 0x8u), c.f32((s_10 + 0x8u)));
-                            }
-                        }
-                    }
-                    i_3 = 0u;
-                    once2 = 0u;
-                    for (;;)
-                    {
-                        if (!(i_3 < 8u)) break;
-                        if (once2 != 0u) c.loop();
-                        once2 = 1u;
-                        {
-                            part_5 = c.u32(((self_4 + i_3 * 4u) + 0xCu));
-                            if (part_5 != 0x0u)
-                            {
-                                out_10 = c.u32((part_5 + 0xF0u));
-                                a_10 = c.u32((part_5 + 0xF0u));
-                                b_7 = by_6;
-                                t_13 = t_11;
                                 {
-                                    vf4 = c.quad(a_10);
-                                    c.putQuad((t_13 + 0x10u), vf4);
-                                    vf4 = c.quad((t_13 + 0x10u));
-                                    vf5 = c.quad(b_7);
+                                    vf4 = c.quad(self_10);
+                                    c.putQuad(o18, vf4);
+                                }
+                                {
+                                    vf4 = c.quad(o18);
+                                    vf5 = c.quad(o0);
                                     vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                                    c.putQuad((t_13 + 0x10u), vf4);
-                                    t27 = (t_13 + 0x10u);
-                                    vf4 = c.quad(t27);
-                                    c.putQuad(t_13, vf4);
-                                    d_11 = out_10;
-                                    s_11 = t_13;
-                                    {
-                                        if (d_11 != s_11)
-                                        {
-                                            c.putF(d_11, c.f32(s_11));
-                                            c.putF((d_11 + 0x4u), c.f32((s_11 + 0x4u)));
-                                            c.putF((d_11 + 0x8u), c.f32((s_11 + 0x8u)));
-                                        }
-                                    }
+                                    c.putQuad(o18, vf4);
+                                    t48 = o18;
                                 }
-                                part_6 = c.u32(((self_4 + i_3 * 4u) + 0xCu));
                                 {
-                                    obj_9 = part_6;
-                                    lo_9 = 256;
-                                    hi_9 = 511;
+                                    vf4 = c.quad(t48);
+                                    c.putQuad(o17, vf4);
+                                }
+                            }
+                            {
+                                if (t49 != o17)
+                                {
+                                    c.putF(t49, c.f32(o17));
+                                    c.putF((t49 + 0x4u), c.f32((o17 + 0x4u)));
+                                    c.putF((t49 + 0x8u), c.f32((o17 + 0x8u)));
+                                }
+                                t50 = t49;
+                            }
+                        }
+                        i_3 = 0u;
+                        once2 = 0u;
+                        for (;;)
+                        {
+                            if (!(i_3 < 8u)) break;
+                            if (once2 != 0u) c.loop();
+                            once2 = 1u;
+                            {
+                                if (c.u32(((self + i_3 * 4u) + 0xCu)) != 0)
+                                {
+                                    a_10 = c.u32((c.u32(((self + i_3 * 4u) + 0xCu)) + 0xF0u));
+                                    dst_8 = c.u32((c.u32(((self + i_3 * 4u) + 0xCu)) + 0xF0u));
                                     {
-                                        id_9 = static_cast<int32_t>(c.u16((obj_9 + 0x2FEu)));
-                                        in_9 = INT64_C(0);
-                                        if (id_9 >= lo_9)
+                                        t52 = dst_8;
+                                        self_11 = a_10;
                                         {
-                                            below_9 = static_cast<int32_t>(id_9 < hi_9);
-                                            in_9 = static_cast<int64_t>(below_9);
-                                        }
-                                        t28 = in_9;
-                                        goto end39;
-                                    }
-                                end39:;
-                                    t30 = (t28 & INT64_C(255)) != 0;
-                                    if (t30 == 0)
-                                    {
-                                        obj_10 = part_6;
-                                        lo_10 = 512;
-                                        hi_10 = 768;
-                                        {
-                                            id_10 = static_cast<int32_t>(c.u16((obj_10 + 0x2FEu)));
-                                            in_10 = INT64_C(0);
-                                            if (id_10 >= lo_10)
                                             {
-                                                below_10 = static_cast<int32_t>(id_10 < hi_10);
-                                                in_10 = static_cast<int64_t>(below_10);
+                                                vf4 = c.quad(self_11);
+                                                c.putQuad(o20, vf4);
                                             }
-                                            t29 = in_10;
-                                            goto end40;
-                                        }
-                                    end40:;
-                                        t30 = (t29 & INT64_C(255)) != 0;
-                                    }
-                                    t32 = (t30 != 0);
-                                    if (t32 == 0)
-                                    {
-                                        obj_11 = part_6;
-                                        lo_11 = 768;
-                                        hi_11 = 1280;
-                                        {
-                                            id_11 = static_cast<int32_t>(c.u16((obj_11 + 0x2FEu)));
-                                            in_11 = INT64_C(0);
-                                            if (id_11 >= lo_11)
                                             {
-                                                below_11 = static_cast<int32_t>(id_11 < hi_11);
-                                                in_11 = static_cast<int64_t>(below_11);
+                                                vf4 = c.quad(o20);
+                                                vf5 = c.quad(o0);
+                                                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                                c.putQuad(o20, vf4);
+                                                t51 = o20;
                                             }
-                                            t31 = in_11;
-                                            goto end41;
-                                        }
-                                    end41:;
-                                        t32 = (t31 & INT64_C(255)) != 0;
-                                    }
-                                    t34 = (t32 != 0);
-                                    if (t34 == 0)
-                                    {
-                                        obj_12 = part_6;
-                                        lo_12 = 1280;
-                                        hi_12 = 1536;
-                                        {
-                                            id_12 = static_cast<int32_t>(c.u16((obj_12 + 0x2FEu)));
-                                            in_12 = INT64_C(0);
-                                            if (id_12 >= lo_12)
                                             {
-                                                below_12 = static_cast<int32_t>(id_12 < hi_12);
-                                                in_12 = static_cast<int64_t>(below_12);
+                                                vf4 = c.quad(t51);
+                                                c.putQuad(o19, vf4);
                                             }
-                                            t33 = in_12;
-                                            goto end42;
                                         }
-                                    end42:;
-                                        t34 = (t33 & INT64_C(255)) != 0;
+                                        {
+                                            if (t52 != o19)
+                                            {
+                                                c.putF(t52, c.f32(o19));
+                                                c.putF((t52 + 0x4u), c.f32((o19 + 0x4u)));
+                                                c.putF((t52 + 0x8u), c.f32((o19 + 0x8u)));
+                                            }
+                                            t53 = t52;
+                                        }
                                     }
-                                    if ((t34 != 0))
+                                    pObj_3 = c.u32(((self + i_3 * 4u) + 0xCu));
                                     {
-                                        c.callAt(c.u32((c.u32((part_6 + 0x214u)) + 0x74u)), 0x1C661Cu, {I((part_6 + static_cast<uint32_t>(static_cast<int32_t>(c.s16((c.u32((part_6 + 0x214u)) + 0x70u)))))), I(c.u32((part_6 + 0xF0u)))});
+                                        id_11 = static_cast<int32_t>(c.u16((pObj_3 + 0x2FEu)));
+                                        result__3 = 0;
+                                        id_12 = id_11;
+                                        {
+                                            t55 = static_cast<uint8_t>(((id_12 >= 256) && (id_12 < 511)));
+                                        }
+                                        t57 = t55 != 0;
+                                        if (t57 == 0)
+                                        {
+                                            id_13 = id_11;
+                                            {
+                                                t56 = static_cast<uint8_t>(((id_13 >= 512) && (id_13 < 768)));
+                                            }
+                                            t57 = t56 != 0;
+                                        }
+                                        t59 = (t57 != 0);
+                                        if (t59 == 0)
+                                        {
+                                            id_14 = id_11;
+                                            {
+                                                t58 = static_cast<uint8_t>(((id_14 >= 768) && (id_14 < 1280)));
+                                            }
+                                            t59 = t58 != 0;
+                                        }
+                                        t61 = (t59 != 0);
+                                        if (t61 == 0)
+                                        {
+                                            id_15 = id_11;
+                                            {
+                                                t60 = static_cast<uint8_t>(((id_15 >= 1280) && (id_15 < 1536)));
+                                            }
+                                            t61 = t60 != 0;
+                                        }
+                                        if ((t61 != 0))
+                                        {
+                                            result__3 = 1;
+                                        }
+                                        t54 = result__3;
+                                    }
+                                    if (t54 == 1)
+                                    {
+                                        t62 = c.u32(((self + i_3 * 4u) + 0xCu));
+                                        t63 = c.u32((t62 + 0x214u)); // the table of cGameObj
+                                        c.callAt(c.u32((t63 + 0x74u)), 0x1C661Cu, {I(t62 + static_cast<uint32_t>(c.s16((t63 + 0x70u)))), I(c.u32((c.u32(((self + i_3 * 4u) + 0xCu)) + 0xF0u)))}); // setPos__8cGameObjRC4cVec
                                     }
                                 }
                             }
+                            i_3 = i_3 + 1u;
                         }
-                        i_3 = i_3 + 1u;
                     }
                 }
             }
             c.putF((self + 0x54u), fmul(c.f32((self + 0x54u)), fneg(c.f32((self + 0x154u)))));
-            if (flt(fabsF(c.f32((self + 0xF4u))), fabsF(c.f32((self + 0x54u)))))
+            x = c.f32((self + 0x54u));
+            {
+                t65 = fabsF(x);
+                r = t65;
+                t64 = r;
+            }
+            x_2 = c.f32((self + 0xF4u));
+            {
+                t67 = fabsF(x_2);
+                r_2 = t67;
+                t66 = r_2;
+            }
+            if (flt(t66, t64))
             {
                 result = 1;
                 goto done;
@@ -6832,185 +6990,167 @@ bool f1C5F48(Env &env, R5900Context *ctx)
         case 2:;
         if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 16) != 0)
         {
-            out_11 = sp;
             a_11 = c.u32((self + 0x40u));
-            b_8 = (self + 0xD0u);
-            t_14 = (sp + 0x10u);
+            b = (self + 0xD0u);
             {
-                c.putQuad((t_14 + 0x10u), vf0);
-                vf4 = c.quad(a_11);
-                vf5 = c.quad(b_8);
-                vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-                c.putQuad((t_14 + 0x10u), vf4);
-                t35 = (t_14 + 0x10u);
-                vf4 = c.quad(t35);
-                c.putQuad(t_14, vf4);
-                d_12 = out_11;
-                s_12 = t_14;
+                self_12 = a_11;
+                o_2 = b;
                 {
-                    if (d_12 != s_12)
                     {
-                        c.putF(d_12, c.f32(s_12));
-                        c.putF((d_12 + 0x4u), c.f32((s_12 + 0x4u)));
-                        c.putF((d_12 + 0x8u), c.f32((s_12 + 0x8u)));
+                        c.putQuad(o22, vf0);
                     }
+                    vf4 = c.quad(self_12);
+                    vf5 = c.quad(o_2);
+                    vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                    c.putQuad(o22, vf4);
+                    {
+                        vf4 = c.quad(o22);
+                        c.putQuad(o21, vf4);
+                    }
+                }
+                {
+                    if (o0 != o21)
+                    {
+                        c.putF(o0, c.f32(o21));
+                        c.putF((o0 + 0x4u), c.f32((o21 + 0x4u)));
+                        c.putF((o0 + 0x8u), c.f32((o21 + 0x8u)));
+                    }
+                    t68 = o0;
                 }
             }
-            c.putF((sp + 0x4u), (fsub(c.f32((self + 0xB4u)), c.f32((self + 0xD4u)))));
+            c.putF((o0 + 0x4u), (fsub(c.f32((self + 0xB4u)), c.f32((self + 0xD4u)))));
         }
-        c.call(0x1C7310u, 0x1C66D4u, {I(self)}); // func_001C7310
-        if (((!((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) != 0)) && (c.u32((self + 0x8u)) != 0x0u)))
+        c.call(0x1C7310u, 0x1C66D4u, {I(self)}); // setStartPos__6cOmSub
         {
-            self_5 = self;
-            by_7 = sp;
-            t_15 = (sp + 0x10u);
+            if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) == 0)
             {
-                out_12 = c.u32((self_5 + 0x40u));
-                a_12 = c.u32((self_5 + 0x40u));
-                b_9 = by_7;
-                t_16 = t_15;
+                if (c.u32((self + 0x8u)) != 0)
                 {
-                    vf4 = c.quad(a_12);
-                    c.putQuad((t_16 + 0x10u), vf4);
-                    vf4 = c.quad((t_16 + 0x10u));
-                    vf5 = c.quad(b_9);
-                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                    c.putQuad((t_16 + 0x10u), vf4);
-                    t36 = (t_16 + 0x10u);
-                    vf4 = c.quad(t36);
-                    c.putQuad(t_16, vf4);
-                    d_13 = out_12;
-                    s_13 = t_16;
+                    a_12 = c.u32((self + 0x40u));
+                    dst_9 = c.u32((self + 0x40u));
                     {
-                        if (d_13 != s_13)
+                        t70 = dst_9;
+                        self_13 = a_12;
                         {
-                            c.putF(d_13, c.f32(s_13));
-                            c.putF((d_13 + 0x4u), c.f32((s_13 + 0x4u)));
-                            c.putF((d_13 + 0x8u), c.f32((s_13 + 0x8u)));
-                        }
-                    }
-                }
-                i_4 = 0u;
-                once3 = 0u;
-                for (;;)
-                {
-                    if (!(i_4 < 8u)) break;
-                    if (once3 != 0u) c.loop();
-                    once3 = 1u;
-                    {
-                        part_7 = c.u32(((self_5 + i_4 * 4u) + 0xCu));
-                        if (part_7 != 0x0u)
-                        {
-                            out_13 = c.u32((part_7 + 0xF0u));
-                            a_13 = c.u32((part_7 + 0xF0u));
-                            b_10 = by_7;
-                            t_17 = t_15;
                             {
-                                vf4 = c.quad(a_13);
-                                c.putQuad((t_17 + 0x10u), vf4);
-                                vf4 = c.quad((t_17 + 0x10u));
-                                vf5 = c.quad(b_10);
+                                vf4 = c.quad(self_13);
+                                c.putQuad(o24, vf4);
+                            }
+                            {
+                                vf4 = c.quad(o24);
+                                vf5 = c.quad(o0);
                                 vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                                c.putQuad((t_17 + 0x10u), vf4);
-                                t37 = (t_17 + 0x10u);
-                                vf4 = c.quad(t37);
-                                c.putQuad(t_17, vf4);
-                                d_14 = out_13;
-                                s_14 = t_17;
-                                {
-                                    if (d_14 != s_14)
-                                    {
-                                        c.putF(d_14, c.f32(s_14));
-                                        c.putF((d_14 + 0x4u), c.f32((s_14 + 0x4u)));
-                                        c.putF((d_14 + 0x8u), c.f32((s_14 + 0x8u)));
-                                    }
-                                }
+                                c.putQuad(o24, vf4);
+                                t69 = o24;
                             }
-                            part_8 = c.u32(((self_5 + i_4 * 4u) + 0xCu));
                             {
-                                obj_13 = part_8;
-                                lo_13 = 256;
-                                hi_13 = 511;
+                                vf4 = c.quad(t69);
+                                c.putQuad(o23, vf4);
+                            }
+                        }
+                        {
+                            if (t70 != o23)
+                            {
+                                c.putF(t70, c.f32(o23));
+                                c.putF((t70 + 0x4u), c.f32((o23 + 0x4u)));
+                                c.putF((t70 + 0x8u), c.f32((o23 + 0x8u)));
+                            }
+                            t71 = t70;
+                        }
+                    }
+                    i_4 = 0u;
+                    once3 = 0u;
+                    for (;;)
+                    {
+                        if (!(i_4 < 8u)) break;
+                        if (once3 != 0u) c.loop();
+                        once3 = 1u;
+                        {
+                            if (c.u32(((self + i_4 * 4u) + 0xCu)) != 0)
+                            {
+                                a_13 = c.u32((c.u32(((self + i_4 * 4u) + 0xCu)) + 0xF0u));
+                                dst_10 = c.u32((c.u32(((self + i_4 * 4u) + 0xCu)) + 0xF0u));
                                 {
-                                    id_13 = static_cast<int32_t>(c.u16((obj_13 + 0x2FEu)));
-                                    in_13 = INT64_C(0);
-                                    if (id_13 >= lo_13)
+                                    t73 = dst_10;
+                                    self_14 = a_13;
                                     {
-                                        below_13 = static_cast<int32_t>(id_13 < hi_13);
-                                        in_13 = static_cast<int64_t>(below_13);
-                                    }
-                                    t38 = in_13;
-                                    goto end52;
-                                }
-                            end52:;
-                                t40 = (t38 & INT64_C(255)) != 0;
-                                if (t40 == 0)
-                                {
-                                    obj_14 = part_8;
-                                    lo_14 = 512;
-                                    hi_14 = 768;
-                                    {
-                                        id_14 = static_cast<int32_t>(c.u16((obj_14 + 0x2FEu)));
-                                        in_14 = INT64_C(0);
-                                        if (id_14 >= lo_14)
                                         {
-                                            below_14 = static_cast<int32_t>(id_14 < hi_14);
-                                            in_14 = static_cast<int64_t>(below_14);
+                                            vf4 = c.quad(self_14);
+                                            c.putQuad(o26, vf4);
                                         }
-                                        t39 = in_14;
-                                        goto end53;
-                                    }
-                                end53:;
-                                    t40 = (t39 & INT64_C(255)) != 0;
-                                }
-                                t42 = (t40 != 0);
-                                if (t42 == 0)
-                                {
-                                    obj_15 = part_8;
-                                    lo_15 = 768;
-                                    hi_15 = 1280;
-                                    {
-                                        id_15 = static_cast<int32_t>(c.u16((obj_15 + 0x2FEu)));
-                                        in_15 = INT64_C(0);
-                                        if (id_15 >= lo_15)
                                         {
-                                            below_15 = static_cast<int32_t>(id_15 < hi_15);
-                                            in_15 = static_cast<int64_t>(below_15);
+                                            vf4 = c.quad(o26);
+                                            vf5 = c.quad(o0);
+                                            vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                            c.putQuad(o26, vf4);
+                                            t72 = o26;
                                         }
-                                        t41 = in_15;
-                                        goto end54;
-                                    }
-                                end54:;
-                                    t42 = (t41 & INT64_C(255)) != 0;
-                                }
-                                t44 = (t42 != 0);
-                                if (t44 == 0)
-                                {
-                                    obj_16 = part_8;
-                                    lo_16 = 1280;
-                                    hi_16 = 1536;
-                                    {
-                                        id_16 = static_cast<int32_t>(c.u16((obj_16 + 0x2FEu)));
-                                        in_16 = INT64_C(0);
-                                        if (id_16 >= lo_16)
                                         {
-                                            below_16 = static_cast<int32_t>(id_16 < hi_16);
-                                            in_16 = static_cast<int64_t>(below_16);
+                                            vf4 = c.quad(t72);
+                                            c.putQuad(o25, vf4);
                                         }
-                                        t43 = in_16;
-                                        goto end55;
                                     }
-                                end55:;
-                                    t44 = (t43 & INT64_C(255)) != 0;
+                                    {
+                                        if (t73 != o25)
+                                        {
+                                            c.putF(t73, c.f32(o25));
+                                            c.putF((t73 + 0x4u), c.f32((o25 + 0x4u)));
+                                            c.putF((t73 + 0x8u), c.f32((o25 + 0x8u)));
+                                        }
+                                        t74 = t73;
+                                    }
                                 }
-                                if ((t44 != 0))
+                                pObj_4 = c.u32(((self + i_4 * 4u) + 0xCu));
                                 {
-                                    c.callAt(c.u32((c.u32((part_8 + 0x214u)) + 0x74u)), 0x1C6844u, {I((part_8 + static_cast<uint32_t>(static_cast<int32_t>(c.s16((c.u32((part_8 + 0x214u)) + 0x70u)))))), I(c.u32((part_8 + 0xF0u)))});
+                                    id_16 = static_cast<int32_t>(c.u16((pObj_4 + 0x2FEu)));
+                                    result__4 = 0;
+                                    id_17 = id_16;
+                                    {
+                                        t76 = static_cast<uint8_t>(((id_17 >= 256) && (id_17 < 511)));
+                                    }
+                                    t78 = t76 != 0;
+                                    if (t78 == 0)
+                                    {
+                                        id_18 = id_16;
+                                        {
+                                            t77 = static_cast<uint8_t>(((id_18 >= 512) && (id_18 < 768)));
+                                        }
+                                        t78 = t77 != 0;
+                                    }
+                                    t80 = (t78 != 0);
+                                    if (t80 == 0)
+                                    {
+                                        id_19 = id_16;
+                                        {
+                                            t79 = static_cast<uint8_t>(((id_19 >= 768) && (id_19 < 1280)));
+                                        }
+                                        t80 = t79 != 0;
+                                    }
+                                    t82 = (t80 != 0);
+                                    if (t82 == 0)
+                                    {
+                                        id_20 = id_16;
+                                        {
+                                            t81 = static_cast<uint8_t>(((id_20 >= 1280) && (id_20 < 1536)));
+                                        }
+                                        t82 = t81 != 0;
+                                    }
+                                    if ((t82 != 0))
+                                    {
+                                        result__4 = 1;
+                                    }
+                                    t75 = result__4;
+                                }
+                                if (t75 == 1)
+                                {
+                                    t83 = c.u32(((self + i_4 * 4u) + 0xCu));
+                                    t84 = c.u32((t83 + 0x214u)); // the table of cGameObj
+                                    c.callAt(c.u32((t84 + 0x74u)), 0x1C6844u, {I(t83 + static_cast<uint32_t>(c.s16((t84 + 0x70u)))), I(c.u32((c.u32(((self + i_4 * 4u) + 0xCu)) + 0xF0u)))}); // setPos__8cGameObjRC4cVec
                                 }
                             }
                         }
+                        i_4 = i_4 + 1u;
                     }
-                    i_4 = i_4 + 1u;
                 }
             }
         }
@@ -7020,8 +7160,6 @@ bool f1C5F48(Env &env, R5900Context *ctx)
         goto done;
     }
     result = 1;
-    goto done;
-    c.noResult();
 done:
     c.setVf(4, vf4);
     c.setVf(5, vf5);
@@ -7986,7 +8124,7 @@ done:
     return c.leave();
 }
 
-// ---- ours/1C7310.c
+// ---- ntb/src/cOmSub.cpp
 
 // func_001C7310
 template <class Env>
@@ -7994,554 +8132,498 @@ bool f1C7310(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x150u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // move
+    [[maybe_unused]] const uint32_t o1 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o2 = sp + 0x20u; // r
+    [[maybe_unused]] const uint32_t o3 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o4 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o5 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o6 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o7 = sp + 0x0u; // move
+    [[maybe_unused]] const uint32_t o8 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o9 = sp + 0x20u; // r
+    [[maybe_unused]] const uint32_t o10 = sp + 0x60u; // ang
+    [[maybe_unused]] const uint32_t o11 = sp + 0x10u; // rot
+    [[maybe_unused]] const uint32_t o12 = sp + 0x20u; // a temporary
+    [[maybe_unused]] const uint32_t o13 = sp + 0x20u; // a temporary
+    [[maybe_unused]] const uint32_t o14 = sp + 0x80u; // trans
+    [[maybe_unused]] const uint32_t o15 = sp + 0x10u; // ofs
+    [[maybe_unused]] const uint32_t o16 = sp + 0x20u; // a temporary
+    [[maybe_unused]] const uint32_t o17 = sp + 0x30u; // r
+    [[maybe_unused]] const uint32_t o18 = sp + 0x20u; // a temporary
+    [[maybe_unused]] const uint32_t o19 = sp + 0xB0u; // a temporary
     uint32_t self{};
-    uint32_t out{};
+    uint32_t pos{};
     uint32_t a{};
     uint32_t b{};
-    uint32_t t{};
-    uint32_t d{};
-    uint32_t s{};
     uint32_t self_2{};
-    uint32_t by{};
-    uint32_t t_2{};
-    uint32_t i{};
-    uint32_t out_2{};
-    uint32_t a_2{};
-    uint32_t b_2{};
-    uint32_t t_3{};
+    uint32_t o{};
     uint32_t t1{};
-    uint32_t d_2{};
-    uint32_t s_2{};
-    [[maybe_unused]] uint32_t once0{};
-    uint32_t part{};
-    uint32_t out_3{};
-    uint32_t a_3{};
-    uint32_t b_3{};
-    uint32_t t_4{};
-    uint32_t t2{};
-    uint32_t d_3{};
-    uint32_t s_3{};
-    uint32_t part_2{};
-    uint32_t obj{};
-    int32_t lo{};
-    int32_t hi{};
-    int64_t t3{};
-    int32_t id{};
-    int64_t in{};
-    int32_t below{};
-    uint32_t obj_2{};
-    int32_t lo_2{};
-    int32_t hi_2{};
-    int64_t t4{};
-    int32_t id_2{};
-    int64_t in_2{};
-    int32_t below_2{};
-    int32_t t5{};
-    uint32_t obj_3{};
-    int32_t lo_3{};
-    int32_t hi_3{};
-    int64_t t6{};
-    int32_t id_3{};
-    int64_t in_3{};
-    int32_t below_3{};
-    int32_t t7{};
-    uint32_t obj_4{};
-    int32_t lo_4{};
-    int32_t hi_4{};
-    int64_t t8{};
-    int32_t id_4{};
-    int64_t in_4{};
-    int32_t below_4{};
-    int32_t t9{};
-    uint32_t out_4{};
-    uint32_t a_4{};
-    uint32_t b_4{};
-    uint32_t t_5{};
-    uint32_t t10{};
-    uint32_t d_4{};
-    uint32_t s_4{};
+    uint32_t a_2{};
+    uint32_t dst{};
     uint32_t self_3{};
-    uint32_t by_2{};
-    uint32_t w{};
-    uint32_t i_2{};
-    uint32_t t11{};
-    uint32_t d_5{};
-    uint32_t s_5{};
-    uint32_t out_5{};
-    uint32_t a_5{};
-    uint32_t b_5{};
-    uint32_t t_6{};
-    uint32_t t12{};
-    uint32_t d_6{};
-    uint32_t s_6{};
-    uint32_t d_7{};
-    uint32_t s_7{};
-    uint32_t t13{};
-    [[maybe_unused]] uint32_t once1{};
-    uint32_t part_3{};
-    uint32_t t14{};
-    uint32_t out_6{};
-    uint32_t a_6{};
-    uint32_t b_6{};
-    uint32_t t_7{};
-    uint32_t t15{};
-    uint32_t d_8{};
-    uint32_t s_8{};
-    uint32_t out_7{};
-    uint32_t m{};
-    uint32_t a_7{};
-    uint32_t t_8{};
-    uint32_t t16{};
-    uint32_t d_9{};
-    uint32_t s_9{};
-    uint32_t part_4{};
-    uint32_t obj_5{};
-    int32_t lo_5{};
-    int32_t hi_5{};
-    int64_t t17{};
+    uint32_t t2{};
+    uint32_t t3{};
+    uint32_t t4{};
+    uint32_t i{};
+    [[maybe_unused]] uint32_t once0{};
+    uint32_t a_3{};
+    uint32_t dst_2{};
+    uint32_t self_4{};
+    uint32_t t5{};
+    uint32_t t6{};
+    uint32_t t7{};
+    uint32_t pObj{};
+    int32_t t8{};
+    int32_t id{};
+    int32_t result_{};
+    int32_t id_2{};
+    uint8_t t9{};
+    int32_t id_3{};
+    uint8_t t10{};
+    int32_t t11{};
+    int32_t id_4{};
+    uint8_t t12{};
+    int32_t t13{};
     int32_t id_5{};
-    int64_t in_5{};
-    int32_t below_5{};
-    uint32_t obj_6{};
-    int32_t lo_6{};
-    int32_t hi_6{};
-    int64_t t18{};
+    uint8_t t14{};
+    int32_t t15{};
+    uint32_t t16{};
+    uint32_t t17{};
+    uint32_t ang{};
+    uint32_t a_4{};
+    uint32_t b_2{};
+    uint32_t self_5{};
+    uint32_t o_2{};
+    uint32_t t18{};
+    uint32_t o_3{};
+    uint32_t t19{};
+    uint32_t t20{};
+    uint32_t t21{};
+    uint32_t t22{};
+    uint32_t self_6{};
+    uint32_t t23{};
+    uint32_t i_2{};
+    [[maybe_unused]] uint32_t once1{};
+    uint32_t pChild{};
+    uint32_t a_5{};
+    uint32_t self_7{};
+    uint32_t t24{};
+    uint32_t m{};
+    uint32_t m_2{};
+    uint32_t t25{};
+    uint32_t self_8{};
+    uint32_t t26{};
+    uint32_t pObj_2{};
+    int32_t t27{};
     int32_t id_6{};
-    int64_t in_6{};
-    int32_t below_6{};
-    int32_t t19{};
-    uint32_t obj_7{};
-    int32_t lo_7{};
-    int32_t hi_7{};
-    int64_t t20{};
+    int32_t result__2{};
     int32_t id_7{};
-    int64_t in_7{};
-    int32_t below_7{};
-    int32_t t21{};
-    uint32_t obj_8{};
-    int32_t lo_8{};
-    int32_t hi_8{};
-    int64_t t22{};
+    uint8_t t28{};
     int32_t id_8{};
-    int64_t in_8{};
-    int32_t below_8{};
-    int32_t t23{};
+    uint8_t t29{};
+    int32_t t30{};
+    int32_t id_9{};
+    uint8_t t31{};
+    int32_t t32{};
+    int32_t id_10{};
+    uint8_t t33{};
+    int32_t t34{};
+    uint32_t t35{};
+    uint32_t t36{};
     __m128 vf0 = c.vf(0);
     __m128 vf4 = c.vf(4);
     __m128 vf5 = c.vf(5);
     self = static_cast<uint32_t>(c.arg(0));
-    if (c.u32((self + 0x8u)) != 0x0u)
+    pos = (self + 0xD0u);
     {
-        c.putQuad(sp, vf0);
-        out = sp;
-        a = (self + 0xD0u);
-        b = c.u32((self + 0x40u));
-        t = (sp + 0x10u);
+        if (c.u32((self + 0x8u)) != 0)
         {
-            c.putQuad((t + 0x10u), vf0);
-            vf4 = c.quad(a);
-            vf5 = c.quad(b);
-            vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-            c.putQuad((t + 0x10u), vf4);
-            vf4 = c.quad((t + 0x10u));
-            c.putQuad(t, vf4);
-            d = out;
-            s = t;
             {
-                if (d != s)
+                c.putQuad(o0, vf0);
+            }
+            a = pos;
+            b = c.u32((self + 0x40u));
+            {
+                self_2 = a;
+                o = b;
                 {
-                    c.putF(d, c.f32(s));
-                    c.putF((d + 0x4u), c.f32((s + 0x4u)));
-                    c.putF((d + 0x8u), c.f32((s + 0x8u)));
+                    {
+                        c.putQuad(o2, vf0);
+                    }
+                    vf4 = c.quad(self_2);
+                    vf5 = c.quad(o);
+                    vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                    c.putQuad(o2, vf4);
+                    {
+                        vf4 = c.quad(o2);
+                        c.putQuad(o1, vf4);
+                    }
+                }
+                {
+                    if (o0 != o1)
+                    {
+                        c.putF(o0, c.f32(o1));
+                        c.putF((o0 + 0x4u), c.f32((o1 + 0x4u)));
+                        c.putF((o0 + 0x8u), c.f32((o1 + 0x8u)));
+                    }
+                    t1 = o0;
                 }
             }
-        }
-        if (!((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) != 0))
-        {
-            self_2 = self;
-            by = sp;
-            t_2 = (sp + 0x10u);
             {
-                out_2 = c.u32((self_2 + 0x40u));
-                a_2 = c.u32((self_2 + 0x40u));
-                b_2 = by;
-                t_3 = t_2;
+                if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) == 0)
                 {
-                    vf4 = c.quad(a_2);
-                    c.putQuad((t_3 + 0x10u), vf4);
-                    vf4 = c.quad((t_3 + 0x10u));
-                    vf5 = c.quad(b_2);
-                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                    c.putQuad((t_3 + 0x10u), vf4);
-                    t1 = (t_3 + 0x10u);
-                    vf4 = c.quad(t1);
-                    c.putQuad(t_3, vf4);
-                    d_2 = out_2;
-                    s_2 = t_3;
+                    if (c.u32((self + 0x8u)) != 0)
                     {
-                        if (d_2 != s_2)
+                        a_2 = c.u32((self + 0x40u));
+                        dst = c.u32((self + 0x40u));
                         {
-                            c.putF(d_2, c.f32(s_2));
-                            c.putF((d_2 + 0x4u), c.f32((s_2 + 0x4u)));
-                            c.putF((d_2 + 0x8u), c.f32((s_2 + 0x8u)));
-                        }
-                    }
-                }
-                i = 0u;
-                once0 = 0u;
-                for (;;)
-                {
-                    if (!(i < 8u)) break;
-                    if (once0 != 0u) c.loop();
-                    once0 = 1u;
-                    {
-                        part = c.u32(((self_2 + i * 4u) + 0xCu));
-                        if (part != 0x0u)
-                        {
-                            out_3 = c.u32((part + 0xF0u));
-                            a_3 = c.u32((part + 0xF0u));
-                            b_3 = by;
-                            t_4 = t_2;
+                            t3 = dst;
+                            self_3 = a_2;
                             {
-                                vf4 = c.quad(a_3);
-                                c.putQuad((t_4 + 0x10u), vf4);
-                                vf4 = c.quad((t_4 + 0x10u));
-                                vf5 = c.quad(b_3);
-                                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                                c.putQuad((t_4 + 0x10u), vf4);
-                                t2 = (t_4 + 0x10u);
-                                vf4 = c.quad(t2);
-                                c.putQuad(t_4, vf4);
-                                d_3 = out_3;
-                                s_3 = t_4;
                                 {
-                                    if (d_3 != s_3)
+                                    vf4 = c.quad(self_3);
+                                    c.putQuad(o4, vf4);
+                                }
+                                {
+                                    vf4 = c.quad(o4);
+                                    vf5 = c.quad(o0);
+                                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                    c.putQuad(o4, vf4);
+                                    t2 = o4;
+                                }
+                                {
+                                    vf4 = c.quad(t2);
+                                    c.putQuad(o3, vf4);
+                                }
+                            }
+                            {
+                                if (t3 != o3)
+                                {
+                                    c.putF(t3, c.f32(o3));
+                                    c.putF((t3 + 0x4u), c.f32((o3 + 0x4u)));
+                                    c.putF((t3 + 0x8u), c.f32((o3 + 0x8u)));
+                                }
+                                t4 = t3;
+                            }
+                        }
+                        i = 0u;
+                        once0 = 0u;
+                        for (;;)
+                        {
+                            if (!(i < 8u)) break;
+                            if (once0 != 0u) c.loop();
+                            once0 = 1u;
+                            {
+                                if (c.u32(((self + i * 4u) + 0xCu)) != 0)
+                                {
+                                    a_3 = c.u32((c.u32(((self + i * 4u) + 0xCu)) + 0xF0u));
+                                    dst_2 = c.u32((c.u32(((self + i * 4u) + 0xCu)) + 0xF0u));
                                     {
-                                        c.putF(d_3, c.f32(s_3));
-                                        c.putF((d_3 + 0x4u), c.f32((s_3 + 0x4u)));
-                                        c.putF((d_3 + 0x8u), c.f32((s_3 + 0x8u)));
+                                        t6 = dst_2;
+                                        self_4 = a_3;
+                                        {
+                                            {
+                                                vf4 = c.quad(self_4);
+                                                c.putQuad(o6, vf4);
+                                            }
+                                            {
+                                                vf4 = c.quad(o6);
+                                                vf5 = c.quad(o0);
+                                                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                                c.putQuad(o6, vf4);
+                                                t5 = o6;
+                                            }
+                                            {
+                                                vf4 = c.quad(t5);
+                                                c.putQuad(o5, vf4);
+                                            }
+                                        }
+                                        {
+                                            if (t6 != o5)
+                                            {
+                                                c.putF(t6, c.f32(o5));
+                                                c.putF((t6 + 0x4u), c.f32((o5 + 0x4u)));
+                                                c.putF((t6 + 0x8u), c.f32((o5 + 0x8u)));
+                                            }
+                                            t7 = t6;
+                                        }
+                                    }
+                                    pObj = c.u32(((self + i * 4u) + 0xCu));
+                                    {
+                                        id = static_cast<int32_t>(c.u16((pObj + 0x2FEu)));
+                                        result_ = 0;
+                                        id_2 = id;
+                                        {
+                                            t9 = static_cast<uint8_t>(((id_2 >= 256) && (id_2 < 511)));
+                                        }
+                                        t11 = t9 != 0;
+                                        if (t11 == 0)
+                                        {
+                                            id_3 = id;
+                                            {
+                                                t10 = static_cast<uint8_t>(((id_3 >= 512) && (id_3 < 768)));
+                                            }
+                                            t11 = t10 != 0;
+                                        }
+                                        t13 = (t11 != 0);
+                                        if (t13 == 0)
+                                        {
+                                            id_4 = id;
+                                            {
+                                                t12 = static_cast<uint8_t>(((id_4 >= 768) && (id_4 < 1280)));
+                                            }
+                                            t13 = t12 != 0;
+                                        }
+                                        t15 = (t13 != 0);
+                                        if (t15 == 0)
+                                        {
+                                            id_5 = id;
+                                            {
+                                                t14 = static_cast<uint8_t>(((id_5 >= 1280) && (id_5 < 1536)));
+                                            }
+                                            t15 = t14 != 0;
+                                        }
+                                        if ((t15 != 0))
+                                        {
+                                            result_ = 1;
+                                        }
+                                        t8 = result_;
+                                    }
+                                    if (t8 == 1)
+                                    {
+                                        t16 = c.u32(((self + i * 4u) + 0xCu));
+                                        t17 = c.u32((t16 + 0x214u)); // the table of cGameObj
+                                        c.callAt(c.u32((t17 + 0x74u)), 0x1C74FCu, {I(t16 + static_cast<uint32_t>(c.s16((t17 + 0x70u)))), I(c.u32((c.u32(((self + i * 4u) + 0xCu)) + 0xF0u)))}); // setPos__8cGameObjRC4cVec
                                     }
                                 }
                             }
-                            part_2 = c.u32(((self_2 + i * 4u) + 0xCu));
-                            {
-                                obj = part_2;
-                                lo = 256;
-                                hi = 511;
-                                {
-                                    id = static_cast<int32_t>(c.u16((obj + 0x2FEu)));
-                                    in = INT64_C(0);
-                                    if (id >= lo)
-                                    {
-                                        below = static_cast<int32_t>(id < hi);
-                                        in = static_cast<int64_t>(below);
-                                    }
-                                    t3 = in;
-                                    goto end10;
-                                }
-                            end10:;
-                                t5 = (t3 & INT64_C(255)) != 0;
-                                if (t5 == 0)
-                                {
-                                    obj_2 = part_2;
-                                    lo_2 = 512;
-                                    hi_2 = 768;
-                                    {
-                                        id_2 = static_cast<int32_t>(c.u16((obj_2 + 0x2FEu)));
-                                        in_2 = INT64_C(0);
-                                        if (id_2 >= lo_2)
-                                        {
-                                            below_2 = static_cast<int32_t>(id_2 < hi_2);
-                                            in_2 = static_cast<int64_t>(below_2);
-                                        }
-                                        t4 = in_2;
-                                        goto end11;
-                                    }
-                                end11:;
-                                    t5 = (t4 & INT64_C(255)) != 0;
-                                }
-                                t7 = (t5 != 0);
-                                if (t7 == 0)
-                                {
-                                    obj_3 = part_2;
-                                    lo_3 = 768;
-                                    hi_3 = 1280;
-                                    {
-                                        id_3 = static_cast<int32_t>(c.u16((obj_3 + 0x2FEu)));
-                                        in_3 = INT64_C(0);
-                                        if (id_3 >= lo_3)
-                                        {
-                                            below_3 = static_cast<int32_t>(id_3 < hi_3);
-                                            in_3 = static_cast<int64_t>(below_3);
-                                        }
-                                        t6 = in_3;
-                                        goto end12;
-                                    }
-                                end12:;
-                                    t7 = (t6 & INT64_C(255)) != 0;
-                                }
-                                t9 = (t7 != 0);
-                                if (t9 == 0)
-                                {
-                                    obj_4 = part_2;
-                                    lo_4 = 1280;
-                                    hi_4 = 1536;
-                                    {
-                                        id_4 = static_cast<int32_t>(c.u16((obj_4 + 0x2FEu)));
-                                        in_4 = INT64_C(0);
-                                        if (id_4 >= lo_4)
-                                        {
-                                            below_4 = static_cast<int32_t>(id_4 < hi_4);
-                                            in_4 = static_cast<int64_t>(below_4);
-                                        }
-                                        t8 = in_4;
-                                        goto end13;
-                                    }
-                                end13:;
-                                    t9 = (t8 & INT64_C(255)) != 0;
-                                }
-                                if ((t9 != 0))
-                                {
-                                    c.callAt(c.u32((c.u32((part_2 + 0x214u)) + 0x74u)), 0x1C74FCu, {I((part_2 + static_cast<uint32_t>(static_cast<int32_t>(c.s16((c.u32((part_2 + 0x214u)) + 0x70u)))))), I(c.u32((part_2 + 0xF0u)))});
-                                }
-                            }
+                            i = i + 1u;
                         }
                     }
-                    i = i + 1u;
                 }
             }
         }
     }
-    if (c.u32((self + 0x8u)) != 0x0u)
+    ang = (self + 0xE0u);
     {
-        c.putQuad((sp + 0x30u), vf0);
-        out_4 = (sp + 0x30u);
-        a_4 = (self + 0xE0u);
-        b_4 = (c.u32((self + 0x8u)) + 0x100u);
-        t_5 = (sp + 0x40u);
+        if (c.u32((self + 0x8u)) != 0)
         {
-            c.putQuad((t_5 + 0x10u), vf0);
-            vf4 = c.quad(a_4);
-            vf5 = c.quad(b_4);
-            vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-            c.putQuad((t_5 + 0x10u), vf4);
-            t10 = (t_5 + 0x10u);
-            vf4 = c.quad(t10);
-            c.putQuad(t_5, vf4);
-            d_4 = out_4;
-            s_4 = t_5;
             {
-                if (d_4 != s_4)
+                c.putQuad(o7, vf0);
+            }
+            a_4 = ang;
+            b_2 = (c.u32((self + 0x8u)) + 0x100u);
+            {
+                self_5 = a_4;
+                o_2 = b_2;
                 {
-                    c.putF(d_4, c.f32(s_4));
-                    c.putF((d_4 + 0x4u), c.f32((s_4 + 0x4u)));
-                    c.putF((d_4 + 0x8u), c.f32((s_4 + 0x8u)));
+                    {
+                        c.putQuad(o9, vf0);
+                    }
+                    vf4 = c.quad(self_5);
+                    vf5 = c.quad(o_2);
+                    vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                    c.putQuad(o9, vf4);
+                    {
+                        vf4 = c.quad(o9);
+                        c.putQuad(o8, vf4);
+                    }
+                }
+                {
+                    if (o7 != o8)
+                    {
+                        c.putF(o7, c.f32(o8));
+                        c.putF((o7 + 0x4u), c.f32((o8 + 0x4u)));
+                        c.putF((o7 + 0x8u), c.f32((o8 + 0x8u)));
+                    }
+                    t18 = o7;
                 }
             }
-        }
-        if (!((static_cast<int32_t>(c.u8((self + 0x3u))) & 1) != 0))
-        {
-            self_3 = self;
-            by_2 = (sp + 0x30u);
-            w = (sp + 0x60u);
             {
-                c.putQuad(w, vf0);
-                t11 = (w + 0x10u);
-                c.putQuad(t11, vf0);
-                d_5 = (w + 0x10u);
-                s_5 = (c.u32((self_3 + 0x8u)) + 0x100u);
+                if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 1) == 0)
                 {
-                    if (d_5 != s_5)
+                    if (c.u32((self + 0x8u)) != 0)
                     {
-                        c.putF(d_5, c.f32(s_5));
-                        c.putF((d_5 + 0x4u), c.f32((s_5 + 0x4u)));
-                        c.putF((d_5 + 0x8u), c.f32((s_5 + 0x8u)));
-                    }
-                }
-                out_5 = w;
-                a_5 = (w + 0x10u);
-                b_5 = by_2;
-                t_6 = (w + 0x20u);
-                {
-                    vf4 = c.quad(a_5);
-                    c.putQuad((t_6 + 0x10u), vf4);
-                    vf4 = c.quad((t_6 + 0x10u));
-                    vf5 = c.quad(b_5);
-                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                    c.putQuad((t_6 + 0x10u), vf4);
-                    t12 = (t_6 + 0x10u);
-                    vf4 = c.quad(t12);
-                    c.putQuad(t_6, vf4);
-                    d_6 = out_5;
-                    s_6 = t_6;
-                    {
-                        if (d_6 != s_6)
                         {
-                            c.putF(d_6, c.f32(s_6));
-                            c.putF((d_6 + 0x4u), c.f32((s_6 + 0x4u)));
-                            c.putF((d_6 + 0x8u), c.f32((s_6 + 0x8u)));
+                            c.putQuad(o10, vf0);
                         }
-                    }
-                }
-                c.call(0x1F7DA0u, 0x1C7608u, {I(w)}); // Adjust_theta_vec
-                d_7 = (c.u32((self_3 + 0x8u)) + 0x100u);
-                s_7 = w;
-                {
-                    if (d_7 != s_7)
-                    {
-                        c.putF(d_7, c.f32(s_7));
-                        c.putF((d_7 + 0x4u), c.f32((s_7 + 0x4u)));
-                        c.putF((d_7 + 0x8u), c.f32((s_7 + 0x8u)));
-                    }
-                }
-                c.call(0x149EB8u, 0x1C7634u, {I(c.u32((self_3 + 0x4u)))}); // cModel_calcParts
-                t13 = (w + 0x20u);
-                c.putQuad(t13, vf0);
-                c.call(0x147C60u, 0x1C7650u, {I((w + 0x20u)), I((c.u32((self_3 + 0x8u)) + 0x80u))}); // ForwardVec3At30_147C60
-                i_2 = 0u;
-                once1 = 0u;
-                for (;;)
-                {
-                    if (!(i_2 < 8u)) break;
-                    if (once1 != 0u) c.loop();
-                    once1 = 1u;
-                    {
-                        part_3 = c.u32(((self_3 + i_2 * 4u) + 0xCu));
-                        if (part_3 != 0x0u)
                         {
-                            t14 = (w + 0x30u);
-                            c.putQuad(t14, vf0);
-                            out_6 = (w + 0x30u);
-                            a_6 = c.u32((part_3 + 0xF0u));
-                            b_6 = (w + 0x20u);
-                            t_7 = (w + 0x40u);
+                            c.putQuad(o11, vf0);
+                        }
+                        o_3 = (c.u32((self + 0x8u)) + 0x100u);
+                        {
+                            if (o11 != o_3)
                             {
-                                c.putQuad((t_7 + 0x10u), vf0);
-                                vf4 = c.quad(a_6);
-                                vf5 = c.quad(b_6);
-                                vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-                                c.putQuad((t_7 + 0x10u), vf4);
-                                t15 = (t_7 + 0x10u);
-                                vf4 = c.quad(t15);
-                                c.putQuad(t_7, vf4);
-                                d_8 = out_6;
-                                s_8 = t_7;
+                                c.putF(o11, c.f32(o_3));
+                                c.putF((o11 + 0x4u), c.f32((o_3 + 0x4u)));
+                                c.putF((o11 + 0x8u), c.f32((o_3 + 0x8u)));
+                            }
+                            t19 = o11;
+                        }
+                        {
+                            {
                                 {
-                                    if (d_8 != s_8)
-                                    {
-                                        c.putF(d_8, c.f32(s_8));
-                                        c.putF((d_8 + 0x4u), c.f32((s_8 + 0x4u)));
-                                        c.putF((d_8 + 0x8u), c.f32((s_8 + 0x8u)));
-                                    }
+                                    vf4 = c.quad(o11);
+                                    c.putQuad(o13, vf4);
+                                }
+                                {
+                                    vf4 = c.quad(o13);
+                                    vf5 = c.quad(o7);
+                                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                    c.putQuad(o13, vf4);
+                                    t20 = o13;
+                                }
+                                {
+                                    vf4 = c.quad(t20);
+                                    c.putQuad(o12, vf4);
                                 }
                             }
-                            out_7 = c.u32((part_3 + 0xF0u));
-                            m = (c.u32((self_3 + 0x8u)) + 0x80u);
-                            a_7 = (w + 0x30u);
-                            t_8 = (w + 0x40u);
                             {
-                                vf4 = c.quad(a_7);
-                                c.putQuad((t_8 + 0x10u), vf4);
-                                c.call(0x30A2B0u, 0x1C76BCu, {I((t_8 + 0x10u)), I(m), I((t_8 + 0x10u))}); // sceVu0ApplyMatrix
-                                t16 = (t_8 + 0x10u);
-                                vf4 = c.quad(t16);
-                                c.putQuad(t_8, vf4);
-                                d_9 = out_7;
-                                s_9 = t_8;
+                                if (o10 != o12)
                                 {
-                                    if (d_9 != s_9)
-                                    {
-                                        c.putF(d_9, c.f32(s_9));
-                                        c.putF((d_9 + 0x4u), c.f32((s_9 + 0x4u)));
-                                        c.putF((d_9 + 0x8u), c.f32((s_9 + 0x8u)));
-                                    }
+                                    c.putF(o10, c.f32(o12));
+                                    c.putF((o10 + 0x4u), c.f32((o12 + 0x4u)));
+                                    c.putF((o10 + 0x8u), c.f32((o12 + 0x8u)));
                                 }
-                            }
-                            part_4 = c.u32(((self_3 + i_2 * 4u) + 0xCu));
-                            {
-                                obj_5 = part_4;
-                                lo_5 = 256;
-                                hi_5 = 511;
-                                {
-                                    id_5 = static_cast<int32_t>(c.u16((obj_5 + 0x2FEu)));
-                                    in_5 = INT64_C(0);
-                                    if (id_5 >= lo_5)
-                                    {
-                                        below_5 = static_cast<int32_t>(id_5 < hi_5);
-                                        in_5 = static_cast<int64_t>(below_5);
-                                    }
-                                    t17 = in_5;
-                                    goto end27;
-                                }
-                            end27:;
-                                t19 = (t17 & INT64_C(255)) != 0;
-                                if (t19 == 0)
-                                {
-                                    obj_6 = part_4;
-                                    lo_6 = 512;
-                                    hi_6 = 768;
-                                    {
-                                        id_6 = static_cast<int32_t>(c.u16((obj_6 + 0x2FEu)));
-                                        in_6 = INT64_C(0);
-                                        if (id_6 >= lo_6)
-                                        {
-                                            below_6 = static_cast<int32_t>(id_6 < hi_6);
-                                            in_6 = static_cast<int64_t>(below_6);
-                                        }
-                                        t18 = in_6;
-                                        goto end28;
-                                    }
-                                end28:;
-                                    t19 = (t18 & INT64_C(255)) != 0;
-                                }
-                                t21 = (t19 != 0);
-                                if (t21 == 0)
-                                {
-                                    obj_7 = part_4;
-                                    lo_7 = 768;
-                                    hi_7 = 1280;
-                                    {
-                                        id_7 = static_cast<int32_t>(c.u16((obj_7 + 0x2FEu)));
-                                        in_7 = INT64_C(0);
-                                        if (id_7 >= lo_7)
-                                        {
-                                            below_7 = static_cast<int32_t>(id_7 < hi_7);
-                                            in_7 = static_cast<int64_t>(below_7);
-                                        }
-                                        t20 = in_7;
-                                        goto end29;
-                                    }
-                                end29:;
-                                    t21 = (t20 & INT64_C(255)) != 0;
-                                }
-                                t23 = (t21 != 0);
-                                if (t23 == 0)
-                                {
-                                    obj_8 = part_4;
-                                    lo_8 = 1280;
-                                    hi_8 = 1536;
-                                    {
-                                        id_8 = static_cast<int32_t>(c.u16((obj_8 + 0x2FEu)));
-                                        in_8 = INT64_C(0);
-                                        if (id_8 >= lo_8)
-                                        {
-                                            below_8 = static_cast<int32_t>(id_8 < hi_8);
-                                            in_8 = static_cast<int64_t>(below_8);
-                                        }
-                                        t22 = in_8;
-                                        goto end30;
-                                    }
-                                end30:;
-                                    t23 = (t22 & INT64_C(255)) != 0;
-                                }
-                                if ((t23 != 0))
-                                {
-                                    c.callAt(c.u32((c.u32((part_4 + 0x214u)) + 0x74u)), 0x1C779Cu, {I((part_4 + static_cast<uint32_t>(static_cast<int32_t>(c.s16((c.u32((part_4 + 0x214u)) + 0x70u)))))), I(c.u32((part_4 + 0xF0u)))});
-                                }
+                                t21 = o10;
                             }
                         }
+                        c.call(0x1F7DA0u, 0x1C7608u, {I(o10)}); // Adjust_theta_vec__FPf
+                        self_6 = (c.u32((self + 0x8u)) + 0x100u);
+                        {
+                            if (self_6 != o10)
+                            {
+                                c.putF(self_6, c.f32(o10));
+                                c.putF((self_6 + 0x4u), c.f32((o10 + 0x4u)));
+                                c.putF((self_6 + 0x8u), c.f32((o10 + 0x8u)));
+                            }
+                            t23 = self_6;
+                        }
+                        c.call(0x149EB8u, 0x1C7634u, {I(c.u32((self + 0x4u)))}); // calcParts__6cModel
+                        {
+                            c.putQuad(o14, vf0);
+                        }
+                        c.call(0x147C60u, 0x1C7650u, {I(o14), I((c.u32((self + 0x8u)) + 0x80u))}); // MtxGetTrans__FR4cVecRC7cMatrix
+                        i_2 = 0u;
+                        once1 = 0u;
+                        for (;;)
+                        {
+                            if (!(i_2 < 8u)) break;
+                            if (once1 != 0u) c.loop();
+                            once1 = 1u;
+                            {
+                                pChild = c.u32(((self + i_2 * 4u) + 0xCu));
+                                if (pChild != 0)
+                                {
+                                    {
+                                        c.putQuad(o15, vf0);
+                                    }
+                                    a_5 = c.u32((pChild + 0xF0u));
+                                    {
+                                        self_7 = a_5;
+                                        {
+                                            {
+                                                c.putQuad(o17, vf0);
+                                            }
+                                            vf4 = c.quad(self_7);
+                                            vf5 = c.quad(o14);
+                                            vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                                            c.putQuad(o17, vf4);
+                                            {
+                                                vf4 = c.quad(o17);
+                                                c.putQuad(o16, vf4);
+                                            }
+                                        }
+                                        {
+                                            if (o15 != o16)
+                                            {
+                                                c.putF(o15, c.f32(o16));
+                                                c.putF((o15 + 0x4u), c.f32((o16 + 0x4u)));
+                                                c.putF((o15 + 0x8u), c.f32((o16 + 0x8u)));
+                                            }
+                                            t24 = o15;
+                                        }
+                                    }
+                                    c.unset(o18, 0x10u);
+                                    m = (c.u32((self + 0x8u)) + 0x80u);
+                                    {
+                                        {
+                                            vf4 = c.quad(o15);
+                                            c.putQuad(o19, vf4);
+                                        }
+                                        m_2 = m;
+                                        {
+                                            c.call(0x30A2B0u, 0x1C76BCu, {I(o19), I(m_2), I(o19)}); // sceVu0ApplyMatrix
+                                            t25 = o19;
+                                        }
+                                        {
+                                            vf4 = c.quad(t25);
+                                            c.putQuad(o18, vf4);
+                                        }
+                                    }
+                                    self_8 = c.u32((pChild + 0xF0u));
+                                    {
+                                        if (self_8 != o18)
+                                        {
+                                            c.putF(self_8, c.f32(o18));
+                                            c.putF((self_8 + 0x4u), c.f32((o18 + 0x4u)));
+                                            c.putF((self_8 + 0x8u), c.f32((o18 + 0x8u)));
+                                        }
+                                        t26 = self_8;
+                                    }
+                                    pObj_2 = c.u32(((self + i_2 * 4u) + 0xCu));
+                                    {
+                                        id_6 = static_cast<int32_t>(c.u16((pObj_2 + 0x2FEu)));
+                                        result__2 = 0;
+                                        id_7 = id_6;
+                                        {
+                                            t28 = static_cast<uint8_t>(((id_7 >= 256) && (id_7 < 511)));
+                                        }
+                                        t30 = t28 != 0;
+                                        if (t30 == 0)
+                                        {
+                                            id_8 = id_6;
+                                            {
+                                                t29 = static_cast<uint8_t>(((id_8 >= 512) && (id_8 < 768)));
+                                            }
+                                            t30 = t29 != 0;
+                                        }
+                                        t32 = (t30 != 0);
+                                        if (t32 == 0)
+                                        {
+                                            id_9 = id_6;
+                                            {
+                                                t31 = static_cast<uint8_t>(((id_9 >= 768) && (id_9 < 1280)));
+                                            }
+                                            t32 = t31 != 0;
+                                        }
+                                        t34 = (t32 != 0);
+                                        if (t34 == 0)
+                                        {
+                                            id_10 = id_6;
+                                            {
+                                                t33 = static_cast<uint8_t>(((id_10 >= 1280) && (id_10 < 1536)));
+                                            }
+                                            t34 = t33 != 0;
+                                        }
+                                        if ((t34 != 0))
+                                        {
+                                            result__2 = 1;
+                                        }
+                                        t27 = result__2;
+                                    }
+                                    if (t27 == 1)
+                                    {
+                                        t35 = c.u32(((self + i_2 * 4u) + 0xCu));
+                                        t36 = c.u32((t35 + 0x214u)); // the table of cGameObj
+                                        c.callAt(c.u32((t36 + 0x74u)), 0x1C779Cu, {I(t35 + static_cast<uint32_t>(c.s16((t36 + 0x70u)))), I(c.u32((c.u32(((self + i_2 * 4u) + 0xCu)) + 0xF0u)))}); // setPos__8cGameObjRC4cVec
+                                    }
+                                }
+                            }
+                            i_2 = i_2 + 1u;
+                        }
                     }
-                    i_2 = i_2 + 1u;
                 }
             }
         }
@@ -8552,562 +8634,504 @@ done:
     return c.leave();
 }
 
-// ---- ours/1C77D8.c
-
 // cOmSub_setEndPos
 template <class Env>
 bool f1C77D8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x150u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // move
+    [[maybe_unused]] const uint32_t o1 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o2 = sp + 0x20u; // r
+    [[maybe_unused]] const uint32_t o3 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o4 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o5 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o6 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o7 = sp + 0x0u; // move
+    [[maybe_unused]] const uint32_t o8 = sp + 0x10u; // a temporary
+    [[maybe_unused]] const uint32_t o9 = sp + 0x20u; // r
+    [[maybe_unused]] const uint32_t o10 = sp + 0x60u; // ang
+    [[maybe_unused]] const uint32_t o11 = sp + 0x10u; // rot
+    [[maybe_unused]] const uint32_t o12 = sp + 0x20u; // a temporary
+    [[maybe_unused]] const uint32_t o13 = sp + 0x20u; // a temporary
+    [[maybe_unused]] const uint32_t o14 = sp + 0x80u; // trans
+    [[maybe_unused]] const uint32_t o15 = sp + 0x10u; // ofs
+    [[maybe_unused]] const uint32_t o16 = sp + 0x20u; // a temporary
+    [[maybe_unused]] const uint32_t o17 = sp + 0x30u; // r
+    [[maybe_unused]] const uint32_t o18 = sp + 0x20u; // a temporary
+    [[maybe_unused]] const uint32_t o19 = sp + 0xB0u; // a temporary
     uint32_t self{};
-    uint32_t out{};
+    uint32_t pos{};
     uint32_t a{};
     uint32_t b{};
-    uint32_t t{};
-    uint32_t d{};
-    uint32_t s{};
     uint32_t self_2{};
-    uint32_t by{};
-    uint32_t t_2{};
-    uint32_t i{};
-    uint32_t out_2{};
-    uint32_t a_2{};
-    uint32_t b_2{};
-    uint32_t t_3{};
+    uint32_t o{};
     uint32_t t1{};
-    uint32_t d_2{};
-    uint32_t s_2{};
-    [[maybe_unused]] uint32_t once0{};
-    uint32_t part{};
-    uint32_t out_3{};
-    uint32_t a_3{};
-    uint32_t b_3{};
-    uint32_t t_4{};
-    uint32_t t2{};
-    uint32_t d_3{};
-    uint32_t s_3{};
-    uint32_t part_2{};
-    uint32_t obj{};
-    int32_t lo{};
-    int32_t hi{};
-    int64_t t3{};
-    int32_t id{};
-    int64_t in{};
-    int32_t below{};
-    uint32_t obj_2{};
-    int32_t lo_2{};
-    int32_t hi_2{};
-    int64_t t4{};
-    int32_t id_2{};
-    int64_t in_2{};
-    int32_t below_2{};
-    int32_t t5{};
-    uint32_t obj_3{};
-    int32_t lo_3{};
-    int32_t hi_3{};
-    int64_t t6{};
-    int32_t id_3{};
-    int64_t in_3{};
-    int32_t below_3{};
-    int32_t t7{};
-    uint32_t obj_4{};
-    int32_t lo_4{};
-    int32_t hi_4{};
-    int64_t t8{};
-    int32_t id_4{};
-    int64_t in_4{};
-    int32_t below_4{};
-    int32_t t9{};
-    uint32_t out_4{};
-    uint32_t a_4{};
-    uint32_t b_4{};
-    uint32_t t_5{};
-    uint32_t t10{};
-    uint32_t d_4{};
-    uint32_t s_4{};
+    uint32_t a_2{};
+    uint32_t dst{};
     uint32_t self_3{};
-    uint32_t by_2{};
-    uint32_t w{};
-    uint32_t i_2{};
-    uint32_t t11{};
-    uint32_t d_5{};
-    uint32_t s_5{};
-    uint32_t out_5{};
-    uint32_t a_5{};
-    uint32_t b_5{};
-    uint32_t t_6{};
-    uint32_t t12{};
-    uint32_t d_6{};
-    uint32_t s_6{};
-    uint32_t d_7{};
-    uint32_t s_7{};
-    uint32_t t13{};
-    [[maybe_unused]] uint32_t once1{};
-    uint32_t part_3{};
-    uint32_t t14{};
-    uint32_t out_6{};
-    uint32_t a_6{};
-    uint32_t b_6{};
-    uint32_t t_7{};
-    uint32_t t15{};
-    uint32_t d_8{};
-    uint32_t s_8{};
-    uint32_t out_7{};
-    uint32_t m{};
-    uint32_t a_7{};
-    uint32_t t_8{};
-    uint32_t t16{};
-    uint32_t d_9{};
-    uint32_t s_9{};
-    uint32_t part_4{};
-    uint32_t obj_5{};
-    int32_t lo_5{};
-    int32_t hi_5{};
-    int64_t t17{};
+    uint32_t t2{};
+    uint32_t t3{};
+    uint32_t t4{};
+    uint32_t i{};
+    [[maybe_unused]] uint32_t once0{};
+    uint32_t a_3{};
+    uint32_t dst_2{};
+    uint32_t self_4{};
+    uint32_t t5{};
+    uint32_t t6{};
+    uint32_t t7{};
+    uint32_t pObj{};
+    int32_t t8{};
+    int32_t id{};
+    int32_t result_{};
+    int32_t id_2{};
+    uint8_t t9{};
+    int32_t id_3{};
+    uint8_t t10{};
+    int32_t t11{};
+    int32_t id_4{};
+    uint8_t t12{};
+    int32_t t13{};
     int32_t id_5{};
-    int64_t in_5{};
-    int32_t below_5{};
-    uint32_t obj_6{};
-    int32_t lo_6{};
-    int32_t hi_6{};
-    int64_t t18{};
+    uint8_t t14{};
+    int32_t t15{};
+    uint32_t t16{};
+    uint32_t t17{};
+    uint32_t ang{};
+    uint32_t a_4{};
+    uint32_t b_2{};
+    uint32_t self_5{};
+    uint32_t o_2{};
+    uint32_t t18{};
+    uint32_t o_3{};
+    uint32_t t19{};
+    uint32_t t20{};
+    uint32_t t21{};
+    uint32_t t22{};
+    uint32_t self_6{};
+    uint32_t t23{};
+    uint32_t i_2{};
+    [[maybe_unused]] uint32_t once1{};
+    uint32_t pChild{};
+    uint32_t a_5{};
+    uint32_t self_7{};
+    uint32_t t24{};
+    uint32_t m{};
+    uint32_t m_2{};
+    uint32_t t25{};
+    uint32_t self_8{};
+    uint32_t t26{};
+    uint32_t pObj_2{};
+    int32_t t27{};
     int32_t id_6{};
-    int64_t in_6{};
-    int32_t below_6{};
-    int32_t t19{};
-    uint32_t obj_7{};
-    int32_t lo_7{};
-    int32_t hi_7{};
-    int64_t t20{};
+    int32_t result__2{};
     int32_t id_7{};
-    int64_t in_7{};
-    int32_t below_7{};
-    int32_t t21{};
-    uint32_t obj_8{};
-    int32_t lo_8{};
-    int32_t hi_8{};
-    int64_t t22{};
+    uint8_t t28{};
     int32_t id_8{};
-    int64_t in_8{};
-    int32_t below_8{};
-    int32_t t23{};
+    uint8_t t29{};
+    int32_t t30{};
+    int32_t id_9{};
+    uint8_t t31{};
+    int32_t t32{};
+    int32_t id_10{};
+    uint8_t t33{};
+    int32_t t34{};
+    uint32_t t35{};
+    uint32_t t36{};
     __m128 vf0 = c.vf(0);
     __m128 vf4 = c.vf(4);
     __m128 vf5 = c.vf(5);
     self = static_cast<uint32_t>(c.arg(0));
-    if (c.u32((self + 0x8u)) != 0x0u)
+    pos = (self + 0xB0u);
     {
-        c.putQuad(sp, vf0);
-        out = sp;
-        a = (self + 0xB0u);
-        b = c.u32((self + 0x40u));
-        t = (sp + 0x10u);
+        if (c.u32((self + 0x8u)) != 0)
         {
-            c.putQuad((t + 0x10u), vf0);
-            vf4 = c.quad(a);
-            vf5 = c.quad(b);
-            vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-            c.putQuad((t + 0x10u), vf4);
-            vf4 = c.quad((t + 0x10u));
-            c.putQuad(t, vf4);
-            d = out;
-            s = t;
             {
-                if (d != s)
+                c.putQuad(o0, vf0);
+            }
+            a = pos;
+            b = c.u32((self + 0x40u));
+            {
+                self_2 = a;
+                o = b;
                 {
-                    c.putF(d, c.f32(s));
-                    c.putF((d + 0x4u), c.f32((s + 0x4u)));
-                    c.putF((d + 0x8u), c.f32((s + 0x8u)));
+                    {
+                        c.putQuad(o2, vf0);
+                    }
+                    vf4 = c.quad(self_2);
+                    vf5 = c.quad(o);
+                    vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                    c.putQuad(o2, vf4);
+                    {
+                        vf4 = c.quad(o2);
+                        c.putQuad(o1, vf4);
+                    }
+                }
+                {
+                    if (o0 != o1)
+                    {
+                        c.putF(o0, c.f32(o1));
+                        c.putF((o0 + 0x4u), c.f32((o1 + 0x4u)));
+                        c.putF((o0 + 0x8u), c.f32((o1 + 0x8u)));
+                    }
+                    t1 = o0;
                 }
             }
-        }
-        if (!((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) != 0))
-        {
-            self_2 = self;
-            by = sp;
-            t_2 = (sp + 0x10u);
             {
-                out_2 = c.u32((self_2 + 0x40u));
-                a_2 = c.u32((self_2 + 0x40u));
-                b_2 = by;
-                t_3 = t_2;
+                if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 2) == 0)
                 {
-                    vf4 = c.quad(a_2);
-                    c.putQuad((t_3 + 0x10u), vf4);
-                    vf4 = c.quad((t_3 + 0x10u));
-                    vf5 = c.quad(b_2);
-                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                    c.putQuad((t_3 + 0x10u), vf4);
-                    t1 = (t_3 + 0x10u);
-                    vf4 = c.quad(t1);
-                    c.putQuad(t_3, vf4);
-                    d_2 = out_2;
-                    s_2 = t_3;
+                    if (c.u32((self + 0x8u)) != 0)
                     {
-                        if (d_2 != s_2)
+                        a_2 = c.u32((self + 0x40u));
+                        dst = c.u32((self + 0x40u));
                         {
-                            c.putF(d_2, c.f32(s_2));
-                            c.putF((d_2 + 0x4u), c.f32((s_2 + 0x4u)));
-                            c.putF((d_2 + 0x8u), c.f32((s_2 + 0x8u)));
-                        }
-                    }
-                }
-                i = 0u;
-                once0 = 0u;
-                for (;;)
-                {
-                    if (!(i < 8u)) break;
-                    if (once0 != 0u) c.loop();
-                    once0 = 1u;
-                    {
-                        part = c.u32(((self_2 + i * 4u) + 0xCu));
-                        if (part != 0x0u)
-                        {
-                            out_3 = c.u32((part + 0xF0u));
-                            a_3 = c.u32((part + 0xF0u));
-                            b_3 = by;
-                            t_4 = t_2;
+                            t3 = dst;
+                            self_3 = a_2;
                             {
-                                vf4 = c.quad(a_3);
-                                c.putQuad((t_4 + 0x10u), vf4);
-                                vf4 = c.quad((t_4 + 0x10u));
-                                vf5 = c.quad(b_3);
-                                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                                c.putQuad((t_4 + 0x10u), vf4);
-                                t2 = (t_4 + 0x10u);
-                                vf4 = c.quad(t2);
-                                c.putQuad(t_4, vf4);
-                                d_3 = out_3;
-                                s_3 = t_4;
                                 {
-                                    if (d_3 != s_3)
+                                    vf4 = c.quad(self_3);
+                                    c.putQuad(o4, vf4);
+                                }
+                                {
+                                    vf4 = c.quad(o4);
+                                    vf5 = c.quad(o0);
+                                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                    c.putQuad(o4, vf4);
+                                    t2 = o4;
+                                }
+                                {
+                                    vf4 = c.quad(t2);
+                                    c.putQuad(o3, vf4);
+                                }
+                            }
+                            {
+                                if (t3 != o3)
+                                {
+                                    c.putF(t3, c.f32(o3));
+                                    c.putF((t3 + 0x4u), c.f32((o3 + 0x4u)));
+                                    c.putF((t3 + 0x8u), c.f32((o3 + 0x8u)));
+                                }
+                                t4 = t3;
+                            }
+                        }
+                        i = 0u;
+                        once0 = 0u;
+                        for (;;)
+                        {
+                            if (!(i < 8u)) break;
+                            if (once0 != 0u) c.loop();
+                            once0 = 1u;
+                            {
+                                if (c.u32(((self + i * 4u) + 0xCu)) != 0)
+                                {
+                                    a_3 = c.u32((c.u32(((self + i * 4u) + 0xCu)) + 0xF0u));
+                                    dst_2 = c.u32((c.u32(((self + i * 4u) + 0xCu)) + 0xF0u));
                                     {
-                                        c.putF(d_3, c.f32(s_3));
-                                        c.putF((d_3 + 0x4u), c.f32((s_3 + 0x4u)));
-                                        c.putF((d_3 + 0x8u), c.f32((s_3 + 0x8u)));
+                                        t6 = dst_2;
+                                        self_4 = a_3;
+                                        {
+                                            {
+                                                vf4 = c.quad(self_4);
+                                                c.putQuad(o6, vf4);
+                                            }
+                                            {
+                                                vf4 = c.quad(o6);
+                                                vf5 = c.quad(o0);
+                                                vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                                c.putQuad(o6, vf4);
+                                                t5 = o6;
+                                            }
+                                            {
+                                                vf4 = c.quad(t5);
+                                                c.putQuad(o5, vf4);
+                                            }
+                                        }
+                                        {
+                                            if (t6 != o5)
+                                            {
+                                                c.putF(t6, c.f32(o5));
+                                                c.putF((t6 + 0x4u), c.f32((o5 + 0x4u)));
+                                                c.putF((t6 + 0x8u), c.f32((o5 + 0x8u)));
+                                            }
+                                            t7 = t6;
+                                        }
+                                    }
+                                    pObj = c.u32(((self + i * 4u) + 0xCu));
+                                    {
+                                        id = static_cast<int32_t>(c.u16((pObj + 0x2FEu)));
+                                        result_ = 0;
+                                        id_2 = id;
+                                        {
+                                            t9 = static_cast<uint8_t>(((id_2 >= 256) && (id_2 < 511)));
+                                        }
+                                        t11 = t9 != 0;
+                                        if (t11 == 0)
+                                        {
+                                            id_3 = id;
+                                            {
+                                                t10 = static_cast<uint8_t>(((id_3 >= 512) && (id_3 < 768)));
+                                            }
+                                            t11 = t10 != 0;
+                                        }
+                                        t13 = (t11 != 0);
+                                        if (t13 == 0)
+                                        {
+                                            id_4 = id;
+                                            {
+                                                t12 = static_cast<uint8_t>(((id_4 >= 768) && (id_4 < 1280)));
+                                            }
+                                            t13 = t12 != 0;
+                                        }
+                                        t15 = (t13 != 0);
+                                        if (t15 == 0)
+                                        {
+                                            id_5 = id;
+                                            {
+                                                t14 = static_cast<uint8_t>(((id_5 >= 1280) && (id_5 < 1536)));
+                                            }
+                                            t15 = t14 != 0;
+                                        }
+                                        if ((t15 != 0))
+                                        {
+                                            result_ = 1;
+                                        }
+                                        t8 = result_;
+                                    }
+                                    if (t8 == 1)
+                                    {
+                                        t16 = c.u32(((self + i * 4u) + 0xCu));
+                                        t17 = c.u32((t16 + 0x214u)); // the table of cGameObj
+                                        c.callAt(c.u32((t17 + 0x74u)), 0x1C79C4u, {I(t16 + static_cast<uint32_t>(c.s16((t17 + 0x70u)))), I(c.u32((c.u32(((self + i * 4u) + 0xCu)) + 0xF0u)))}); // setPos__8cGameObjRC4cVec
                                     }
                                 }
                             }
-                            part_2 = c.u32(((self_2 + i * 4u) + 0xCu));
-                            {
-                                obj = part_2;
-                                lo = 256;
-                                hi = 511;
-                                {
-                                    id = static_cast<int32_t>(c.u16((obj + 0x2FEu)));
-                                    in = INT64_C(0);
-                                    if (id >= lo)
-                                    {
-                                        below = static_cast<int32_t>(id < hi);
-                                        in = static_cast<int64_t>(below);
-                                    }
-                                    t3 = in;
-                                    goto end10;
-                                }
-                            end10:;
-                                t5 = (t3 & INT64_C(255)) != 0;
-                                if (t5 == 0)
-                                {
-                                    obj_2 = part_2;
-                                    lo_2 = 512;
-                                    hi_2 = 768;
-                                    {
-                                        id_2 = static_cast<int32_t>(c.u16((obj_2 + 0x2FEu)));
-                                        in_2 = INT64_C(0);
-                                        if (id_2 >= lo_2)
-                                        {
-                                            below_2 = static_cast<int32_t>(id_2 < hi_2);
-                                            in_2 = static_cast<int64_t>(below_2);
-                                        }
-                                        t4 = in_2;
-                                        goto end11;
-                                    }
-                                end11:;
-                                    t5 = (t4 & INT64_C(255)) != 0;
-                                }
-                                t7 = (t5 != 0);
-                                if (t7 == 0)
-                                {
-                                    obj_3 = part_2;
-                                    lo_3 = 768;
-                                    hi_3 = 1280;
-                                    {
-                                        id_3 = static_cast<int32_t>(c.u16((obj_3 + 0x2FEu)));
-                                        in_3 = INT64_C(0);
-                                        if (id_3 >= lo_3)
-                                        {
-                                            below_3 = static_cast<int32_t>(id_3 < hi_3);
-                                            in_3 = static_cast<int64_t>(below_3);
-                                        }
-                                        t6 = in_3;
-                                        goto end12;
-                                    }
-                                end12:;
-                                    t7 = (t6 & INT64_C(255)) != 0;
-                                }
-                                t9 = (t7 != 0);
-                                if (t9 == 0)
-                                {
-                                    obj_4 = part_2;
-                                    lo_4 = 1280;
-                                    hi_4 = 1536;
-                                    {
-                                        id_4 = static_cast<int32_t>(c.u16((obj_4 + 0x2FEu)));
-                                        in_4 = INT64_C(0);
-                                        if (id_4 >= lo_4)
-                                        {
-                                            below_4 = static_cast<int32_t>(id_4 < hi_4);
-                                            in_4 = static_cast<int64_t>(below_4);
-                                        }
-                                        t8 = in_4;
-                                        goto end13;
-                                    }
-                                end13:;
-                                    t9 = (t8 & INT64_C(255)) != 0;
-                                }
-                                if ((t9 != 0))
-                                {
-                                    c.callAt(c.u32((c.u32((part_2 + 0x214u)) + 0x74u)), 0x1C79C4u, {I((part_2 + static_cast<uint32_t>(static_cast<int32_t>(c.s16((c.u32((part_2 + 0x214u)) + 0x70u)))))), I(c.u32((part_2 + 0xF0u)))});
-                                }
-                            }
+                            i = i + 1u;
                         }
                     }
-                    i = i + 1u;
                 }
             }
         }
     }
-    if (c.u32((self + 0x8u)) != 0x0u)
+    ang = (self + 0xC0u);
     {
-        c.putQuad((sp + 0x30u), vf0);
-        out_4 = (sp + 0x30u);
-        a_4 = (self + 0xC0u);
-        b_4 = (c.u32((self + 0x8u)) + 0x100u);
-        t_5 = (sp + 0x40u);
+        if (c.u32((self + 0x8u)) != 0)
         {
-            c.putQuad((t_5 + 0x10u), vf0);
-            vf4 = c.quad(a_4);
-            vf5 = c.quad(b_4);
-            vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-            c.putQuad((t_5 + 0x10u), vf4);
-            t10 = (t_5 + 0x10u);
-            vf4 = c.quad(t10);
-            c.putQuad(t_5, vf4);
-            d_4 = out_4;
-            s_4 = t_5;
             {
-                if (d_4 != s_4)
+                c.putQuad(o7, vf0);
+            }
+            a_4 = ang;
+            b_2 = (c.u32((self + 0x8u)) + 0x100u);
+            {
+                self_5 = a_4;
+                o_2 = b_2;
                 {
-                    c.putF(d_4, c.f32(s_4));
-                    c.putF((d_4 + 0x4u), c.f32((s_4 + 0x4u)));
-                    c.putF((d_4 + 0x8u), c.f32((s_4 + 0x8u)));
+                    {
+                        c.putQuad(o9, vf0);
+                    }
+                    vf4 = c.quad(self_5);
+                    vf5 = c.quad(o_2);
+                    vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                    c.putQuad(o9, vf4);
+                    {
+                        vf4 = c.quad(o9);
+                        c.putQuad(o8, vf4);
+                    }
+                }
+                {
+                    if (o7 != o8)
+                    {
+                        c.putF(o7, c.f32(o8));
+                        c.putF((o7 + 0x4u), c.f32((o8 + 0x4u)));
+                        c.putF((o7 + 0x8u), c.f32((o8 + 0x8u)));
+                    }
+                    t18 = o7;
                 }
             }
-        }
-        if (!((static_cast<int32_t>(c.u8((self + 0x3u))) & 1) != 0))
-        {
-            self_3 = self;
-            by_2 = (sp + 0x30u);
-            w = (sp + 0x60u);
             {
-                c.putQuad(w, vf0);
-                t11 = (w + 0x10u);
-                c.putQuad(t11, vf0);
-                d_5 = (w + 0x10u);
-                s_5 = (c.u32((self_3 + 0x8u)) + 0x100u);
+                if ((static_cast<int32_t>(c.u8((self + 0x3u))) & 1) == 0)
                 {
-                    if (d_5 != s_5)
+                    if (c.u32((self + 0x8u)) != 0)
                     {
-                        c.putF(d_5, c.f32(s_5));
-                        c.putF((d_5 + 0x4u), c.f32((s_5 + 0x4u)));
-                        c.putF((d_5 + 0x8u), c.f32((s_5 + 0x8u)));
-                    }
-                }
-                out_5 = w;
-                a_5 = (w + 0x10u);
-                b_5 = by_2;
-                t_6 = (w + 0x20u);
-                {
-                    vf4 = c.quad(a_5);
-                    c.putQuad((t_6 + 0x10u), vf4);
-                    vf4 = c.quad((t_6 + 0x10u));
-                    vf5 = c.quad(b_5);
-                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-                    c.putQuad((t_6 + 0x10u), vf4);
-                    t12 = (t_6 + 0x10u);
-                    vf4 = c.quad(t12);
-                    c.putQuad(t_6, vf4);
-                    d_6 = out_5;
-                    s_6 = t_6;
-                    {
-                        if (d_6 != s_6)
                         {
-                            c.putF(d_6, c.f32(s_6));
-                            c.putF((d_6 + 0x4u), c.f32((s_6 + 0x4u)));
-                            c.putF((d_6 + 0x8u), c.f32((s_6 + 0x8u)));
+                            c.putQuad(o10, vf0);
                         }
-                    }
-                }
-                c.call(0x1F7DA0u, 0x1C7AD0u, {I(w)}); // Adjust_theta_vec
-                d_7 = (c.u32((self_3 + 0x8u)) + 0x100u);
-                s_7 = w;
-                {
-                    if (d_7 != s_7)
-                    {
-                        c.putF(d_7, c.f32(s_7));
-                        c.putF((d_7 + 0x4u), c.f32((s_7 + 0x4u)));
-                        c.putF((d_7 + 0x8u), c.f32((s_7 + 0x8u)));
-                    }
-                }
-                c.call(0x149EB8u, 0x1C7AFCu, {I(c.u32((self_3 + 0x4u)))}); // cModel_calcParts
-                t13 = (w + 0x20u);
-                c.putQuad(t13, vf0);
-                c.call(0x147C60u, 0x1C7B18u, {I((w + 0x20u)), I((c.u32((self_3 + 0x8u)) + 0x80u))}); // ForwardVec3At30_147C60
-                i_2 = 0u;
-                once1 = 0u;
-                for (;;)
-                {
-                    if (!(i_2 < 8u)) break;
-                    if (once1 != 0u) c.loop();
-                    once1 = 1u;
-                    {
-                        part_3 = c.u32(((self_3 + i_2 * 4u) + 0xCu));
-                        if (part_3 != 0x0u)
                         {
-                            t14 = (w + 0x30u);
-                            c.putQuad(t14, vf0);
-                            out_6 = (w + 0x30u);
-                            a_6 = c.u32((part_3 + 0xF0u));
-                            b_6 = (w + 0x20u);
-                            t_7 = (w + 0x40u);
+                            c.putQuad(o11, vf0);
+                        }
+                        o_3 = (c.u32((self + 0x8u)) + 0x100u);
+                        {
+                            if (o11 != o_3)
                             {
-                                c.putQuad((t_7 + 0x10u), vf0);
-                                vf4 = c.quad(a_6);
-                                vf5 = c.quad(b_6);
-                                vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-                                c.putQuad((t_7 + 0x10u), vf4);
-                                t15 = (t_7 + 0x10u);
-                                vf4 = c.quad(t15);
-                                c.putQuad(t_7, vf4);
-                                d_8 = out_6;
-                                s_8 = t_7;
+                                c.putF(o11, c.f32(o_3));
+                                c.putF((o11 + 0x4u), c.f32((o_3 + 0x4u)));
+                                c.putF((o11 + 0x8u), c.f32((o_3 + 0x8u)));
+                            }
+                            t19 = o11;
+                        }
+                        {
+                            {
                                 {
-                                    if (d_8 != s_8)
-                                    {
-                                        c.putF(d_8, c.f32(s_8));
-                                        c.putF((d_8 + 0x4u), c.f32((s_8 + 0x4u)));
-                                        c.putF((d_8 + 0x8u), c.f32((s_8 + 0x8u)));
-                                    }
+                                    vf4 = c.quad(o11);
+                                    c.putQuad(o13, vf4);
+                                }
+                                {
+                                    vf4 = c.quad(o13);
+                                    vf5 = c.quad(o7);
+                                    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+                                    c.putQuad(o13, vf4);
+                                    t20 = o13;
+                                }
+                                {
+                                    vf4 = c.quad(t20);
+                                    c.putQuad(o12, vf4);
                                 }
                             }
-                            out_7 = c.u32((part_3 + 0xF0u));
-                            m = (c.u32((self_3 + 0x8u)) + 0x80u);
-                            a_7 = (w + 0x30u);
-                            t_8 = (w + 0x40u);
                             {
-                                vf4 = c.quad(a_7);
-                                c.putQuad((t_8 + 0x10u), vf4);
-                                c.call(0x30A2B0u, 0x1C7B84u, {I((t_8 + 0x10u)), I(m), I((t_8 + 0x10u))}); // sceVu0ApplyMatrix
-                                t16 = (t_8 + 0x10u);
-                                vf4 = c.quad(t16);
-                                c.putQuad(t_8, vf4);
-                                d_9 = out_7;
-                                s_9 = t_8;
+                                if (o10 != o12)
                                 {
-                                    if (d_9 != s_9)
-                                    {
-                                        c.putF(d_9, c.f32(s_9));
-                                        c.putF((d_9 + 0x4u), c.f32((s_9 + 0x4u)));
-                                        c.putF((d_9 + 0x8u), c.f32((s_9 + 0x8u)));
-                                    }
+                                    c.putF(o10, c.f32(o12));
+                                    c.putF((o10 + 0x4u), c.f32((o12 + 0x4u)));
+                                    c.putF((o10 + 0x8u), c.f32((o12 + 0x8u)));
                                 }
-                            }
-                            part_4 = c.u32(((self_3 + i_2 * 4u) + 0xCu));
-                            {
-                                obj_5 = part_4;
-                                lo_5 = 256;
-                                hi_5 = 511;
-                                {
-                                    id_5 = static_cast<int32_t>(c.u16((obj_5 + 0x2FEu)));
-                                    in_5 = INT64_C(0);
-                                    if (id_5 >= lo_5)
-                                    {
-                                        below_5 = static_cast<int32_t>(id_5 < hi_5);
-                                        in_5 = static_cast<int64_t>(below_5);
-                                    }
-                                    t17 = in_5;
-                                    goto end27;
-                                }
-                            end27:;
-                                t19 = (t17 & INT64_C(255)) != 0;
-                                if (t19 == 0)
-                                {
-                                    obj_6 = part_4;
-                                    lo_6 = 512;
-                                    hi_6 = 768;
-                                    {
-                                        id_6 = static_cast<int32_t>(c.u16((obj_6 + 0x2FEu)));
-                                        in_6 = INT64_C(0);
-                                        if (id_6 >= lo_6)
-                                        {
-                                            below_6 = static_cast<int32_t>(id_6 < hi_6);
-                                            in_6 = static_cast<int64_t>(below_6);
-                                        }
-                                        t18 = in_6;
-                                        goto end28;
-                                    }
-                                end28:;
-                                    t19 = (t18 & INT64_C(255)) != 0;
-                                }
-                                t21 = (t19 != 0);
-                                if (t21 == 0)
-                                {
-                                    obj_7 = part_4;
-                                    lo_7 = 768;
-                                    hi_7 = 1280;
-                                    {
-                                        id_7 = static_cast<int32_t>(c.u16((obj_7 + 0x2FEu)));
-                                        in_7 = INT64_C(0);
-                                        if (id_7 >= lo_7)
-                                        {
-                                            below_7 = static_cast<int32_t>(id_7 < hi_7);
-                                            in_7 = static_cast<int64_t>(below_7);
-                                        }
-                                        t20 = in_7;
-                                        goto end29;
-                                    }
-                                end29:;
-                                    t21 = (t20 & INT64_C(255)) != 0;
-                                }
-                                t23 = (t21 != 0);
-                                if (t23 == 0)
-                                {
-                                    obj_8 = part_4;
-                                    lo_8 = 1280;
-                                    hi_8 = 1536;
-                                    {
-                                        id_8 = static_cast<int32_t>(c.u16((obj_8 + 0x2FEu)));
-                                        in_8 = INT64_C(0);
-                                        if (id_8 >= lo_8)
-                                        {
-                                            below_8 = static_cast<int32_t>(id_8 < hi_8);
-                                            in_8 = static_cast<int64_t>(below_8);
-                                        }
-                                        t22 = in_8;
-                                        goto end30;
-                                    }
-                                end30:;
-                                    t23 = (t22 & INT64_C(255)) != 0;
-                                }
-                                if ((t23 != 0))
-                                {
-                                    c.callAt(c.u32((c.u32((part_4 + 0x214u)) + 0x74u)), 0x1C7C64u, {I((part_4 + static_cast<uint32_t>(static_cast<int32_t>(c.s16((c.u32((part_4 + 0x214u)) + 0x70u)))))), I(c.u32((part_4 + 0xF0u)))});
-                                }
+                                t21 = o10;
                             }
                         }
+                        c.call(0x1F7DA0u, 0x1C7AD0u, {I(o10)}); // Adjust_theta_vec__FPf
+                        self_6 = (c.u32((self + 0x8u)) + 0x100u);
+                        {
+                            if (self_6 != o10)
+                            {
+                                c.putF(self_6, c.f32(o10));
+                                c.putF((self_6 + 0x4u), c.f32((o10 + 0x4u)));
+                                c.putF((self_6 + 0x8u), c.f32((o10 + 0x8u)));
+                            }
+                            t23 = self_6;
+                        }
+                        c.call(0x149EB8u, 0x1C7AFCu, {I(c.u32((self + 0x4u)))}); // calcParts__6cModel
+                        {
+                            c.putQuad(o14, vf0);
+                        }
+                        c.call(0x147C60u, 0x1C7B18u, {I(o14), I((c.u32((self + 0x8u)) + 0x80u))}); // MtxGetTrans__FR4cVecRC7cMatrix
+                        i_2 = 0u;
+                        once1 = 0u;
+                        for (;;)
+                        {
+                            if (!(i_2 < 8u)) break;
+                            if (once1 != 0u) c.loop();
+                            once1 = 1u;
+                            {
+                                pChild = c.u32(((self + i_2 * 4u) + 0xCu));
+                                if (pChild != 0)
+                                {
+                                    {
+                                        c.putQuad(o15, vf0);
+                                    }
+                                    a_5 = c.u32((pChild + 0xF0u));
+                                    {
+                                        self_7 = a_5;
+                                        {
+                                            {
+                                                c.putQuad(o17, vf0);
+                                            }
+                                            vf4 = c.quad(self_7);
+                                            vf5 = c.quad(o14);
+                                            vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                                            c.putQuad(o17, vf4);
+                                            {
+                                                vf4 = c.quad(o17);
+                                                c.putQuad(o16, vf4);
+                                            }
+                                        }
+                                        {
+                                            if (o15 != o16)
+                                            {
+                                                c.putF(o15, c.f32(o16));
+                                                c.putF((o15 + 0x4u), c.f32((o16 + 0x4u)));
+                                                c.putF((o15 + 0x8u), c.f32((o16 + 0x8u)));
+                                            }
+                                            t24 = o15;
+                                        }
+                                    }
+                                    c.unset(o18, 0x10u);
+                                    m = (c.u32((self + 0x8u)) + 0x80u);
+                                    {
+                                        {
+                                            vf4 = c.quad(o15);
+                                            c.putQuad(o19, vf4);
+                                        }
+                                        m_2 = m;
+                                        {
+                                            c.call(0x30A2B0u, 0x1C7B84u, {I(o19), I(m_2), I(o19)}); // sceVu0ApplyMatrix
+                                            t25 = o19;
+                                        }
+                                        {
+                                            vf4 = c.quad(t25);
+                                            c.putQuad(o18, vf4);
+                                        }
+                                    }
+                                    self_8 = c.u32((pChild + 0xF0u));
+                                    {
+                                        if (self_8 != o18)
+                                        {
+                                            c.putF(self_8, c.f32(o18));
+                                            c.putF((self_8 + 0x4u), c.f32((o18 + 0x4u)));
+                                            c.putF((self_8 + 0x8u), c.f32((o18 + 0x8u)));
+                                        }
+                                        t26 = self_8;
+                                    }
+                                    pObj_2 = c.u32(((self + i_2 * 4u) + 0xCu));
+                                    {
+                                        id_6 = static_cast<int32_t>(c.u16((pObj_2 + 0x2FEu)));
+                                        result__2 = 0;
+                                        id_7 = id_6;
+                                        {
+                                            t28 = static_cast<uint8_t>(((id_7 >= 256) && (id_7 < 511)));
+                                        }
+                                        t30 = t28 != 0;
+                                        if (t30 == 0)
+                                        {
+                                            id_8 = id_6;
+                                            {
+                                                t29 = static_cast<uint8_t>(((id_8 >= 512) && (id_8 < 768)));
+                                            }
+                                            t30 = t29 != 0;
+                                        }
+                                        t32 = (t30 != 0);
+                                        if (t32 == 0)
+                                        {
+                                            id_9 = id_6;
+                                            {
+                                                t31 = static_cast<uint8_t>(((id_9 >= 768) && (id_9 < 1280)));
+                                            }
+                                            t32 = t31 != 0;
+                                        }
+                                        t34 = (t32 != 0);
+                                        if (t34 == 0)
+                                        {
+                                            id_10 = id_6;
+                                            {
+                                                t33 = static_cast<uint8_t>(((id_10 >= 1280) && (id_10 < 1536)));
+                                            }
+                                            t34 = t33 != 0;
+                                        }
+                                        if ((t34 != 0))
+                                        {
+                                            result__2 = 1;
+                                        }
+                                        t27 = result__2;
+                                    }
+                                    if (t27 == 1)
+                                    {
+                                        t35 = c.u32(((self + i_2 * 4u) + 0xCu));
+                                        t36 = c.u32((t35 + 0x214u)); // the table of cGameObj
+                                        c.callAt(c.u32((t36 + 0x74u)), 0x1C7C64u, {I(t35 + static_cast<uint32_t>(c.s16((t36 + 0x70u)))), I(c.u32((c.u32(((self + i_2 * 4u) + 0xCu)) + 0xF0u)))}); // setPos__8cGameObjRC4cVec
+                                    }
+                                }
+                            }
+                            i_2 = i_2 + 1u;
+                        }
                     }
-                    i_2 = i_2 + 1u;
                 }
             }
         }

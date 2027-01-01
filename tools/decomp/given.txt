@@ -1,0 +1,3991 @@
+# What the fuzzer feeds no-thanks-bro's version of these functions (decomp.py given): the memory as our own C described it, before his took its place. Those
+# his own types are enough for aren't here. A spec each, as build/decomp/given has them for the others.
+fn 107360 penClothAtCkParallel 190 v 0 1 11 0
+region 1 3 50 0 # record CLOTH_AT_INFO
+field 1 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 4 4 0 @31 @31 @31 @31 @31 @31 @31 @31 @31 @31 @31 @31
+region 3 3 50 0 # record cVec
+field 3 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 3 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 3 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 31 3 910 0 # record CLOTH_AT_DATA
+arg 0 i @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 2 3
+arg 1 i @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 2 3
+arg 2 i @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 0 0
+ret 101E28 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001
+out 101E28 0 16 f
+ret 30A2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A2B0 0 16 f
+out 30A2B0 2 16 f
+site 0 10749C 101E28
+site 1 107748 101E28
+site 2 107838 30A2B0
+site 3 107870 30A2B0
+site 4 107988 101E28
+site 5 107A9C 101E28
+site 6 107B74 30A2B0
+site 7 107BB4 30A2B0
+end
+fn 125F38 func_00125F38 100 v 0 0 53 67
+region 0 3 1670 0 # record pl00
+field 0 F0 4 0 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6
+field 0 104 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 2F4 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 2F5 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 2F6 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 2F7 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 54C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 640 4 0 @5 @5 @5 @5 @5 @5 @5 @5 @5 @5 @5 @5 0 0
+field 0 648 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 161C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 165C 4 0 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 0 0
+region 1 3 50 0 # record cActionButtonEnt
+field 1 2C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 A A B B C C D D E E 0F 0F 10 10 11 11 12 12 13 13 14 14 15 15 16 16 17 17 18 18 19 19 1A 1A 1B 1B 1C 1C 1D 1D 1E 1E
+region 5 3 580 0 # record cGameObj
+field 5 104 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 5 214 4 0 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11
+field 5 2FE 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFF00 FFFFFF00 0 0 1 1 2 2 3 3 4 4 8 8 10 10 20 20 40 40 80 80 FF FF 1FF 1FF 200 200 201 201 2FF 2FF 300 300 301 301
+field 5 4AC 4 0 @20 @20 @20 @20 @20 @20 @20 @20 @20 @20 @20 @20
+field 5 564 4 0 0 1 2 0..5 0..20 FFFFFFFF 260 260 263 263 264 264 265 265 266 266 269 269 26A 26A 26B 26B
+region 6 3 50 0 # record cVec
+field 6 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 6 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 11 3 80 0 # record cVtEnt
+field 11 68 2 0 0 10 20 30 40 50
+field 11 6C 4 0 F F F
+region 14 3 50 0 # record cVtEnt > 108/0
+region 17 3 D0 5FEE00 # global 0x5FEE00
+field 17 AC 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 17 B0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 19 3 50 41B940 # global 0x41B940
+region 20 3 50 0 # record cGameObj > 1196/0
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 12AC28 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 12B928 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 147728 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147728 0 64 f
+out 147728 1 16 f
+ret 1F7D48 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+ret 1F7EB0 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+ret 1F8180 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+ret 2CBBA0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2DA038 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+ret 30A2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A2B0 0 16 f
+out 30A2B0 1 64 f
+out 30A2B0 2 16 f
+ret 3A5678 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+site 0 125FD0 0
+site 1 125FDC 1F7EB0
+site 2 126524 2CBBA0
+site 3 126524 2CBBA0
+site 4 126524 2CBBA0
+site 5 126524 2CBBA0
+site 6 126524 2CBBA0
+site 7 126524 2CBBA0
+site 8 126524 2CBBA0
+site 9 126524 2CBBA0
+site 10 126524 2CBBA0
+site 11 126524 2CBBA0
+site 12 126524 2CBBA0
+site 13 126524 2CBBA0
+site 14 126524 2CBBA0
+site 15 126524 2CBBA0
+site 16 126524 2CBBA0
+site 17 126524 2CBBA0
+site 18 126524 2CBBA0
+site 19 126524 2CBBA0
+site 20 1264F0 3A5678
+site 21 126524 2CBBA0
+site 22 126560 12AC28
+site 23 126568 12B928
+site 24 1265A0 0
+site 25 1265B4 2DA038
+site 26 1265C8 1F7D48
+site 27 12662C 0
+site 28 126644 2DA038
+site 29 126660 1F7D48
+site 30 12668C 0
+site 31 1266D8 1F8180
+site 32 1266F4 147728
+site 33 126704 30A2B0
+site 34 12671C 0
+end
+fn 129CC8 func_00129CC8 100 i 0 1 11 0
+region 0 3 6C0 0 # record pl00
+field 0 6A0 4 0 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 0 0
+region 1 3 50 0 # record cOmThrow
+region 5 3 50 754C58 # global 0x754C58
+field 5 0 4 0 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6
+region 6 3 50 0 # record PtrVec
+field 6 4 4 0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0
+field 6 8 4 0 ~9+0 ~9+4 ~9+8 ~9+C ~9+10 ~9+14 ~9+18 ~9+1C ~9+20
+region 7 3 50 0 # record PtrVec > 8/0
+region 9 3 50 0 # record PtrVec > 4/0
+field 9 0 4 0 @10 @10 @10 @10 @10 @10 @10 @10 @10 @10 @10 @10
+field 9 0 4 4 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11
+region 10 3 310 0 # record PtrVec > 4/0 > 0/0
+field 10 F0 4 0 @19 @19 @19 @19 @19 @19 @19 @19 @19 @19 @19 @19
+field 10 250 4 0 0 1 2 0..5 0..20 FFFFFFFF 7FFFFFFF 7FFFFFFF FFFF7FFF FFFF7FFF 0 0 8000 8000 80000000 80000000
+field 10 2FE 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFF00 FFFFFF00 0 0 1 1 2 2 3 3 4 4 8 8 10 10 20 20 40 40 80 80 FF FF 2FF 2FF 300 300 301 301 363 363 364 364 365 365 4FF 4FF 500 500 501 501
+region 11 3 310 0 # record PtrVec > 4/0 > 0/4
+field 11 F0 4 0 @19 @19 @19 @19 @19 @19 @19 @19 @19 @19 @19 @19
+field 11 250 4 0 0 1 2 0..5 0..20 FFFFFFFF 7FFFFFFF 7FFFFFFF FFFF7FFF FFFF7FFF 0 0 8000 8000 80000000 80000000
+field 11 2FE 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFF00 FFFFFF00 0 0 1 1 2 2 3 3 4 4 8 8 10 10 20 20 40 40 80 80 FF FF 2FF 2FF 300 300 301 301 363 363 364 364 365 365 4FF 4FF 500 500 501 501
+region 19 3 50 0 # record cVec
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 147568 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147568 0 64 f
+ret 1B1620 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 2DBA00 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 30A2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A2B0 0 16 f
+out 30A2B0 1 64 f
+out 30A2B0 2 16 f
+site 0 129D28 147568
+site 1 129DBC 1B1620
+site 2 129DE0 30A2B0
+site 3 129D14 2DBA00
+end
+fn 1325A0 func_001325A0 E0 v 0 3 4 0
+region 0 3 50 747A2C # global 0x747A2C
+field 0 8 4 0 0 1 2 0..5 0..20 FFFFFFFF F7FFFFFF F7FFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 8000000 8000000
+region 1 3 80 0 # record cCollisionScroll
+field 1 0 4 0 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 0 0
+field 1 8 4 0 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18
+field 1 C 4 0 @20 @20 @20 @20 @20 @20 @20 @20 @20 @20 @20 @20
+field 1 14 4 0 @17 @17 @17 @17 @17 @17 @17 @17 @17 @17 @17 @17
+field 1 18 4 0 @12 @12 @12 @12 @12 @12 @12 @12 @12 @12 @12 @12
+field 1 1C 4 0 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15
+field 1 30 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 34 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 38 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 40 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 44 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 48 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 50 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 54 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 58 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 64 4 0 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+field 1 68 4 0 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+region 2 3 50 0 # record ScrollData
+region 4 3 50 0 # record cVec
+field 4 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 4 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 4 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+region 12 3 80 0 # record cGridCell
+field 12 0 4 8 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+field 12 4 1 8 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 12 5 1 8 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 12 6 1 8 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+region 15 3 50 0 # record cCollisionScroll > 28/0
+field 15 0 2 2 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+region 17 3 120 0 # record ScrollEntry
+field 17 0 2 20 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+field 17 2 2 20 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+field 17 4 2 20 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+field 17 6 2 20 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+field 17 C 2 20 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+field 17 10 4 20 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFE FFFFFFFE FFFFFFFF FFFFFFFF 0 0 1 1
+region 18 3 E0 0 # record cCollisionScroll > 8/0
+field 18 2 2 16 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFB FFFFFFFB FFFFFFFD FFFFFFFD FFFFFFFE FFFFFFFE 0 0 1 1 2 2 4 4
+region 20 3 B0 0 # record cCollisionScroll > 12/0
+field 20 0 4 12 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 20 4 4 12 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 20 8 4 12 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+arg 0 i @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+arg 1 i @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4
+ret 15EF10 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 15EF10 0 64 f
+site 0 1328A0 15EF10
+site 1 132984 15EF10
+end
+fn 137AE8 cAreaCamManager_SetData 10 i 0 0 2 0
+region 1 3 50 0 # param 1
+field 1 0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 10 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 18 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 20 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 28 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 6 3 50 0 # param 0
+field 6 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 6 4 8 0 0 1 2 0..5 0..20 FFFFFFFF 444340 444340 444341 444341 444342 444342
+field 6 8 4 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+field 6 C 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 6 14 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 6 1C 8 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 6 24 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 6 2C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+arg 0 i @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6
+arg 1 i @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 0 0
+ret 137AA0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+site 0 137BA4 137AA0
+end
+fn 14D828 func_0014D828 180 v 0 7 9 3
+region 1 3 162B0 0 # record cWorldLight
+field 1 161D0 4 16 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 161D4 4 16 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 161D8 4 16 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 16200 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 16204 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 16208 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 16220 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 16224 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 16228 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 16230 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 16234 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 16238 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 1623C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 2 3 310 0 # record cModel
+field 2 F0 4 0 @32 @32 @32 @32 @32 @32 @32 @32 @32 @32 @32 @32
+field 2 250 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD 0 0 2 2
+field 2 254 4 0 0 1 2 0..5 0..20 FFFFFFFF DFFFFFFF DFFFFFFF 0 0 20000000 20000000
+field 2 278 4 0 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22
+field 2 2B4 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3
+field 2 2CC 1 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 2 2CD 1 4 0 1 2 0..5 0..20 FFFFFFFF FE FE FF FF 100 100
+field 2 2D0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 16 3 70 0 # record cWorldLightRec
+field 16 0 2 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2 FE FE FF FF 100 100
+field 16 40 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 16 44 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 16 48 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 16 4C 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 16 50 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 16 54 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 16 58 4 0 0 1 2 0..5 0..20 FFFFFFFF F7FFFFFF F7FFFFFF FBFFFFFF FBFFFFFF FEFFFFFF FEFFFFFF FFBFFFFF FFBFFFFF FFDFFFFF FFDFFFFF FFEFFFFF FFEFFFFF FFFBFFFF FFFBFFFF 0 0 40000 40000 100000 100000 200000 200000 400000 400000 1000000 1000000 4000000 4000000 8000000 8000000
+region 22 3 50 0 # record cModel > 632/0
+field 22 0 4 4 @23 @23 @23 @23 @23 @23 @23 @23 @23 @23 @23 @23 0 0
+region 23 3 D0 0 # record cOmBase
+field 23 B0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 23 B4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 23 B8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 24 3 50 5CAFF0 # global 0x5CAFF0
+field 24 0 4 0 @25 @25 @25 @25 @25 @25 @25 @25 @25 @25 @25 @25
+region 25 3 50 0 # record cCamera
+region 28 3 50 61A940 # global 0x61A940
+region 32 3 50 0 # record cVec
+region 43 3 50 0 # record cWorldLightExtra
+arg 0 i @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 2 3
+arg 1 i @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+ret 147728 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147728 1 16 f
+ret 14DFD8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 14DFD8 3 16 f
+ret 1F7E28 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+out 1F7E28 0 16 f
+ret 2D8FF8 i 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+ret 2D9000 i @16 @16 @16 @16 @16 @16 @16 @16 @16 @16 @16 @16 0 0
+ret 2D9018 i @43 @43 @43 @43 @43 @43 @43 @43 @43 @43 @43 @43
+ret 30A2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A2B0 0 16 f
+out 30A2B0 2 16 f
+ret 3A52F0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 3A52F0 0 12 f
+site 0 14D8B8 2D8FF8
+site 1 14D8CC 3A52F0
+site 2 14DCD8 2D9000
+site 3 14DA30 147728
+site 4 14DA44 30A2B0
+site 5 14DA70 30A2B0
+site 6 14DAD0 1F7E28
+site 7 14DB9C 2D9018
+site 8 14DC14 2D9018
+site 9 14DD30 2D9000
+site 10 14DD54 2D9018
+site 11 14DD7C 14DFD8
+site 12 14DE28 14DFD8
+site 13 14DE94 2D9018
+site 14 14DEA4 2D9000
+site 15 14DEE8 14DFD8
+site 16 14DF24 14DFD8
+end
+fn 14EFA8 cObjBase_KageDraw 220 v 0 2 3 0
+region 0 3 4C0 0 # record cObjBase
+field 0 F0 4 0 @10 @10 @10 @10 @10 @10 @10 @10 @10 @10 @10 @10
+field 0 24C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001 f0.125 f0.300000012 f0.474999994 f95.9000015 f128 f160.100006
+field 0 250 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD 0 0 2 2
+field 0 278 4 0 @44 @44 @44 @44 @44 @44 @44 @44 @44 @44 @44 @44
+field 0 2AC 2 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2 3FD 3FD 3FE 3FE 3FF 3FF
+field 0 2B4 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFF00 FFFFFF00 0 0 1 1 2 2 3 3 4 4 8 8 10 10 20 20 40 40 80 80 FF FF
+field 0 2B5 1 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2 3FD 3FD 3FE 3FE 3FF 3FF
+field 0 44C 4 0 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 0 0
+field 0 450 4 0 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 0 0
+field 0 470 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 4A8 4 0 0 1 2 0..5 0..20 FFFFFFFF DFFFFFFF DFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 20000000 20000000
+region 1 3 600 7474A0 # global 0x7474A0
+field 1 5E0 4 0 0 1 2 0..5 0..20 FFFFFFFF FFBFFFFF FFBFFFFF 0 0 400000 400000
+region 3 3 80 0 # record cObjBase > 1100/0
+field 3 0 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 3 4 1 8 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F FFFFFFFF 0 1 2 3 4 8 10 20 40 80 FE FF 100
+field 3 5 1 8 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 3 6 1 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 4 3 50 0 # record cObjBase > 1104/0
+region 6 3 50 7476B0 # global 0x7476B0
+field 6 0 4 0 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F 0 1
+region 10 3 50 0 # record cVec
+field 10 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001 f0.649999976 f1 f1.35000002 f95.9000015 f128 f160.100006
+region 16 3 50 3BD880 # global 0x3BD880
+field 16 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 16 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 16 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 16 C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 20 3 50 61A920 # global 0x61A920
+field 20 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 20 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 20 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 20 C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 26 3 50 5CAFF0 # global 0x5CAFF0
+field 26 0 4 0 @27 @27 @27 @27 @27 @27 @27 @27 @27 @27 @27 @27
+region 27 3 50 0 # record cCamera
+region 44 3 50 0 # record cObjBase > 632/0
+field 44 0 4 4 @45 @45 @45 @45 @45 @45 @45 @45 @45 @45 @45 @45 0 0
+region 45 3 D0 0 # record cOmBase
+field 45 B0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 45 B4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 45 B8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 48 3 50 747A78 # global 0x747A78
+field 48 0 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFEFFF FFFFEFFF 0 0 1000 1000
+region 53 3 50 61A930 # global 0x61A930
+field 53 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001 f95.9000015 f128 f160.100006
+region 60 3 50 754C80 # global 0x754C80
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 101E28 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001
+ret 131E10 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 131E10 0 16 i
+out 131E10 1 16 f
+out 131E10 2 16 f
+out 131E10 3 16 f
+ret 135EC8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 135EC8 0 16 i
+out 135EC8 1 16 f
+out 135EC8 2 16 f
+out 135EC8 4 16 f
+ret 15A6A0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 15A6A0 0 16 i
+out 15A6A0 1 16 f
+out 15A6A0 2 16 f
+ret 15A878 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 15A878 0 16 f
+out 15A878 1 16 f
+out 15A878 2 16 f
+ret 15EC60 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 15EC60 1 16 f
+out 15EC60 2 16 i
+ret 15EEE0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 1F7E28 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f74.9000015 f100 f125.099998
+out 1F7E28 0 16 f
+ret 31A600 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+site 0 14F0F4 101E28
+site 1 14F158 1F7E28
+site 2 14F1D8 1F7E28
+site 3 14F454 131E10
+site 4 14F490 135EC8
+site 5 14F4B8 15A878
+site 6 14F5B0 15A6A0
+site 7 14F694 15EC60
+site 8 14F6A4 15EEE0
+site 9 14F76C 131E10
+site 10 14F83C 15A878
+site 11 14F86C 15EC60
+site 12 14F880 15EEE0
+site 13 14F8CC 31A600
+end
+fn 154A90 func_00154A90 E0 i 0 2 2 0
+region 1 3 B40 0 # record cModelNode
+field 1 0 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 8 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 C 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 10 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 18 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 1C 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 20 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 28 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 2C 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 30 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 38 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 40 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 48 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 50 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 58 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 60 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 68 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 70 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 78 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 7C 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 80 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 88 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 8C 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 90 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 98 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 9C 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 A0 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 A8 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 AC 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 160 8 208 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 168 4 208 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 16C 4 208 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 300 4 4 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7
+field 1 380 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFF7F FFFFFF7F 0 0 80 80
+field 1 385 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 388 4 0 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9
+field 1 38C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 390 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 3A0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 3A4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 3A8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 3AC 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 7 3 50 0 # record PktQw
+field 7 30 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 38 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 3C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 9 3 50 0 # record cModelNode > 904/0
+field 9 A 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 0F 0F 10 10 11 11
+arg 0 i @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+arg 1 i @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7
+arg 2 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 154DA0 i @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7
+ret 30A5A0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+site 0 154B24 30A5A0
+site 1 154B2C 30A5A0
+site 2 154CE4 154DA0
+end
+fn 155358 func_00155358 E0 i 0 2 2 0
+region 1 3 B40 0 # record cModelNode
+field 1 0 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 8 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 C 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 10 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 18 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 1C 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 20 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 28 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 2C 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 30 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 38 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 40 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 48 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 50 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 58 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 60 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 68 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 70 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 78 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 7C 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 80 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 88 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 8C 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 90 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 98 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 9C 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 A0 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 A8 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 AC 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 160 8 208 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 168 4 208 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 16C 4 208 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 300 4 4 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9
+field 1 380 4 0 0 1 2 0..5 0..20 FFFFFFFF FFF7FFFF FFF7FFFF FFFFFDFF FFFFFDFF FFFFFF7F FFFFFF7F 0 0 80 80 200 200 80000 80000
+field 1 385 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 388 4 0 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11
+field 1 38C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 390 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 3A0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 3A4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 3A8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 3AC 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 9 3 50 0 # record PktQw
+field 9 30 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 38 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 3C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 11 3 50 0 # record cModelNode > 904/0
+field 11 A 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 0F 0F 10 10 11 11
+arg 0 i @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+arg 1 i @9 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9
+arg 2 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 155678 i @9 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9
+ret 30A5A0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+site 0 1553EC 30A5A0
+site 1 1553F4 30A5A0
+site 2 1555BC 155678
+end
+fn 15EC60 func_0015EC60 130 v 0 1 1 0
+region 4 3 50 0 # record cVec
+region 7 3 50 4A6E00 # global 0x4A6E00
+field 7 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 8 3 50 4A6DC0 # global 0x4A6DC0
+field 8 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 10 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 14 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 18 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 1C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 20 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 24 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 28 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 2C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 30 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 34 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 38 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 3C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 15 3 50 5CAFF0 # global 0x5CAFF0
+field 15 0 4 0 @16 @16 @16 @16 @16 @16 @16 @16 @16 @16 @16 @16
+region 16 3 50 0 # record cCamera
+region 19 3 A0 0 # record KageQuad
+field 19 0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 19 20 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 19 40 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 19 60 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 19 80 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+arg 0 i @19 @19 @19 @19 @19 @19 @19 @19 @19 @19 @19 @19
+arg 1 i @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4
+arg 2 i @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4
+arg 0 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+arg 3 u8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 147548 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147548 0 64 i
+out 147548 2 64 f
+ret 147AB8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147AB8 0 64 f
+out 147AB8 3 16 f
+ret 15EEE0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2A38E8 i 0 1 2 0..5 0..20 FFFFFFFF FF000000 FF000000 0 0 FFFFFF FFFFFF
+out 2A38E8 0 16 f
+out 2A38E8 1 64 i
+ret 30AB48 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30AB48 1 64 f
+out 30AB48 2 16 f
+site 0 15ECBC 147AB8
+site 1 15ED48 147548
+site 2 15ED5C 2A38E8
+site 3 15ED70 2A38E8
+site 4 15ED84 2A38E8
+site 5 15ED9C 2A38E8
+site 6 15EEB0 15EEE0
+site 7 15EDC8 147548
+site 8 15EDEC 30AB48
+end
+fn 1601D8 func_001601D8 40 v 0 1 34 24
+region 0 3 620 7474A0 # global 0x7474A0
+field 0 584 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFDFFFF FFFDFFFF FFFFFFBF FFFFFFBF 0 0 40 40 20000 20000
+field 0 58C 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 0 5D8 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 5DC 4 0 0 1 2 0..5 0..20 FFFFFFFF FFEFFFFF FFEFFFFF 0 0 100000 100000
+field 0 5E0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 5E4 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 60C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 2 3 F50 0 # param 0
+field 2 4 4 8 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 0 0
+field 2 48 4 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2 3 3 6 6 7 7 8 8 B B
+field 2 4C 4 0 0 1 2 0..5 0..20 FFFFFFFF 2 2 3 3 4 4 A A B B C C
+field 2 50 2 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 A A C C D D E E 0F 0F 10 10 11 11 12 12 13 13 14 14 15 15
+field 2 374 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 794 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 C04 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 ED4 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 2 EDC 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFF7D FFFFFF7D FFFFFFDF FFFFFFDF FFFFFFEF FFFFFFEF FFFFFFFE FFFFFFFE 0 0 1 1 2 2 3 3 10 10 20 20 80 80 82 82
+field 2 EE0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 EE4 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 EE8 4 4 0 1 2 0..5 0..20 FFFFFFFF 2 2 3 3 4 4
+field 2 F0C 1 4 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 F15 1 0 0 10 20 30 40 50 0 1 2 3 4
+field 2 F18 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 F19 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 F1A 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 4 3 90 0 # record cIDObj
+field 4 58 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 4 5A 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 5B 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 5C 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 5D 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 60 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFE FFFFFFFE FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3 7 7 8 8 9 9 A A B B C C D D E E 0F 0F
+field 4 64 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 70 4 0 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9
+region 7 3 50 747470 # global 0x747470
+field 7 1C 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFB FFFFFFFB FFFFFFFF FFFFFFFF 0 0 1 1 4 4
+region 8 3 310 0 # record cGameObj
+field 8 2F6 1 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+region 9 3 50 0 # record cVtEnt
+field 9 10 2 0 0 10 20 30 40 50
+field 9 14 4 0 F F F
+field 9 18 2 0 0 10 20 30 40 50
+field 9 1C 4 0 F F F
+field 9 20 2 0 0 10 20 30 40 50
+field 9 24 4 0 F F F
+field 9 28 2 0 0 10 20 30 40 50
+field 9 2C 4 0 F F F
+region 10 3 50 0 # record cVtEnt > 20/0
+region 11 3 50 0 # record cVtEnt > 36/0
+region 12 3 50 0 # record cVtEnt > 44/0
+region 14 3 50 0 # record cVtEnt > 28/0
+region 15 3 50 3C2FB0 # global 0x3C2FB0
+field 15 0 4 0 @16 @16 @16 @16 @16 @16 @16 @16 @16 @16 @16 @16
+region 16 3 50 0 # record cScrSpriteDraw
+arg 0 i @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2
+ret 10B888 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 15FF10 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 160020 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 160C48 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 160E78 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 160F38 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 160FF0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 161288 i @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 0 0
+ret 2C7850 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2DB6B0 i @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8
+ret 307208 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 30E5C0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+site 0 160204 161288
+site 1 160308 307208
+site 2 160360 2DB6B0
+site 3 16036C 10B888
+site 4 160398 0
+site 5 1603AC 0
+site 6 160414 307208
+site 7 16047C 0
+site 8 160490 0
+site 9 160628 307208
+site 10 1606B8 2DB6B0
+site 11 1606C4 10B888
+site 12 1606F8 0
+site 13 16070C 2DB6B0
+site 14 16077C 307208
+site 15 1607CC 2DB6B0
+site 16 1607D8 10B888
+site 17 1607EC 0
+site 18 160848 307208
+site 19 1608C0 307208
+site 20 160900 0
+site 21 160914 160E78
+site 22 160968 307208
+site 23 1609A8 0
+site 24 1609C8 160F38
+site 25 1609F8 15FF10
+site 26 160B40 160020
+site 27 160A40 307208
+site 28 160A7C 30E5C0
+site 29 160AA8 0
+site 30 160AE0 30E5C0
+site 31 160AE8 160FF0
+site 32 160B0C 30E5C0
+site 33 160B28 15FF10
+site 34 160B40 160020
+site 35 160B50 160C48
+site 36 160B78 2C7850
+end
+fn 1A4650 func_001A4650 70 v 0 0 0 0
+region 0 3 780 0 # record cOm4f
+field 0 214 4 0 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2
+field 0 762 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+region 2 3 A0 0 # record cVtEnt
+field 2 80 2 0 0 10 20 30 40 50
+field 2 84 4 0 F F F
+field 2 88 2 0 0 10 20 30 40 50
+field 2 8C 4 0 F F F
+region 3 3 50 0 # record cVtEnt > 132/0
+region 5 3 230 0 # record cGameObj
+field 5 214 4 0 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2
+region 10 3 50 0 # record cVtEnt > 140/0
+region 11 3 50 568288 # global 0x568288
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 1A4F10 u8 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 1A4F18 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 1A4F38 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 1F7858 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 1F7E28 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1.58749998 f2.25 f2.9124999
+out 1F7E28 0 16 f
+ret 2DA2D0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2DA2D0 0 16 f
+out 2DA2D0 2 16 f
+ret 2DB6B0 i @5 @5 @5 @5 @5 @5 @5 @5 @5 @5 @5 @5
+site 0 1A4668 1A4F18
+site 1 1A4690 0
+site 2 1A46A0 2DB6B0
+site 3 1A46B4 0
+site 4 1A471C 1F7E28
+site 5 1A4740 2DB6B0
+site 6 1A4754 0
+site 7 1A4770 2DA2D0
+site 8 1A4780 1A4F10
+site 9 1A47AC 1F7858
+site 10 1A47D8 1F7858
+site 11 1A47E0 1A4F38
+end
+fn 1C0450 func_001C0450 50 v 0 0 11 0
+region 1 3 690 0 # record cOmEntry
+field 1 F0 4 0 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4
+field 1 100 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 104 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 108 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 10C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 214 4 0 @10 @10 @10 @10 @10 @10 @10 @10 @10 @10 @10 @10
+field 1 490 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 494 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 498 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 49C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 560 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 1 5B0 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFDF FFFFFFDF 0 0 1 1 2 2 20 20
+field 1 5D0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 5D4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 5D8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 5DC 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 662 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 676 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD 0 0 1 1 2 2 3 3
+field 1 677 1 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 1 67C 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+region 4 3 50 0 # record cVec
+field 4 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 4 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 4 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 4 C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+region 10 3 80 0 # record cVtEnt
+field 10 0 2 8 0 10 20 30 40 50
+field 10 4 4 8 F F F
+region 13 3 50 0 # record cVtEnt > 4/8
+region 15 3 50 569B70 # global 0x569B70
+arg 0 i @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+ret 1FB1C0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+site 0 1C0538 0
+site 1 1C0550 0
+site 2 1C056C 1FB1C0
+site 3 1C0618 0
+site 4 1C0630 0
+site 5 1C064C 1FB1C0
+end
+fn 1C3090 func_001C3090 B0 v 0 0 20 5
+region 0 3 620 0 # record cOmHitVolume
+field 0 214 4 0 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18
+field 0 278 4 0 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3
+field 0 2B4 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFF00 FFFFFF00 0 0 1 1 2 2 3 3 4 4 8 8 10 10 20 20 40 40 80 80 FF FF
+field 0 2FE 2 0 0 1 2 0..5 0..20 FFFFFFFF 320 320 403 403 404 404 405 405
+field 0 608 4 0 @31 @31 @31 @31 @31 @31 @31 @31 @31 @31 @31 @31
+region 3 3 50 0 # record cOmHitVolume > 632/0
+field 3 0 4 4 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 0 0
+region 11 3 170 0 # record cOmBase
+field 11 B0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 11 B4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 11 B8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 11 154 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 13 3 50 0 # record cVec
+region 18 3 A0 0 # record cVtEnt
+field 18 80 2 0 0 10 20 30 40 50
+field 18 84 4 0 F F F
+region 19 3 50 0 # record cVtEnt > 132/0
+region 31 3 4F0 0 # record cOmHitVolume > 1544/0
+field 31 58 4 96 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+arg 1 i 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F FFFFFFFF 0 1 2 3 4 8 10 20 40 80 FF
+arg 2 i @13 @13 @13 @13 @13 @13 @13 @13 @13 @13 @13 @13
+arg 3 i @13 @13 @13 @13 @13 @13 @13 @13 @13 @13 @13 @13
+ret 147C60 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 147C88 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 16F640 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 173908 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 173908 1 16 f
+ret 173938 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 173938 1 16 f
+ret 173968 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 173968 1 16 i
+ret 173998 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 31D000 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+ret 31D020 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+site 0 1C31B4 31D020
+site 1 1C33B8 31D020
+site 2 1C3238 0
+site 3 1C3310 31D020
+site 4 1C3324 31D000
+site 5 1C3344 31D020
+site 6 1C3384 31D020
+site 7 1C3398 31D000
+site 8 1C33B8 31D020
+site 9 1C33DC 31D020
+site 10 1C33F0 31D020
+site 11 1C3404 31D020
+site 12 1C34AC 16F640
+site 13 1C34B8 173998
+site 14 1C34C4 147C60
+site 15 1C34D4 147C88
+site 16 1C34E0 173908
+site 17 1C34EC 173938
+site 18 1C3514 173968
+end
+fn 1C3FC0 func_001C3FC0 180 i 0 8 37 8
+region 0 3 150 0 # record cOmSub
+field 0 0 1 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7
+field 0 3 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD FFFFFFFE FFFFFFFE 0 0 1 1 2 2
+field 0 4 4 0 @46 @46 @46 @46 @46 @46 @46 @46 @46 @46 @46 @46
+field 0 8 4 0 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15 0 0
+field 0 C 4 4 @12 @12 @12 @12 @12 @12 @12 @12 @12 @12 @12 @12 0 0
+field 0 2C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 0 30 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 34 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001 f1 f2 f3
+field 0 38 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001 f1 f2 f3
+field 0 3C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001 f1 f2 f3
+field 0 40 4 0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0
+field 0 50 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 54 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 58 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 60 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 64 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 68 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 F0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 F4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 F8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 100 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 104 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 108 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 110 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 114 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 118 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 120 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 124 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 128 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 130 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001 f0.649999976 f1 f1.35000002
+field 0 134 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001 f0.649999976 f1 f1.35000002
+region 2 3 50 5864F0 # global 0x5864F0
+region 12 3 310 0 # record cOmSub > 12/4
+field 12 F0 4 0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0
+field 12 214 4 0 @41 @41 @41 @41 @41 @41 @41 @41 @41 @41 @41 @41
+field 12 2FE 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFF00 FFFFFF00 0 0 1 1 2 2 3 3 4 4 8 8 10 10 20 20 40 40 80 80 FF FF 100 100 101 101 1FE 1FE 1FF 1FF 200 200
+region 13 3 50 0 # record cVec
+field 13 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 15 3 120 0 # record cOmSub > 8/0
+field 15 100 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 15 104 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 15 108 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 41 3 90 0 # record cVtEnt
+field 41 70 2 0 0 10 20 30 40 50
+field 41 74 4 0 F F F
+region 42 3 50 0 # record cVtEnt > 116/0
+region 46 3 50 0 # record cOmSub > 4/0
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 147C60 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147C60 0 64 i
+ret 149EB8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 1C6CB8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 1C6CB8 1 16 f
+out 1C6CB8 2 16 f
+ret 1C7310 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 1F7DA0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 1F7DA0 0 96 i
+ret 292F50 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+ret 30A2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A2B0 0 16 i
+out 30A2B0 2 16 i
+site 0 1C3FFC 292F50
+site 1 1C4024 1C6CB8
+site 2 1C487C 1C7310
+site 3 1C49E4 0
+site 4 1C4A8C 1F7DA0
+site 5 1C4AB8 149EB8
+site 6 1C4AD4 147C60
+site 7 1C4B48 30A2B0
+site 8 1C4C28 0
+site 9 1C4E9C 1C7310
+site 10 1C5004 0
+site 11 1C50AC 1F7DA0
+site 12 1C50D8 149EB8
+site 13 1C50F4 147C60
+site 14 1C5168 30A2B0
+site 15 1C5248 0
+site 16 1C56A8 1C7310
+site 17 1C5818 0
+site 18 1C58CC 1F7DA0
+site 19 1C58F8 149EB8
+site 20 1C5914 147C60
+site 21 1C5984 30A2B0
+site 22 1C5A64 0
+site 23 1C5C44 0
+site 24 1C5D4C 1F7DA0
+site 25 1C5D78 149EB8
+site 26 1C5D94 147C60
+site 27 1C5E08 30A2B0
+site 28 1C5EE8 0
+end
+fn 1C5F48 func_001C5F48 B0 i 0 4 21 4
+region 0 3 170 0 # record cOmSub
+field 0 0 1 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2 3 3
+field 0 1 1 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+field 0 3 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFEF FFFFFFEF FFFFFFFD FFFFFFFD 0 0 2 2 10 10
+field 0 8 4 0 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 0 0
+field 0 C 4 4 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 0 0
+field 0 2C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 40 4 0 ~11+0 ~11+0 ~11+0 ~11+0 ~11+0 ~11+0 ~11+0 ~11+0 ~11+0
+field 0 50 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 54 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 58 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 B4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 0 D4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 F0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 F4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001
+field 0 F8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 154 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 3 3 50 5864F0 # global 0x5864F0
+region 8 3 310 0 # record cOmSub > 12/4
+field 8 F0 4 0 ~11+0 ~11+0 ~11+0 ~11+0 ~11+0 ~11+0 ~11+0 ~11+0 ~11+0
+field 8 214 4 0 @31 @31 @31 @31 @31 @31 @31 @31 @31 @31 @31 @31
+field 8 2FE 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFF00 FFFFFF00 0 0 1 1 2 2 3 3 4 4 8 8 10 10 20 20 40 40 80 80 FF FF 100 100 101 101 1FE 1FE 1FF 1FF 200 200
+region 11 3 50 0 # record cVec
+field 11 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 11 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 11 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 18 3 50 0 # record cOmSub > 8/0
+region 31 3 90 0 # record cVtEnt
+field 31 70 2 0 0 10 20 30 40 50
+field 31 74 4 0 F F F
+region 32 3 50 0 # record cVtEnt > 116/0
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 1C7310 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 292F50 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+site 0 1C5F94 292F50
+site 1 1C62CC 0
+site 2 1C645C 0
+site 3 1C661C 0
+site 4 1C66D4 1C7310
+site 5 1C6844 0
+end
+fn 1C7310 func_001C7310 150 v 0 2 8 0
+region 0 3 60 0 # record cOmSub
+field 0 3 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD FFFFFFFE FFFFFFFE 0 0 1 1 2 2
+field 0 4 4 0 @37 @37 @37 @37 @37 @37 @37 @37 @37 @37 @37 @37
+field 0 8 4 0 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 0 0
+field 0 C 4 4 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 0 0
+field 0 40 4 0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0
+region 1 3 120 0 # record cOmSub > 8/0
+field 1 100 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 104 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 108 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 8 3 310 0 # record cOmSub > 12/4
+field 8 F0 4 0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0
+field 8 214 4 0 @32 @32 @32 @32 @32 @32 @32 @32 @32 @32 @32 @32
+field 8 2FE 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFF00 FFFFFF00 0 0 1 1 2 2 3 3 4 4 8 8 10 10 20 20 40 40 80 80 FF FF 100 100 101 101 1FE 1FE 1FF 1FF 200 200
+region 9 3 50 0 # record cVec
+field 9 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 32 3 90 0 # record cVtEnt
+field 32 70 2 0 0 10 20 30 40 50
+field 32 74 4 0 F F F
+region 33 3 50 0 # record cVtEnt > 116/0
+region 37 3 50 0 # record cOmSub > 4/0
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 147C60 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147C60 0 64 i
+ret 149EB8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 1F7DA0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 1F7DA0 0 96 i
+ret 30A2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A2B0 0 16 i
+out 30A2B0 2 16 i
+site 0 1C74FC 0
+site 1 1C7608 1F7DA0
+site 2 1C7634 149EB8
+site 3 1C7650 147C60
+site 4 1C76BC 30A2B0
+site 5 1C779C 0
+end
+fn 1C77D8 cOmSub_setEndPos 150 v 0 2 8 0
+region 0 3 60 0 # record cOmSub
+field 0 3 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD FFFFFFFE FFFFFFFE 0 0 1 1 2 2
+field 0 4 4 0 @37 @37 @37 @37 @37 @37 @37 @37 @37 @37 @37 @37
+field 0 8 4 0 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 0 0
+field 0 C 4 4 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 0 0
+field 0 40 4 0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0
+region 1 3 120 0 # record cOmSub > 8/0
+field 1 100 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 104 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 108 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 8 3 310 0 # record cOmSub > 12/4
+field 8 F0 4 0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0 ~9+0
+field 8 214 4 0 @32 @32 @32 @32 @32 @32 @32 @32 @32 @32 @32 @32
+field 8 2FE 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFF00 FFFFFF00 0 0 1 1 2 2 3 3 4 4 8 8 10 10 20 20 40 40 80 80 FF FF 100 100 101 101 1FE 1FE 1FF 1FF 200 200
+region 9 3 50 0 # record cVec
+field 9 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 32 3 90 0 # record cVtEnt
+field 32 70 2 0 0 10 20 30 40 50
+field 32 74 4 0 F F F
+region 33 3 50 0 # record cVtEnt > 116/0
+region 37 3 50 0 # record cOmSub > 4/0
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 147C60 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147C60 0 64 i
+ret 149EB8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 1F7DA0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 1F7DA0 0 96 i
+ret 30A2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A2B0 0 16 i
+out 30A2B0 2 16 i
+site 0 1C79C4 0
+site 1 1C7AD0 1F7DA0
+site 2 1C7AFC 149EB8
+site 3 1C7B18 147C60
+site 4 1C7B84 30A2B0
+site 5 1C7C64 0
+end
+fn 1E0840 func_001E0840 E0 v 0 1 17 10
+region 0 3 4E0 0 # param 0
+field 0 4 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 8 4 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2 3 3 4 4
+field 0 C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 10 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 0 54 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFEFF FFFFFEFF 0 0 100 100
+field 0 5C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 60 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 64 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 118 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD FFFFFFFE FFFFFFFE 0 0 1 1 2 2
+field 0 15C 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 164 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 168 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 16C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 220 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD FFFFFFFE FFFFFFFE 0 0 1 1 2 2
+field 0 264 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 26C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 270 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 274 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 328 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD FFFFFFFE FFFFFFFE 0 0 1 1 2 2
+field 0 36C 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 374 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 378 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 37C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 3C4 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFE FFFFFFFE 0 0 1 1
+field 0 3E4 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 3E8 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 3EC 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 3F0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 464 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 46C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 474 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 490 4 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 8 8 9 9 A A
+field 0 4C4 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 7 3 50 5E8140 # global 0x5E8140
+region 8 3 50 747A04 # global 0x747A04
+field 8 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 11 3 50 5FEE00 # global 0x5FEE00
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 1E8E48 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 1E8E48 1 16 i
+ret 2CB968 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2CB968 3 16 i
+ret 2DB2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 31BB08 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 31CFE0 i 0..6 0..6 0..6 0..6 0..6 0..6 FFFFFFFF 0 1 2 3
+site 0 1E0968 31CFE0
+site 1 1E09D4 31BB08
+site 2 1E09E4 31CFE0
+site 3 1E0A68 2DB2B0
+site 4 1E0A74 2DB2B0
+site 5 1E0AE0 2DB2B0
+site 6 1E0A98 2DB2B0
+site 7 1E0AA4 2DB2B0
+site 8 1E0AE0 2DB2B0
+site 9 1E0AC8 2DB2B0
+site 10 1E0AD4 2DB2B0
+site 11 1E0AE0 2DB2B0
+site 12 1E0B30 1E8E48
+site 13 1E0B50 2CB968
+end
+fn 1E0CA8 func_001E0CA8 20 v 0 0 13 12
+region 1 3 D90 0 # param 0
+field 1 4 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 8 4 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+field 1 C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 54 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFF7F FFFFFF7F FFFFFFBF FFFFFFBF FFFFFFDF FFFFFFDF 0 0 20 20 40 40 80 80
+field 1 5C 4 264 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 60 4 264 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 64 4 264 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 118 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFB FFFFFFFB FFFFFFFD FFFFFFFD 0 0 2 2 4 4
+field 1 118 4 264 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD 0 0 2 2
+field 1 11C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 120 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 124 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 128 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 12C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 134 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 140 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 144 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 14C 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 5 5 6 6 7 7 8 8
+field 1 150 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 5 5 6 6 7 7 8 8
+field 1 154 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 5 5 6 6 7 7 8 8
+field 1 220 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFB FFFFFFFB FFFFFFFD FFFFFFFD 0 0 2 2 4 4
+field 1 224 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 228 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 22C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 230 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 23C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 240 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 244 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 248 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 254 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 5 5 6 6 7 7 8 8
+field 1 258 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 5 5 6 6 7 7 8 8
+field 1 25C 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 5 5 6 6 7 7 8 8
+field 1 328 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFB FFFFFFFB FFFFFFFD FFFFFFFD 0 0 2 2 4 4
+field 1 32C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 330 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 334 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 338 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 33C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 344 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 350 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 354 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 35C 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 1 360 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 1 364 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 1 490 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 8 8 9 9 A A
+field 1 4C4 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 3 3 1C0 7474A0 # global 0x7474A0
+field 3 1A0 8 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFF7FFFFFFFF FFFFFFF7FFFFFFFF FFFFFFFBFFFFFFFF FFFFFFFBFFFFFFFF FFFFFFFEFFFFFFFF FFFFFFFEFFFFFFFF 0 0 100000000 100000000 400000000 400000000 800000000 800000000
+region 23 3 50 5FEE00 # global 0x5FEE00
+arg 0 i @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+ret 1E3758 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2CB8A0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2CBBA0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 31CFE0 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+site 0 1E0D20 1E3758
+site 1 1E0D34 1E3758
+site 2 1E0D48 1E3758
+site 3 1E0DB8 31CFE0
+site 4 1E124C 1E3758
+site 5 1E1270 2CB8A0
+site 6 1E12D4 31CFE0
+site 7 1E1710 1E3758
+site 8 1E1734 2CB8A0
+site 9 1E1798 31CFE0
+site 10 1E1C28 1E3758
+site 11 1E1C4C 2CB8A0
+site 12 1E1CA0 2CBBA0
+end
+fn 1EC388 func_001EC388 50 p 0 4 2 0
+region 4 3 50 0 # record DogRace
+arg 0 i @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4
+arg 1 u8 0..4 0..4 0..4 0..4 0..4 0..4 4 5 6
+end
+fn 1EFA50 ColiseumBattle_ApplyRingRules 50 v 0 1 0 0
+region 1 3 560 0 # record cGameObj
+field 1 548 2 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 1 54A 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 2 3 BA0 0 # record ColiseumBattle
+field 2 B68 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 B74 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFE FFFFFFFE FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3
+field 2 B76 2 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 2 B78 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFE FFFFFFFE FFFFFFFF FFFFFFFF 0 0
+field 2 B7C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 B80 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFE FFFFFFFE FFFFFFFF FFFFFFFF 0 0
+field 2 B82 1 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+region 4 3 50 569B70 # global 0x569B70
+region 8 3 50 5CB000 # global 0x5CB000
+field 8 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 10 3 50 3BD6E8 # global 0x3BD6E8
+field 10 0 4 0 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11
+region 11 3 50 0 # record DispMgr
+arg 0 i @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2
+ret 1434A8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 1FA148 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 1FAB28 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 1FAB50 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 1FAD58 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 1FADC0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 1FAE28 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2A9BF0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2A9C58 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2DB6B0 i @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 0 0
+site 0 1EFA74 2DB6B0
+site 1 1EFA98 1FAD58
+site 2 1EFB34 1FADC0
+site 3 1EFB64 2A9BF0
+site 4 1EFB84 2A9C58
+site 5 1EFBB4 2A9C58
+site 6 1EFBD0 1FAE28
+site 7 1EFBDC 1FAB28
+site 8 1EFBF8 1FAB50
+site 9 1EFC18 1FA148
+site 10 1EFC28 1434A8
+end
+fn 1F00E8 func_001F00E8 150 v 0 0 3 0
+region 1 3 560 0 # record cGameObj
+field 1 214 4 0 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2
+field 1 54C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001
+region 2 3 A0 0 # record cVtEnt
+field 2 80 2 0 0 10 20 30 40 50
+field 2 84 4 0 F F F
+region 5 3 50 0 # record cVtEnt > 132/0
+region 28 3 50 0 # record ColiseumBattle
+arg 0 i @28 @28 @28 @28 @28 @28 @28 @28 @28 @28 @28 @28
+arg 1 i @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+arg 0 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+ret 101E28 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001
+out 101E28 0 16 f
+ret 131E10 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 131E10 0 16 f
+out 131E10 1 16 f
+out 131E10 2 16 f
+ret 1EFED0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 1EFED0 1 16 f
+out 1EFED0 2 16 f
+ret 1F7E28 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+out 1F7E28 0 16 f
+site 0 1F0154 0
+site 1 1F01AC 101E28
+site 2 1F0290 131E10
+site 3 1F02C0 1F7E28
+site 4 1F0328 1EFED0
+end
+fn 20D398 func_0020D398 50 i 0 0 29 21
+region 1 3 17E0 0 # record cEm00
+field 1 2F4 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 1 2F5 1 0 0 1 2 0..5 0..20 FFFFFFFF 6F 6F 70 70 71 71
+field 1 2F6 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 2F7 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 3AC 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFEFF FFFFFEFF FFFFFFDF FFFFFFDF FFFFFFF7 FFFFFFF7 FFFFFFFB FFFFFFFB 0 0 4 4 8 8 20 20 100 100
+field 1 548 2 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 1 54A 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 54C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 564 4 0 0 1 2 0..5 0..20 FFFFFFFF 21F 21F 220 220 221 221 222 222 223 223 224 224 255 255 256 256 257 257 27D 27D 27E 27E 27F 27F
+field 1 698 4 0 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4
+field 1 760 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1.07809722 f1.57079637 f2.0634954
+field 1 16D0 4 0 0 1 2 0..5 0..20 FFFFFFFF FF7FFFFF FF7FFFFF 0 0 800000 800000
+field 1 16D4 4 0 0 1 2 0..5 0..20 FFFFFFFF FBFFFFFF FBFFFFFF FFFBFFFF FFFBFFFF 0 0 40000 40000 4000000 4000000
+field 1 1740 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001
+field 1 17AC 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3
+field 1 17B9 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3 4 4 5 5
+field 1 17BA 1 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 4 4
+field 1 17C4 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 17C8 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 3 3 50 0 # record cGameObj
+region 4 3 60 0 # record cDamageTake
+field 4 46 2 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 A A E E 11 11 12 12 19 19 1A 1A 2C 2C 2D 2D 2E 2E 55 55 56 56 57 57
+region 7 3 50 5CB010 # global 0x5CB010
+field 7 0 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+region 8 3 50 569B70 # global 0x569B70
+arg 0 i @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+ret 12C748 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 1FA010 i 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+ret 26F1D8 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 2DB6B0 i @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3
+ret 31CFE0 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFC FFFFFFFC FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3
+ret 31D000 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.0249999985 f0.012500003 f0.0500000045 f0.0874999985 f0.100000001 f0.150000006 f0.200000003 f0.224999994 f0.25 f0.287499994 f0.349999994 f0.412499994
+site 0 20D3C0 2DB6B0
+site 1 20D3E4 12C748
+site 2 20D474 26F1D8
+site 3 20D57C 1FA010
+site 4 20D5B0 31D000
+site 5 20D5D8 31D000
+site 6 20D690 1FA010
+site 7 20D6A4 31CFE0
+site 8 20D6C8 31D000
+site 9 20D798 31CFE0
+site 10 20D7B4 1FA010
+site 11 20D7C8 31CFE0
+site 12 20D7EC 31D000
+site 13 20D8C8 31D000
+site 14 20D900 31CFE0
+site 15 20D924 31D000
+site 16 20D96C 31D000
+end
+fn 20E480 func_0020E480 C0 i 0 0 39 59
+region 0 3 17E0 0 # record cEm00
+field 0 F0 4 0 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+field 0 104 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 114 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 278 4 0 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22
+field 0 2B4 1 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 4 4 5 5
+field 0 2F4 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 2F5 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 2F6 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 2F7 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 3AC 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFEFF FFFFFEFF FFFFFFDB FFFFFFDB FFFFFFF7 FFFFFFF7 0 0 4 4 8 8 20 20 24 24 100 100
+field 0 548 2 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 0 54A 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 0 54C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 564 4 0 0 1 2 0..5 0..20 FFFFFFFF 20F 20F 210 210 211 211 226 226 270 270 271 271 272 272 273 273 274 274
+field 0 698 4 0 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3
+field 0 760 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1.07809722 f1.57079637 f2.0634954
+field 0 16D0 4 0 0 1 2 0..5 0..20 FFFFFFFF FF7FFFFF FF7FFFFF FFFFDFFF FFFFDFFF FFFFFFDF FFFFFFDF 0 0 20 20 2000 2000 800000 800000
+field 0 16D4 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFDFFF FFFFDFFF 0 0 2000 2000
+field 0 173C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001
+field 0 1740 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 17A4 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 17AC 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 0 17BF 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 17C4 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 17C8 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 1 3 50 0 # record cVec
+region 3 3 60 0 # record cDamageTake
+field 3 34 4 0 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 0 0
+field 3 46 2 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 6 6 8 8 9 9 A A B B C C D D E E 0F 0F 10 10 11 11 12 12 13 13 14 14 15 15 16 16 17 17 18 18 19 19 1A 1A 1B 1B 1C 1C 1D 1D 1E 1E 1F 1F 20 20 21 21 22 22 23 23 24 24 25 25 26 26 27 27 28 28 29 29 2A 2A 2B 2B 2C 2C 2D 2D 2E 2E 2F 2F 30 30 31 31 32 32 33 33 34 34 35 35 36 36 52 52 53 53 54 54 55 55
+region 4 3 110 0 # record cGameObj
+field 4 F0 4 0 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+region 13 3 50 5CB010 # global 0x5CB010
+field 13 0 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+region 15 3 50 5FEE00 # global 0x5FEE00
+region 22 3 50 0 # record cEm00 > 632/0
+field 22 0 4 4 @23 @23 @23 @23 @23 @23 @23 @23 @23 @23 @23 @23 0 0
+region 23 3 110 0 # record cOmBase
+field 23 F0 4 0 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+region 24 3 50 569B70 # global 0x569B70
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 12C748 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 147988 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147988 0 80 i
+ret 1FA010 i 0 1 2 0..5 0..20 FFFFFFFF 2 2 3 3 4 4
+ret 1FA280 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 20CAC8 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 20CD00 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 20D138 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 20D140 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 20D398 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 26A338 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 26F1D8 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 274238 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 28ED28 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2CBA48 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2DA038 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001 f1.07809722 f1.57079637 f2.0634954
+ret 2DB6B0 i @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4
+ret 306838 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 306838 3 16 i
+ret 30A2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A2B0 0 16 i
+out 30A2B0 1 80 i
+out 30A2B0 2 16 i
+ret 31CFE0 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFE FFFFFFFE 0 0 1 1
+ret 31D000 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f0.275000006 f0.5 f0.725000024
+site 0 20E4A4 2DB6B0
+site 1 20E4B8 2DB6B0
+site 2 20E4D4 2DA038
+site 3 20E59C 26A338
+site 4 20E5C4 31CFE0
+site 5 20E778 31CFE0
+site 6 20E66C 28ED28
+site 7 20E834 26A338
+site 8 20E834 26A338
+site 9 20E834 26A338
+site 10 20E858 12C748
+site 11 20E884 2CBA48
+site 12 20E8D0 147988
+site 13 20E8F8 30A2B0
+site 14 20E92C 306838
+site 15 20E93C 1FA280
+site 16 20EB94 2CBA48
+site 17 20EBDC 147988
+site 18 20EC04 30A2B0
+site 19 20EC38 306838
+site 20 20EC48 1FA280
+site 21 20E9A8 2DA038
+site 22 20EA70 1FA010
+site 23 20EA84 31D000
+site 24 20EACC 274238
+site 25 20EADC 31CFE0
+site 26 20ECDC 20D138
+site 27 20ECF0 20CAC8
+site 28 20ED00 20CD00
+site 29 20ED10 20D140
+site 30 20ED20 20D398
+site 31 20ED70 26F1D8
+site 32 20EDB4 31CFE0
+site 33 20EDF8 26F1D8
+end
+fn 20EF08 func_0020EF08 30 i 0 0 16 51
+region 0 3 16F0 0 # record cEm00
+field 0 F0 4 0 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+field 0 104 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 2F4 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 2F5 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 2F6 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 2F7 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 3AC 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFF7 FFFFFFF7 0 0 8 8
+field 0 54A 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 0 698 4 0 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6
+field 0 748 4 0 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 0 0
+field 0 16D0 4 0 0 1 2 0..5 0..20 FFFFFFFF FEFFFFFF FEFFFFFF FF7FFFFF FF7FFFFF 0 0 800000 800000 1000000 1000000
+region 1 3 50 0 # record cVec
+region 3 3 110 0 # record cGameObj
+field 3 F0 4 0 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+region 6 3 60 0 # record cDamageTake
+field 6 46 2 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 4 4 5 5 6 6 7 7 8 8 9 9 A A B B C C D D E E 0F 0F 10 10 11 11 12 12 13 13 14 14 15 15 16 16 17 17 18 18 19 19 1A 1A 1B 1B 1C 1C 1D 1D 1E 1E 1F 1F 20 20 21 21 22 22 23 23 24 24 25 25 26 26 27 27 28 28 29 29 2A 2A 2B 2B 2C 2C 2D 2D 2E 2E 2F 2F 30 30 31 31 32 32 33 33 34 34 35 35 36 36 52 52 53 53 54 54
+region 11 3 50 0 # record cEm00 > 1864/0
+region 13 3 50 5CB010 # global 0x5CB010
+field 13 0 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 26F120 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 26F1D8 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 270C78 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2814B8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2814D0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2815D0 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 2DA038 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+ret 2DB6B0 i @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3
+site 0 20EF24 2DB6B0
+site 1 20EF40 2DA038
+site 2 20F034 2814B8
+site 3 20F178 2815D0
+site 4 20F24C 26F1D8
+site 5 20F25C 26F120
+site 6 20F264 26F1D8
+site 7 20F274 270C78
+site 8 20F2BC 2814B8
+site 9 20F2D8 2814B8
+site 10 20F2F4 2814D0
+end
+fn 25FE30 func_0025FE30 E0 i 0 1 15 7
+region 1 3 50 569B70 # global 0x569B70
+region 2 3 16F0 0 # record cEm00
+field 2 F0 4 0 @16 @16 @16 @16 @16 @16 @16 @16 @16 @16 @16 @16 2 3
+field 2 104 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 214 4 0 @21 @21 @21 @21 @21 @21 @21 @21 @21 @21 @21 @21
+field 2 3AC 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFDFF FFFFFDFF 0 0 200 200
+field 2 564 4 0 0 1 2 0..5 0..20 FFFFFFFF 21F 21F 220 220 221 221 222 222 223 223 224 224
+field 2 1644 4 0 0 1 2 0..5 0..20 FFFFFFFF F7FFFFFF F7FFFFFF 0 0 8000000 8000000
+field 2 16D0 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFDFF FFFFFDFF 0 0 200 200
+field 2 16D4 4 0 0 1 2 0..5 0..20 FFFFFFFF FEFFFFFF FEFFFFFF 0 0 1000000 1000000
+region 4 3 550 5864F0 # global 0x5864F0
+field 4 53E 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 10 3 50 5864E0 # global 0x5864E0
+region 16 3 50 0 # record cVec
+field 16 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 16 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 16 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 19 3 5D0 7474A0 # global 0x7474A0
+field 19 5B0 2 0 0 1 2 0..5 0..20 FFFFFFFF FF FF 100 100 101 101 105 105 106 106 107 107
+field 19 5B1 1 0 0 1 2 0..5 0..20 FFFFFFFF 2 2 3 3 4 4
+region 21 3 D0 0 # record cVtEnt
+field 21 B0 2 0 0 10 20 30 40 50
+field 21 B4 4 0 F F F
+region 22 3 50 0 # record cVtEnt > 180/0
+arg 0 i @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2
+arg 1 i 0 1 2 0..5 0..20 FFFFFFFF FFBFFFFF FFBFFFFF 0 0 400000 400000 FFFFFF FFFFFF 1000000 1000000 1000001 1000001
+arg 2 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 1FA010 i 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 4 4 5 5 6 6
+ret 1FD668 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 28FE58 i 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+ret 28FED8 i 0 1 2 0..5 0..20 FFFFFFFF 208 208 209 209 20A 20A 21F 21F 220 220 221 221 222 222 223 223 224 224
+ret 2905D0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2905D0 1 52 i
+ret 2919C0 i 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+ret 294998 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 30A2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A2B0 0 16 f
+out 30A2B0 2 16 f
+ret 31CFE0 i 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2
+site 0 25FE78 1FA010
+site 1 25FEA0 294998
+site 2 25FF18 2919C0
+site 3 25FF2C 2919C0
+site 4 25FF40 2919C0
+site 5 25FF54 2919C0
+site 6 25FF9C 28FE58
+site 7 25FFB0 28FED8
+site 8 260054 31CFE0
+site 9 2600E8 1FA010
+site 10 260190 30A2B0
+site 11 260210 2905D0
+site 12 260224 0
+site 13 260230 1FD668
+end
+fn 268068 func_00268068 30 i 0 1 21 34
+region 0 3 17D0 0 # record cEm00
+field 0 2F4 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 2F5 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 2F6 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 2F7 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 564 4 0 0 1 2 0..5 0..20 FFFFFFFF 209 209 20A 20A 20B 20B 20C 20C 20D 20D 20E 20E 218 218 220 220 221 221 222 222 223 223 245 245 246 246 247 247 24F 24F 250 250 251 251 252 252 256 256 260 260 263 263 264 264 265 265 269 269 26A 26A 26B 26B 275 275 276 276 278 278 279 279 27E 27E
+field 0 618 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3 f4.5875001 f6.25 f7.9124999 f36.6500015 f49 f61.3499985
+field 0 760 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f0.881747663 f1.30899692 f1.73624623
+field 0 16D0 4 0 0 1 2 0..5 0..20 FFFFFFFF FFDFFFFF FFDFFFFF 0 0 200000 200000
+field 0 16D4 4 0 0 1 2 0..5 0..20 FFFFFFFF DFFFFFFF DFFFFFFF F7FFFFFF F7FFFFFF FFFEFC7F FFFEFC7F 0 0 80 80 100 100 200 200 10000 10000 10380 10380 8000000 8000000 20000000 20000000
+field 0 17B9 1 0 0 1 2 0..5 0..20 FFFFFFFF 2 2 3 3
+region 3 3 50 569B70 # global 0x569B70
+region 10 3 560 5864F0 # global 0x5864F0
+field 10 541 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+arg 1 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 1FA010 i 0 1 2 0..5 0..20 FFFFFFFF 4 4 5 5 6 6
+ret 273C38 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 31CFE0 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFC FFFFFFFC FFFFFFFE FFFFFFFE 0 0 1 1 2 2 3 3
+site 0 2680E4 1FA010
+site 1 268154 31CFE0
+site 2 268188 31CFE0
+site 3 26823C 31CFE0
+site 4 2682A8 31CFE0
+site 5 2682F0 31CFE0
+site 6 268310 273C38
+end
+fn 268DC8 func_00268DC8 120 v 0 1 13 16
+region 8 3 1880 0 # record cEm00
+field 8 114 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 254 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 284 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 304 4 0 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11
+field 8 3AC 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 564 4 0 0 1 2 0..5 0..20 FFFFFFFF 20B 20B 223 223 242 242 243 243 244 244 251 251 252 252 253 253 256 256 260 260 264 264 265 265 26A 26A 275 275 276 276 27E 27E
+field 8 16D4 4 0 0 1 2 0..5 0..20 FFFFFFFF FBBFFFFF FBBFFFFF FF7FFFFF FF7FFFFF FFFEFE7F FFFEFE7F FFFEFFFF FFFEFFFF FFFFFDFF FFFFFDFF FFFFFEFF FFFFFEFF FFFFFF7F FFFFFF7F 0 0 80 80 100 100 200 200 10000 10000 10180 10180 400000 400000 800000 800000 4000000 4000000 4400000 4400000
+field 8 1774 4 4 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 0 0
+field 8 1778 4 0 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 0 0
+field 8 1784 4 0 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 0 0
+field 8 17C3 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 1869 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3 4 4 5 5
+region 11 3 50 0 # record cEm00 > 772/0
+field 11 0 4 1 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 18 3 3A0 0 # record cModelNode
+field 18 380 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 19 3 50 445228 # global 0x445228
+region 20 3 50 445230 # global 0x445230
+region 21 3 50 445238 # global 0x445238
+region 22 3 50 445240 # global 0x445240
+region 23 3 50 445248 # global 0x445248
+region 24 3 50 445250 # global 0x445250
+region 25 3 50 445258 # global 0x445258
+region 26 3 50 445260 # global 0x445260
+region 27 3 50 445268 # global 0x445268
+region 28 3 50 445270 # global 0x445270
+region 29 3 50 445278 # global 0x445278
+region 30 3 50 445280 # global 0x445280
+region 32 3 50 445288 # global 0x445288
+region 33 3 50 445290 # global 0x445290
+region 34 3 50 445298 # global 0x445298
+region 35 3 50 4452A0 # global 0x4452A0
+region 36 3 50 4452A8 # global 0x4452A8
+region 37 3 50 4452B0 # global 0x4452B0
+region 38 3 50 4452B8 # global 0x4452B8
+region 39 3 50 4452C0 # global 0x4452C0
+region 40 3 50 445208 # global 0x445208
+region 41 3 50 445210 # global 0x445210
+region 42 3 50 445218 # global 0x445218
+region 43 3 50 445220 # global 0x445220
+region 44 3 50 4452C8 # global 0x4452C8
+region 45 3 50 4452D0 # global 0x4452D0
+arg 0 i @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8
+ret 149AD8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 14B730 i @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 0 0
+ret 306200 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 306528 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 306528 3 128 i
+site 0 268EFC 149AD8
+site 1 268FE4 306528
+site 2 268F68 306200
+site 3 268FA8 149AD8
+site 4 268FE4 306528
+site 5 26902C 306200
+site 6 269150 14B730
+site 7 269178 14B730
+site 8 26919C 14B730
+site 9 2691C0 14B730
+site 10 2691E4 14B730
+site 11 269208 14B730
+site 12 269230 14B730
+site 13 269258 14B730
+site 14 269288 14B730
+site 15 2692B8 14B730
+site 16 2692E0 14B730
+site 17 269308 14B730
+site 18 26933C 14B730
+site 19 269368 14B730
+site 20 269394 14B730
+site 21 2693CC 14B730
+site 22 26954C 14B730
+site 23 269410 14B730
+site 24 269448 14B730
+site 25 269488 14B730
+site 26 2694C8 14B730
+site 27 26954C 14B730
+site 28 26951C 14B730
+site 29 26954C 14B730
+site 30 269578 14B730
+site 31 2695A4 14B730
+site 32 2695D8 14B730
+site 33 269604 14B730
+site 34 269628 14B730
+site 35 269654 14B730
+site 36 269678 14B730
+site 37 2696A4 14B730
+site 38 2696C8 14B730
+site 39 2696F4 14B730
+site 40 269744 14B730
+site 41 269768 14B730
+site 42 26978C 14B730
+site 43 2697E4 14B730
+site 44 2697BC 14B730
+site 45 2697E4 14B730
+site 46 2698C8 14B730
+site 47 269934 14B730
+site 48 269934 14B730
+site 49 269A04 14B730
+site 50 269A70 14B730
+site 51 269A70 14B730
+end
+fn 2956F0 func_002956F0 30 v 0 0 11 0
+region 1 3 1660 0 # record cEmActor
+field 1 214 4 0 @17 @17 @17 @17 @17 @17 @17 @17 @17 @17 @17 @17
+field 1 2FE 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFF00 FFFFFF00 0 0 1 1 2 2 3 3 4 4 8 8 10 10 20 20 40 40 80 80 FF FF 1FF 1FF 200 200 201 201 21F 21F 220 220 221 221 222 222 223 223 224 224 2FF 2FF 300 300 301 301
+field 1 54A 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 1 564 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 1644 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 164C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 2 3 50 3C2F84 # global 0x3C2F84
+field 2 0 4 0 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3
+region 3 3 50 0 # record cScenario
+field 3 14 1 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+region 12 3 50 0 # record cEmSetParam
+region 14 3 50 0 # record cEmSetEntry
+field 14 0 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 2 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 4 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 6 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 8 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 10 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 11 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 12 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 13 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 16 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 17 3 A0 0 # record cVtEnt
+field 17 80 2 0 0 10 20 30 40 50
+field 17 84 4 0 F F F
+field 17 88 2 0 0 10 20 30 40 50
+field 17 8C 4 0 F F F
+region 20 3 50 0 # record cVtEnt > 132/0
+region 23 3 50 0 # record cVtEnt > 140/0
+arg 0 i @12 @12 @12 @12 @12 @12 @12 @12 @12 @12 @12 @12
+arg 1 i @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 0 0
+ret 295660 i @14 @14 @14 @14 @14 @14 @14 @14 @14 @14 @14 @14 0 0
+site 0 29576C 295660
+site 1 2957B4 0
+site 2 295810 0
+end
+fn 2A2ED0 func_002A2ED0 140 v 0 5 0 0
+region 1 3 50 0 # param 0
+field 1 0 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 1 2 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+region 6 3 50 5CAFF0 # global 0x5CAFF0
+field 6 0 4 0 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7
+region 7 3 270 0 # record cCamera
+field 7 250 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 9 3 50 0 # param 1
+field 9 0 4 4 0 1 2 0..5 0..20 FFFFFFFF FF000000 FF000000 0 0 FFFFFF FFFFFF
+arg 0 i @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+arg 1 i @9 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9
+arg 2 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+arg 3 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2A2D60 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2A2D60 0 16 i
+out 2A2D60 1 48 i
+ret 31ED08 i 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F FFFFFFFF 0 1 2 4 7 8 10 20 40 80 FF
+ret 3A1F38 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+site 0 2A304C 2A2D60
+site 1 2A3080 3A1F38
+site 2 2A30AC 3A1F38
+site 3 2A30B8 31ED08
+site 4 2A30C4 31ED08
+site 5 2A30E8 3A1F38
+site 6 2A30F0 31ED08
+site 7 2A33FC 2A2D60
+end
+fn 2A8E48 cGameObjSortEnt_unguardedPartition 20 p 0 3 3 0
+region 2 3 80 0 # record cGameObjSortEnt
+field 2 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 2 4 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+arg 0 i @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 2 3
+arg 1 i @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 2 3
+arg 2 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+end
+fn 2B6688 func_002B6688 0 i 0 6 6 0
+region 1 3 50 44B360 # global 0x44B360
+field 1 0 4 4 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 FFFE FFFE FFFF FFFF 10000 10000
+region 3 3 50 44B378 # global 0x44B378
+field 3 0 4 4 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 FFFE FFFE FFFF FFFF 10000 10000
+region 4 3 50 44B410 # global 0x44B410
+field 4 0 4 4 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 FFFE FFFE FFFF FFFF 10000 10000
+arg 0 i 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 200 200 263 263 264 264 265 265 2FF 2FF 300 300 301 301 4FF 4FF 500 500 501 501
+end
+fn 2B8F48 func_002B8F48 E0 v 0 4 139 82
+region 0 3 60 0 # record cCollisionManager
+field 0 10 4 0 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 0 0
+field 0 1C 4 4 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 1 3 F0 0 # record cCollisionUnit
+field 1 0 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFDFC FFFFFDFC 0 0 1 1 2 2 3 3 4 4 200 200 203 203
+field 1 4 4 0 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 0 0
+field 1 C 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2
+field 1 D 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFE FFFFFFFE FFFFFFFF FFFFFFFF 0 0 1 1
+field 1 10 4 0 0..F 0..F 0..F 0..F 0..F 0..F
+field 1 34 4 0 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6
+field 1 38 4 4 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 88 4 4 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+field 1 D8 4 0 0..13 0..13 0..13 0..13 0..13 0..13 13 14 15
+region 6 3 120 0 # record cCollisionShape
+field 6 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2 3 3 4 4 5 5 6 6
+field 6 70 4 0 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18
+field 6 C0 4 0 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15
+field 6 E4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 6 100 4 0 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7
+region 7 3 60 0 # record cDamageVtEnt
+field 7 10 2 0 0 10 20 30 40 50
+field 7 14 4 0 F F F
+field 7 20 2 0 0 10 20 30 40 50
+field 7 24 4 0 F F F
+field 7 30 2 0 0 10 20 30 40 50
+field 7 34 4 0 F F F
+field 7 40 2 0 0 10 20 30 40 50
+field 7 44 4 0 F F F
+region 8 3 50 0 # record cDamageVtEnt > 68/0
+region 15 3 50 0 # record cVec
+region 17 3 50 0 # record cDamageVtEnt > 20/0
+region 18 3 50 0 # record cMatrix
+region 20 3 50 0 # record cDamageVtEnt > 36/0
+region 34 3 50 0 # record cDamageVtEnt > 52/0
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 1F7E28 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f1 f2 f3
+out 1F7E28 0 48 f
+ret 2BB3F0 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 2BB488 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 2BB670 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 2BB760 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 2BBBA0 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+out 2BBBA0 3 48 f
+ret 2BBCE0 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 2BBDB8 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 2BC470 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 2BC6C8 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 2BCB80 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+out 2BCB80 4 48 f
+ret 2BCCC0 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 2BCD58 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 2BCF28 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 2BD078 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 2BD200 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+out 2BD200 4 48 f
+ret 2BD340 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 2BD3D8 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 2BD4B0 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 2BD6A8 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+out 2BD6A8 3 48 f
+ret 2BD7E8 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 2BD7F8 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 2BD828 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+out 2BD828 1 48 f
+out 2BD828 3 32 f
+ret 2BDA10 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+out 2BDA10 1 48 f
+ret 2BDA20 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+out 2BDA20 1 48 f
+site 0 2B9018 0
+site 1 2B903C 0
+site 2 2B9054 2BB3F0
+site 3 2B9400 0
+site 4 2B941C 0
+site 5 2B9434 0
+site 6 2B944C 2BB488
+site 7 2B946C 0
+site 8 2B9488 0
+site 9 2B94A0 0
+site 10 2B94B8 2BB670
+site 11 2B94D8 0
+site 12 2B94EC 2BB760
+site 13 2B950C 0
+site 14 2B952C 0
+site 15 2B9540 2BBBA0
+site 16 2B9560 0
+site 17 2B9574 2BBCE0
+site 18 2B959C 0
+site 19 2B95B4 0
+site 20 2B95D0 0
+site 21 2B95E8 0
+site 22 2B9604 2BBDB8
+site 23 2B9624 0
+site 24 2B963C 0
+site 25 2B9658 0
+site 26 2B9670 0
+site 27 2B968C 2BC470
+site 28 2B9808 0
+site 29 2B9820 0
+site 30 2B983C 0
+site 31 2B9854 0
+site 32 2B9870 2BCF28
+site 33 2B96AC 0
+site 34 2B96C4 0
+site 35 2B96DC 2BC6C8
+site 36 2B976C 0
+site 37 2B9784 0
+site 38 2B979C 2BCCC0
+site 39 2B9890 0
+site 40 2B98A8 0
+site 41 2B98C0 2BD078
+site 42 2B9950 0
+site 43 2B9968 0
+site 44 2B9980 2BD340
+site 45 2B96FC 0
+site 46 2B9714 0
+site 47 2B9734 0
+site 48 2B974C 2BCB80
+site 49 2B98E0 0
+site 50 2B98F8 0
+site 51 2B9918 0
+site 52 2B9930 2BD200
+site 53 2B97BC 0
+site 54 2B97D4 0
+site 55 2B97E8 2BCD58
+site 56 2B99A0 0
+site 57 2B99B8 0
+site 58 2B99CC 2BD3D8
+site 59 2B99E8 2BD4B0
+site 60 2B9A44 2BD7E8
+site 61 2B9A14 0
+site 62 2B9A28 2BD6A8
+site 63 2B9A5C 2BD7F8
+site 64 2B9A80 0
+site 65 2B9AA0 0
+site 66 2B9AB4 2BD828
+site 67 2B9AD8 0
+site 68 2B9AEC 2BDA10
+site 69 2B9B10 0
+site 70 2B9B20 2BDA20
+site 71 2B9B94 1F7E28
+end
+fn 2BA300 create 40 p 0 2 5 0
+region 1 3 50 0 # record cCollisionManager
+field 1 0 4 0 ~10+0 ~10+26C ~10+4D8 ~10+744 ~10+9B0 ~10+C1C ~10+E88 ~10+10F4 ~10+1360
+field 1 4 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 1 8 4 0 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F 1 2 3
+field 1 10 4 0 ~10+0 ~10+0 ~10+0 ~10+0 ~10+0 ~10+0 ~10+0 ~10+0 ~10+0
+field 1 18 4 0 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6
+region 5 3 50 0 # record cCollisionManager > 0/0
+field 5 0 4 4 0 1 2 0..5 0..20 FFFFFFFF FFFFF9FC FFFFF9FC 0 0 1 1 2 2 200 200 400 400 603 603
+field 5 4 4 4 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 6 3 50 0 # record cDamageVtEnt
+field 6 20 2 0 0 10 20 30 40 50
+field 6 24 4 0 F F F
+field 6 38 2 0 0 10 20 30 40 50
+field 6 3C 4 0 F F F
+region 7 3 50 0 # record cDamageVtEnt > 36/0
+region 8 3 50 0 # record cDamageVtEnt > 60/0
+region 10 3 15E0 0 # record cCollisionUnit
+field 10 4 4 0 ~10+0 ~10+0 ~10+0 ~10+0 ~10+0 ~10+0 ~10+0 ~10+0 ~10+0
+arg 0 i @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+arg 1 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+site 0 2BA364 0
+site 1 2BA380 0
+end
+fn 2BECB0 func_002BECB0 0 v 0 1 2 0
+region 2 3 50 0 # record cRoomSave
+field 2 0 4 0 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3
+region 3 3 6F0 0 # record cRoomSaveData
+field 3 610 8 16 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFFFFFFFFFF FFFFFFFFFFFFFFFF 0 0 1 1
+field 3 618 1 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+arg 0 i @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2
+arg 1 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFFFFFFFFFF FFFFFFFFFFFFFFFF 0 0 1 1
+end
+fn 2C8EF8 func_002C8EF8 20 i 0 1 2 0
+region 2 3 5B0 7474A0 # global 0x7474A0
+field 2 554 4 0 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 0 0
+field 2 56C 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 2 594 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFF7FF FFFFF7FF 0 0 800 800
+region 3 3 70 0 # global 0x7474A0 > 1364/0
+field 3 0 8 4 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 3 8 4 4 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 3 14 4 0 @5 @5 @5 @5 @5 @5 @5 @5 @5 @5 @5 @5 0 0
+field 3 18 4 0 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 0 0
+field 3 20 2 4 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 3 24 2 4 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 5 3 50 0 # global 0x7474A0 > 1364/0 > 20/0
+field 5 0 8 1 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 5 8 4 1 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 5 20 2 1 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 5 24 2 1 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 6 3 50 0 # global 0x7474A0 > 1364/0 > 24/0
+field 6 0 8 1 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 6 8 4 1 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 6 20 2 1 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 6 24 2 1 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 7 3 50 0 # record cRecordIndex
+field 7 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 4 8 0 0 1 2 0..5 0..20 FFFFFFFF 444C52 444C52 444C53 444C53 444C54 444C54
+field 7 8 4 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+field 7 C 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+arg 0 i @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7
+ret 2C8EB0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2C90A0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2C9950 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+site 0 2C8FD8 2C90A0
+site 1 2C8FE0 2C9950
+site 2 2C8FF0 2C8EB0
+end
+fn 2CCB58 func_002CCB58 0 i 0 0 2 0
+region 0 3 E0 0 # record cSndBgmNode
+field 0 8C 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 0 90 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 0 98 4 0 0 1 2 0..5 0..20 FFFFFFFF 8 8 FFFFFFF7 FFFFFFF7 FFFFFFFF FFFFFFFF 0 0 1 1 8 8 FFFFFFF7 FFFFFFF7
+field 0 A4 4 0 @5 @5 @5 @5 @5 @5 @5 @5 @5 @5 @5 @5 0 0
+field 0 BC 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 C0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 2 3 140 5FEE00 # global 0x5FEE00
+field 2 118 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 2 11C 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 2 120 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 5 3 50 0 # record cSndBgmNode > 164/0
+field 5 4 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+end
+fn 2D22F0 func_002D22F0 100 v 0 5 33 21
+region 0 3 F0 0 # record cSnd
+field 0 18 4 0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0
+field 0 24 4 0 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 0 0
+field 0 50 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 54 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 58 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 74 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 88 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 9C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 A0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 AC 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 AC 4 4 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 B0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 2 3 5A0 0 # record cBgmHit
+field 2 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f0.87499994 f1.29999995 f1.72500002
+field 2 8 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3
+field 2 10 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 10 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 10 4 108 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 14 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 14 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 14 4 108 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 18 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001 f0.649999976 f1 f1.35000002
+field 2 18 4 108 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001 f0.649999976 f1 f1.35000002
+field 2 30 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 30 4 108 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 34 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 34 4 108 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 39 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFF9 FFFFFFF9 0 0 2 2 4 4 6 6
+field 2 39 1 108 0 1 2 0..5 0..20 FFFFFFFF FFFFFFF9 FFFFFFF9 0 0 2 2 4 4 6 6
+field 2 3C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 3C 4 108 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 40 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 40 4 108 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 44 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 44 4 108 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 48 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001 f0.649999976 f1 f1.35000002
+field 2 48 4 108 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001 f0.649999976 f1 f1.35000002
+field 2 4C 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 4C 1 108 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 4D 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 2 4D 1 108 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 2 4E 1 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1
+field 2 4E 1 108 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1
+field 2 4F 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2
+field 2 4F 1 108 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2
+field 2 50 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 50 4 108 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 54 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 54 4 108 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 58 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 58 4 108 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 5C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 5C 4 108 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 60 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 60 4 108 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 64 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 64 4 108 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 6C 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFB FFFFFFFB FFFFFFFC FFFFFFFC FFFFFFFD FFFFFFFD FFFFFFFE FFFFFFFE 0 0 1 1 2 2 3 3 4 4
+field 2 6C 4 108 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFB FFFFFFFB FFFFFFFC FFFFFFFC FFFFFFFD FFFFFFFD FFFFFFFE FFFFFFFE 0 0 1 1 2 2 3 3 4 4
+field 2 78 4 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7
+field 2 78 4 108 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2 3 3 4 4 5 5 6 6 7 7
+region 3 3 50 44D100 # global 0x44D100
+region 4 3 600 7474A0 # global 0x7474A0
+field 4 5E4 4 0 0 1 2 0..5 0..20 FFFFFFFF DFFFFFFF DFFFFFFF 0 0 20000000 20000000
+region 6 3 110 0 # record cGameObj
+field 6 F0 4 0 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11
+region 11 3 50 0 # record cVec
+field 11 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 11 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 11 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 13 3 D0 0 # record cSndBgmNode
+field 13 88 4 0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0 ~13+0
+field 13 98 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFE00FF FFFE00FF FFFFBFFF FFFFBFFF 0 0 100 100 200 200 400 400 800 800 1000 1000 2000 2000 4000 4000 8000 8000 10000 10000 1FF00 1FF00
+field 13 B0 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+region 26 3 50 5CAFF0 # global 0x5CAFF0
+field 26 0 4 0 @27 @27 @27 @27 @27 @27 @27 @27 @27 @27 @27 @27
+region 27 3 230 0 # record cCamera
+field 27 210 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 27 214 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 27 218 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 157220 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001 f0.649999976 f1 f1.35000002
+out 157220 0 16 f
+out 157220 1 16 f
+out 157220 2 16 f
+ret 1F7E28 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+out 1F7E28 0 16 f
+ret 2C0A98 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+ret 2CC900 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2CD470 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2CD4A8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2D0728 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2D0748 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2D0758 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2D0780 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2D07A8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2D07D8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2D2228 i ~13+0 ~13+DC ~13+1B8 ~13+294 ~13+370 ~13+44C ~13+528 ~13+604 ~13+6E0
+ret 2D22B0 i ~13+0 ~13+DC ~13+1B8 ~13+294 ~13+370 ~13+44C ~13+528 ~13+604 ~13+6E0
+ret 2D2C18 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2D2D68 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2DB6B0 i @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 0 0
+ret 373560 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 373858 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 3739A0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 3A5678 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+site 0 2D2360 3A5678
+site 1 2D23B0 2DB6B0
+site 2 2D23FC 2C0A98
+site 3 2D251C 2D0748
+site 4 2D2534 2D0758
+site 5 2D2504 2D0728
+site 6 2D25B4 2D07A8
+site 7 2D25C8 2D07D8
+site 8 2D259C 2D0780
+site 9 2D25E0 2D0728
+site 10 2D2640 2D2D68
+site 11 2D2670 2D2D68
+site 12 2D2694 2D2228
+site 13 2D26BC 2CC900
+site 14 2D26E8 2D2C18
+site 15 2D2700 2D22B0
+site 16 2D2724 2D2228
+site 17 2D274C 2CC900
+site 18 2D275C 373560
+site 19 2D27B0 2CD4A8
+site 20 2D27CC 2CD470
+site 21 2D2A24 1F7E28
+site 22 2D29D0 157220
+site 23 2D2A8C 3739A0
+site 24 2D2B24 2CD470
+site 25 2D2B40 373858
+site 26 2D2B4C 2CD4A8
+end
+fn 2D3D88 func_002D3D88 90 i 0 1 5 0
+region 1 3 C0 0 # record cMovieTrack
+field 1 0 4 0 @16 @16 @16 @16 @16 @16 @16 @16 @16 @16 @16 @16 0 0 FFFFFFFF
+field 1 8 4 0 @5 @5 @5 @5 @5 @5 @5 @5 @5 @5 @5 @5 0 0
+field 1 C 4 4 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 0 0
+field 1 14 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 18 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 1C 2 0 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+field 1 1E 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 28 4 0 0 1 2 0..5 0..20 FFFFFFFF 30 30 31 31 32 32
+field 1 2C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 30 4 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+field 1 34 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 38 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 3C 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFBF FFFFFFBF FFFFFFEF FFFFFFEF FFFFFFF7 FFFFFFF7 FFFFFFFE FFFFFFFE FFFFFFFF FFFFFFFF 0 0 1 1 8 8 10 10 40 40
+field 1 40 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 42 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 A8 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 3 3 50 3C3CF0 # global 0x3C3CF0
+field 3 0 4 0 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4
+region 4 3 50 0 # record cHeap
+region 5 3 50 0 # record cMovieTrack > 8/0
+region 8 3 50 0 # record cMovieTrack > 12/4
+region 10 3 50 0 # result 0x30EE08
+field 10 4 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 5 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 6 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 10 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 14 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 18 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 1C 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 1E 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 20 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 21 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 22 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 23 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 24 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 26 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 28 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 30 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 38 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 3C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 11 3 50 44D188 # global 0x44D188
+region 16 3 50 0 # record cMovieTrack > 0/0
+arg 0 i @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+ret 2D40F8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2D45B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 309C30 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 309D40 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 30EE08 i @10 @10 @10 @10 @10 @10 @10 @10 @10 @10 @10 @10 0 0
+ret 3261F0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 342870 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 342F98 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 342F98 0 48 i
+ret 343E28 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 343E28 0 48 i
+ret 347700 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 3481D8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 3A52F0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 3A52F0 0 48 i
+ret 3A5DA0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 3B0640 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+site 0 2D3DC0 3A52F0
+site 1 2D3E08 342F98
+site 2 2D3E20 30EE08
+site 3 2D40B8 2D40F8
+site 4 2D3E38 3A52F0
+site 5 2D3E98 30EE08
+site 6 2D40B8 2D40F8
+site 7 2D3EB4 3B0640
+site 8 2D3ECC 2D45B0
+site 9 2D3ED8 2D45B0
+site 10 2D3F04 30EE08
+site 11 2D3F20 3A5DA0
+site 12 2D3FA4 309C30
+site 13 2D3FB0 309D40
+site 14 2D3FBC 309D40
+site 15 2D402C 30EE08
+site 16 2D403C 343E28
+site 17 2D40B8 2D40F8
+site 18 2D4070 347700
+site 19 2D4084 3261F0
+site 20 2D408C 3481D8
+site 21 2D40A0 30EE08
+site 22 2D40D0 342870
+end
+fn 2E1A08 func_002E1A08 130 v 0 1 12 0
+region 0 3 300 0 # record EspSprite
+field 0 101 1 0 0 1 2 0..5 0..20 FFFFFFFF 2 2 3 3 4 4 5 5
+field 0 110 4 0 @38 @38 @38 @38 @38 @38 @38 @38 @38 @38 @38 @38
+field 0 114 4 0 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 0 0
+field 0 118 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 11C 4 0 0 1 2 0..5 0..20 FFFFFFFF EFFFFFFF EFFFFFFF F7FFFFFF F7FFFFFF FEFFFFFF FEFFFFFF FF7FFFFF FF7FFFFF FFF7FFFF FFF7FFFF FFFFEFFF FFFFEFFF FFFFFF7F FFFFFF7F FFFFFFFF FFFFFFFF 0 0 1 1 80 80 1000 1000 80000 80000 800000 800000 1000000 1000000 8000000 8000000 10000000 10000000
+field 0 120 4 0 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 0 0
+field 0 244 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 245 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 246 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 24A 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3
+field 0 24B 1 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 0 24C 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 0 24D 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 276 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3
+field 0 2B0 4 4 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 2C0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 2 3 2D0 0 # record FxTrailOwner
+field 2 24C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 250 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD 0 0 2 2
+field 2 2B6 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 2B7 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 2BC 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 3 3 50 0 # record cObjLink
+field 3 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 3 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 3 C 4 0 @5 @5 @5 @5 @5 @5 @5 @5 @5 @5 @5 @5
+field 3 10 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD FFFFFFFE FFFFFFFE 0 0 1 1 2 2
+region 5 3 270 0 # record cObjSimple
+field 5 250 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+region 12 3 50 61B500 # global 0x61B500
+field 12 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 4 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 8 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 10 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 14 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 18 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 20 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 24 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 28 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 30 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 34 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 38 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 15 3 50 4664A0 # global 0x4664A0
+region 16 3 230 7474A0 # global 0x7474A0
+field 16 210 4 0 0..1 0..1 0..1 0..1 0..1 0..1 0 1
+region 17 3 50 4A4128 # global 0x4A4128
+region 34 3 6A0 0 # result 0x15B0F0
+field 34 0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 10 8 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 34 10 8 48 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 34 10 8 128 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 34 14 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 34 14 4 48 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 34 14 4 128 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 34 18 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 18 8 48 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 18 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 20 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 20 8 48 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 20 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 28 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 28 8 48 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 28 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 30 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 30 8 48 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 30 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 38 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 38 8 48 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 38 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 40 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 40 8 48 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 40 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 48 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 48 8 48 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 48 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 50 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 50 8 48 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 50 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 58 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 58 8 48 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 58 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 70 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 70 8 48 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 70 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 78 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 78 8 48 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 78 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 80 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 80 8 48 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 80 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 88 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 88 8 48 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 34 88 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 36 3 50 61B7A0 # global 0x61B7A0
+field 36 0 4 0 @39 @39 @39 @39 @39 @39 @39 @39 @39 @39 @39 @39 0 0
+region 37 3 50 3C1180 # global 0x3C1180
+field 37 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 38 3 50 0 # record espSpawn
+field 38 4 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFEFFF FFFFEFFF 0 0 1000 1000
+region 39 3 50 0 # global 0x61B7A0 > 0/0
+field 39 0 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 42 3 50 61B7A8 # global 0x61B7A8
+field 42 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 42 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 42 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 42 C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 151368 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 151398 i 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+ret 15B0F0 i @34 @34 @34 @34 @34 @34 @34 @34 @34 @34 @34 @34 0 0
+ret 2B61D8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2B61D8 1 16 i
+ret 2B62E0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2B62E0 0 16 i
+ret 2D5080 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2D5080 1 4 i
+out 2D5080 2 4 i
+ret 2FE0D8 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3
+ret 2FE8A0 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3
+ret 2FF748 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 3002B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 307118 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+site 0 2E1AB4 307118
+site 1 2E1AFC 2B62E0
+site 2 2E1B48 2B61D8
+site 3 2E1B84 2FE0D8
+site 4 2E1B6C 2FE8A0
+site 5 2E1B9C 2B61D8
+site 6 2E1CA4 307118
+site 7 2E1D08 151398
+site 8 2E1D3C 2D5080
+site 9 2E20B0 15B0F0
+site 10 2E21F4 3002B0
+site 11 2E2208 151368
+site 12 2E2510 2FF748
+end
+fn 2E4280 func_002E4280 150 v 0 6 29 0
+region 0 3 340 0 # record Esp03Node
+field 0 114 4 0 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 0 0
+field 0 2BC 4 0 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22
+field 0 2C0 4 0 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22
+field 0 2F8 4 0 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F 1 2 3
+field 0 308 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 0 30C 4 0 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22
+field 0 31C 4 0 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F 1 2 3
+field 0 320 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 0 324 4 0 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22
+field 0 32C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+region 2 3 2D0 0 # record cOmBase
+field 2 B0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 B4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 B8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 278 4 0 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8
+field 2 2B4 1 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 6 6 7 7 8 8
+region 8 3 50 0 # record cOmBase > 632/0
+field 8 0 4 4 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2
+region 22 3 280 0 # record cVec
+field 22 0 4 16 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 22 4 4 16 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 22 8 4 16 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 22 240 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 22 244 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 22 248 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 22 250 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 22 254 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 22 258 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 22 260 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 22 264 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 22 268 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 1F8180 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+ret 2FBED0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 30A2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A2B0 0 16 f
+out 30A2B0 1 64 f
+out 30A2B0 2 16 f
+ret 30A538 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A538 0 16 f
+out 30A538 1 16 f
+ret 30A700 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A700 0 64 f
+out 30A700 1 64 f
+ret 30A7B8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A7B8 0 64 f
+out 30A7B8 1 64 f
+ret 3A5148 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+site 0 2E42B4 2FBED0
+site 1 2E44E8 3A5148
+site 2 2E4558 1F8180
+site 3 2E4568 30A700
+site 4 2E4574 1F8180
+site 5 2E4584 30A7B8
+site 6 2E4590 30A538
+site 7 2E45B8 30A2B0
+site 8 2E4748 30A2B0
+site 9 2E47EC 3A5148
+site 10 2E4854 1F8180
+site 11 2E4864 30A700
+site 12 2E4870 1F8180
+site 13 2E4880 30A7B8
+site 14 2E488C 30A538
+site 15 2E48BC 30A2B0
+site 16 2E4B38 30A2B0
+end
+fn 2E4E70 func_002E4E70 1C0 v 0 4 15 0
+region 0 3 350 0 # record Esp03Node
+field 0 114 4 0 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 0 0
+field 0 118 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 11C 4 0 0 1 2 0..5 0..20 FFFFFFFF EFFFFFFF EFFFFFFF F7FFFFFF F7FFFFFF FF7FFFFF FF7FFFFF FFF7FFFF FFF7FFFF FFFFEFFF FFFFEFFF FFFFFF7F FFFFFF7F FFFFFFFF FFFFFFFF 0 0 1 1 80 80 1000 1000 80000 80000 800000 800000 8000000 8000000 10000000 10000000
+field 0 244 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 245 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 246 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 24C 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 0 24D 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 254 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001
+field 0 2BC 4 0 @49 @49 @49 @49 @49 @49 @49 @49 @49 @49 @49 @49
+field 0 2C0 4 0 @49 @49 @49 @49 @49 @49 @49 @49 @49 @49 @49 @49
+field 0 2F8 4 0 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+field 0 2FC 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 304 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 0 308 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 0 314 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 31C 4 0 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F 1 2 3
+field 0 320 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 0 32C 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 0 330 4 0 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8
+field 0 334 4 0 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9
+region 2 3 2D0 0 # record FxTrailOwner
+field 2 24C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 250 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD 0 0 2 2
+field 2 278 4 0 @39 @39 @39 @39 @39 @39 @39 @39 @39 @39 @39 @39
+field 2 2B4 1 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 7 7 8 8 9 9
+field 2 2B6 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 2B7 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 2BC 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 7 3 230 7474A0 # global 0x7474A0
+field 7 210 4 0 0..1 0..1 0..1 0..1 0..1 0..1 0 1
+region 8 3 A70 0 # record Esp03Node > 816/0
+field 8 0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 10 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 18 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 20 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 28 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 40 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 48 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 50 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 58 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 60 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 68 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 70 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 78 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 80 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 88 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 90 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 98 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 A0 8 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 A0 8 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 A4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 A4 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 A8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 A8 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 B0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 B0 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 B8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 B8 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 C0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 C0 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 C4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 C4 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 C8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 C8 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 D0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 D0 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 D8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 D8 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 E0 8 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 E0 8 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 E4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 E4 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 E8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 E8 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 F0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 F0 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 F8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 F8 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 100 8 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 100 8 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 104 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 104 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 108 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 108 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 110 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 110 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 118 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 118 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 120 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 120 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 124 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 124 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 128 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 128 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 130 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 130 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 138 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 138 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 140 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 140 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 144 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 144 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 148 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 148 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 150 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 150 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 158 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 158 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 9 3 A70 0 # record Esp03Node > 820/0
+field 9 0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 10 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 18 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 20 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 28 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 40 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 48 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 50 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 58 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 60 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 68 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 70 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 78 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 80 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 88 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 90 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 98 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 A0 8 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 A0 8 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 A4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 A4 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 A8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 A8 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 B0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 B0 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 B8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 B8 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 C0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 C0 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 C4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 C4 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 C8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 C8 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 D0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 D0 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 D8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 D8 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 E0 8 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 E0 8 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 E4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 E4 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 E8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 E8 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 F0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 F0 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 F8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 F8 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 100 8 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 100 8 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 104 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 104 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 108 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 108 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 110 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 110 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 118 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 118 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 120 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 120 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 124 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 124 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 128 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 128 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 130 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 130 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 138 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 138 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 140 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 140 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 144 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 144 4 192 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 9 148 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 148 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 150 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 150 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 158 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 9 158 8 192 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 12 3 50 4664A0 # global 0x4664A0
+region 13 3 50 3C1180 # global 0x3C1180
+field 13 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+region 21 3 50 4A4128 # global 0x4A4128
+region 30 3 50 5CAFF0 # global 0x5CAFF0
+field 30 0 4 0 @31 @31 @31 @31 @31 @31 @31 @31 @31 @31 @31 @31
+region 31 3 50 0 # record cCamera
+region 39 3 50 0 # record FxTrailOwner > 632/0
+field 39 0 4 4 @40 @40 @40 @40 @40 @40 @40 @40 @40 @40 @40 @40
+region 40 3 D0 0 # record cOmBase
+field 40 B0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 40 B4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 40 B8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 49 3 E0 0 # record cVec
+field 49 0 4 16 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 49 4 4 16 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 49 8 4 16 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 64 3 50 586B80 # global 0x586B80
+field 64 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+region 65 3 50 3C118C # global 0x3C118C
+field 65 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+region 72 3 50 61B7A8 # global 0x61B7A8
+field 72 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 72 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 72 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 72 C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 101E28 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001
+out 101E28 0 16 f
+ret 147528 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147528 0 64 f
+ret 151368 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 151398 i 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+ret 2D5080 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2D5080 1 4 i
+out 2D5080 2 4 i
+ret 2FF748 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 3002B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 30A2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A2B0 0 16 f
+out 30A2B0 1 64 f
+out 30A2B0 2 16 i
+ret 30A468 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A468 0 16 f
+out 30A468 1 16 f
+ret 30A570 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A570 0 16 i
+out 30A570 1 16 f
+site 0 2E4FF4 3002B0
+site 1 2E5018 151398
+site 2 2E5028 151368
+site 3 2E52E0 2D5080
+site 4 2E53F4 147528
+site 5 2E54DC 101E28
+site 6 2E557C 30A2B0
+site 7 2E5638 30A2B0
+site 8 2E5648 30A468
+site 9 2E5654 30A570
+site 10 2E5764 30A2B0
+site 11 2E5774 30A468
+site 12 2E5780 30A570
+site 13 2E58DC 30A2B0
+site 14 2E58EC 30A468
+site 15 2E58F8 30A570
+site 16 2E5A68 30A2B0
+site 17 2E5A78 30A468
+site 18 2E5A84 30A570
+site 19 2E5C80 30A2B0
+site 20 2E5C90 30A468
+site 21 2E5C9C 30A570
+site 22 2E5DB4 30A2B0
+site 23 2E5DC4 30A468
+site 24 2E5DD0 30A570
+site 25 2E5F2C 30A2B0
+site 26 2E5F3C 30A468
+site 27 2E5F48 30A570
+site 28 2E60BC 30A2B0
+site 29 2E60CC 30A468
+site 30 2E60D8 30A570
+site 31 2E62C8 2FF748
+end
+fn 2EAF70 func_002EAF70 2C0 v 0 3 11 4
+region 0 3 2E0 0 # record EspGrid
+field 0 101 1 0 0 1 2 0..5 0..20 FFFFFFFF 2 2 3 3 4 4
+field 0 114 4 0 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 0 0
+field 0 118 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 11C 4 0 0 1 2 0..5 0..20 FFFFFFFF BFFFFFFF BFFFFFFF DFFFFFFF DFFFFFFF EFFFFFFF EFFFFFFF F7FFFFFF F7FFFFFF FEFFFFFF FEFFFFFF FF7FFFFF FF7FFFFF FFF7FFFF FFF7FFFF FFFFEFFF FFFFEFFF FFFFFDFF FFFFFDFF FFFFFF7F FFFFFF7F FFFFFFFF FFFFFFFF 0 0 1 1 80 80 200 200 1000 1000 80000 80000 800000 800000 1000000 1000000 8000000 8000000 10000000 10000000 20000000 20000000 40000000 40000000
+field 0 120 4 0 @13 @13 @13 @13 @13 @13 @13 @13 @13 @13 @13 @13 0 0
+field 0 244 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 245 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 246 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 24A 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3
+field 0 24B 1 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 0 24C 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 0 24D 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 254 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001
+field 0 276 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3
+field 0 2B0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 2B4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 2B8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 2BC 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 2C8 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 0 2CC 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3
+region 2 3 2D0 0 # record FxTrailOwner
+field 2 24C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 250 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD 0 0 2 2
+field 2 2B6 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 2B7 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 2BC 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 5 3 50 5CAFF0 # global 0x5CAFF0
+field 5 0 4 0 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6
+region 6 3 50 0 # record cCamera
+region 7 3 50 0 # result 0x2B6328
+region 8 3 50 0 # result 0x2B61B0
+region 13 3 50 0 # record cObjLink
+field 13 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 C 4 0 @14 @14 @14 @14 @14 @14 @14 @14 @14 @14 @14 @14
+field 13 10 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD 0 0 2 2
+region 14 3 270 0 # record cObjSimple
+field 14 250 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+region 16 3 50 4664A0 # global 0x4664A0
+region 17 3 230 7474A0 # global 0x7474A0
+field 17 210 4 0 0..1 0..1 0..1 0..1 0..1 0..1 0 1
+region 18 3 50 4A4128 # global 0x4A4128
+region 32 3 5D0 0 # result 0x15B0F0
+field 32 0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 10 8 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 32 10 8 16 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 32 10 8 112 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 32 14 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 32 14 4 16 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 32 14 4 112 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 32 18 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 18 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 18 8 112 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 20 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 20 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 20 8 112 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 28 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 28 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 28 8 112 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 30 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 30 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 30 8 112 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 38 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 38 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 38 8 112 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 40 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 40 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 40 8 112 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 48 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 48 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 48 8 112 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 60 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 60 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 60 8 112 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 68 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 68 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 68 8 112 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 70 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 70 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 70 8 112 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 78 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 78 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 32 78 8 112 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 36 3 50 61B7A0 # global 0x61B7A0
+field 36 0 4 0 @37 @37 @37 @37 @37 @37 @37 @37 @37 @37 @37 @37 0 0
+region 37 3 50 0 # global 0x61B7A0 > 0/0
+field 37 0 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 147528 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147528 0 80 i
+ret 147548 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147548 0 256 i
+out 147548 1 160 i
+out 147548 2 224 i
+ret 147B60 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147B60 0 224 i
+out 147B60 1 160 i
+out 147B60 2 16 i
+ret 147C40 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147C40 0 224 i
+out 147C40 1 96 i
+ret 151368 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 151398 i 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+ret 15B0F0 i @32 @32 @32 @32 @32 @32 @32 @32 @32 @32 @32 @32 0 0
+ret 2B6160 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2B6160 0 96 i
+ret 2B61B0 i @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8
+ret 2B6328 i @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7
+ret 2D5080 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2D5080 1 4 i
+out 2D5080 2 4 i
+ret 2EAAA8 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+out 2EAAA8 1 256 i
+out 2EAAA8 2 4 f
+ret 2FDDA8 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+out 2FDDA8 0 256 i
+out 2FDDA8 1 4 i
+ret 2FDE60 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+out 2FDE60 0 256 i
+out 2FDE60 1 224 i
+out 2FDE60 2 4 i
+out 2FDE60 3 4 f
+ret 2FF748 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 3002B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 307118 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 30A2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A2B0 0 96 i
+out 30A2B0 1 80 i
+out 30A2B0 2 96 i
+site 0 2EB02C 147528
+site 1 2EB064 147528
+site 2 2EB074 2B6160
+site 3 2EB084 30A2B0
+site 4 2EB090 2B6328
+site 5 2EB0A0 147528
+site 6 2EB140 147C40
+site 7 2EB150 147548
+site 8 2EB0CC 147528
+site 9 2EB0DC 2B6160
+site 10 2EB0EC 30A2B0
+site 11 2EB0F8 2B6328
+site 12 2EB104 147528
+site 13 2EB130 147B60
+site 14 2EB140 147C40
+site 15 2EB150 147548
+site 16 2EB164 2B61B0
+site 17 2EB170 147528
+site 18 2EB184 147528
+site 19 2EB194 147548
+site 20 2EB1B8 2B6160
+site 21 2EB1D0 2FDE60
+site 22 2EB1E4 2FDDA8
+site 23 2EB2F4 307118
+site 24 2EB35C 151398
+site 25 2EB390 2D5080
+site 26 2EB670 15B0F0
+site 27 2EB7B8 3002B0
+site 28 2EB7C8 151368
+site 29 2EBA34 2EAAA8
+site 30 2EBB88 2FF748
+end
+fn 2EDF70 func_002EDF70 1F0 v 0 4 6 0
+region 0 3 300 0 # record cFxTrail
+field 0 101 1 0 0 1 2 0..5 0..20 FFFFFFFF 2 2 3 3 4 4
+field 0 110 4 0 @23 @23 @23 @23 @23 @23 @23 @23 @23 @23 @23 @23
+field 0 114 4 0 @25 @25 @25 @25 @25 @25 @25 @25 @25 @25 @25 @25 0 0
+field 0 118 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 11C 4 0 0 1 2 0..5 0..20 FFFFFFFF EFFFFFFF EFFFFFFF F7FFFFFF F7FFFFFF FEFFFFFF FEFFFFFF FFF7FFFF FFF7FFFF FFFFEFFF FFFFEFFF FFFFFF7F FFFFFF7F FFFFFFFF FFFFFFFF 0 0 1 1 80 80 1000 1000 80000 80000 1000000 1000000 8000000 8000000 10000000 10000000
+field 0 120 4 0 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 0 0
+field 0 244 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 245 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 246 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 249 1 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 4 4 6 6
+field 0 24C 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 0 24D 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 254 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001
+field 0 2BC 4 0 @47 @47 @47 @47 @47 @47 @47 @47 @47 @47 @47 @47
+field 0 2C0 4 0 @47 @47 @47 @47 @47 @47 @47 @47 @47 @47 @47 @47
+field 0 2C4 4 0 @14 @14 @14 @14 @14 @14 @14 @14 @14 @14 @14 @14
+field 0 2C8 4 0 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15
+field 0 2CC 4 0 @12 @12 @12 @12 @12 @12 @12 @12 @12 @12 @12 @12
+field 0 2D0 4 0 @13 @13 @13 @13 @13 @13 @13 @13 @13 @13 @13 @13
+field 0 2D4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 2D8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 2E0 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFF7 FFFFFFF7 FFFFFFFB FFFFFFFB FFFFFFFD FFFFFFFD FFFFFFFE FFFFFFFE 0 0 1 1 2 2 4 4 8 8
+region 3 3 50 0 # record cObjLink
+field 3 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 3 C 4 0 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6
+field 3 10 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD 0 0 2 2
+region 6 3 270 0 # record cObjSimple
+field 6 250 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+region 12 3 130 0 # record cFxTrail > 716/0
+field 12 0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 0 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 10 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 10 8 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 12 14 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 12 18 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 18 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 20 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 28 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 40 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 48 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 50 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 58 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 60 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 68 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 70 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 78 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 80 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 88 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 90 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 90 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 98 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 98 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 A0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 A0 8 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 12 A4 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 12 A8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 A8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 B0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 B8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 D0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 D8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 E0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 E8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 F0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 F8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 100 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 108 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 110 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 12 118 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 13 3 130 0 # record cFxTrail > 720/0
+field 13 0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 0 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 10 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 10 8 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 14 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 18 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 18 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 20 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 28 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 40 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 48 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 50 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 58 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 60 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 68 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 70 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 78 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 80 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 88 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 90 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 90 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 98 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 98 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 A0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 A0 8 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 A4 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 A8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 A8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 B0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 B8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 D0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 D8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 E0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 E8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 F0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 F8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 100 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 108 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 110 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 13 118 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 14 3 130 0 # record cFxTrail > 708/0
+field 14 0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 0 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 10 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 10 8 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 14 14 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 14 18 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 18 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 20 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 28 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 40 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 48 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 50 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 58 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 60 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 68 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 70 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 78 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 80 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 88 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 90 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 90 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 98 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 98 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 A0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 A0 8 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 14 A4 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 14 A8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 A8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 B0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 B8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 D0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 D8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 E0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 E8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 F0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 F8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 100 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 108 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 110 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 14 118 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 15 3 130 0 # record cFxTrail > 712/0
+field 15 0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 0 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 10 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 10 8 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 15 14 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 15 18 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 18 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 20 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 28 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 40 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 48 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 50 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 58 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 60 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 68 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 70 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 78 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 80 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 88 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 90 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 90 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 98 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 98 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 A0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 A0 8 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 15 A4 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 15 A8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 A8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 B0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 B8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 D0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 D8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 E0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 E8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 F0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 F8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 100 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 108 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 110 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 15 118 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 20 3 50 4664A0 # global 0x4664A0
+region 23 3 50 0 # record espSpawn
+field 23 4 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFEFFF FFFFEFFF 0 0 1000 1000
+region 24 3 50 3C1180 # global 0x3C1180
+field 24 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+region 25 3 2D0 0 # record FxTrailOwner
+field 25 24C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 25 2B6 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 25 2B7 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 25 2BC 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 33 3 50 5CAFF0 # global 0x5CAFF0
+field 33 0 4 0 @34 @34 @34 @34 @34 @34 @34 @34 @34 @34 @34 @34
+region 34 3 50 0 # record cCamera
+region 37 3 50 3C118C # global 0x3C118C
+field 37 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+region 47 3 50 0 # record cVec
+region 62 3 50 586B80 # global 0x586B80
+field 62 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+region 71 3 230 7474A0 # global 0x7474A0
+field 71 210 4 0 0..1 0..1 0..1 0..1 0..1 0..1 0 1
+region 72 3 50 4A4128 # global 0x4A4128
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 101E28 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001
+out 101E28 0 80 i
+ret 147528 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147528 0 224 i
+ret 151368 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 151398 i 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+ret 2B62E0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2B62E0 0 176 i
+ret 2D5080 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2D5080 1 8 i
+out 2D5080 2 4 i
+ret 2EDEA0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2EDEA0 2 64 i
+ret 2FF748 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 3002B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 307118 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 30A2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A2B0 0 80 i
+out 30A2B0 1 224 i
+out 30A2B0 2 96 i
+ret 30A328 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A328 0 144 i
+out 30A328 1 128 i
+out 30A328 2 112 i
+ret 30A370 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A370 0 144 i
+out 30A370 1 144 i
+ret 30A468 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A468 0 80 i
+out 30A468 1 80 i
+ret 30A4E8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A4E8 0 144 i
+out 30A4E8 1 144 i
+ret 30A570 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A570 0 64 i
+out 30A570 1 80 i
+site 0 2EE004 307118
+site 1 2EE110 3002B0
+site 2 2EE144 151398
+site 3 2EE154 151368
+site 4 2EE470 147528
+site 5 2EE500 2B62E0
+site 6 2EE5D8 101E28
+site 7 2EE678 30A2B0
+site 8 2EE6E0 2EDEA0
+site 9 2EE714 2EDEA0
+site 10 2EE728 2EDEA0
+site 11 2EE780 2EDEA0
+site 12 2EE794 2EDEA0
+site 13 2EE874 30A328
+site 14 2EE880 30A370
+site 15 2EE890 30A4E8
+site 16 2EE8D0 30A2B0
+site 17 2EE8E0 30A468
+site 18 2EE8EC 30A570
+site 19 2EE9E4 2EDEA0
+site 20 2EEA00 2EDEA0
+site 21 2EEA40 30A2B0
+site 22 2EEA50 30A468
+site 23 2EEA5C 30A570
+site 24 2EEB88 2D5080
+site 25 2EED40 2FF748
+site 26 2EEE04 3002B0
+site 27 2EEE38 151398
+site 28 2EEE48 151368
+site 29 2EF15C 147528
+site 30 2EF1EC 2B62E0
+site 31 2EF2C4 101E28
+site 32 2EF364 30A2B0
+site 33 2EF3D8 2EDEA0
+site 34 2EF40C 2EDEA0
+site 35 2EF420 2EDEA0
+site 36 2EF478 2EDEA0
+site 37 2EF48C 2EDEA0
+site 38 2EF56C 30A328
+site 39 2EF578 30A370
+site 40 2EF588 30A4E8
+site 41 2EF5C8 30A2B0
+site 42 2EF5D8 30A468
+site 43 2EF5E4 30A570
+site 44 2EF6CC 2EDEA0
+site 45 2EF6E8 2EDEA0
+site 46 2EF728 30A2B0
+site 47 2EF738 30A468
+site 48 2EF744 30A570
+site 49 2EF864 2D5080
+site 50 2EFA1C 2FF748
+end
+fn 2F02B8 func_002F02B8 270 v 0 1 11 3
+region 0 3 300 0 # record EspWobble
+field 0 114 4 0 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 0 0
+field 0 11C 4 0 0 1 2 0..5 0..20 FFFFFFFF BFFFFFFF BFFFFFFF DFFFFFFF DFFFFFFF FEFFFFFF FEFFFFFF FF7FFFFF FF7FFFFF FFF7FFFF FFF7FFFF FFFFFF7F FFFFFF7F FFFFFFFF FFFFFFFF 0 0 1 1 80 80 80000 80000 800000 800000 1000000 1000000 20000000 20000000 40000000 40000000
+field 0 120 4 0 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 0 0
+field 0 188 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 18C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 190 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 194 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 24A 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3
+field 0 24B 1 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 0 24C 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 0 24D 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 276 2 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3
+field 0 2B8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 2BC 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 2D4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 2E0 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2
+field 0 2E1 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFF00 FFFFFF00 0 0 1 1 2 2 4 4 8 8 10 10 20 20 40 40 80 80 FF FF
+field 0 2E2 1 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+region 2 3 2D0 0 # record FxTrailOwner
+field 2 24C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 250 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD 0 0 2 2
+field 2 2B6 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 2B7 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 2BC 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 4 3 680 0 # result 0x15B0F0
+field 4 0 8 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 4 0 8 16 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 4 0 8 128 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 4 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 4 4 4 16 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 4 4 4 128 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 4 8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 8 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 8 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 10 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 10 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 10 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 18 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 18 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 18 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 20 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 20 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 20 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 28 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 28 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 28 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 30 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 30 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 30 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 38 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 38 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 38 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 40 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 40 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 40 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 48 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 48 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 48 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 50 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 50 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 50 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 58 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 58 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 58 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 60 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 60 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 60 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 68 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 68 8 16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 68 8 128 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 8 3 50 0 # record cObjLink
+field 8 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 C 4 0 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11
+field 8 10 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD 0 0 2 2
+region 11 3 270 0 # record cObjSimple
+field 11 250 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+region 13 3 50 0 # result 0x2B6328
+region 14 3 50 3C1180 # global 0x3C1180
+field 14 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 15 3 50 586B80 # global 0x586B80
+field 15 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 16 3 50 61B648 # global 0x61B648
+field 16 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 17 3 50 5CAFF0 # global 0x5CAFF0
+field 17 0 4 0 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18 @18
+region 18 3 50 0 # record cCamera
+region 19 3 50 0 # result 0x2B61B0
+region 20 3 50 3C1190 # global 0x3C1190
+field 20 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 21 3 50 3C1198 # global 0x3C1198
+field 21 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 28 3 50 3C118C # global 0x3C118C
+field 28 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 35 3 50 3C1184 # global 0x3C1184
+field 35 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 38 3 590 7474A0 # global 0x7474A0
+field 38 578 4 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+region 39 3 50 3C1188 # global 0x3C1188
+field 39 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 44 3 50 61B7A0 # global 0x61B7A0
+field 44 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 51 3 50 3C3B98 # global 0x3C3B98
+field 51 0 4 4 0..3 0..3 0..3 0..3 0..3 0..3
+region 53 3 50 61B7A8 # global 0x61B7A8
+field 53 0 4 4 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 147528 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147528 0 80 i
+ret 147548 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147548 0 256 i
+out 147548 1 160 i
+out 147548 2 208 i
+ret 147B60 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147B60 0 224 i
+out 147B60 1 160 i
+out 147B60 2 16 i
+ret 147C40 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147C40 0 208 i
+out 147C40 1 96 i
+ret 15B0F0 i @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 0 0
+ret 2B6160 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2B6160 0 96 i
+ret 2B61B0 i @19 @19 @19 @19 @19 @19 @19 @19 @19 @19 @19 @19
+ret 2B6328 i @13 @13 @13 @13 @13 @13 @13 @13 @13 @13 @13 @13
+ret 2FE0D8 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3
+out 2FE0D8 1 80 i
+ret 2FE8A0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2FE8A0 1 80 i
+ret 2FF748 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 2FF8A0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 3002B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 307118 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 30A2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A2B0 0 96 i
+out 30A2B0 1 80 i
+out 30A2B0 2 96 i
+ret 30A468 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A468 0 208 i
+out 30A468 1 208 i
+ret 30A570 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A570 0 16 i
+out 30A570 1 208 i
+site 0 2F0348 15B0F0
+site 1 2F036C 2FE8A0
+site 2 2F0380 2FE0D8
+site 3 2F0490 307118
+site 4 2F0508 2B6328
+site 5 2F0514 147528
+site 6 2F0528 30A2B0
+site 7 2F05C8 147528
+site 8 2F0600 147528
+site 9 2F0614 2B6160
+site 10 2F0624 30A2B0
+site 11 2F0630 2B6328
+site 12 2F0640 147528
+site 13 2F064C 147C40
+site 14 2F065C 147548
+site 15 2F0688 147528
+site 16 2F0698 2B6160
+site 17 2F06A8 30A2B0
+site 18 2F06B4 2B6328
+site 19 2F06C0 147528
+site 20 2F06EC 147B60
+site 21 2F06FC 147C40
+site 22 2F074C 147548
+site 23 2F0718 2B61B0
+site 24 2F0724 147528
+site 25 2F0738 147528
+site 26 2F074C 147548
+site 27 2F077C 30A2B0
+site 28 2F07A0 30A468
+site 29 2F07AC 30A570
+site 30 2F0E04 3002B0
+site 31 2F110C 2FF8A0
+site 32 2F110C 2FF8A0
+site 33 2F1120 2FF748
+end
+fn 2F8F30 func_002F8F30 1A0 v 0 2 6 0
+region 0 3 380 0 # record EspTube
+field 0 110 4 0 @12 @12 @12 @12 @12 @12 @12 @12 @12 @12 @12 @12
+field 0 114 4 0 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 0 0
+field 0 118 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 11C 4 0 0 1 2 0..5 0..20 FFFFFFFF EFFFFFFF EFFFFFFF F7FFFFFF F7FFFFFF FF7FFFFF FF7FFFFF FFFFEFFF FFFFEFFF FFFFFF7F FFFFFF7F 0 0 80 80 1000 1000 800000 800000 8000000 8000000 10000000 10000000
+field 0 244 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 245 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 246 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 24C 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 0 24D 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 254 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001
+field 0 2BC 4 0 @45 @45 @45 @45 @45 @45 @45 @45 @45 @45 @45 @45
+field 0 300 4 0 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+field 0 304 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 30C 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 0 310 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 0 364 4 0 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7
+field 0 368 4 0 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8 @8
+region 2 3 2D0 0 # record FxTrailOwner
+field 2 24C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 2 250 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFD FFFFFFFD 0 0 2 2
+field 2 2B6 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 2B7 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 2 2BC 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 6 3 230 7474A0 # global 0x7474A0
+field 6 210 4 0 0..1 0..1 0..1 0..1 0..1 0..1 0 1
+region 7 3 1D0 0 # record EspTube > 868/0
+field 7 0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 10 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 18 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 20 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 28 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 40 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 48 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 50 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 58 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 60 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 68 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 70 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 78 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 80 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 88 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 90 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 98 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 A0 8 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 7 A4 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 7 A8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 B0 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 B8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 C0 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 7 C4 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 7 C8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 D0 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 D8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 E0 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 7 E4 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 7 E8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 F0 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 F8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 100 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 7 104 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 7 108 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 110 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 118 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 120 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 7 124 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 7 128 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 130 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 138 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 140 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 7 144 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 7 148 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 150 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 158 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 8 3 1D0 0 # record EspTube > 872/0
+field 8 0 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 8 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 10 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 18 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 20 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 28 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 40 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 48 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 50 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 58 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 60 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 68 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 70 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 78 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 80 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 88 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 90 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 98 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 A0 8 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 A4 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 A8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 B0 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 B8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 C0 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 C4 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 C8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 D0 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 D8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 E0 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 E4 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 E8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 F0 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 F8 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 100 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 104 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 108 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 110 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 118 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 120 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 124 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 128 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 130 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 138 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 140 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 144 4 8 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 8 148 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 150 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 8 158 8 8 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 10 3 50 4664A0 # global 0x4664A0
+region 11 3 50 3C1180 # global 0x3C1180
+field 11 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+region 12 3 50 0 # record espSpawn
+field 12 4 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFEFFF FFFFEFFF 0 0 1000 1000
+region 16 3 50 4A4128 # global 0x4A4128
+region 25 3 50 5CAFF0 # global 0x5CAFF0
+field 25 0 4 0 @26 @26 @26 @26 @26 @26 @26 @26 @26 @26 @26 @26
+region 26 3 50 0 # record cCamera
+region 45 3 E0 0 # record cVec
+field 45 0 4 16 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 45 4 4 16 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 45 8 4 16 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 47 3 50 586B80 # global 0x586B80
+field 47 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+region 48 3 50 3C118C # global 0x3C118C
+field 48 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+region 53 3 50 61B7A8 # global 0x61B7A8
+field 53 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 53 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 53 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 53 C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 101E28 f f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001
+out 101E28 0 16 f
+ret 147528 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147528 0 64 f
+ret 151368 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 151398 i 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+ret 2B6160 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2B6160 0 16 i
+ret 2D5080 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2D5080 1 4 i
+out 2D5080 2 4 i
+ret 2FF748 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 3002B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 30A2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A2B0 0 16 f
+out 30A2B0 1 64 f
+out 30A2B0 2 16 i
+ret 30A468 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A468 0 16 f
+out 30A468 1 16 f
+ret 30A570 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A570 0 16 i
+out 30A570 1 16 f
+site 0 2F90B8 3002B0
+site 1 2F90DC 151398
+site 2 2F90EC 151368
+site 3 2F93B8 2D5080
+site 4 2F94CC 147528
+site 5 2F94DC 2B6160
+site 6 2F952C 101E28
+site 7 2F95CC 30A2B0
+site 8 2F9680 30A2B0
+site 9 2F9690 30A468
+site 10 2F969C 30A570
+site 11 2F97AC 30A2B0
+site 12 2F97BC 30A468
+site 13 2F97C8 30A570
+site 14 2F9924 30A2B0
+site 15 2F9934 30A468
+site 16 2F9940 30A570
+site 17 2F9AB0 30A2B0
+site 18 2F9AC0 30A468
+site 19 2F9ACC 30A570
+site 20 2F9C90 2FF748
+end
+fn 2FCD60 func_002FCD60 B0 v 0 0 4 0
+region 0 3 160 0 # record cFxBurst
+field 0 103 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 110 4 0 @14 @14 @14 @14 @14 @14 @14 @14 @14 @14 @14 @14
+field 0 114 4 0 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15
+field 0 11C 4 0 0 1 2 0..5 0..20 FFFFFFFF BFFFFFFF BFFFFFFF FFEFFFFF FFEFFFFF FFFF7FFF FFFF7FFF 0 0 8000 8000 100000 100000 40000000 40000000
+field 0 124 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 128 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 12C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 134 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 138 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 13C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 0 141 1 0 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+region 9 3 50 0 # result 0x2B61B0
+region 10 3 50 0 # result 0x2B5E50
+region 14 3 D0 0 # record espSpawn
+field 14 BE 1 0 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F FFFFFFFF 0 1 2 3 4 8 10 20 40 80 FF
+region 15 3 2D0 0 # record cOmBase
+field 15 278 4 0 @23 @23 @23 @23 @23 @23 @23 @23 @23 @23 @23 @23
+field 15 2B4 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFF00 FFFFFF00 0 0 1 1 2 2 3 3 4 4 8 8 10 10 20 20 40 40 80 80 FF FF
+region 23 3 50 0 # record cOmBase > 632/0
+field 23 0 4 4 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15 @15
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+ret 147528 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147528 0 80 i
+ret 147C40 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147C40 0 80 i
+out 147C40 1 16 i
+ret 2B5E50 i @10 @10 @10 @10 @10 @10 @10 @10 @10 @10 @10 @10 0 0 FFFFFFFF
+ret 2B60D0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2B60D0 0 80 i
+ret 2B6160 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2B6160 0 80 i
+ret 2B61B0 i @9 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9 @9
+ret 2B6230 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2B6230 1 16 f
+ret 2B6288 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2B6288 1 80 i
+ret 2B62F8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2B62F8 0 16 f
+ret 30A2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A2B0 0 16 i
+out 30A2B0 1 64 i
+out 30A2B0 2 16 i
+ret 30A3F8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A3F8 0 64 i
+site 0 2FCD80 2B5E50
+site 1 2FCDDC 2B5E50
+site 2 2FCDE4 2B61B0
+site 3 2FCDF0 147528
+site 4 2FCE04 147C40
+site 5 2FCE14 30A2B0
+site 6 2FCE64 30A2B0
+site 7 2FCE88 2B62F8
+site 8 2FCE90 2B5E50
+site 9 2FCEB8 2B60D0
+site 10 2FCEE0 2B6230
+site 11 2FCEEC 2B6160
+site 12 2FCF50 30A3F8
+site 13 2FCF60 30A2B0
+site 14 2FCF6C 2B6288
+end
+fn 2FE0D8 func_002FE0D8 1F0 i 0 2 5 0
+region 1 3 50 5CAFF0 # global 0x5CAFF0
+field 1 0 4 0 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2
+region 2 3 50 0 # record cCamera
+region 3 3 270 0 # param 0
+field 3 11C 4 0 0 1 2 0..5 0..20 FFFFFFFF BFFFFFFF BFFFFFFF DFFFFFFF DFFFFFFF EFFFFFFF EFFFFFFF F7FFFFFF F7FFFFFF FFFFFDFF FFFFFDFF FFFFFFFF FFFFFFFF 0 0 1 1 200 200 8000000 8000000 10000000 10000000 20000000 20000000 40000000 40000000
+field 3 210 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 3 214 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 3 218 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 3 254 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1 f-0.100000001 f0 f0.100000001
+region 6 3 50 0 # result 0x2B6328
+region 7 3 50 0 # result 0x2B61B0
+region 12 3 50 61B710 # global 0x61B710
+field 12 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 12 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 12 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 12 C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 13 3 50 61B720 # global 0x61B720
+field 13 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 10 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 14 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 18 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 1C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 20 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 24 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 28 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 2C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 30 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 34 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 38 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 13 3C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 19 3 50 61B700 # global 0x61B700
+field 19 C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 21 3 50 61B7A8 # global 0x61B7A8
+field 21 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 21 0 4 4 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 21 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 21 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 21 C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+region 22 3 E0 0 # param 1
+field 22 0 4 16 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 4 4 5 5 9F 9F A0 A0 A1 A1 FF5F FF5F FF60 FF60 FF61 FF61
+field 22 4 4 16 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 4 4 5 5 9F 9F A0 A0 A1 A1 FF5F FF5F FF60 FF60 FF61 FF61
+field 22 8 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 22 8 4 16 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 22 18 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 22 28 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 22 38 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 26 3 50 3C1180 # global 0x3C1180
+field 26 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 4 4 5 5
+region 29 3 50 586B80 # global 0x586B80
+field 29 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 4 4 5 5
+region 31 3 50 3C118C # global 0x3C118C
+field 31 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 4 4 5 5
+arg 0 i @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3
+arg 1 i @22 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22 @22
+ret 147528 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147528 0 64 i
+ret 147548 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147548 0 64 f
+out 147548 1 64 i
+out 147548 2 224 i
+ret 147728 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147728 0 192 i
+out 147728 1 128 i
+ret 147B60 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147B60 0 224 i
+out 147B60 1 160 i
+out 147B60 2 16 i
+ret 147C40 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147C40 0 224 i
+out 147C40 1 96 i
+ret 2B6160 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2B6160 0 96 i
+ret 2B61B0 i @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7
+ret 2B62E0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2B62E0 0 208 i
+ret 2B62F8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2B62F8 0 128 i
+ret 2B6328 i @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6 @6
+ret 2FDDA8 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+out 2FDDA8 0 64 f
+out 2FDDA8 1 8 i
+ret 2FDE60 i 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+out 2FDE60 0 64 f
+out 2FDE60 1 224 i
+out 2FDE60 2 8 i
+out 2FDE60 3 4 i
+ret 30A2B0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A2B0 0 96 i
+out 30A2B0 1 64 i
+out 30A2B0 2 16 i
+ret 30A468 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 30A4A0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 30A4E8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A4E8 0 144 i
+out 30A4E8 1 144 i
+ret 30A570 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A570 1 144 i
+site 0 2FE134 147528
+site 1 2FE16C 147528
+site 2 2FE17C 2B6160
+site 3 2FE18C 30A2B0
+site 4 2FE198 2B6328
+site 5 2FE1A8 147528
+site 6 2FE248 147C40
+site 7 2FE258 147548
+site 8 2FE1D4 147528
+site 9 2FE1E4 2B6160
+site 10 2FE1F4 30A2B0
+site 11 2FE200 2B6328
+site 12 2FE20C 147528
+site 13 2FE238 147B60
+site 14 2FE248 147C40
+site 15 2FE258 147548
+site 16 2FE26C 2B61B0
+site 17 2FE278 147528
+site 18 2FE28C 147528
+site 19 2FE29C 147548
+site 20 2FE2C0 2B6160
+site 21 2FE2D8 2FDE60
+site 22 2FE2F4 2FDDA8
+site 23 2FE39C 30A2B0
+site 24 2FE3D0 30A468
+site 25 2FE3DC 2B62E0
+site 26 2FE478 2B62F8
+site 27 2FE48C 147728
+site 28 2FE49C 30A2B0
+site 29 2FE4AC 30A2B0
+site 30 2FE4BC 30A2B0
+site 31 2FE4CC 30A2B0
+site 32 2FE4DC 30A4A0
+site 33 2FE4EC 30A4A0
+site 34 2FE4FC 30A4A0
+site 35 2FE50C 30A4A0
+site 36 2FE518 30A570
+site 37 2FE524 30A570
+site 38 2FE530 30A570
+site 39 2FE53C 30A570
+site 40 2FE728 30A2B0
+site 41 2FE74C 30A4E8
+site 42 2FE758 30A570
+end
+fn 303A30 func_00303A30 270 i 0 0 3 0
+region 1 3 240 0 # record espEmitter
+field 1 100 4 0 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11
+field 1 104 4 0 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 0 0
+field 1 108 4 0 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 0 0
+field 1 10C 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 110 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 118 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 11C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 120 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 124 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 128 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 12C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 130 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 14C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 150 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 154 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 158 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 15C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 160 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 164 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 168 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 16C 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 174 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 178 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 18A 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 18C 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 18E 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 1A0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 1A4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 1A8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 1B0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 1B4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 1B8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 1C0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 1C4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 1C8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 1E0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 1E4 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 1E8 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 1EC 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 1ED 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 1EE 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 1EF 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 1F0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 200 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 204 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 208 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 1 210 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 212 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 214 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 215 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 216 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 218 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 220 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 226 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 227 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 4 3 310 0 # record cObj
+field 4 14C 4 0 @28 @28 @28 @28 @28 @28 @28 @28 @28 @28 @28 @28 0 0
+field 4 278 4 0 @26 @26 @26 @26 @26 @26 @26 @26 @26 @26 @26 @26
+field 4 2B4 1 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 4 2F4 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 4 2F5 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 10 3 90 0 # record cEffectParam
+field 10 0 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 10 4 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 10 8 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 10 10 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 10 14 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 10 18 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 10 20 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 10 24 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 10 28 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 10 40 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 10 44 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 48 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFF7 FFFFFFF7 0 0 8 8
+field 10 4C 1 0 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F FFFFFFFF 0 1 2 3
+field 10 4D 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 4E 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 4F 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 50 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 60 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 10 64 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 10 68 4 0 f0 f1 f-1 f-1..1 f-10..10 f-200..200 f0..1
+field 10 70 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 72 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 74 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 75 1 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 76 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 10 78 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 11 3 2A0 0 # record espSpawn
+field 11 4 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFBFFFF FFFBFFFF FFFF7FFF FFFF7FFF 0 0 8000 8000 40000 40000
+field 11 BE 1 0 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F FFFFFFFF 0 1 2 3
+field 11 28E 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+region 26 3 50 0 # record cObj > 632/0
+field 26 0 4 0 @27 @27 @27 @27 @27 @27 @27 @27 @27 @27 @27 @27
+field 26 0 4 4 @27 @27 @27 @27 @27 @27 @27 @27 @27 @27 @27 @27 0 0
+region 27 3 160 0 # record cOmBase
+field 27 14C 4 0 @28 @28 @28 @28 @28 @28 @28 @28 @28 @28 @28 @28 0 0
+region 28 3 160 0 # record cParts
+field 28 14C 4 0 @28 @28 @28 @28 @28 @28 @28 @28 @28 @28 @28 @28 0 0
+region 30 3 50 0 # result 0x2B61B0
+arg 0 i @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+arg 1 i @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11 @11
+arg 2 i @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 0 0
+arg 3 i @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4
+arg 4 i @10 @10 @10 @10 @10 @10 @10 @10 @10 @10 @10 @10 0 0
+arg 5 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+arg 6 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+arg 7 u16 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 147528 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147528 0 64 i
+ret 147548 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147548 0 64 i
+out 147548 1 64 i
+out 147548 2 64 f
+ret 1476D0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 1476D0 0 64 f
+ret 147728 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147728 0 64 f
+ret 147C60 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147C60 0 16 f
+out 147C60 1 64 i
+ret 147C88 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 147C88 0 16 f
+out 147C88 1 64 i
+ret 2B61B0 i @30 @30 @30 @30 @30 @30 @30 @30 @30 @30 @30 @30
+ret 2B6230 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2B6230 1 16 f
+ret 2B6288 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 2B6288 1 16 f
+ret 302988 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 3053C0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 3053C0 0 48 i
+ret 30A370 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30A370 0 16 f
+out 30A370 1 16 f
+ret 30ABA0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 30ABA0 0 16 f
+out 30ABA0 1 16 f
+ret 31CFE0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+site 0 303AA4 31CFE0
+site 1 303BA8 30A370
+site 2 303BB8 30ABA0
+site 3 303C44 2B6230
+site 4 303CA8 2B6230
+site 5 303DF4 2B6288
+site 6 303FCC 3053C0
+site 7 30407C 3053C0
+site 8 3040A0 302988
+site 9 3040B4 2B61B0
+site 10 3040C0 147528
+site 11 3040D4 147728
+site 12 3040E4 1476D0
+site 13 3040F4 147548
+site 14 304104 147548
+site 15 30411C 147C88
+site 16 304128 2B6230
+site 17 30413C 147C60
+site 18 304148 2B6288
+end
+fn 309568 func_00309568 100 i 0 2 13 24
+region 0 3 50 0 # param 0
+field 0 8 4 0 0 10 20 30 40 50
+field 0 C 2 0 0 10 20 30 40 50
+field 0 E 2 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3 10 10 20 20 30 30 FF FF 100 100 101 101
+field 0 12 1 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFC0 FFFFFFC0 FFFFFFFF FFFFFFFF 0 0 1 1 2 2 4 4 8 8 10 10 20 20 3F 3F 104 104 105 105 204 204 205 205 304 304 305 305 4104 4104 4204 4204 4304 4304 8104 8104 8105 8105 8204 8204 8205 8205 8304 8304 8305 8305
+field 0 13 1 0 0 1 2 0..5 0..20 FFFFFFFF 104 104 105 105 204 204 205 205 304 304 305 305 4104 4104 4204 4204 4304 4304 8104 8104 8105 8105 8204 8204 8205 8205 8304 8304 8305 8305
+field 0 1C 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 1E 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 0 1F 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 9 3 50 747A24 # global 0x747A24
+field 9 0 4 0 0 1 2 0..5 0..20 FFFFFFFF DFFFFFFF DFFFFFFF 0 0 20000000 20000000
+arg 0 i @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0 @0
+arg 1 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 30A298 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 3950F8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 395430 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 395430 0 96 i
+ret 395758 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 395758 0 96 i
+ret 3AFF20 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 3AFF50 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+site 0 309650 30A298
+site 1 309830 30A298
+site 2 30985C 395430
+site 3 309884 3AFF50
+site 4 309874 3AFF20
+site 5 309890 395758
+site 6 3098A0 3950F8
+site 7 3098FC 30A298
+site 8 309928 395430
+site 9 309930 3AFF20
+site 10 30993C 395758
+site 11 309948 3950F8
+end
+fn 309D88 func_00309D88 100 v 0 3 0 0
+region 1 3 160 0 # param 1
+field 1 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 80000000 80000000 FFFFFFFF FFFFFFFF 0 0 1 1 2 2 3 3 7FFFFFFF 7FFFFFFF
+field 1 0 8 4 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 4 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 4 4 4 @19 @19 @19 @19 @19 @19 @19 @19 @19 @19 @19 @19
+field 1 6 2 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 8 4 0 0 10 20 30 40 50 0
+field 1 8 4 4 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 C 4 0 0 10 20 30 40 50 0
+field 1 C 4 4 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 10 2 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 1 12 2 0 0 1 2 0..5 0..20 FFFFFFFF 1 1 2 2 3 3
+field 1 18 4 0 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+field 1 18 4 24 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+field 1 1C 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 1 1C 4 24 0 1 2 0..5 0..20 FFFFFFFF FFFFFFFF FFFFFFFF 0 0 1 1
+field 1 20 8 0 0 1 2 0..5 0..20 FFFFFFFF E000000000000000 E000000000000000 FFF8001FFFFFFFFF FFF8001FFFFFFFFF FFFFFFFC3FFFFFFF FFFFFFFC3FFFFFFF FFFFFFFFC3FFFFFF FFFFFFFFC3FFFFFF FFFFFFFFFC0FFFFF FFFFFFFFFC0FFFFF FFFFFFFFFFFFC000 FFFFFFFFFFFFC000 0 0 1 1 2 2 4 4 8 8 10 10 12 12 13 13 14 14 15 15 20 20 40 40 80 80 100 100 200 200 400 400 800 800 1000 1000 2000 2000 3FFF 3FFF 100000 100000 200000 200000 400000 400000 800000 800000 1000000 1000000 2000000 2000000 3F00000 3F00000 4000000 4000000 8000000 8000000 10000000 10000000 20000000 20000000 3C000000 3C000000 40000000 40000000 80000000 80000000 100000000 100000000 200000000 200000000 3C0000000 3C0000000 2000000000 2000000000 4000000000 4000000000 8000000000 8000000000 10000000000 10000000000 20000000000 20000000000 40000000000 40000000000 80000000000 80000000000 100000000000 100000000000 200000000000 200000000000 400000000000 400000000000 800000000000 800000000000 1000000000000 1000000000000 2000000000000 2000000000000 4000000000000 4000000000000 7FFE000000000 7FFE000000000 1FFFFFFFFFFFFFFF 1FFFFFFFFFFFFFFF
+field 1 20 8 24 0 1 2 0..5 0..20 FFFFFFFF E000000000000000 E000000000000000 FFF8001FFFFFFFFF FFF8001FFFFFFFFF FFFFFFFC3FFFFFFF FFFFFFFC3FFFFFFF FFFFFFFFC3FFFFFF FFFFFFFFC3FFFFFF FFFFFFFFFC0FFFFF FFFFFFFFFC0FFFFF FFFFFFFFFFFFC000 FFFFFFFFFFFFC000 0 0 1 1 2 2 4 4 8 8 10 10 12 12 13 13 14 14 15 15 20 20 40 40 80 80 100 100 200 200 400 400 800 800 1000 1000 2000 2000 3FFF 3FFF 100000 100000 200000 200000 400000 400000 800000 800000 1000000 1000000 2000000 2000000 3F00000 3F00000 4000000 4000000 8000000 8000000 10000000 10000000 20000000 20000000 3C000000 3C000000 40000000 40000000 80000000 80000000 100000000 100000000 200000000 200000000 3C0000000 3C0000000 2000000000 2000000000 4000000000 4000000000 8000000000 8000000000 10000000000 10000000000 20000000000 20000000000 40000000000 40000000000 80000000000 80000000000 100000000000 100000000000 200000000000 200000000000 400000000000 400000000000 800000000000 800000000000 1000000000000 1000000000000 2000000000000 2000000000000 4000000000000 4000000000000 7FFE000000000 7FFE000000000 1FFFFFFFFFFFFFFF 1FFFFFFFFFFFFFFF
+field 1 28 8 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 1 28 8 24 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 7 3 900 747BA0 # global 0x747BA0
+field 7 0 1 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 1 1 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 2 1 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 3 1 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 4 2 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 6 2 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 8 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 C 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 10 2 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 12 2 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 14 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 18 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 20 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 30 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 38 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 3C 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 40 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 48 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 4C 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 50 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 58 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 60 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 68 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 70 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 78 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 7C 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 80 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 88 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 8C 4 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 90 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 98 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 A0 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+field 7 A8 8 176 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 19 3 50 0 # param 1 > 4/4
+field 19 14 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+arg 0 i 0..1F 0..1F 0..1F 0..1F 0..1F 0..1F
+arg 1 i @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1 @1
+arg 2 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 FFFFFFFF FFFFFFFF 3FFFFFFF 3FFFFFFF C3FFFFFF C3FFFFFF FC0FFFFF FC0FFFFF FFFFC000 FFFFC000 0 0 1 1 2 2 4 4 8 8 10 10 12 12 13 13 14 14 15 15 20 20 40 40 80 80 100 100 200 200 400 400 800 800 1000 1000 2000 2000 3FFF 3FFF 100000 100000 200000 200000 400000 400000 800000 800000 1000000 1000000 2000000 2000000 3F00000 3F00000 4000000 4000000 8000000 8000000 10000000 10000000 20000000 20000000 3C000000 3C000000 40000000 40000000 80000000 80000000 0 0 0 0 C0000000 C0000000 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 FFFFFFFF FFFFFFFF
+arg 3 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+arg 4 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 1 1 2 2
+ret 30A298 i 0 1 2 0..5 0..20 FFFFFFFF 0 0 FFFFFFFF FFFFFFFF 3FFFFFFF 3FFFFFFF C3FFFFFF C3FFFFFF FC0FFFFF FC0FFFFF FFFFC000 FFFFC000 0 0 1 1 2 2 4 4 8 8 10 10 12 12 13 13 14 14 15 15 20 20 40 40 80 80 100 100 200 200 400 400 800 800 1000 1000 2000 2000 3FFF 3FFF 100000 100000 200000 200000 400000 400000 800000 800000 1000000 1000000 2000000 2000000 3F00000 3F00000 4000000 4000000 8000000 8000000 10000000 10000000 20000000 20000000 3C000000 3C000000 40000000 40000000 80000000 80000000 0 0 0 0 C0000000 C0000000 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 FFFFFFFF FFFFFFFF
+ret 3AFF20 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+site 0 309F38 30A298
+site 1 30A13C 30A298
+site 2 30A1D0 3AFF20
+end
+fn 30B090 func_0030B090 0 v 0 0 2 0
+region 0 3 5C0 7474A0 # global 0x7474A0
+field 0 0 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFFF6F0 FFFFF6F0 0 0 1 1 2 2 4 4 8 8 100 100 800 800 90E 90E 90F 90F 910 910
+field 0 59C 4 0 0 1 2 0..5 0..20 FFFFFFFF FFEFFFFF FFEFFFFF 0 0 100000 100000
+field 0 5A0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+region 1 3 50 747A24 # global 0x747A24
+field 1 0 4 0 0 1 2 0..5 0..20 FFFFFFFF FFFF7FFF FFFF7FFF FFFFBFFF FFFFBFFF FFFFEFFF FFFFEFFF 0 0 1000 1000 4000 4000 8000 8000
+end
+fn 30D258 func_0030D258 E0 v 0 2 0 0
+region 1 3 50 753DC0 # global 0x753DC0
+field 1 0 1 4 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 3950F8 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+ret 395430 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 395430 0 96 i
+ret 395758 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 395758 0 96 i
+ret 3AFF20 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+site 0 30D300 395430
+site 1 30D30C 3AFF20
+site 2 30D318 395758
+site 3 30D324 3950F8
+end
+fn 312908 cObjPtrArrayWrapper_insert 40 p 0 0 6 0
+region 2 3 50 0 # param 2
+region 3 3 50 0 # record PtrVecRef
+field 3 0 4 0 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 @4 0 0
+region 4 3 50 0 # record PtrVec
+field 4 4 4 0 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 @7 0 0 2 3
+field 4 8 4 0 ~6+0 ~6+0 ~6+0 ~6+0 ~6+0 ~6+0 ~6+0 ~6+0 ~6+0
+field 4 C 4 0 ~6+0 ~6+4 ~6+8 ~6+C ~6+10 ~6+14 ~6+18 ~6+1C ~6+20
+region 6 3 50 0 # record PtrVec > 8/0
+region 7 3 50 0 # record PtrVec > 4/0
+region 11 3 50 0 # record PtrVec > 12/0
+region 19 3 50 0 # param 1
+field 19 0 4 0 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+arg 0 i @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3 @3
+arg 1 i @19 @19 @19 @19 @19 @19 @19 @19 @19 @19 @19 @19 0 0 2 3
+arg 2 i @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2 @2
+ret 317FF0 i 0 1 2 0..5 0..20 FFFFFFFF 0..FFFFFFFF
+out 317FF0 2 4 i
+site 0 3129B0 317FF0
+end

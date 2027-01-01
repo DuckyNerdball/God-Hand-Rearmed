@@ -1,5 +1,6 @@
 // Written by tools/decomp (decomp.h): the decomp's C at 0x180000 to 0x18FFFF, at a971489d77. Not edited by hand.
 // god-hand-decomp, its authors' work, MIT: LICENSE beside this file.
+// What stands under a file ntb/src/...: no-thanks-bro's decomp, at e3f2f86de5 (NOTICE beside this file).
 #include "kamite/decomp/code.h"
 #include "kamite/decomp/functions.h"
 #include "kamite/decomp/ours.h"
@@ -2015,7 +2016,7 @@ done:
     return c.leave();
 }
 
-// ---- ours/182AE0.c
+// ---- ntb/src/cOl30.cpp
 
 // func_00182AE0
 template <class Env>
@@ -2023,298 +2024,309 @@ bool f182AE0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x140u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x10u; // no
+    [[maybe_unused]] const uint32_t o1 = sp + 0x0u; // a temporary
+    [[maybe_unused]] const uint32_t o2 = sp + 0x0u; // a temporary
+    [[maybe_unused]] const uint32_t o3 = sp + 0x0u; // a temporary
+    [[maybe_unused]] const uint32_t o4 = sp + 0x0u; // a temporary
+    [[maybe_unused]] const uint32_t o5 = sp + 0x4u; // a temporary
+    [[maybe_unused]] const uint32_t o6 = sp + 0x0u; // dir
+    [[maybe_unused]] const uint32_t o7 = sp + 0x20u; // r
+    [[maybe_unused]] const uint32_t o8 = sp + 0x20u; // parentRot
+    [[maybe_unused]] const uint32_t o9 = sp + 0x30u; // rot
+    [[maybe_unused]] const uint32_t o10 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o11 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o12 = sp + 0x60u; // r
+    [[maybe_unused]] const uint32_t o13 = sp + 0x40u; // a temporary
+    [[maybe_unused]] const uint32_t o14 = sp + 0x0u; // a temporary
+    [[maybe_unused]] const uint32_t o15 = sp + 0x0u; // a temporary
+    [[maybe_unused]] const uint32_t o16 = sp + 0x0u; // a temporary
     uint32_t self{};
-    uint32_t mesh{};
-    int32_t col{};
-    int32_t row{};
+    int32_t x{};
     [[maybe_unused]] uint32_t once0{};
-    uint32_t part{};
-    uint32_t b{};
-    uint32_t frame{};
-    int32_t idx{};
+    uint32_t pParts{};
+    int32_t no{};
     uint32_t t1{};
-    int32_t n{};
-    int64_t in{};
-    int32_t t2{};
-    int32_t below{};
-    uint32_t v{};
-    float x{};
-    float y{};
-    float z{};
-    float w{};
-    uint32_t d{};
-    uint32_t s{};
-    [[maybe_unused]] uint32_t once1{};
-    int32_t first{};
-    [[maybe_unused]] uint32_t once2{};
-    uint32_t part_2{};
-    uint32_t b_2{};
-    uint32_t frame_2{};
-    int32_t idx_2{};
-    uint32_t t3{};
-    int32_t n_2{};
-    int64_t in_2{};
-    int32_t t4{};
-    int32_t below_2{};
+    uint8_t t2{};
     uint32_t self_2{};
-    int32_t col_2{};
-    int32_t row_2{};
-    uint32_t t5{};
+    int32_t x_2{};
+    uint32_t t3{};
     uint32_t self_3{};
-    int32_t col_3{};
-    int32_t row_3{};
-    uint32_t t6{};
-    uint32_t v_2{};
-    float x_2{};
-    float y_2{};
-    float z_2{};
-    float w_2{};
-    uint32_t out{};
-    uint32_t v_3{};
-    float len{};
-    float inv{};
-    float t7{};
-    uint32_t q_{};
-    float inv_2{};
-    uint32_t o{};
-    uint32_t a{};
-    uint32_t b_3{};
-    [[maybe_unused]] uint32_t once3{};
-    uint32_t part_3{};
-    uint32_t b_4{};
-    uint32_t frame_3{};
-    int32_t idx_3{};
+    float vx{};
+    float vy{};
+    float vz{};
+    uint32_t t4{};
+    int32_t x_3{};
+    [[maybe_unused]] uint32_t once1{};
+    int32_t y{};
+    [[maybe_unused]] uint32_t once2{};
+    uint32_t pParts_2{};
+    int32_t no_2{};
+    uint32_t t5{};
+    uint8_t t6{};
+    uint32_t self_4{};
+    int32_t x_4{};
+    int32_t y_2{};
+    uint32_t t7{};
+    uint32_t self_5{};
+    int32_t x_5{};
+    int32_t y_3{};
     uint32_t t8{};
-    int32_t n_3{};
-    int64_t in_3{};
-    int32_t t9{};
-    int32_t below_3{};
+    float vy_2{};
+    float length{};
+    float t9{};
+    float rate{};
+    uint32_t t10{};
+    float sq{};
+    float rate_2{};
+    float vx_2{};
+    float vy_3{};
+    float vz_2{};
+    float vw{};
+    uint32_t t11{};
+    int32_t x_6{};
+    [[maybe_unused]] uint32_t once3{};
+    uint32_t pParts_3{};
+    int32_t no_3{};
+    uint32_t t12{};
+    uint8_t t13{};
     __m128 vf0 = c.vf(0);
     __m128 vf4 = c.vf(4);
     __m128 vf5 = c.vf(5);
     self = static_cast<uint32_t>(c.arg(0));
-    mesh = (self + 0xB10u);
-    c.call(0x14A2B0u, 0x182B28u, {I(self)}); // cModel_calcNullPart
-    col = 0;
+    c.call(0x14A2B0u, 0x182B28u, {I(self)}); // calcNullPart__6cModel
+    x = 0;
     once0 = 0u;
     for (;;)
     {
-        if (!(col < 7)) break;
+        if (!(x < 7)) break;
         if (once0 != 0u) c.loop();
         once0 = 1u;
         {
-            b = self;
-            frame = sp;
-            idx = static_cast<int32_t>(c.u8((0x422A10u + static_cast<uint32_t>(col))));
+            if (x == (mul((quotient(x, 1)), 1)))
             {
-                in = INT64_C(0);
-                t2 = static_cast<int32_t>(c.u8((b + 0x2B4u)));
-                n = t2;
-                c.put32(frame, t2);
+                no = static_cast<int32_t>(c.u8((0x422A10u + static_cast<uint32_t>((quotient(x, 1))))));
+                c.put32(o0, no);
                 {
-                    below = static_cast<int32_t>(idx < n);
-                    in = static_cast<int64_t>(below);
+                    c.put32(o1, 0);
+                    c.put32(o2, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+                    {
+                        t2 = static_cast<uint8_t>(c.s32(o0) < c.s32(o2));
+                    }
+                    if (t2 != 0)
+                    {
+                        t1 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                        goto end2;
+                    }
+                    t1 = 0x0u;
                 }
-                if ((in & INT64_C(255)) != 0)
+            end2:;
+                pParts = t1;
+                c.call(0x150138u, 0x182BACu, {I(pParts)}); // calcLocalMtx__6cParts
+                c.call(0x1501D0u, 0x182BB8u, {I(pParts), I(c.u32((self + 0x250u)))}); // calcWorldMtx__6cPartsUi
+                self_2 = (self + 0xB10u);
+                x_2 = x;
                 {
-                    t1 = c.u32((c.u32((b + 0x278u)) + static_cast<uint32_t>(idx) * 4u));
-                    goto end2;
+                    t3 = (c.u32((self_2 + 0x10u)) + static_cast<uint32_t>((add((mul(0, (add(c.s32(self_2), 1)))), x_2))) * 80u);
                 }
-                t1 = 0x0u;
-                goto end2;
-            }
-        end2:;
-            part = t1;
-            c.call(0x150138u, 0x182BACu, {I(part)}); // cParts_calcLocal
-            c.call(0x1501D0u, 0x182BB8u, {I(part), I(c.s32((self + 0x250u)))}); // func_001501D0
-            v = (sp + 0x10u);
-            x = c.f32((part + 0xB0u));
-            y = c.f32((part + 0xB4u));
-            z = c.f32((part + 0xB8u));
-            w = 1.0f;
-            {
-                c.putF(v, x);
-                c.putF((v + 0x4u), y);
-                c.putF((v + 0x8u), z);
-                c.putF((v + 0xCu), w);
-            }
-            d = (c.u32((mesh + 0x10u)) + static_cast<uint32_t>(col) * 80u);
-            s = (sp + 0x10u);
-            {
-                if (d != s)
+                self_3 = pParts;
                 {
-                    c.putF(d, c.f32(s));
-                    c.putF((d + 0x4u), c.f32((s + 0x4u)));
-                    c.putF((d + 0x8u), c.f32((s + 0x8u)));
+                    vx = c.f32((self_3 + 0xB0u));
+                    vy = c.f32((self_3 + 0xB4u));
+                    vz = c.f32((self_3 + 0xB8u));
+                    {
+                        c.putF(o3, vx);
+                        c.putF((o3 + 0x4u), vy);
+                        c.putF((o3 + 0x8u), vz);
+                        c.putF((o3 + 0xCu), 1.0f);
+                    }
+                }
+                {
+                    if (t3 != o3)
+                    {
+                        c.putF(t3, c.f32(o3));
+                        c.putF((t3 + 0x4u), c.f32((o3 + 0x4u)));
+                        c.putF((t3 + 0x8u), c.f32((o3 + 0x8u)));
+                    }
+                    t4 = t3;
                 }
             }
         }
-        col = add(col, 1);
+        x = add(x, 1);
     }
-    c.call(0x2AD590u, 0x182C1Cu, {I(mesh)}, {0.033333335f}); // func_002AD590
+    c.call(0x2AD590u, 0x182C1Cu, {I((self + 0xB10u))}, {0.033333335f}); // move__5Clothf
     if (c.u8(0x3BDB30u) != 0)
     {
         c.put8(0x3BDB30u, 0u);
-        c.call(0x182FF8u, 0x182C3Cu, {I(self), I(c.u32((self + 0xF0u))), I((self + 0x100u))}); // cOl30_SetInitialPosition
+        c.call(0x182FF8u, 0x182C3Cu, {I(self), I(c.u32((self + 0xF0u))), I((self + 0x100u))}); // SetInitialPosition__5cOl30RC4cVecT1
     }
-    col = 0;
+    x_3 = 0;
     once1 = 0u;
     for (;;)
     {
-        if (!(col < 7)) break;
+        if (!(x_3 < 7)) break;
         if (once1 != 0u) c.loop();
         once1 = 1u;
         {
-            first = static_cast<int32_t>(c.u8((0x422A10u + static_cast<uint32_t>(col))));
-            row = 0;
+            y = 0;
             once2 = 0u;
             for (;;)
             {
-                if (!(row < 2)) break;
+                if (!(y < 2)) break;
                 if (once2 != 0u) c.loop();
                 once2 = 1u;
                 {
-                    b_2 = self;
-                    frame_2 = sp;
-                    idx_2 = (add(first, row));
+                    if (((x_3 == (mul((quotient(x_3, 1)), 1))) && (y == (mul((quotient(y, 1)), 1)))))
                     {
-                        in_2 = INT64_C(0);
-                        t4 = static_cast<int32_t>(c.u8((b_2 + 0x2B4u)));
-                        n_2 = t4;
-                        c.put32(frame_2, t4);
-                        if (idx_2 >= 0)
+                        no_2 = (add(static_cast<int32_t>(c.u8((0x422A10u + static_cast<uint32_t>((quotient(x_3, 1)))))), (quotient(y, 1))));
+                        c.put32(o0, no_2);
                         {
-                            below_2 = static_cast<int32_t>(idx_2 < n_2);
-                            in_2 = static_cast<int64_t>(below_2);
+                            c.put32(o4, 0);
+                            c.put32(o5, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+                            {
+                                t6 = static_cast<uint8_t>(((c.s32(o0) >= c.s32(o4)) && (c.s32(o0) < c.s32(o5))));
+                            }
+                            if (t6 != 0)
+                            {
+                                t5 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                                goto end10;
+                            }
+                            t5 = 0x0u;
                         }
-                        if ((in_2 & INT64_C(255)) != 0)
+                    end10:;
+                        pParts_2 = t5;
+                        self_4 = (self + 0xB10u);
+                        x_4 = x_3;
+                        y_2 = (add(y, 1));
                         {
-                            t3 = c.u32((c.u32((b_2 + 0x278u)) + static_cast<uint32_t>(idx_2) * 4u));
-                            goto end7;
+                            t7 = (c.u32((self_4 + 0x10u)) + static_cast<uint32_t>((add((mul(y_2, (add(c.s32(self_4), 1)))), x_4))) * 80u);
                         }
-                        t3 = 0x0u;
-                        goto end7;
-                    }
-                end7:;
-                    part_2 = t3;
-                    self_2 = mesh;
-                    col_2 = col;
-                    row_2 = (add(row, 1));
-                    {
-                        t5 = (c.u32((self_2 + 0x10u)) + static_cast<uint32_t>((add((mul(row_2, (add(c.s32(self_2), 1)))), col_2))) * 80u);
-                        goto end8;
-                    }
-                end8:;
-                    self_3 = mesh;
-                    col_3 = col;
-                    row_3 = row;
-                    {
-                        t6 = (c.u32((self_3 + 0x10u)) + static_cast<uint32_t>((add((mul(row_3, (add(c.s32(self_3), 1)))), col_3))) * 80u);
-                        goto end9;
-                    }
-                end9:;
-                    c.putQuad((sp + 0x20u), vf0);
-                    vf4 = c.quad(t5);
-                    vf5 = c.quad(t6);
-                    vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
-                    c.putQuad((sp + 0x20u), vf4);
-                    vf4 = c.quad((sp + 0x20u));
-                    c.putQuad(sp, vf4);
-                    c.call(0x15A190u, 0x182D1Cu, {I((sp + 0x20u)), I((c.u32((part_2 + 0x148u)) + 0x80u))}); // func_0015A190
-                    v_2 = (sp + 0x40u);
-                    x_2 = 0.0f;
-                    y_2 = (-1.0f);
-                    z_2 = 0.0f;
-                    w_2 = 1.0f;
-                    {
-                        c.putF(v_2, x_2);
-                        c.putF((v_2 + 0x4u), y_2);
-                        c.putF((v_2 + 0x8u), z_2);
-                        c.putF((v_2 + 0xCu), w_2);
-                    }
-                    out = (sp + 0x60u);
-                    v_3 = sp;
-                    {
-                        c.putQuad(out, vf0);
-                        c.call(0x101E28u, 0x182D38u, {I(v_3)}); // Tramp_001F7DF8_00101E28
-                        t7 = c.f0();
-                        len = t7;
-                        if (flt(0.0f, len))
+                        self_5 = (self + 0xB10u);
+                        x_5 = x_3;
+                        y_3 = y;
                         {
-                            inv = (fdiv(1.0f, len));
-                            c.putF(out, (fmul(c.f32(v_3), inv)));
-                            c.putF((out + 0x4u), (fmul(c.f32((v_3 + 0x4u)), inv)));
-                            c.putF((out + 0x8u), (fmul(c.f32((v_3 + 0x8u)), inv)));
-                            c.putF((out + 0xCu), c.f32((v_3 + 0xCu)));
+                            t8 = (c.u32((self_5 + 0x10u)) + static_cast<uint32_t>((add((mul(y_3, (add(c.s32(self_5), 1)))), x_5))) * 80u);
                         }
+                        {
+                            {
+                                c.putQuad(o7, vf0);
+                            }
+                            vf4 = c.quad(t7);
+                            vf5 = c.quad(t8);
+                            vf4 = blend<7>(vf4, PS2_VSUB(vf4, vf5));
+                            c.putQuad(o7, vf4);
+                            {
+                                vf4 = c.quad(o7);
+                                c.putQuad(o6, vf4);
+                            }
+                        }
+                        c.unset(o8, 0x10u);
+                        c.call(0x15A190u, 0x182D1Cu, {I(o8), I((c.u32((pParts_2 + 0x148u)) + 0x80u))}); // SetRotationMatrix__10QuaternionRC7cMatrix
+                        c.unset(o9, 0x10u);
+                        vy_2 = (-1.0f);
+                        {
+                            c.putF(o10, 0.0f);
+                            c.putF((o10 + 0x4u), vy_2);
+                            c.putF((o10 + 0x8u), 0.0f);
+                            c.putF((o10 + 0xCu), 1.0f);
+                        }
+                        c.unset(o11, 0x10u);
+                        {
+                            {
+                                c.putQuad(o12, vf0);
+                            }
+                            c.call(0x101E28u, 0x182D38u, {I(o6)}); // magnitude__C4cVec
+                            t9 = c.f0();
+                            length = t9;
+                            if (flt(0.0f, length))
+                            {
+                                rate = (fdiv(1.0f, length));
+                                c.putF(o12, (fmul(c.f32(o6), rate)));
+                                c.putF((o12 + 0x4u), (fmul(c.f32((o6 + 0x4u)), rate)));
+                                c.putF((o12 + 0x8u), (fmul(c.f32((o6 + 0x8u)), rate)));
+                                c.putF((o12 + 0xCu), c.f32((o6 + 0xCu)));
+                            }
+                            {
+                                vf4 = c.quad(o12);
+                                c.putQuad(o11, vf4);
+                            }
+                        }
+                        c.call(0x15A878u, 0x182DA4u, {I(o9), I(o10), I(o11)}); // SetVectorRotation__10QuaternionRC4cVecT1
+                        {
+                            vf4 = c.quad(0x3BD8B0u);
+                            c.putQuad(o13, vf4);
+                        }
+                        c.call(0x15A040u, 0x182DC4u, {I(o9), I(o13)}, {c.f32((self + 0x104u))}); // AddRotationAxis__10QuaternionRC4cVecf
+                        {
+                            sq = (fadd((fadd((fadd((fmul(c.f32(o8), c.f32(o8))), (fmul(c.f32((o8 + 0x4u)), c.f32((o8 + 0x4u)))))), (fmul(c.f32((o8 + 0x8u)), c.f32((o8 + 0x8u)))))), (fmul(c.f32((o8 + 0xCu)), c.f32((o8 + 0xCu))))));
+                            rate_2 = (fdiv(1.0f, sq));
+                            c.putF(o8, (fmul(fneg(c.f32(o8)), rate_2)));
+                            c.putF((o8 + 0x4u), (fmul(fneg(c.f32((o8 + 0x4u))), rate_2)));
+                            c.putF((o8 + 0x8u), (fmul(fneg(c.f32((o8 + 0x8u))), rate_2)));
+                            c.putF((o8 + 0xCu), fmul(c.f32((o8 + 0xCu)), rate_2));
+                            t10 = o8;
+                        }
+                        {
+                            vx_2 = (fadd((fadd((fsub((fmul(c.f32((o9 + 0x4u)), c.f32((t10 + 0x8u)))), (fmul(c.f32((o9 + 0x8u)), c.f32((t10 + 0x4u)))))), (fmul(c.f32(o9), c.f32((t10 + 0xCu)))))), (fmul(c.f32((o9 + 0xCu)), c.f32(t10)))));
+                            vy_3 = (fadd((fadd((fsub((fmul(c.f32((o9 + 0x8u)), c.f32(t10))), (fmul(c.f32(o9), c.f32((t10 + 0x8u)))))), (fmul(c.f32((o9 + 0x4u)), c.f32((t10 + 0xCu)))))), (fmul(c.f32((o9 + 0xCu)), c.f32((t10 + 0x4u))))));
+                            vz_2 = (fadd((fadd((fsub((fmul(c.f32(o9), c.f32((t10 + 0x4u)))), (fmul(c.f32((o9 + 0x4u)), c.f32(t10))))), (fmul(c.f32((o9 + 0x8u)), c.f32((t10 + 0xCu)))))), (fmul(c.f32((o9 + 0xCu)), c.f32((t10 + 0x8u))))));
+                            vw = (fsub((fsub((fsub((fmul(c.f32((o9 + 0xCu)), c.f32((t10 + 0xCu)))), (fmul(c.f32(o9), c.f32(t10))))), (fmul(c.f32((o9 + 0x4u)), c.f32((t10 + 0x4u)))))), (fmul(c.f32((o9 + 0x8u)), c.f32((t10 + 0x8u))))));
+                            {
+                                c.putF(o14, vx_2);
+                                c.putF((o14 + 0x4u), vy_3);
+                                c.putF((o14 + 0x8u), vz_2);
+                                c.putF((o14 + 0xCu), vw);
+                            }
+                        }
+                        {
+                            c.putF(o9, c.f32(o14));
+                            c.putF((o9 + 0x4u), c.f32((o14 + 0x4u)));
+                            c.putF((o9 + 0x8u), c.f32((o14 + 0x8u)));
+                            c.putF((o9 + 0xCu), c.f32((o14 + 0xCu)));
+                            t11 = o9;
+                        }
+                        c.call(0x1476D0u, 0x182EE0u, {I(pParts_2), I(c.u32((pParts_2 + 0xD0u)))}); // MtxInitTransVec__FR7cMatrixRC4cVec
+                        c.call(0x147BB0u, 0x182EF0u, {I(pParts_2), I(pParts_2), I(o9)}); // MtxMulRotQuaternion__FR7cMatrixRC7cMatrixRC10Quaternion
+                        c.call(0x1501D0u, 0x182EFCu, {I(pParts_2), I(c.u32((self + 0x250u)))}); // calcWorldMtx__6cPartsUi
                     }
-                    vf4 = c.quad((sp + 0x60u));
-                    c.putQuad((sp + 0x50u), vf4);
-                    c.call(0x15A878u, 0x182DA4u, {I((sp + 0x30u)), I((sp + 0x40u)), I((sp + 0x50u))}); // Quaternion_SetVectorRotation
-                    vf4 = c.quad(0x3BD8B0u);
-                    c.putQuad((sp + 0x40u), vf4);
-                    c.call(0x15A040u, 0x182DC4u, {I((sp + 0x30u)), I((sp + 0x40u))}, {c.f32((self + 0x104u))}); // Quaternion_AddRotationAxis
-                    q_ = (sp + 0x20u);
-                    {
-                        inv_2 = (fdiv(1.0f, (fadd((fadd((fadd((fmul(c.f32(q_), c.f32(q_))), (fmul(c.f32((q_ + 0x4u)), c.f32((q_ + 0x4u)))))), (fmul(c.f32((q_ + 0x8u)), c.f32((q_ + 0x8u)))))), (fmul(c.f32((q_ + 0xCu)), c.f32((q_ + 0xCu))))))));
-                        c.putF(q_, (fmul(fneg(c.f32(q_)), inv_2)));
-                        c.putF((q_ + 0x4u), (fmul(fneg(c.f32((q_ + 0x4u))), inv_2)));
-                        c.putF((q_ + 0x8u), (fmul(fneg(c.f32((q_ + 0x8u))), inv_2)));
-                        c.putF((q_ + 0xCu), (fmul(c.f32((q_ + 0xCu)), inv_2)));
-                    }
-                    o = (sp + 0x40u);
-                    a = (sp + 0x30u);
-                    b_3 = (sp + 0x20u);
-                    {
-                        c.putF(o, (fadd((fadd((fsub((fmul(c.f32((a + 0x4u)), c.f32((b_3 + 0x8u)))), (fmul(c.f32((a + 0x8u)), c.f32((b_3 + 0x4u)))))), (fmul(c.f32(a), c.f32((b_3 + 0xCu)))))), (fmul(c.f32((a + 0xCu)), c.f32(b_3))))));
-                        c.putF((o + 0x4u), (fadd((fadd((fsub((fmul(c.f32((a + 0x8u)), c.f32(b_3))), (fmul(c.f32(a), c.f32((b_3 + 0x8u)))))), (fmul(c.f32((a + 0x4u)), c.f32((b_3 + 0xCu)))))), (fmul(c.f32((a + 0xCu)), c.f32((b_3 + 0x4u)))))));
-                        c.putF((o + 0x8u), (fadd((fadd((fsub((fmul(c.f32(a), c.f32((b_3 + 0x4u)))), (fmul(c.f32((a + 0x4u)), c.f32(b_3))))), (fmul(c.f32((a + 0x8u)), c.f32((b_3 + 0xCu)))))), (fmul(c.f32((a + 0xCu)), c.f32((b_3 + 0x8u)))))));
-                        c.putF((o + 0xCu), (fsub((fsub((fsub((fmul(c.f32((a + 0xCu)), c.f32((b_3 + 0xCu)))), (fmul(c.f32(a), c.f32(b_3))))), (fmul(c.f32((a + 0x4u)), c.f32((b_3 + 0x4u)))))), (fmul(c.f32((a + 0x8u)), c.f32((b_3 + 0x8u)))))));
-                    }
-                    c.copy((sp + 0x30u), (sp + 0x40u), 0x10u);
-                    c.call(0x1476D0u, 0x182EE0u, {I(part_2), I(c.u32((part_2 + 0xD0u)))}); // MtxInitTransVec
-                    c.call(0x147BB0u, 0x182EF0u, {I(part_2), I(part_2), I((sp + 0x30u))}); // BuildMatrixAndForward_147BB0
-                    c.call(0x1501D0u, 0x182EFCu, {I(part_2), I(c.s32((self + 0x250u)))}); // func_001501D0
                 }
-                row = add(row, 1);
+                y = add(y, 1);
             }
         }
-        col = add(col, 1);
+        x_3 = add(x_3, 1);
     }
-    col = 0;
+    x_6 = 0;
     once3 = 0u;
     for (;;)
     {
-        if (!(col < 7)) break;
+        if (!(x_6 < 7)) break;
         if (once3 != 0u) c.loop();
         once3 = 1u;
         {
-            b_4 = self;
-            frame_3 = sp;
-            idx_3 = (add(static_cast<int32_t>(c.u8((0x422A10u + static_cast<uint32_t>(col)))), 1));
+            if (x_6 == (mul((quotient(x_6, 1)), 1)))
             {
-                in_3 = INT64_C(0);
-                t9 = static_cast<int32_t>(c.u8((b_4 + 0x2B4u)));
-                n_3 = t9;
-                c.put32(frame_3, t9);
+                no_3 = (add(static_cast<int32_t>(c.u8((0x422A10u + static_cast<uint32_t>((quotient(x_6, 1)))))), 1));
+                c.put32(o0, no_3);
                 {
-                    below_3 = static_cast<int32_t>(idx_3 < n_3);
-                    in_3 = static_cast<int64_t>(below_3);
+                    c.put32(o15, 0);
+                    c.put32(o16, static_cast<int32_t>(c.u8((self + 0x2B4u))));
+                    {
+                        t13 = static_cast<uint8_t>(c.s32(o0) < c.s32(o16));
+                    }
+                    if (t13 != 0)
+                    {
+                        t12 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o0)) * 4u));
+                        goto end29;
+                    }
+                    t12 = 0x0u;
                 }
-                if ((in_3 & INT64_C(255)) != 0)
-                {
-                    t8 = c.u32((c.u32((b_4 + 0x278u)) + static_cast<uint32_t>(idx_3) * 4u));
-                    goto end15;
-                }
-                t8 = 0x0u;
-                goto end15;
+            end29:;
+                pParts_3 = t12;
+                c.call(0x1476D0u, 0x182F84u, {I(pParts_3), I(c.u32((pParts_3 + 0xD0u)))}); // MtxInitTransVec__FR7cMatrixRC4cVec
+                c.call(0x1501D0u, 0x182F90u, {I(pParts_3), I(c.u32((self + 0x250u)))}); // calcWorldMtx__6cPartsUi
             }
-        end15:;
-            part_3 = t8;
-            c.call(0x1476D0u, 0x182F84u, {I(part_3), I(c.u32((part_3 + 0xD0u)))}); // MtxInitTransVec
-            c.call(0x1501D0u, 0x182F90u, {I(part_3), I(c.s32((self + 0x250u)))}); // func_001501D0
         }
-        col = add(col, 1);
+        x_6 = add(x_6, 1);
     }
 done:
     c.setVf(4, vf4);
@@ -3021,7 +3033,7 @@ done:
     return c.leave();
 }
 
-// ---- ours/183980.c
+// ---- ntb/src/cOl40.cpp
 
 // cOl40_Initialize
 template <class Env>
@@ -3029,723 +3041,543 @@ bool f183980(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x190u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x20u; // size
+    [[maybe_unused]] const uint32_t o1 = sp + 0x30u; // box
+    [[maybe_unused]] const uint32_t o2 = sp + 0x40u; // ofs
+    [[maybe_unused]] const uint32_t o3 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o4 = sp + 0x30u; // box
+    [[maybe_unused]] const uint32_t o5 = sp + 0x40u; // ofs
+    [[maybe_unused]] const uint32_t o6 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o7 = sp + 0x30u; // box
+    [[maybe_unused]] const uint32_t o8 = sp + 0x40u; // ofs
+    [[maybe_unused]] const uint32_t o9 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o10 = sp + 0x30u; // box
+    [[maybe_unused]] const uint32_t o11 = sp + 0x40u; // ofs
+    [[maybe_unused]] const uint32_t o12 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o13 = sp + 0x30u; // box
+    [[maybe_unused]] const uint32_t o14 = sp + 0x40u; // ofs
+    [[maybe_unused]] const uint32_t o15 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o16 = sp + 0x30u; // box
+    [[maybe_unused]] const uint32_t o17 = sp + 0x40u; // ofs
+    [[maybe_unused]] const uint32_t o18 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o19 = sp + 0x30u; // box
+    [[maybe_unused]] const uint32_t o20 = sp + 0x40u; // ofs
+    [[maybe_unused]] const uint32_t o21 = sp + 0x50u; // a temporary
+    [[maybe_unused]] const uint32_t o22 = sp + 0x30u; // box
+    [[maybe_unused]] const uint32_t o23 = sp + 0x40u; // ofs
+    [[maybe_unused]] const uint32_t o24 = sp + 0x50u; // rot
+    [[maybe_unused]] const uint32_t o25 = sp + 0x60u; // attr
+    [[maybe_unused]] const uint32_t o26 = sp + 0x18u; // no
+    [[maybe_unused]] const uint32_t o27 = sp + 0x1Cu; // a temporary
+    [[maybe_unused]] const uint32_t o28 = sp + 0x1Cu; // a temporary
+    [[maybe_unused]] const uint32_t o29 = sp + 0x20u; // a temporary
+    [[maybe_unused]] const uint32_t o30 = sp + 0x1Cu; // a temporary
+    [[maybe_unused]] const uint32_t o31 = sp + 0x1Cu; // a temporary
+    [[maybe_unused]] const uint32_t o32 = sp + 0x20u; // a temporary
+    [[maybe_unused]] const uint32_t o33 = sp + 0x1Cu; // a temporary
+    [[maybe_unused]] const uint32_t o34 = sp + 0x1Cu; // a temporary
     uint32_t self{};
-    uint32_t i{};
-    uint32_t v{};
-    float x{};
-    float y{};
-    float z{};
-    float w{};
-    uint32_t v_2{};
-    float x_2{};
-    float y_2{};
-    float z_2{};
-    float w_2{};
-    uint32_t v_3{};
-    float x_3{};
-    float y_3{};
-    float z_3{};
-    float w_3{};
+    float vx{};
+    float vy{};
+    float vz{};
     uint32_t t1{};
-    uint32_t v_4{};
-    float x_4{};
-    float y_4{};
-    float z_4{};
-    float w_4{};
     uint32_t t2{};
-    uint32_t v_5{};
-    float x_5{};
-    float y_5{};
-    float z_5{};
-    float w_5{};
-    uint32_t v_6{};
-    float x_6{};
-    float y_6{};
-    float z_6{};
-    float w_6{};
+    uint32_t flag{};
+    float vx_2{};
+    float vy_2{};
     uint32_t t3{};
-    uint32_t v_7{};
-    float x_7{};
-    float y_7{};
-    float z_7{};
-    float w_7{};
     uint32_t t4{};
-    uint32_t v_8{};
-    float x_8{};
-    float y_8{};
-    float z_8{};
-    float w_8{};
-    uint32_t v_9{};
-    float x_9{};
-    float y_9{};
-    float z_9{};
-    float w_9{};
+    uint32_t flag_2{};
+    float vx_3{};
+    float vy_3{};
+    float vz_2{};
     uint32_t t5{};
-    uint32_t v_10{};
-    float x_10{};
-    float y_10{};
-    float z_10{};
-    float w_10{};
     uint32_t t6{};
-    uint32_t v_11{};
-    float x_11{};
-    float y_11{};
-    float z_11{};
-    float w_11{};
-    uint32_t v_12{};
-    float x_12{};
-    float y_12{};
-    float z_12{};
-    float w_12{};
+    uint32_t flag_3{};
+    float vy_4{};
+    float vx_4{};
+    float vz_3{};
     uint32_t t7{};
-    uint32_t v_13{};
-    float x_13{};
-    float y_13{};
-    float z_13{};
-    float w_13{};
     uint32_t t8{};
-    uint32_t v_14{};
-    float x_14{};
-    float y_14{};
-    float z_14{};
-    float w_14{};
-    uint32_t v_15{};
-    float x_15{};
-    float y_15{};
-    float z_15{};
-    float w_15{};
+    uint32_t flag_4{};
+    float vy_5{};
+    float vz_4{};
     uint32_t t9{};
-    uint32_t v_16{};
-    float x_16{};
-    float y_16{};
-    float z_16{};
-    float w_16{};
     uint32_t t10{};
-    uint32_t v_17{};
-    float x_17{};
-    float y_17{};
-    float z_17{};
-    float w_17{};
-    uint32_t v_18{};
-    float x_18{};
-    float y_18{};
-    float z_18{};
-    float w_18{};
+    uint32_t flag_5{};
+    float vx_5{};
     uint32_t t11{};
-    uint32_t v_19{};
-    float x_19{};
-    float y_19{};
-    float z_19{};
-    float w_19{};
     uint32_t t12{};
-    uint32_t v_20{};
-    float x_20{};
-    float y_20{};
-    float z_20{};
-    float w_20{};
-    uint32_t v_21{};
-    float x_21{};
-    float y_21{};
-    float z_21{};
-    float w_21{};
+    uint32_t flag_6{};
+    float vx_6{};
+    float vz_5{};
     uint32_t t13{};
-    uint32_t v_22{};
-    float x_22{};
-    float y_22{};
-    float z_22{};
-    float w_22{};
     uint32_t t14{};
-    uint32_t v_23{};
-    float x_23{};
-    float y_23{};
-    float z_23{};
-    float w_23{};
-    __m128i g15{};
-    uint32_t v_24{};
-    float x_24{};
-    float y_24{};
-    float z_24{};
-    float w_24{};
-    uint32_t v_25{};
-    float x_25{};
-    float y_25{};
-    float z_25{};
-    float w_25{};
-    int32_t n{};
-    uint32_t b{};
-    int32_t n_2{};
-    uint32_t j{};
+    uint32_t flag_7{};
+    float vx_7{};
+    float vy_6{};
+    float vz_6{};
+    uint32_t t15{};
+    float s{};
+    __m128i g16{};
+    float vy_7{};
+    uint32_t mtx{};
+    int32_t hp{};
+    int32_t hp_2{};
+    uint32_t i{};
     [[maybe_unused]] uint32_t once0{};
-    uint32_t self_2{};
-    uint32_t idx{};
-    int16_t hp{};
+    uint32_t no{};
+    int32_t hp_3{};
+    uint32_t i_2{};
     [[maybe_unused]] uint32_t once1{};
-    uint32_t b_2{};
-    uint32_t t16{};
-    int32_t v_26{};
-    int32_t lo{};
-    int32_t hi{};
-    int64_t t17{};
-    int64_t in{};
-    int32_t below{};
-    uint32_t c_{};
-    uint32_t b_3{};
-    uint32_t t18{};
-    int32_t v_27{};
-    int32_t lo_2{};
-    int32_t hi_2{};
-    int64_t t19{};
-    int64_t in_2{};
-    int32_t below_2{};
-    uint32_t v_28{};
-    float x_26{};
-    float y_26{};
-    float z_26{};
-    float w_26{};
-    uint32_t d{};
-    uint32_t s{};
-    uint32_t b_4{};
-    uint32_t t20{};
-    int32_t v_29{};
-    int32_t lo_3{};
-    int32_t hi_3{};
-    int64_t t21{};
-    int64_t in_3{};
-    int32_t below_3{};
-    uint32_t s_{};
-    uint32_t d_2{};
-    uint32_t s_2{};
+    int32_t no_2{};
+    uint32_t t17{};
+    uint8_t t18{};
+    int32_t no_3{};
+    uint32_t t19{};
+    uint8_t t20{};
+    float vx_8{};
+    float vy_8{};
+    float vz_7{};
+    uint32_t self_2{};
+    uint32_t t21{};
+    int32_t no_4{};
+    uint32_t t22{};
+    uint8_t t23{};
+    uint32_t o{};
+    uint32_t self_3{};
+    uint32_t t24{};
     int32_t result{};
     __m128 vf4 = c.vf(4);
     __m128 vf5 = c.vf(5);
     self = static_cast<uint32_t>(c.arg(0));
-    c.call(0x1B6FB8u, 0x1839C8u, {I(self)}); // func_001B6FB8
-    v = (sp + 0x20u);
-    x = 2.2f;
-    y = 1.8f;
-    z = 5.0f;
-    w = 1.0f;
+    c.call(0x1B6FB8u, 0x1839C8u, {I(self)}); // Initialize__7cOmBase
     {
-        c.putF(v, x);
-        c.putF((v + 0x4u), y);
-        c.putF((v + 0x8u), z);
-        c.putF((v + 0xCu), w);
+        c.putF(o0, 2.2f);
+        c.putF((o0 + 0x4u), 1.8f);
+        c.putF((o0 + 0x8u), 5.0f);
+        c.putF((o0 + 0xCu), 1.0f);
     }
-    v_2 = (sp + 0x30u);
-    x_2 = c.f32((sp + 0x20u));
-    y_2 = c.f32((sp + 0x24u));
-    z_2 = c.f32((sp + 0x28u));
-    w_2 = 1.0f;
+    vx = c.f32(o0);
+    vy = c.f32((o0 + 0x4u));
+    vz = c.f32((o0 + 0x8u));
     {
-        c.putF(v_2, x_2);
-        c.putF((v_2 + 0x4u), y_2);
-        c.putF((v_2 + 0x8u), z_2);
-        c.putF((v_2 + 0xCu), w_2);
+        c.putF(o1, vx);
+        c.putF((o1 + 0x4u), vy);
+        c.putF((o1 + 0x8u), vz);
+        c.putF((o1 + 0xCu), 1.0f);
     }
-    v_3 = (sp + 0x40u);
-    x_3 = 0.0f;
-    y_3 = 0.0f;
-    z_3 = 0.0f;
-    w_3 = 1.0f;
     {
-        c.putF(v_3, x_3);
-        c.putF((v_3 + 0x4u), y_3);
-        c.putF((v_3 + 0x8u), z_3);
-        c.putF((v_3 + 0xCu), w_3);
+        c.putF(o2, 0.0f);
+        c.putF((o2 + 0x4u), 0.0f);
+        c.putF((o2 + 0x8u), 0.0f);
+        c.putF((o2 + 0xCu), 1.0f);
     }
-    c.call(0x1FE218u, 0x183A58u, {I(0x574380u), I(self), I(1)}); // cDamageManage_CreateDamageTake
+    c.call(0x1FE218u, 0x183A58u, {I(0x574380u), I(self), I(1u)}); // CreateDamageTake__13cDamageManageP8cGameObj8DMG_KIND
     t1 = static_cast<uint32_t>(c.v0());
     c.put32((self + 0x600u), t1);
-    if (c.u32((self + 0x600u)) != 0x0u)
+    if (c.u32((self + 0x600u)) != 0)
     {
-        v_4 = (sp + 0x50u);
-        x_4 = 0.0f;
-        y_4 = 0.0f;
-        z_4 = 0.0f;
-        w_4 = 1.0f;
-        {
-            c.putF(v_4, x_4);
-            c.putF((v_4 + 0x4u), y_4);
-            c.putF((v_4 + 0x8u), z_4);
-            c.putF((v_4 + 0xCu), w_4);
-        }
-        c.call(0x1FD9D8u, 0x183A8Cu, {I(c.u32((self + 0x600u))), I((self + 0x80u)), I((sp + 0x40u)), I((sp + 0x50u)), I((sp + 0x30u))}); // func_001FD9D8
         t2 = c.u32((self + 0x600u));
-        c.put32(t2, c.u32(t2) | 1u);
+        {
+            c.putF(o3, 0.0f);
+            c.putF((o3 + 0x4u), 0.0f);
+            c.putF((o3 + 0x8u), 0.0f);
+            c.putF((o3 + 0xCu), 1.0f);
+        }
+        c.call(0x1FD9D8u, 0x183A8Cu, {I(t2), I((self + 0x80u)), I(o2), I(o3), I(o1)}); // AddDamageCollBox__11cDamageUnitRC7cMatrixRC4cVecN22
+        flag = c.u32((self + 0x600u));
+        {
+            c.put32(flag, c.u32(flag) | static_cast<uint32_t>((shl(1, 0))));
+        }
     }
-    v_5 = (sp + 0x30u);
-    x_5 = c.f32((sp + 0x20u));
-    y_5 = c.f32((sp + 0x24u));
-    z_5 = 1.5f;
-    w_5 = 1.0f;
+    vx_2 = c.f32(o0);
+    vy_2 = c.f32((o0 + 0x4u));
     {
-        c.putF(v_5, x_5);
-        c.putF((v_5 + 0x4u), y_5);
-        c.putF((v_5 + 0x8u), z_5);
-        c.putF((v_5 + 0xCu), w_5);
+        c.putF(o4, vx_2);
+        c.putF((o4 + 0x4u), vy_2);
+        c.putF((o4 + 0x8u), 1.5f);
+        c.putF((o4 + 0xCu), 1.0f);
     }
-    v_6 = (sp + 0x40u);
-    x_6 = 0.0f;
-    y_6 = 0.0f;
-    z_6 = 1.75f;
-    w_6 = 1.0f;
     {
-        c.putF(v_6, x_6);
-        c.putF((v_6 + 0x4u), y_6);
-        c.putF((v_6 + 0x8u), z_6);
-        c.putF((v_6 + 0xCu), w_6);
+        c.putF(o5, 0.0f);
+        c.putF((o5 + 0x4u), 0.0f);
+        c.putF((o5 + 0x8u), 1.75f);
+        c.putF((o5 + 0xCu), 1.0f);
     }
-    c.call(0x1FE218u, 0x183AE8u, {I(0x574380u), I(self), I(1)}); // cDamageManage_CreateDamageTake
+    c.call(0x1FE218u, 0x183AE8u, {I(0x574380u), I(self), I(1u)}); // CreateDamageTake__13cDamageManageP8cGameObj8DMG_KIND
     t3 = static_cast<uint32_t>(c.v0());
     c.put32((self + 0x604u), t3);
-    if (c.u32((self + 0x604u)) != 0x0u)
+    if (c.u32((self + 0x604u)) != 0)
     {
-        v_7 = (sp + 0x50u);
-        x_7 = 0.0f;
-        y_7 = 0.0f;
-        z_7 = 0.0f;
-        w_7 = 1.0f;
-        {
-            c.putF(v_7, x_7);
-            c.putF((v_7 + 0x4u), y_7);
-            c.putF((v_7 + 0x8u), z_7);
-            c.putF((v_7 + 0xCu), w_7);
-        }
-        c.call(0x1FD9D8u, 0x183B18u, {I(c.u32((self + 0x604u))), I((self + 0x80u)), I((sp + 0x40u)), I((sp + 0x50u)), I((sp + 0x30u))}); // func_001FD9D8
         t4 = c.u32((self + 0x604u));
-        c.put32(t4, c.u32(t4) | 1u);
+        {
+            c.putF(o6, 0.0f);
+            c.putF((o6 + 0x4u), 0.0f);
+            c.putF((o6 + 0x8u), 0.0f);
+            c.putF((o6 + 0xCu), 1.0f);
+        }
+        c.call(0x1FD9D8u, 0x183B18u, {I(t4), I((self + 0x80u)), I(o5), I(o6), I(o4)}); // AddDamageCollBox__11cDamageUnitRC7cMatrixRC4cVecN22
+        flag_2 = c.u32((self + 0x604u));
+        {
+            c.put32(flag_2, c.u32(flag_2) | static_cast<uint32_t>((shl(1, 0))));
+        }
     }
-    v_8 = (sp + 0x30u);
-    x_8 = c.f32((sp + 0x20u));
-    y_8 = c.f32((sp + 0x24u));
-    z_8 = 1.2f;
-    w_8 = 1.0f;
+    vx_3 = c.f32(o0);
+    vy_3 = c.f32((o0 + 0x4u));
     {
-        c.putF(v_8, x_8);
-        c.putF((v_8 + 0x4u), y_8);
-        c.putF((v_8 + 0x8u), z_8);
-        c.putF((v_8 + 0xCu), w_8);
+        c.putF(o7, vx_3);
+        c.putF((o7 + 0x4u), vy_3);
+        c.putF((o7 + 0x8u), 1.2f);
+        c.putF((o7 + 0xCu), 1.0f);
     }
-    v_9 = (sp + 0x40u);
-    x_9 = 0.0f;
-    y_9 = 0.0f;
-    z_9 = (-1.9f);
-    w_9 = 1.0f;
+    vz_2 = (-1.9f);
     {
-        c.putF(v_9, x_9);
-        c.putF((v_9 + 0x4u), y_9);
-        c.putF((v_9 + 0x8u), z_9);
-        c.putF((v_9 + 0xCu), w_9);
+        c.putF(o8, 0.0f);
+        c.putF((o8 + 0x4u), 0.0f);
+        c.putF((o8 + 0x8u), vz_2);
+        c.putF((o8 + 0xCu), 1.0f);
     }
-    c.call(0x1FE218u, 0x183B78u, {I(0x574380u), I(self), I(1)}); // cDamageManage_CreateDamageTake
+    c.call(0x1FE218u, 0x183B78u, {I(0x574380u), I(self), I(1u)}); // CreateDamageTake__13cDamageManageP8cGameObj8DMG_KIND
     t5 = static_cast<uint32_t>(c.v0());
     c.put32((self + 0x608u), t5);
-    if (c.u32((self + 0x608u)) != 0x0u)
+    if (c.u32((self + 0x608u)) != 0)
     {
-        v_10 = (sp + 0x50u);
-        x_10 = 0.0f;
-        y_10 = 0.0f;
-        z_10 = 0.0f;
-        w_10 = 1.0f;
-        {
-            c.putF(v_10, x_10);
-            c.putF((v_10 + 0x4u), y_10);
-            c.putF((v_10 + 0x8u), z_10);
-            c.putF((v_10 + 0xCu), w_10);
-        }
-        c.call(0x1FD9D8u, 0x183BA8u, {I(c.u32((self + 0x608u))), I((self + 0x80u)), I((sp + 0x40u)), I((sp + 0x50u)), I((sp + 0x30u))}); // func_001FD9D8
         t6 = c.u32((self + 0x608u));
-        c.put32(t6, c.u32(t6) | 1u);
+        {
+            c.putF(o9, 0.0f);
+            c.putF((o9 + 0x4u), 0.0f);
+            c.putF((o9 + 0x8u), 0.0f);
+            c.putF((o9 + 0xCu), 1.0f);
+        }
+        c.call(0x1FD9D8u, 0x183BA8u, {I(t6), I((self + 0x80u)), I(o8), I(o9), I(o7)}); // AddDamageCollBox__11cDamageUnitRC7cMatrixRC4cVecN22
+        flag_3 = c.u32((self + 0x608u));
+        {
+            c.put32(flag_3, c.u32(flag_3) | static_cast<uint32_t>((shl(1, 0))));
+        }
     }
-    v_11 = (sp + 0x30u);
-    x_11 = 0.5f;
-    y_11 = c.f32((sp + 0x24u));
-    z_11 = 2.3f;
-    w_11 = 1.0f;
+    vy_4 = c.f32((o0 + 0x4u));
     {
-        c.putF(v_11, x_11);
-        c.putF((v_11 + 0x4u), y_11);
-        c.putF((v_11 + 0x8u), z_11);
-        c.putF((v_11 + 0xCu), w_11);
+        c.putF(o10, 0.5f);
+        c.putF((o10 + 0x4u), vy_4);
+        c.putF((o10 + 0x8u), 2.3f);
+        c.putF((o10 + 0xCu), 1.0f);
     }
-    v_12 = (sp + 0x40u);
-    x_12 = (-0.85f);
-    y_12 = 0.0f;
-    z_12 = (-0.15f);
-    w_12 = 1.0f;
+    vx_4 = (-0.85f);
+    vz_3 = (-0.15f);
     {
-        c.putF(v_12, x_12);
-        c.putF((v_12 + 0x4u), y_12);
-        c.putF((v_12 + 0x8u), z_12);
-        c.putF((v_12 + 0xCu), w_12);
+        c.putF(o11, vx_4);
+        c.putF((o11 + 0x4u), 0.0f);
+        c.putF((o11 + 0x8u), vz_3);
+        c.putF((o11 + 0xCu), 1.0f);
     }
-    c.call(0x1FE218u, 0x183C18u, {I(0x574380u), I(self), I(1)}); // cDamageManage_CreateDamageTake
+    c.call(0x1FE218u, 0x183C18u, {I(0x574380u), I(self), I(1u)}); // CreateDamageTake__13cDamageManageP8cGameObj8DMG_KIND
     t7 = static_cast<uint32_t>(c.v0());
     c.put32((self + 0x60Cu), t7);
-    if (c.u32((self + 0x60Cu)) != 0x0u)
+    if (c.u32((self + 0x60Cu)) != 0)
     {
-        v_13 = (sp + 0x50u);
-        x_13 = 0.0f;
-        y_13 = 0.0f;
-        z_13 = 0.0f;
-        w_13 = 1.0f;
-        {
-            c.putF(v_13, x_13);
-            c.putF((v_13 + 0x4u), y_13);
-            c.putF((v_13 + 0x8u), z_13);
-            c.putF((v_13 + 0xCu), w_13);
-        }
-        c.call(0x1FD9D8u, 0x183C48u, {I(c.u32((self + 0x60Cu))), I((self + 0x80u)), I((sp + 0x40u)), I((sp + 0x50u)), I((sp + 0x30u))}); // func_001FD9D8
         t8 = c.u32((self + 0x60Cu));
-        c.put32(t8, c.u32(t8) | 1u);
+        {
+            c.putF(o12, 0.0f);
+            c.putF((o12 + 0x4u), 0.0f);
+            c.putF((o12 + 0x8u), 0.0f);
+            c.putF((o12 + 0xCu), 1.0f);
+        }
+        c.call(0x1FD9D8u, 0x183C48u, {I(t8), I((self + 0x80u)), I(o11), I(o12), I(o10)}); // AddDamageCollBox__11cDamageUnitRC7cMatrixRC4cVecN22
+        flag_4 = c.u32((self + 0x60Cu));
+        {
+            c.put32(flag_4, c.u32(flag_4) | static_cast<uint32_t>((shl(1, 0))));
+        }
     }
-    v_14 = (sp + 0x30u);
-    x_14 = 0.5f;
-    y_14 = c.f32((sp + 0x24u));
-    z_14 = 2.3f;
-    w_14 = 1.0f;
+    vy_5 = c.f32((o0 + 0x4u));
     {
-        c.putF(v_14, x_14);
-        c.putF((v_14 + 0x4u), y_14);
-        c.putF((v_14 + 0x8u), z_14);
-        c.putF((v_14 + 0xCu), w_14);
+        c.putF(o13, 0.5f);
+        c.putF((o13 + 0x4u), vy_5);
+        c.putF((o13 + 0x8u), 2.3f);
+        c.putF((o13 + 0xCu), 1.0f);
     }
-    v_15 = (sp + 0x40u);
-    x_15 = 0.85f;
-    y_15 = 0.0f;
-    z_15 = (-0.15f);
-    w_15 = 1.0f;
+    vz_4 = (-0.15f);
     {
-        c.putF(v_15, x_15);
-        c.putF((v_15 + 0x4u), y_15);
-        c.putF((v_15 + 0x8u), z_15);
-        c.putF((v_15 + 0xCu), w_15);
+        c.putF(o14, 0.85f);
+        c.putF((o14 + 0x4u), 0.0f);
+        c.putF((o14 + 0x8u), vz_4);
+        c.putF((o14 + 0xCu), 1.0f);
     }
-    c.call(0x1FE218u, 0x183C98u, {I(0x574380u), I(self), I(1)}); // cDamageManage_CreateDamageTake
+    c.call(0x1FE218u, 0x183C98u, {I(0x574380u), I(self), I(1u)}); // CreateDamageTake__13cDamageManageP8cGameObj8DMG_KIND
     t9 = static_cast<uint32_t>(c.v0());
     c.put32((self + 0x610u), t9);
-    if (c.u32((self + 0x610u)) != 0x0u)
+    if (c.u32((self + 0x610u)) != 0)
     {
-        v_16 = (sp + 0x50u);
-        x_16 = 0.0f;
-        y_16 = 0.0f;
-        z_16 = 0.0f;
-        w_16 = 1.0f;
-        {
-            c.putF(v_16, x_16);
-            c.putF((v_16 + 0x4u), y_16);
-            c.putF((v_16 + 0x8u), z_16);
-            c.putF((v_16 + 0xCu), w_16);
-        }
-        c.call(0x1FD9D8u, 0x183CC8u, {I(c.u32((self + 0x610u))), I((self + 0x80u)), I((sp + 0x40u)), I((sp + 0x50u)), I((sp + 0x30u))}); // func_001FD9D8
         t10 = c.u32((self + 0x610u));
-        c.put32(t10, c.u32(t10) | 1u);
+        {
+            c.putF(o15, 0.0f);
+            c.putF((o15 + 0x4u), 0.0f);
+            c.putF((o15 + 0x8u), 0.0f);
+            c.putF((o15 + 0xCu), 1.0f);
+        }
+        c.call(0x1FD9D8u, 0x183CC8u, {I(t10), I((self + 0x80u)), I(o14), I(o15), I(o13)}); // AddDamageCollBox__11cDamageUnitRC7cMatrixRC4cVecN22
+        flag_5 = c.u32((self + 0x610u));
+        {
+            c.put32(flag_5, c.u32(flag_5) | static_cast<uint32_t>((shl(1, 0))));
+        }
     }
-    v_17 = (sp + 0x30u);
-    x_17 = (fsub(c.f32((sp + 0x20u)), 0.2f));
-    y_17 = 1.0f;
-    z_17 = 1.2f;
-    w_17 = 1.0f;
+    vx_5 = (fsub(c.f32(o0), 0.2f));
     {
-        c.putF(v_17, x_17);
-        c.putF((v_17 + 0x4u), y_17);
-        c.putF((v_17 + 0x8u), z_17);
-        c.putF((v_17 + 0xCu), w_17);
+        c.putF(o16, vx_5);
+        c.putF((o16 + 0x4u), 1.0f);
+        c.putF((o16 + 0x8u), 1.2f);
+        c.putF((o16 + 0xCu), 1.0f);
     }
-    v_18 = (sp + 0x40u);
-    x_18 = 0.0f;
-    y_18 = 1.0f;
-    z_18 = 0.9f;
-    w_18 = 1.0f;
     {
-        c.putF(v_18, x_18);
-        c.putF((v_18 + 0x4u), y_18);
-        c.putF((v_18 + 0x8u), z_18);
-        c.putF((v_18 + 0xCu), w_18);
+        c.putF(o17, 0.0f);
+        c.putF((o17 + 0x4u), 1.0f);
+        c.putF((o17 + 0x8u), 0.9f);
+        c.putF((o17 + 0xCu), 1.0f);
     }
-    c.call(0x1FE218u, 0x183D28u, {I(0x574380u), I(self), I(1)}); // cDamageManage_CreateDamageTake
+    c.call(0x1FE218u, 0x183D28u, {I(0x574380u), I(self), I(1u)}); // CreateDamageTake__13cDamageManageP8cGameObj8DMG_KIND
     t11 = static_cast<uint32_t>(c.v0());
     c.put32((self + 0x614u), t11);
-    if (c.u32((self + 0x614u)) != 0x0u)
+    if (c.u32((self + 0x614u)) != 0)
     {
-        v_19 = (sp + 0x50u);
-        x_19 = 0.0f;
-        y_19 = 0.0f;
-        z_19 = 0.0f;
-        w_19 = 1.0f;
-        {
-            c.putF(v_19, x_19);
-            c.putF((v_19 + 0x4u), y_19);
-            c.putF((v_19 + 0x8u), z_19);
-            c.putF((v_19 + 0xCu), w_19);
-        }
-        c.call(0x1FD9D8u, 0x183D58u, {I(c.u32((self + 0x614u))), I((self + 0x80u)), I((sp + 0x40u)), I((sp + 0x50u)), I((sp + 0x30u))}); // func_001FD9D8
         t12 = c.u32((self + 0x614u));
-        c.put32(t12, c.u32(t12) | 1u);
+        {
+            c.putF(o18, 0.0f);
+            c.putF((o18 + 0x4u), 0.0f);
+            c.putF((o18 + 0x8u), 0.0f);
+            c.putF((o18 + 0xCu), 1.0f);
+        }
+        c.call(0x1FD9D8u, 0x183D58u, {I(t12), I((self + 0x80u)), I(o17), I(o18), I(o16)}); // AddDamageCollBox__11cDamageUnitRC7cMatrixRC4cVecN22
+        flag_6 = c.u32((self + 0x614u));
+        {
+            c.put32(flag_6, c.u32(flag_6) | static_cast<uint32_t>((shl(1, 0))));
+        }
     }
-    v_20 = (sp + 0x30u);
-    x_20 = (fsub(c.f32((sp + 0x20u)), 0.2f));
-    y_20 = 1.0f;
-    z_20 = 1.7f;
-    w_20 = 1.0f;
+    vx_6 = (fsub(c.f32(o0), 0.2f));
     {
-        c.putF(v_20, x_20);
-        c.putF((v_20 + 0x4u), y_20);
-        c.putF((v_20 + 0x8u), z_20);
-        c.putF((v_20 + 0xCu), w_20);
+        c.putF(o19, vx_6);
+        c.putF((o19 + 0x4u), 1.0f);
+        c.putF((o19 + 0x8u), 1.7f);
+        c.putF((o19 + 0xCu), 1.0f);
     }
-    v_21 = (sp + 0x40u);
-    x_21 = 0.0f;
-    y_21 = 1.0f;
-    z_21 = (-0.5f);
-    w_21 = 1.0f;
+    vz_5 = (-0.5f);
     {
-        c.putF(v_21, x_21);
-        c.putF((v_21 + 0x4u), y_21);
-        c.putF((v_21 + 0x8u), z_21);
-        c.putF((v_21 + 0xCu), w_21);
+        c.putF(o20, 0.0f);
+        c.putF((o20 + 0x4u), 1.0f);
+        c.putF((o20 + 0x8u), vz_5);
+        c.putF((o20 + 0xCu), 1.0f);
     }
-    c.call(0x1FE218u, 0x183DB4u, {I(0x574380u), I(self), I(1)}); // cDamageManage_CreateDamageTake
+    c.call(0x1FE218u, 0x183DB4u, {I(0x574380u), I(self), I(1u)}); // CreateDamageTake__13cDamageManageP8cGameObj8DMG_KIND
     t13 = static_cast<uint32_t>(c.v0());
     c.put32((self + 0x618u), t13);
-    if (c.u32((self + 0x618u)) != 0x0u)
+    if (c.u32((self + 0x618u)) != 0)
     {
-        v_22 = (sp + 0x50u);
-        x_22 = 0.0f;
-        y_22 = 0.0f;
-        z_22 = 0.0f;
-        w_22 = 1.0f;
-        {
-            c.putF(v_22, x_22);
-            c.putF((v_22 + 0x4u), y_22);
-            c.putF((v_22 + 0x8u), z_22);
-            c.putF((v_22 + 0xCu), w_22);
-        }
-        c.call(0x1FD9D8u, 0x183DE4u, {I(c.u32((self + 0x618u))), I((self + 0x80u)), I((sp + 0x40u)), I((sp + 0x50u)), I((sp + 0x30u))}); // func_001FD9D8
         t14 = c.u32((self + 0x618u));
-        c.put32(t14, c.u32(t14) | 1u);
-    }
-    v_23 = (sp + 0x30u);
-    x_23 = c.f32((sp + 0x20u));
-    y_23 = 2e+01f;
-    z_23 = c.f32((sp + 0x28u));
-    w_23 = 1.0f;
-    {
-        c.putF(v_23, x_23);
-        c.putF((v_23 + 0x4u), y_23);
-        c.putF((v_23 + 0x8u), z_23);
-        c.putF((v_23 + 0xCu), w_23);
-    }
-    vf4 = c.quad((sp + 0x30u));
-    g15 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(0.1f)));
-    vf5 = hold(_mm_castsi128_ps(g15));
-    vf4 = blend<7>(vf4, PS2_VADD(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
-    c.putQuad((sp + 0x30u), vf4);
-    v_24 = (sp + 0x40u);
-    x_24 = 0.0f;
-    y_24 = 1e+01f;
-    z_24 = 0.0f;
-    w_24 = 1.0f;
-    {
-        c.putF(v_24, x_24);
-        c.putF((v_24 + 0x4u), y_24);
-        c.putF((v_24 + 0x8u), z_24);
-        c.putF((v_24 + 0xCu), w_24);
-    }
-    v_25 = (sp + 0x50u);
-    x_25 = 0.0f;
-    y_25 = 0.0f;
-    z_25 = 0.0f;
-    w_25 = 1.0f;
-    {
-        c.putF(v_25, x_25);
-        c.putF((v_25 + 0x4u), y_25);
-        c.putF((v_25 + 0x8u), z_25);
-        c.putF((v_25 + 0xCu), w_25);
-    }
-    c.copy((sp + 0x60u), 0x422D00u, 0x60u);
-    c.put32(sp, (sp + 0x80u));
-    c.put32((sp + 0x8u), (sp + 0x90u));
-    c.put32((sp + 0x10u), (sp + 0xA0u));
-    c.put32((sp + 0x18u), (sp + 0xB0u));
-    c.call(0x12EAD8u, 0x183F78u, {I(0x5CAE50u), I(self), I((self + 0x80u)), I((sp + 0x40u)), I((sp + 0x50u)), I((sp + 0x30u)), I((sp + 0x60u)), I((sp + 0x70u))}, {}, 4); // func_0012EAD8
-    c.put32((self + 0x250u), c.s32((self + 0x250u)) | 0x10000);
-    c.put32((self + 0x5B8u), c.s32((self + 0x5B8u)) | 0x1588);
-    c.call(0x14EF50u, 0x183FA4u, {I(self), I((self + 0xE20u)), I(0x3C3FF8u)}); // cObjBase_KageInit
-    n = static_cast<int32_t>(c.s16(0x422F70u));
-    c.put32((self + 0x4A8u), c.s32((self + 0x4A8u)) | 0x20000000);
-    b = self;
-    n_2 = n;
-    {
-        c.put16((b + 0x548u), static_cast<int16_t>(n_2));
-        if (n_2 >= static_cast<int32_t>(c.s16((b + 0x548u))))
         {
-            c.put16((b + 0x54Au), c.s16((b + 0x548u)));
+            c.putF(o21, 0.0f);
+            c.putF((o21 + 0x4u), 0.0f);
+            c.putF((o21 + 0x8u), 0.0f);
+            c.putF((o21 + 0xCu), 1.0f);
         }
-        else
+        c.call(0x1FD9D8u, 0x183DE4u, {I(t14), I((self + 0x80u)), I(o20), I(o21), I(o19)}); // AddDamageCollBox__11cDamageUnitRC7cMatrixRC4cVecN22
+        flag_7 = c.u32((self + 0x618u));
         {
-            c.put16((b + 0x54Au), static_cast<int16_t>(n_2));
+            c.put32(flag_7, c.u32(flag_7) | static_cast<uint32_t>((shl(1, 0))));
         }
     }
-    j = 0u;
+    vx_7 = c.f32(o0);
+    vy_6 = 2e+01f;
+    vz_6 = c.f32((o0 + 0x8u));
+    {
+        c.putF(o22, vx_7);
+        c.putF((o22 + 0x4u), vy_6);
+        c.putF((o22 + 0x8u), vz_6);
+        c.putF((o22 + 0xCu), 1.0f);
+    }
+    {
+        s = 0.1f;
+        {
+            vf4 = c.quad(o22);
+            g16 = _mm_cvtsi32_si128(static_cast<int>(bitsOf(s)));
+            vf5 = hold(_mm_castsi128_ps(g16));
+            vf4 = blend<7>(vf4, PS2_VADD(vf4, _mm_shuffle_ps(vf5, vf5, _MM_SHUFFLE(0, 0, 0, 0))));
+            c.putQuad(o22, vf4);
+        }
+        t15 = o22;
+    }
+    vy_7 = 1e+01f;
+    {
+        c.putF(o23, 0.0f);
+        c.putF((o23 + 0x4u), vy_7);
+        c.putF((o23 + 0x8u), 0.0f);
+        c.putF((o23 + 0xCu), 1.0f);
+    }
+    {
+        c.putF(o24, 0.0f);
+        c.putF((o24 + 0x4u), 0.0f);
+        c.putF((o24 + 0x8u), 0.0f);
+        c.putF((o24 + 0xCu), 1.0f);
+    }
+    c.unset(o25, 0x60u);
+    c.copy(o25, 0x420E30u, 0x60u);
+    mtx = (self + 0x80u);
+    c.put32(sp, (o25 + 0x20u));
+    c.put32((sp + 0x8u), (o25 + 0x30u));
+    c.put32((sp + 0x10u), (o25 + 0x40u));
+    c.put32((sp + 0x18u), (o25 + 0x50u));
+    c.call(0x12EAD8u, 0x183F78u, {I(0x5CAE50u), I(self), I(mtx), I(o23), I(o24), I(o22), I(o25), I((o25 + 0x10u))}, {}, 4); // createBox__16cCollisionScrollP4cObjPC7cMatrixRC4cVecN23RC11AK_HIT_INFON56
+    c.put32((self + 0x250u), c.u32((self + 0x250u)) | 0x10000u);
+    c.put32((self + 0x5B8u), c.u32((self + 0x5B8u)) | 0x1588u);
+    c.call(0x14EF50u, 0x183FA4u, {I(self), I((self + 0xE20u)), I(0x3C3FF8u)}); // KageInit__8cObjBaseP12GP_KAGE_WORKP20_COBJBASE_SHADOWDATA
+    c.put32((self + 0x4A8u), static_cast<int32_t>(static_cast<uint32_t>(c.s32((self + 0x4A8u))) | 0x20000000u));
+    hp = static_cast<int32_t>(c.s16(0x422F70u));
+    {
+        c.put16((self + 0x548u), static_cast<int16_t>(hp));
+        hp_2 = hp;
+        {
+            if (hp_2 >= static_cast<int32_t>(c.s16((self + 0x548u))))
+            {
+                c.put16((self + 0x54Au), c.s16((self + 0x548u)));
+            }
+            else
+            {
+                c.put16((self + 0x54Au), static_cast<int16_t>(hp_2));
+            }
+        }
+    }
+    i = 0u;
     once0 = 0u;
     for (;;)
     {
-        if (!(j < 7u)) break;
+        if (!(i < 7u)) break;
         if (once0 != 0u) c.loop();
         once0 = 1u;
         {
-            self_2 = self;
-            idx = j;
-            hp = c.s16((0x422F70u + j * 2u));
+            no = i;
+            hp_3 = static_cast<int32_t>(c.s16((0x422F70u + i * 2u)));
             {
-                if (idx < 7u)
+                if (no < 7u)
                 {
-                    c.put16(((self_2 + idx * 2u) + 0x62Au), hp);
-                    c.put16(((self_2 + idx * 2u) + 0x61Cu), hp);
+                    c.put16(((self + no * 2u) + 0x62Au), static_cast<int16_t>(hp_3));
+                    c.put16(((self + no * 2u) + 0x61Cu), static_cast<int16_t>(hp_3));
                 }
             }
-        }
-        j = j + 1u;
-    }
-    c.call(0x1851C0u, 0x184010u, {I(self), I(0u)}); // func_001851C0
-    c.call(0x1852E8u, 0x18401Cu, {I(self), I(0u)}); // func_001852E8
-    c.call(0x185690u, 0x184028u, {I(self), I(0)}); // func_00185690
-    c.call(0x185A20u, 0x184034u, {I(self), I(0u)}); // func_00185A20
-    c.call(0x185CB8u, 0x184040u, {I(self), I(0)}); // func_00185CB8
-    c.call(0x185E68u, 0x18404Cu, {I(self), I(0)}); // cOmBase_setDispMode
-    c.call(0x1855A8u, 0x184058u, {I(self), I(0)}); // cOmBase_setDispModeLayers1E
-    c.call(0x185910u, 0x184064u, {I(self), I(0)}); // func_00185910
-    c.call(0x185BD0u, 0x184070u, {I(self), I(0)}); // SetMeshLayerAndPlayEffect
-    c.call(0x185F50u, 0x18407Cu, {I(self), I(0)}); // cOmBase_setDispModeLayers2E
-    i = 0u;
-    once1 = 0u;
-    for (;;)
-    {
-        if (!(i < 7u)) break;
-        if (once1 != 0u) c.loop();
-        once1 = 1u;
-        {
-            c.put8(((self + i) + 0x654u), 0u);
-            c.put8(((self + i) + 0x65Bu), 0u);
         }
         i = i + 1u;
     }
-    c.call(0x305758u, 0x1840C0u, {I(0x7419A0u), I(664), I(static_cast<uint32_t>((add(c.s32((c.u32((self + 0x304u)) + 0xCu)), static_cast<int32_t>(c.u32((self + 0x304u)))))))}); // espSys_effDataRegist
-    b_2 = self;
+    c.call(0x1851C0u, 0x184010u, {I(self), I(0)}); // setBodyLook__5cOl40i
+    c.call(0x1852E8u, 0x18401Cu, {I(self), I(0)}); // setFrontLook__5cOl40i
+    c.call(0x185690u, 0x184028u, {I(self), I(0)}); // setBackLook__5cOl40i
+    c.call(0x185A20u, 0x184034u, {I(self), I(0)}); // setLeftLook__5cOl40i
+    c.call(0x185CB8u, 0x184040u, {I(self), I(0)}); // setRightLook__5cOl40i
+    c.call(0x185E68u, 0x18404Cu, {I(self), I(0)}); // setTopFrontLook__5cOl40i
+    c.call(0x1855A8u, 0x184058u, {I(self), I(0)}); // setBackGlassLook__5cOl40i
+    c.call(0x185910u, 0x184064u, {I(self), I(0)}); // setLeftGlassLook__5cOl40i
+    c.call(0x185BD0u, 0x184070u, {I(self), I(0)}); // setRightGlassLook__5cOl40i
+    c.call(0x185F50u, 0x18407Cu, {I(self), I(0)}); // setTopBackLook__5cOl40i
+    i_2 = 0u;
+    once1 = 0u;
+    for (;;)
     {
-        v_26 = 5;
-        lo = 0;
-        hi = static_cast<int32_t>(c.u8((b_2 + 0x2B4u)));
+        if (!(i_2 < 7u)) break;
+        if (once1 != 0u) c.loop();
+        once1 = 1u;
         {
-            in = INT64_C(0);
-            {
-                below = static_cast<int32_t>(v_26 < hi);
-                in = static_cast<int64_t>(below);
-            }
-            t17 = in;
-            goto end31;
+            c.put8(((self + i_2) + 0x654u), 0u);
+            c.put8(((self + i_2) + 0x65Bu), 0u);
         }
-    end31:;
-        if (t17 != 0)
-        {
-            t16 = c.u32((c.u32((b_2 + 0x278u)) + 0x14u));
-            goto end30;
-        }
-        t16 = 0x0u;
-        goto end30;
+        i_2 = i_2 + 1u;
     }
-end30:;
-    if (t16 != 0x0u)
+    c.call(0x305758u, 0x1840C0u, {I(0x7419A0u), I(0x298u), I((c.u32((c.u32((self + 0x304u)) + 0xCu)) + c.u32((self + 0x304u))))}); // effDataRegist__6espSys12eEffDataTypePv
+    no_2 = 5;
+    c.put32(o26, no_2);
     {
-        b_3 = self;
+        c.put32(o27, 0);
+        c.put32(o28, static_cast<int32_t>(c.u8((self + 0x2B4u))));
         {
-            v_27 = 5;
-            lo_2 = 0;
-            hi_2 = static_cast<int32_t>(c.u8((b_3 + 0x2B4u)));
-            {
-                in_2 = INT64_C(0);
-                {
-                    below_2 = static_cast<int32_t>(v_27 < hi_2);
-                    in_2 = static_cast<int64_t>(below_2);
-                }
-                t19 = in_2;
-                goto end33;
-            }
-        end33:;
-            if (t19 != 0)
-            {
-                t18 = c.u32((c.u32((b_3 + 0x278u)) + 0x14u));
-                goto end32;
-            }
-            t18 = 0x0u;
-            goto end32;
+            t18 = static_cast<uint8_t>(c.s32(o26) < c.s32(o28));
         }
-    end32:;
-        c_ = t18;
-        v_28 = (sp + 0xC0u);
-        x_26 = c.f32((c_ + 0x30u));
-        y_26 = c.f32((c_ + 0x34u));
-        z_26 = c.f32((c_ + 0x38u));
-        w_26 = 1.0f;
+        if (t18 != 0)
         {
-            c.putF(v_28, x_26);
-            c.putF((v_28 + 0x4u), y_26);
-            c.putF((v_28 + 0x8u), z_26);
-            c.putF((v_28 + 0xCu), w_26);
+            t17 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o26)) * 4u));
+            goto end40;
         }
-        d = (self + 0xDF0u);
-        s = (sp + 0xC0u);
+        t17 = 0x0u;
+    }
+end40:;
+    if (t17 != 0)
+    {
+        c.unset(o29, 0x10u);
+        no_3 = 5;
+        c.put32(o26, no_3);
         {
-            if (d != s)
+            c.put32(o30, 0);
+            c.put32(o31, static_cast<int32_t>(c.u8((self + 0x2B4u))));
             {
-                c.putF(d, c.f32(s));
-                c.putF((d + 0x4u), c.f32((s + 0x4u)));
-                c.putF((d + 0x8u), c.f32((s + 0x8u)));
+                t20 = static_cast<uint8_t>(c.s32(o26) < c.s32(o31));
+            }
+            if (t20 != 0)
+            {
+                t19 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o26)) * 4u));
+                goto end42;
+            }
+            t19 = 0x0u;
+        }
+    end42:;
+        {
+            vx_8 = c.f32((t19 + 0x30u));
+            vy_8 = c.f32((t19 + 0x34u));
+            vz_7 = c.f32((t19 + 0x38u));
+            {
+                c.putF(o29, vx_8);
+                c.putF((o29 + 0x4u), vy_8);
+                c.putF((o29 + 0x8u), vz_7);
+                c.putF((o29 + 0xCu), 1.0f);
             }
         }
-        b_4 = self;
+        self_2 = (self + 0xDF0u);
         {
-            v_29 = 5;
-            lo_3 = 0;
-            hi_3 = static_cast<int32_t>(c.u8((b_4 + 0x2B4u)));
+            if (self_2 != o29)
             {
-                in_3 = INT64_C(0);
-                {
-                    below_3 = static_cast<int32_t>(v_29 < hi_3);
-                    in_3 = static_cast<int64_t>(below_3);
-                }
-                t21 = in_3;
-                goto end37;
+                c.putF(self_2, c.f32(o29));
+                c.putF((self_2 + 0x4u), c.f32((o29 + 0x4u)));
+                c.putF((self_2 + 0x8u), c.f32((o29 + 0x8u)));
             }
-        end37:;
-            if (t21 != 0)
-            {
-                t20 = c.u32((c.u32((b_4 + 0x278u)) + 0x14u));
-                goto end36;
-            }
-            t20 = 0x0u;
-            goto end36;
+            t21 = self_2;
         }
-    end36:;
-        c_ = t20;
-        s_ = (c_ + 0x100u);
-        vf4 = c.quad(s_);
-        c.putQuad((sp + 0xC0u), vf4);
-        d_2 = (self + 0xE00u);
-        s_2 = (sp + 0xC0u);
+        c.unset(o32, 0x10u);
+        no_4 = 5;
+        c.put32(o26, no_4);
         {
-            if (d_2 != s_2)
+            c.put32(o33, 0);
+            c.put32(o34, static_cast<int32_t>(c.u8((self + 0x2B4u))));
             {
-                c.putF(d_2, c.f32(s_2));
-                c.putF((d_2 + 0x4u), c.f32((s_2 + 0x4u)));
-                c.putF((d_2 + 0x8u), c.f32((s_2 + 0x8u)));
+                t23 = static_cast<uint8_t>(c.s32(o26) < c.s32(o34));
             }
+            if (t23 != 0)
+            {
+                t22 = c.u32((c.u32((self + 0x278u)) + static_cast<uint32_t>(c.s32(o26)) * 4u));
+                goto end47;
+            }
+            t22 = 0x0u;
+        }
+    end47:;
+        o = (t22 + 0x100u);
+        {
+            vf4 = c.quad(o);
+            c.putQuad(o32, vf4);
+        }
+        self_3 = (self + 0xE00u);
+        {
+            if (self_3 != o32)
+            {
+                c.putF(self_3, c.f32(o32));
+                c.putF((self_3 + 0x4u), c.f32((o32 + 0x4u)));
+                c.putF((self_3 + 0x8u), c.f32((o32 + 0x8u)));
+            }
+            t24 = self_3;
         }
     }
     result = 1;
-    goto done;
-    c.noResult();
 done:
     c.setVf(4, vf4);
     c.setVf(5, vf5);

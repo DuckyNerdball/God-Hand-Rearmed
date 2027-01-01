@@ -1,4 +1,5 @@
 # Branches no call can take one way: <address> <+ never true, - never false, ? never came there> <condition as decomp.py ways prints it> | <why>
+# Branches no call can take one way: <address> [ntb: in his version] <+ never true, - never false, ? never came there> <condition as decomp.py ways prints it> | <why>
 100378 - b2 != 0 | the same byte partNum was just tested nonzero; in between no call, only the first child position is written
 100378 - b3 != 0 | the same byte partNum was just tested nonzero; in between no call, only the first child position is written
 100530 - static_cast<int32_t>(c.u8((s0 + 0x2B4u))) != 0 | only here with a part 0, which needs the same count over 0 (ok1, just above); nothing writes it in between
@@ -9,27 +10,42 @@
 108AB0 + index_ >= 0 | the index is the constant 0 of cGameObj_childAt(self, ..., 0)
 1236E8 - q_ == 3 | q is built from two bits (0..3) and 1, 0 and 2 were just ruled out
 1236E8 - q__2 == 3 | q is built from two bits (0..3) and 1, 0 and 2 were just ruled out
+125F38 ntb = case 31 of t7 | proved (ways.py)
+125F38 ntb = default of t7 | proved (ways.py)
 12EC58 - cur != 0x0u | cur was just tested (the function returns when it is 0); it is a local, the stores in between can't change it
 12ECF0 - p != 0x0u | p is the head just tested nonzero (first pass), or next, just tested nonzero and just stored as the head; no call lies between
 1347E8 - node != 0x0u | node was just tested (the function returns when it is 0) and is a local
 140860 - gone == 1 | gone is only ever set to 1, and the other paths continue the loop before this test
+140860 ntb - isDead == 1 | proved (ways.py)
 140E58 - on != 0 | on is the flag test (0 or 1) that was just found nonzero
 14A3E8 + c.s32(a) < c.s32(lo) | alphaB is an unsigned char, the target 0 or 255: 0.8 of one and 0.2 of the other is never negative
 14A3E8 - m < c.s32(hi) | at most 0.8f x 255 + 0.19999999f x 255 = 254.99998 with the chopped sums of the EE: 254
 14A3E8 ntb + c.s32(o0) < c.s32(o1) | the alpha is an unsigned char, the target 0 or 255: 0.8 of one and 0.2 of the other is never negative
 14B9A0 + w == 0x0u | w is the packet pointer the allocator just returned nonzero, moved on by fixed offsets (at most 0x110 bytes); it can't wrap to 0
 14DFD8 - idx_2 < n_2 | the first cOmBase_childAt just returned a child, so partNum is over 0; nothing is written to it before the second one reads it
+14DFD8 ntb - t13 != 0 | proved (ways.py)
+152448 ntb - t3 != 0 | proved (ways.py)
+152448 ntb - t6 != 0 | proved (ways.py)
+159300 ntb + feq(now_2, frame) | proved (ways.py)
+159300 ntb - !flt(now_2, frame) | proved (ways.py)
+159300 ntb - i < num | proved (ways.py)
 15B138 - z > 0 | z is (a number & 0xFFF) + 0x32, cut to 0x3FF: never below 0x32
 15B4D8 - z > 0 | z is (a number & 0xFFF) + 0x32, cut to 0x3FF: never below 0x32
 15B880 - z > 0 | z is (a number & 0xFFF) + 0x32, cut to 0x3FF: never below 0x32
 15C410 - z > 0 | z is (a number & 0xFFF) + 0x32, cut to 0x3FF: never below 0x32
 15CD20 - z > 0 | z is (n & 0xFFF) + 0x32, cut to 0x3FF: never below 0x32
+16A4D8 ntb - t11 != 0 | proved (ways.py)
 16B1F8 - num < static_cast<uint32_t>((add(static_cast<int32_t>(c.s16((self + 0x1D0u))), 6))) | the outer test on the same two values was just true and nothing is written on the way to the second one
+1712C8 ntb - ((x_3 == (mul((quotient(x_3, 1)), 1))) && (y == (mul((quotient(y, 1)), 1)))) | proved (ways.py)
+1712C8 ntb - x == (mul((quotient(x, 1)), 1)) | proved (ways.py)
+1712C8 ntb - x_6 == (mul((quotient(x_6, 1)), 1)) | proved (ways.py)
 171D20 + i >= 0 | i starts at 0 and was just counted down once: -1
 171DE8 - (t10 & INT64_C(255)) != 0 | the number was tested below the part count in the loop condition and no call lies between
 171DE8 - (t8 & INT64_C(255)) != 0 | the number was tested below the part count in the loop condition and no call lies between
 171DE8 - v_8 >= lo_2 | the part number starts at an unsigned byte and only counts up, lo is 0
 171DE8 - v_9 >= lo_4 | the part number starts at an unsigned byte and only counts up, lo is 0
+171DE8 ntb - t11 != 0 | proved (ways.py)
+171DE8 ntb - t9 != 0 | proved (ways.py)
 1756D8 - c.s32(v_10) >= c.s32(lo_4) | the part number is the loop counter from an unsigned byte of the table, the low end 0
 1756D8 - c.s32(v_11) >= c.s32(lo_6) | the part number is the loop counter from an unsigned byte of the table, the low end 0
 1756D8 - static_cast<uint8_t>((t15 & INT64_C(255)) != 0) != 0 | the loop condition just tested the number below the same count and no call lies between
@@ -40,6 +56,8 @@
 176D60 - static_cast<uint8_t>((t19 & INT64_C(255)) != 0) != 0 | the loop condition just tested the number below the same count and no call lies between
 17AC90 - idx_2 < n_2 | the same part lookup just succeeded and no call lies between, so the count is unchanged
 17AC90 - idx_4 < n_4 | the same part lookup just succeeded and no call lies between, so the count is unchanged
+17AC90 ntb - t11 != 0 | proved (ways.py)
+17AC90 ntb - t6 != 0 | proved (ways.py)
 17B5E0 - c2 != 0 | the same unsigned byte partNum was just tested the same way; no call lies between, only a child's rotation is written
 17B5E0 - i4 < c4 | the same unsigned byte partNum was just tested the same way; no call lies between, only a child's rotation is written
 17B718 - c2 != 0 | the same unsigned byte partNum was just tested the same way; no call lies between, only a child's rotation is written
@@ -50,10 +68,16 @@
 17E828 + i != (-1) | i starts at 0 and was just counted down once: -1
 17F270 + i != (-1) | i starts at 0 and was just counted down once: -1
 181638 + i != (-1) | i starts at 0 and was just counted down once: -1
+182AE0 ntb - ((x_3 == (mul((quotient(x_3, 1)), 1))) && (y == (mul((quotient(y, 1)), 1)))) | proved (ways.py)
+182AE0 ntb - x == (mul((quotient(x, 1)), 1)) | proved (ways.py)
+182AE0 ntb - x_6 == (mul((quotient(x_6, 1)), 1)) | proved (ways.py)
 1835A0 + i != (-1) | i starts at 0 and was just counted down once: -1
 183980 - n_2 >= static_cast<int32_t>(c.s16((b + 0x548u))) | the value is loaded from a short (lh), so it compares equal to itself stored as a short
 183980 - t19 != 0 | the same shake part was just found nonzero and no call lies between
 183980 - t21 != 0 | the same shake part was just found nonzero and no call lies between
+183980 ntb - hp_2 >= static_cast<int32_t>(c.s16((self + 0x548u))) | proved (ways.py)
+183980 ntb - t20 != 0 | proved (ways.py)
+183980 ntb - t23 != 0 | proved (ways.py)
 186038 - ok2 != 0 | the same test on the same byte partNum just held (else the function returned); no call lies between, only a child's flag word is written
 186038 - ok3 != 0 | the same test on the same byte partNum just held (else the function returned); no call lies between, only a child's flag word is written
 1890B0 - c.s32(v_10) >= c.s32(lo_4) | the part number is the loop counter from an unsigned byte of the table (plus the unsigned loop counter), the low end 0
@@ -147,20 +171,43 @@
 1C3090 - t6 != 0x0u | the same lookup returned this child at entry and no call lies between
 1C3090 ntb - t10 != 0 | the same lookup succeeded just before, the number tested below the same count, and no call lies between
 1C3090 ntb - t11 != 0 | the same lookup succeeded just before, the number tested below the same count, and no call lies between
+1C3090 ntb - t2 != 0 | proved (ways.py)
+1C3090 ntb - t30 != 0 | proved (ways.py)
+1C3090 ntb - t5 != 0 | proved (ways.py)
+1C3090 ntb - t7 != 0 | proved (ways.py)
 1C3540 - (t2 & INT64_C(255)) != 0 | the loop condition just tested the number below the same part count and no call lies between, only a child's flag word is written
 1C3540 - (t4 & INT64_C(255)) != 0 | the loop condition just tested the number below the same part count and no call lies between, only a child's flag word is written
 1C3540 - c.s32(v) >= c.s32(lo_2) | the part number is the loop counter, which starts at 1 and counts up, the low end is 0
 1C3540 - c.s32(v_2) >= c.s32(lo_4) | the part number is the loop counter, which starts at 1 and counts up, the low end is 0
+1C3778 ntb - t3 != 0 | proved (ways.py)
+1C3778 ntb - t5 != 0 | proved (ways.py)
+1C3778 ntb - t7 != 0 | proved (ways.py)
+1C3778 ntb - t9 != 0 | proved (ways.py)
+1C3988 ntb - t3 != 0 | proved (ways.py)
+1C3988 ntb - t5 != 0 | proved (ways.py)
+1C3988 ntb - t7 != 0 | proved (ways.py)
+1C3988 ntb - t9 != 0 | proved (ways.py)
+1C3FC0 ntb - c.u32((self + 0x8u)) != 0 | proved (ways.py)
+1C7310 ntb - c.u32((self + 0x8u)) != 0 | proved (ways.py)
+1C77D8 ntb - c.u32((self + 0x8u)) != 0 | proved (ways.py)
 1D0818 - c.s32(v) >= c.s32(lo_2) | the part number is the unsigned loop counter plus 1, the low end is 0
 1E0310 + static_cast<int32_t>(c.u16((s1 + 0x48Eu))) == 0 | the second test under trg 0x200000000: with the same word and the same count 0 the function returned a few lines above, no call in between
 1E0CA8 - ((c.u32(((self_3 + static_cast<uint32_t>(n) * 264u) + 0x118u)) >> 1) & 1u) != 0 | the left reel's bit was tested just before; in between only its wish / avoid fields are written and irand is called, which writes its own state alone (0x30F348)
 1E0CA8 - ((c.u32(((self_5 + static_cast<uint32_t>(n_2) * 264u) + 0x118u)) >> 1) & 1u) != 0 | the same for the middle reel
 1E0CA8 - ((c.u32(((self_7 + static_cast<uint32_t>(n_3) * 264u) + 0x118u)) >> 1) & 1u) != 0 | the same for the right reel
+1E0CA8 ntb - (t143 != 0) | proved (ways.py)
+1E0CA8 ntb - (t15 != 0) | proved (ways.py)
+1E0CA8 ntb - (t259 != 0) | proved (ways.py)
+1E0CA8 ntb - t143 != 0 | proved (ways.py)
+1E0CA8 ntb - t15 != 0 | proved (ways.py)
+1E0CA8 ntb - t256 != 0 | proved (ways.py)
+1E0CA8 ntb - t259 != 0 | proved (ways.py)
 1E4520 - static_cast<int32_t>(sel) == 1 | sel was just tested below 2 and not 0, so it is 1
 1E4E28 + static_cast<int32_t>(c.u16((self + 0x3D2u))) == 0 | the second test under the same trg bit: with the count 0 the function returned a few lines above, no call in between
 1E79E8 + (((!feq(c.f32(sp), 0.0f)) || (!feq(c.f32((sp + 0x4u)), 0.0f))) || (!feq(c.f32((sp + 0x8u)), 0.0f))) | at these tests the local vector was just set to 0, 0, 0; its address is never handed to a callee, so it cannot have changed
 1E79E8 - (((!feq(c.f32(sp), 0.0f)) || (!feq(c.f32((sp + 0x4u)), 0.0f))) || (!feq(c.f32((sp + 0x8u)), 0.0f))) | at these tests x of the local vector was just set to plus or minus 0.08726645; its address is never handed to a callee
 1E79E8 - p != sp | p points at +0x340 of the object read from a0, sp is this function's own stack frame: never equal
+1EA1F8 ntb - (c.u64(0x747650u) & UINT64_C(0x2200002000000)) != 0 | proved (ways.py)
 1EBE00 - static_cast<uint32_t>(b) < 0x20u | idx was just tested below 5, so the bit number idx + 1 or idx + 6 is at most 10
 1EBE00 - static_cast<uint32_t>(b_2) < 0x20u | idx was just tested below 5, so the bit number idx + 1 or idx + 6 is at most 10
 1EBE00 - static_cast<uint32_t>(b_3) < 0x20u | idx was just tested below 5, so the bit number idx + 1 or idx + 6 is at most 10
@@ -171,6 +218,18 @@
 1EBF50 - static_cast<uint32_t>(b_4) < 0x20u | idx was just tested below 5, so the bit number idx + 1 or idx + 6 is at most 10
 1EC540 ntb - ((c.u32((o0 + static_cast<uint32_t>(i_3) * 4u)) != 0) && (c.u32((o0 + static_cast<uint32_t>(j) * 4u)) != 0)) | both places are below num, and each of those holds the address of one of self's own elements
 1F3930 - (pad & INT64_C(598134359064576)) != 0 | inside the test of 0x3300003000000 and past the false test of 0x1100001000000 one of 0x2200002000000 must be set; pad is a local
+1F6758 ntb + isHide != 0 | proved (ways.py)
+1F6758 ntb + isHide_10 != 0 | proved (ways.py)
+1F6758 ntb + isHide_2 != 0 | proved (ways.py)
+1F6758 ntb + isHide_5 != 0 | proved (ways.py)
+1F6758 ntb + isHide_7 != 0 | proved (ways.py)
+1F6758 ntb - isHide_11 != 0 | proved (ways.py)
+1F6758 ntb - isHide_12 != 0 | proved (ways.py)
+1F6758 ntb - isHide_3 != 0 | proved (ways.py)
+1F6758 ntb - isHide_4 != 0 | proved (ways.py)
+1F6758 ntb - isHide_6 != 0 | proved (ways.py)
+1F6758 ntb - isHide_8 != 0 | proved (ways.py)
+1F6758 ntb - isHide_9 != 0 | proved (ways.py)
 1FC810 + i_2 >= static_cast<uint32_t>(t9) | j starts at i, which the outer loop just tested below size - 1 (size >= 2); no call or store lies between
 1FCBA0 - unit_2 != 0x0u | unit was just tested nonzero (the function skips the release when it is 0) and is a local; nothing can change it
 2022D0 = case 521 of c.s32((self + 0x564u)) | the switches inside the outer switch's default can't see 521: the outer switch on the same value has its own label for it and nothing is called in between; the outer label itself is reached
@@ -218,11 +277,15 @@
 2905D0 ntb - pNode_2 != 0 | pNode is the address of element no (0 or more here) of the table inside self; it can't be 0
 290770 - slot_2 != 0x0u | the loop condition just tested slot nonzero and it is a local
 299DE0 c 0x299908u {I(static_cast<int32_t>(ctx_))} | the two calls never made stand under "fbp == 1 && ctx" and "fbp && ctx", right after the function sets fbp = 0
+2A74E0 ntb + static_cast<uint8_t>(static_cast<int32_t>(t44) == 0) != 0 | proved (ways.py)
+2A7CD0 ntb + static_cast<uint8_t>(static_cast<int32_t>(t3) == 0) != 0 | proved (ways.py)
+2A8038 ntb + static_cast<uint8_t>(static_cast<int32_t>(t3) == 0) != 0 | proved (ways.py)
 2ABA78 - ent != 0x0u | ent is the address of element i of the entry array; for element 0 the array pointer was tested just before with no call between, and an element's address is never 0
 2ABA78 ntb - pWork != 0 | pWork is the address of element i of the array, and the array pointer was tested just before; an element's address is never 0
 2ADF50 - d_3 != q_ | d is an entry of the caller's table (self + 32 * count + 48), q the function's own local buffer: two different objects
 2ADF50 - d_4 != q__2 | d is an entry of the caller's table (self + 32 * count + 48), q the function's own local buffer: two different objects
 2BAE98 - unit_2 != 0x0u | unit_2 is the argument unit, tested non-zero at the start of the function; it is a local, nothing changes it
+2C1618 ntb - (c.u32((flag_9 + (0u >> 5) * 4u)) & (0x80000000u >> ((0u & 0x1Fu) & 31u))) != 0 | proved (ways.py)
 2C70A8 ntb - ((num >= 0x186A0) || (isZero != 0)) | without isZero the case is the number of num's own digits, or a higher one's that falls through to it
 2C70A8 ntb - ((num >= 0x2710) || (isZero != 0)) | without isZero the case is the number of num's own digits, or a higher one's that falls through to it
 2C70A8 ntb - ((num >= 0x5F5E100) || (isZero != 0)) | without isZero the case is the number of num's own digits, or a higher one's that falls through to it
@@ -238,6 +301,8 @@
 2CB080 ntb - p != 0 | p is a pointer into the loaded data moved forward by 0x30 to 0x1020 bytes; it can't wrap to 0
 2D0EA0 ntb + c.s32((pBgm + 0x90u)) == 46 | tune 46 has left the loop's round above (fade out, continue); nothing since then writes its number
 2D0EA0 ntb c 0x2CD500u {I(pBgm), I(0x80000u)}, {time} | the third of the three stands under that test
+2E9D48 ntb + flt(1.0f, rate) | proved (ways.py)
+2E9D48 ntb + flt(rate, 0.0f) | proved (ways.py)
 2F1758 + x > 496 | x is (int)(D_0061B660.x - 16) and D_0061B660.x was just found below 511, no call between: at most 494
 2F1758 + x > 512 | x is (int)(D_0061B660.x - 16) and D_0061B660.x was just found below 511, no call between: at most 494
 2F1758 + y < 0 | y is (int)D_0061B660.y, which was just found above 1, no call between
@@ -249,12 +314,24 @@
 2F62F8 - static_cast<int32_t>(t11) != 0 | part 0 is in range whenever another part number just passed the range test on the same count
 2F62F8 - static_cast<int32_t>(t5) != 0 | the first childAt just returned a child for this owner and part number; no call, and no store to either, lies between
 2F62F8 - static_cast<int32_t>(t8) != 0 | the same owner and part number passed the range test just before; no call, and no store to either, lies between
+2F62F8 ntb - t10 != 0 | proved (ways.py)
+2F62F8 ntb - t5 != 0 | proved (ways.py)
+2F62F8 ntb - t8 != 0 | proved (ways.py)
+2F6740 ntb - t17 != 0 | proved (ways.py)
 2F7240 - static_cast<int32_t>(t11) != 0 | index 0 of the same owner, whose count was just found above a part index of 0 or more, so at least 1
 2F7240 - static_cast<int32_t>(t5) != 0 | the same owner, part index and count the first childAt just found in range; no call and no write to them between
 2F7240 - static_cast<int32_t>(t8) != 0 | the same owner, part index and count the first childAt just found in range; no call and no write to them between
+2F7240 ntb - t11 != 0 | proved (ways.py)
+2F7240 ntb - t6 != 0 | proved (ways.py)
+2F7240 ntb - t9 != 0 | proved (ways.py)
 300EF8 - static_cast<int32_t>(c.u8((node + 0x141u))) == 1 | moveMode is 0 or 1 here: the lines above it make anything from 2 up a 0, and a 0 went the other way
+300EF8 ntb - static_cast<int32_t>(c.u8((self + 0x141u))) == 1 | proved (ways.py)
 303A30 ntb - t22 != 0 | partsNo is over -2 and not -1 here and below the same count, all just tested
+303A30 ntb - t24 != 0 | proved (ways.py)
+307118 ntb - c.u32(self) != 0xCDCDCDCDu | proved (ways.py)
+309D88 ntb = case 2 of mode | proved (ways.py)
 30B298 - !(t1 != 0) | memset has just cleared the whole work block (0x620 bytes, flags598 among them), with no call or store to that word since
+312908 ntb - t13 != 0 | proved (ways.py)
 3129D0 - c.u32((v + 0x8u)) != c.u32((v + 0xCu)) | hasRoom just found (end - begin) >> 2 below (cap - begin) >> 2 with no call and no store to the vector between, so end is not cap
 31C5C0 + (flt(angle, (-3.1415927f)) && flt(3.1415927f, angle)) | no value is below -pi and above pi at once
 31C5C0 ntb + (flt(angY, (-3.1415927f)) && flt(3.1415927f, angY)) | no value is below -pi and above pi at once

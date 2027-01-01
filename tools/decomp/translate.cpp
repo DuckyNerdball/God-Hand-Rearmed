@@ -1678,6 +1678,8 @@ namespace
                     const Val y = value(b->getRHS());
                     if (!plainLoad(b->getLHS()) && !knob("compare") && !(g_cxx && asNarrow(b->getLHS(), b->getRHS()))) // gcc: a widened or computed left side is in its register before the right side's calls
                         x = freeze(x, lt, mark);
+                    else if (size_t from = 0, n = 0; g_cxx && !x.fixed && mark != out.size() && addressRead(x.s, from, n)) // ... and the pointer a plain read goes through
+                        x.s.replace(from, n, freeze(Val{x.s.substr(from, n)}, ctx.UnsignedIntTy, mark).s);
                     if (isFloat(lt))
                         switch (k)
                         {

@@ -1,5 +1,6 @@
 // Written by tools/decomp (decomp.h): the decomp's C at 0x240000 to 0x24FFFF, at a971489d77. Not edited by hand.
 // god-hand-decomp, its authors' work, MIT: LICENSE beside this file.
+// What stands under a file ntb/src/...: no-thanks-bro's decomp, at e3f2f86de5 (NOTICE beside this file).
 #include "kamite/decomp/code.h"
 #include "kamite/decomp/functions.h"
 
@@ -212,7 +213,7 @@ done:
     return c.leave();
 }
 
-// ---- ours/24BF20.c
+// ---- ntb/src/cEm00.cpp
 
 // func_0024BF20
 template <class Env>
@@ -220,17 +221,26 @@ bool f24BF20(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x130u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x30u; // from
+    [[maybe_unused]] const uint32_t o1 = sp + 0x40u; // to
+    [[maybe_unused]] const uint32_t o2 = sp + 0x50u; // hit
+    [[maybe_unused]] const uint32_t o3 = sp + 0x60u; // normal
+    [[maybe_unused]] const uint32_t o4 = sp + 0xC0u; // pInfo
+    [[maybe_unused]] const uint32_t o5 = sp + 0x70u; // mtx
+    [[maybe_unused]] const uint32_t o6 = sp + 0xB0u; // pos
     uint32_t self{};
-    float angle{};
     int32_t result{};
-    int32_t t1{};
-    float t2{};
-    uint32_t d{};
-    uint32_t s{};
+    uint32_t m{};
+    uint32_t t1{};
+    uint32_t m_2{};
+    uint32_t t2{};
+    int32_t t3{};
+    float ang{};
+    float t4{};
+    uint32_t t5{};
+    uint32_t t6{};
     uint32_t self_2{};
-    int32_t mode{};
-    int32_t phase{};
-    int32_t stepArg{};
+    uint32_t t7{};
     __m128 vf0 = c.vf(0);
     __m128 vf4 = c.vf(4);
     __m128 vf5 = c.vf(5);
@@ -274,68 +284,91 @@ bool f24BF20(Env &env, R5900Context *ctx)
         case 638:;
         result = 0;
         goto done;
-    }
-    c.putQuad((sp + 0x30u), vf0);
-    c.putQuad((sp + 0x40u), vf0);
-    c.putQuad((sp + 0x50u), vf0);
-    c.putQuad((sp + 0x60u), vf0);
-    c.putF((sp + 0x30u), 0.0f);
-    c.putF((sp + 0x34u), 0.5f);
-    c.putF((sp + 0x38u), 0.0f);
-    c.putF((sp + 0x40u), 0.0f);
-    c.putF((sp + 0x44u), 0.5f);
-    c.putF((sp + 0x48u), (-0.8f));
-    c.call(0x30A2B0u, 0x24BFC4u, {I((sp + 0x30u)), I((self + 0x80u)), I((sp + 0x30u))}); // sceVu0ApplyMatrix
-    c.call(0x30A2B0u, 0x24BFD4u, {I((sp + 0x40u)), I((self + 0x80u)), I((sp + 0x40u))}); // sceVu0ApplyMatrix
-    c.put32(sp, 0);
-    c.put32((sp + 0x8u), 0);
-    c.put32((sp + 0x10u), 0);
-    c.put32((sp + 0x18u), 0);
-    c.put32((sp + 0x20u), 1);
-    c.call(0x131E10u, 0x24C010u, {I((sp + 0x30u)), I((sp + 0x40u)), I((sp + 0x50u)), I((sp + 0x60u)), I(1), I(0), I((sp + 0xC0u)), I(1)}, {}, 5); // ChkLine
-    t1 = static_cast<int32_t>(c.v0());
-    if (((t1 == 0) || ((c.u32((c.u32((sp + 0xC0u)) + 0x4u)) & 0x120u) == 0u)))
-    {
-        result = 0;
+        default:;
+        {
+            c.putQuad(o0, vf0);
+        }
+        {
+            c.putQuad(o1, vf0);
+        }
+        {
+            c.putQuad(o2, vf0);
+        }
+        {
+            c.putQuad(o3, vf0);
+        }
+        c.putF(o0, 0.0f);
+        c.putF((o0 + 0x4u), 0.5f);
+        c.putF((o0 + 0x8u), 0.0f);
+        c.putF(o1, 0.0f);
+        c.putF((o1 + 0x4u), 0.5f);
+        c.putF((o1 + 0x8u), (-0.8f));
+        m = (self + 0x80u);
+        {
+            c.call(0x30A2B0u, 0x24BFC4u, {I(o0), I(m), I(o0)}); // sceVu0ApplyMatrix
+            t1 = o0;
+        }
+        m_2 = (self + 0x80u);
+        {
+            c.call(0x30A2B0u, 0x24BFD4u, {I(o1), I(m_2), I(o1)}); // sceVu0ApplyMatrix
+            t2 = o1;
+        }
+        c.unset(o4, 0x4u);
+        c.put32(sp, 0x0u);
+        c.put32((sp + 0x8u), 0x0u);
+        c.put32((sp + 0x10u), 0u);
+        c.put32((sp + 0x18u), 0x0u);
+        c.put32((sp + 0x20u), 1u);
+        c.call(0x131E10u, 0x24C010u, {I(o0), I(o1), I(o2), I(o3), I(1u), I(0u), I(o4), I(1u)}, {}, 5); // ChkLine__FRC4cVecT0P4cVecT2UiUiPP11AK_HIT_INFOUiPUiPP8cGameObjUiT8b
+        t3 = static_cast<int32_t>(c.v0());
+        if (((t3 == 0) || (!((c.u32((c.u32(o4) + 0x4u)) & 0x120u) != 0))))
+        {
+            result = 0;
+            goto done;
+        }
+        c.unset(o5, 0x40u);
+        {
+            c.putQuad(o6, vf0);
+        }
+        c.call(0x1F8180u, 0x24C040u, {}, {c.f32(o3), c.f32((o3 + 0x8u))}); // capVu0Atan2__Fff
+        t4 = c.f0();
+        ang = t4;
+        c.putF(o6, 0.0f);
+        c.putF((o6 + 0x4u), 0.0f);
+        c.putF((o6 + 0x8u), (-0.5f));
+        c.call(0x147988u, 0x24C068u, {I(o5)}, {ang}); // MtxInitRotY__FR7cMatrixf
+        {
+            c.call(0x30A2B0u, 0x24C078u, {I(o6), I(o5), I(o6)}); // sceVu0ApplyMatrix
+            t5 = o6;
+        }
+        {
+            vf4 = c.quad(o6);
+            vf5 = c.quad(o2);
+            vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
+            c.putQuad(o6, vf4);
+            t6 = o6;
+        }
+        c.putF((o6 + 0x4u), c.f32((c.u32((self + 0xF0u)) + 0x4u)));
+        self_2 = (self + 0x6D0u);
+        {
+            if (self_2 != o6)
+            {
+                c.putF(self_2, c.f32(o6));
+                c.putF((self_2 + 0x4u), c.f32((o6 + 0x4u)));
+                c.putF((self_2 + 0x8u), c.f32((o6 + 0x8u)));
+            }
+            t7 = self_2;
+        }
+        c.putF((self + 0x6E0u), ang);
+        {
+            c.put8((self + 0x2F4u), 1u);
+            c.put8((self + 0x2F5u), 0x17u);
+            c.put8((self + 0x2F6u), 0u);
+            c.put8((self + 0x2F7u), 0u);
+        }
+        result = 1;
         goto done;
     }
-    c.putQuad((sp + 0xB0u), vf0);
-    c.call(0x1F8180u, 0x24C040u, {}, {c.f32((sp + 0x60u)), c.f32((sp + 0x68u))}); // capVu0Atan2
-    t2 = c.f0();
-    angle = t2;
-    c.putF((sp + 0xB0u), 0.0f);
-    c.putF((sp + 0xB4u), 0.0f);
-    c.putF((sp + 0xB8u), (-0.5f));
-    c.call(0x147988u, 0x24C068u, {I((sp + 0x70u))}, {angle}); // MtxInitRotY
-    c.call(0x30A2B0u, 0x24C078u, {I((sp + 0xB0u)), I((sp + 0x70u)), I((sp + 0xB0u))}); // sceVu0ApplyMatrix
-    vf4 = c.quad((sp + 0xB0u));
-    vf5 = c.quad((sp + 0x50u));
-    vf4 = blend<7>(vf4, PS2_VADD(vf4, vf5));
-    c.putQuad((sp + 0xB0u), vf4);
-    c.putF((sp + 0xB4u), c.f32((c.u32((self + 0xF0u)) + 0x4u)));
-    d = (self + 0x6D0u);
-    s = (sp + 0xB0u);
-    {
-        if (d != s)
-        {
-            c.putF(d, c.f32(s));
-            c.putF((d + 0x4u), c.f32((s + 0x4u)));
-            c.putF((d + 0x8u), c.f32((s + 0x8u)));
-        }
-    }
-    c.putF((self + 0x6E0u), angle);
-    self_2 = self;
-    mode = 1;
-    phase = 23;
-    stepArg = 0;
-    {
-        c.put8((self_2 + 0x2F4u), static_cast<uint8_t>(mode));
-        c.put8((self_2 + 0x2F5u), static_cast<uint8_t>(phase));
-        c.put8((self_2 + 0x2F6u), 0u);
-        c.put8((self_2 + 0x2F7u), static_cast<uint8_t>(stepArg));
-    }
-    result = 1;
-    goto done;
     c.noResult();
 done:
     c.setVf(4, vf4);

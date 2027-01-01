@@ -18,11 +18,16 @@
     decomp.py stale                      the proven ones a changed translator writes otherwise now
     decomp.py left                       what isn't proven, by reason
 
+Two decomps (PIN): LP, LucasPicoli's C, and ntb, no-thanks-bro's C++ (claude/ntb-plan.md). Each function runs from the one proven.txt names.
+SOURCE=ntb decomp.py prove|tries|ways ...: his version of everything he has, whatever proven.txt says (SOURCE=LP: ours and LP's). What stays proven
+without a desk is his from then on. The fuzzer feeds his version the memory LP's or ours was proven with (`decomp.py given` first; given.txt: kept from
+ours that went); --own: the memory as his own C++ shows it. Hints, reasons and knobs for his version alone: `put`, `ntb` and `ntb.` in those files.
 DECOMP_DESK=<directory> decomp.py prove|ways|show ...: try C, hints and reasons without touching the repo's files (several at once).
 deskbuild.sh <desk>: a GHR of the desk's own, with its copies of our source files. CASE=<case>: the state (and its settings) the calls start from.
 
 needs: a rate-lab build made with `build.py generate --lab` (build/port), clang 18 with its development files (libclang-18-dev, llvm-18-dev),
-LucasPicoli's god-hand-decomp at the commit in PIN (DECOMP=<checkout>, default ../god-hand-decomp).
+LucasPicoli's god-hand-decomp at the commit in PIN (DECOMP=<checkout>, default ../god-hand-decomp), no-thanks-bro's with its game built at the one there
+(NTB=<checkout>; kit ghr-sandbox/ntb/ntb_build.sh), Python's z3-solver (ways.py).
 
 How a function is proven: the fuzzer (src/kamite/decomp_fuzz.h) runs the recompiled original and the native on the same made-up memory, a
 thousand calls, and compares every byte of RAM, every call with its arguments and return address, the result and the cycles. The memory
@@ -42,6 +47,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 
@@ -114,7 +120,10 @@ def sources():
                     f.write(text)
             if re.match(r'[0-9A-F]{6}\.(c|cc)$', n):
                 where[n[:6]] = f'{name}/{n}'
-    return {**edited(where), **{i: his[i] for i in record if i in his}}
+    ours_ = edited(where)
+    if lost := [i for i in record if ours_.get(i, '').startswith('edits')]:
+        sys.exit(f"edits.txt is written against LP's text, and these run from no-thanks-bro's (proven.txt): {' '.join(lost)}")
+    return {**ours_, **{i: his[i] for i in record if i in his}}
 
 
 def on_record():
@@ -124,7 +133,7 @@ def on_record():
 
 def whose(path):
     """A source file of sources(): whose it is"""
-    return 'ntb' if path.startswith('ntb/') else 'LP' if path.startswith(('src/', 'edits/')) or '/' not in path else 'ours'
+    return 'ntb' if path.startswith('ntb/') else 'LP' if path.startswith(('src/', 'edits')) or '/' not in path else 'ours'
 
 
 def source_counts(args):
@@ -468,7 +477,8 @@ def feeder(out, args, own=False):
         text = open(f'{out}/{i}.spec').read()
         more = list(hints[i]) if i in hints else []
         his = '\nunset\n' in text  # (heap.inc: C++)
-        if his and not args.own and not own and os.path.exists(f'{WORK}/given/{i}.spec'):
+        known = his and not args.own and not own and os.path.exists(f'{WORK}/given/{i}.spec')
+        if known:
             text, more = lent(text, open(f'{WORK}/given/{i}.spec').read(), more, open(f'{out}/{i}.inc').read())
         if his:  # a place on the stack by its address isn't one of his objects: `put` says what a call leaves there
             stack = {x.split()[1] for x in more if x.startswith('region ') and int(x.split()[4], 16) >= 0x1C50000}
@@ -477,7 +487,7 @@ def feeder(out, args, own=False):
             more = [x for x in more if not (x.startswith('out ') and tuple(x.split()[1:3]) in placed)]
         else:
             more = [x for x in more if not x.startswith('put ')]
-        if his and (own or args.own):  # they number the blocks of the version they were written for
+        if his and not known:  # they number the blocks of the version they were written for
             more = [x for x in more if x.startswith(('ret ', 'out ', 'arg ', 'put ')) and '@' not in x]
         # his C++ says what has 64 bits; the rest comes extended, nothing else can be above it (where the two of them differ: compare)
         long = set(re.findall(r'^long (arg|ret) (\S+)', text, re.M)) if his else None
@@ -487,6 +497,29 @@ def feeder(out, args, own=False):
         return text
 
     return spec_of
+
+
+def watched(cmd, env, cwd):
+    """(exit code, its errors, whether it hung). The alarm that ends an original which goes on and on can come while that holds malloc's lock: nothing
+    moves then, and no processor time is used."""
+    with tempfile.TemporaryFile('w+', errors='replace') as said:
+        p = subprocess.Popen(cmd, env=env, cwd=cwd, stdout=subprocess.DEVNULL, stderr=said)
+        last, still = -1, 0
+        while True:
+            try:
+                p.wait(10)
+                break
+            except subprocess.TimeoutExpired:
+                with open(f'/proc/{p.pid}/stat') as f:
+                    used = sum(map(int, f.read().rsplit(')', 1)[1].split()[11:13]))
+                still = still + 1 if used - last < 20 else 0
+                last = used
+                if still == 6:
+                    p.kill()
+                    p.wait()
+                    return p.returncode, '', True
+        said.seek(0)
+        return p.returncode, said.read(), False
 
 
 def run(out, plugins, learn, args, calls=0, fps60='0', own=False, specs=None):
@@ -533,15 +566,7 @@ def run(out, plugins, learn, args, calls=0, fps60='0', own=False, specs=None):
                 for i in left:
                     f.write(spec_of(i))
             open(report, 'w').close()
-            r = subprocess.run(
-                [os.environ.get('GHR', f'{fuzz.BUILD}/bin/GHR'), '--headless', '--replay-case', case, '--fps60', fps60],
-                env=env,
-                cwd=out,
-                capture_output=True,
-                text=True,
-                errors='replace',
-                timeout=7200,
-            )
+            code, said, stuck = watched([os.environ.get('GHR', f'{fuzz.BUILD}/bin/GHR'), '--headless', '--replay-case', case, '--fps60', fps60], env, out)
             t = open(report, errors='replace').read()
             seen = re.findall(r'^R ([0-9A-F]{6}) ', t, re.M)
             text += t
@@ -550,12 +575,12 @@ def run(out, plugins, learn, args, calls=0, fps60='0', own=False, specs=None):
             if not seen:
                 tries += 1
                 if tries == 4:
-                    sys.exit(f'no report from GHR (exit {r.returncode}): {r.stderr[-800:]}')
+                    sys.exit(f'no report from GHR (exit {code}): {said[-800:]}')
                 continue
             tries, at = 0, left.index(seen[-1])
-            if not re.search(rf'^R {seen[-1]} \S+ (crash|endless)', t, re.M):
+            if not re.search(rf'^R {seen[-1]} \S+ (crash|endless)', t, re.M) and not stuck:  # (stuck: the same one once more)
                 at = min(at + 1, len(left) - 1)
-                text += f'R {left[at]} ? died: exit {r.returncode}\n'
+                text += f'R {left[at]} ? died: exit {code}\n'
             left = left[at + 1 :]
         return text
 
@@ -592,7 +617,11 @@ def given(args):
     global SOURCE
     SOURCE = 'LP'
     log = translate(f'{WORK}/given', False, os.path.join(HERE, 'learned.txt'), sorted(sources()))
-    print(sum(ok for ok, _ in log.values()), 'of', len(log))
+    kept = re.findall(r'^(fn ([0-9A-F]{6}) .*?^end)$', '\n'.join(read_lines('given.txt')), re.M | re.S)
+    for spec, i in kept:  # ours went, his took its place: what ours said of the memory
+        with open(f'{WORK}/given/{i}.spec', 'w') as f:
+            f.write(spec + '\n')
+    print(sum(ok for ok, _ in log.values()), 'of', len(log), f'and {len(kept)} kept (given.txt)')
 
 
 def results(text):
@@ -620,7 +649,8 @@ def both(first, text, kept=False):
             ways = [{k[:-1] + w for k in x.split() for w in ('+-' if k[-1] == '?' else k[-1])} if m[1] == 'U' else set(x.split()) for x in (m[2], old[1] if old else '')]
             left = sorted(ways[0] & ways[1], key=lambda k: (int(k.rstrip('+-'), 16 if m[1] == 'S' else 10), k))
             if m[1] == 'S':  # the original's calls: what either run came to counts
-                out = [re.sub(r' sites \d+/(\d+)', lambda x: f' sites {int(x[1]) - len(left)}/{x[1]}', x) if x.startswith(f'R {at}') else x for x in out]
+                unmet = len(left)
+                out = [re.sub(r' sites \d+/(\d+)', lambda x, n=unmet: f' sites {int(x[1]) - n}/{x[1]}', x) if x.startswith(f'R {at}') else x for x in out]
             if not left:
                 continue
             line = f'  {m[1]} ' + ' '.join(left)
@@ -690,7 +720,7 @@ def ways_of(job):
         return i, set()
     both_ = {(w[0], w[1], x) for w in wanted if w[0] == 'U' and w[2] == '?' for x in '+-'}  # never came there: neither way
     done, _ = ways.impossible(text, {w for w in wanted if w[-1] != '?'} | both_)
-    return i, {n for w, n in zip(wanted, names) if w in done or (w[-1] == '?' and all((w[0], w[1], x) in done for x in '+-'))}
+    return i, {n for w, n in zip(wanted, names, strict=True) if w in done or (w[-1] == '?' and all((w[0], w[1], x) in done for x in '+-'))}
 
 
 def prove_ways(where, lines, jobs):
@@ -812,7 +842,7 @@ def prove(args):
 
     # what no call went, proved impossible (ways.py)
     open_ = [i for i in ids if i in his and said.get(i, ('',))[0].startswith('same') and i in first and not covered(first[i]) and not reasoned(i)]
-    if open_:
+    if open_ and not args.no_ways:
         found = prove_ways(f'{out}/learn', {i: first[i][1] for i in open_}, args.jobs)
         for i, ways_ in found.items():
             known_ways[i] |= ways_
@@ -1159,6 +1189,7 @@ def main():
     p.add_argument('--learn-calls', type=int, default=400)
     p.add_argument('--fps60', default='0', help='trace: at 60')
     p.add_argument('--own', action='store_true', help="SOURCE=ntb: the memory as his own C++ shows it, not the other version's")
+    p.add_argument('--no-ways', action='store_true', help="prove: leave out the search for ways that can't be gone (ways.py), up to a minute a function")
     p.add_argument('--seed', type=int, default=1)
     p.add_argument('--per', type=int, default=100, help='functions a plugin')
     p.add_argument('--jobs', type=int, default=os.cpu_count())
