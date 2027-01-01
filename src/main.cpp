@@ -49,6 +49,7 @@
 #include "kamite/call_trace.h"
 #include "kamite/default_ini.h" // generated from GHR.ini by src/CMakeLists.txt
 #include "kamite/function_hooks.h"
+#include "kamite/recompiled_copies.h"
 #include "kamite/game_disc.h"
 #include "kamite/hang_dump.h"
 #include "kamite/hle_bindings.h"
@@ -1299,6 +1300,7 @@ int main(int argc, char *argv[])
                                                   << "; RAM dump on missing: "
                                                   << (std::getenv("PS2X_DUMP_RAM_ON_MISSING") ? std::getenv("PS2X_DUMP_RAM_ON_MISSING") : "(off)"));
         kamite::FunctionHooks::instance().attach(runtime);
+        kamite::copies::watch(runtime); // the recompiled copies of what runs from C say so when they are entered (before any hook)
         kamite::FunctionHooks::instance().observeEntry(runtime.cpu().pc, "boot_entry", [](uint8_t *, R5900Context *, PS2Runtime *) {
             applyEeFloatingPointMode(); // on the game thread
             KM_INFO(Ee, "EE FPU host mode: round toward zero, denormals flushed");

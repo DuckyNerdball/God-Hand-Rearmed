@@ -22,6 +22,8 @@ namespace kamite::decomp
     // Each function in its place, except where a hook of ours or a native by hand is. After native::installFromEnvironment.
     // Dev builds: KAMITE_DECOMP=0 off, =<from>-<to>[,...] only those addresses (hex), to find one that differs.
     void install(PS2Runtime &runtime);
+    // KAMITE_DECOMP leaves this one on (released builds: always).
+    bool chosen(uint32_t address);
     // One of them is at this address and on: a wrapper of ours whose rule its C holds too (cCamera_update, 0x138740) stays away.
     bool holds(uint32_t address);
 }

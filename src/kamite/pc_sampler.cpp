@@ -3,6 +3,7 @@
 #include "kamite/git_commit.h"
 #include "kamite/guest_symbols.h"
 #include "kamite/log.h"
+#include "kamite/recompiled_copies.h"
 #include "ps2_runtime.h"
 
 #include <algorithm>
@@ -61,6 +62,8 @@ namespace kamite::pcsampler
             auto cached = cache.find(pc);
             if (cached != cache.end())
                 return cached->second;
+            if (const uint32_t start = copies::startOf(pc)) // its entries all report (recompiled_copies.h)
+                return start;
             uint32_t slot = (pc - base) >> 2;
             const PS2Runtime::RecompiledFunction fn = g_ps2RecompiledFunctionTable[slot];
             uint32_t result = pc;

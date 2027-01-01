@@ -12,6 +12,7 @@ Newest first, one line per change; the code comments say how.
 - Fix: a few options and 60 FPS fixes could now and then act too early in a frame (Tension is Placable, Buck Breaker, Strafing Tiger, the picked costume, the bust's jiggle, the coliseum's round end, AI off).
 - Fix: a replaced file (the women's more detailed bodies, a mod's) was now and then left out for the game's own.
 - Internal: 13 more of the game's functions are native code.
+- Internal: the log names each recompiled function that still runs although its native is there.
 
 ## December 31, 2026
 

@@ -230,6 +230,7 @@ set(KAMITE_HOST_SOURCES
     kamite/bone_tweaks.cpp
     kamite/pc_sampler.cpp
     kamite/function_hooks.cpp
+    kamite/recompiled_copies.cpp
     kamite/game_disc.cpp
     kamite/hang_dump.cpp
     kamite/hle_bindings.cpp

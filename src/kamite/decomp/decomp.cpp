@@ -9,30 +9,27 @@
 
 namespace kamite::decomp
 {
-    namespace
+    bool chosen([[maybe_unused]] uint32_t address)
     {
-        bool chosen([[maybe_unused]] uint32_t address)
-        {
 #if !defined(KAMITE_RELEASE)
-            static const char *const list = std::getenv("KAMITE_DECOMP");
-            if (!list || !*list || std::strcmp(list, "1") == 0)
-                return true;
-            bool in = *list == '!'; // only "!..."s: all but those
-            for (const char *at = list; *at;)
-            {
-                const bool out = *at == '!';
-                char *end = nullptr;
-                const unsigned long from = std::strtoul(at + out, &end, 16);
-                const unsigned long to = *end == '-' ? std::strtoul(end + 1, &end, 16) : from;
-                if (address >= from && address <= to && to != 0ul)
-                    in = !out;
-                at = *end ? end + 1 : end;
-            }
-            return in;
-#else
+        static const char *const list = std::getenv("KAMITE_DECOMP");
+        if (!list || !*list || std::strcmp(list, "1") == 0)
             return true;
-#endif
+        bool in = *list == '!'; // only "!..."s: all but those
+        for (const char *at = list; *at;)
+        {
+            const bool out = *at == '!';
+            char *end = nullptr;
+            const unsigned long from = std::strtoul(at + out, &end, 16);
+            const unsigned long to = *end == '-' ? std::strtoul(end + 1, &end, 16) : from;
+            if (address >= from && address <= to && to != 0ul)
+                in = !out;
+            at = *end ? end + 1 : end;
         }
+        return in;
+#else
+        return true;
+#endif
     }
 
     bool holds(uint32_t address)
