@@ -1,5 +1,6 @@
 // Written by tools/decomp (decomp.h): the decomp's C at 0x110000 to 0x11FFFF, at a971489d77. Not edited by hand.
 // god-hand-decomp, its authors' work, MIT: LICENSE beside this file.
+// What stands under a file ntb/src/...: no-thanks-bro's decomp, at e3f2f86de5 (NOTICE beside this file).
 #include "kamite/decomp/code.h"
 #include "kamite/decomp/functions.h"
 #include "kamite/decomp/ours.h"
@@ -249,57 +250,62 @@ done:
     return c.leave();
 }
 
-// ---- src/cod/001169d8.c
+// ---- ntb/src/pl00.cpp
 
-// cEm00_startRoomHitAim
+// pl00::ckSucked (cEm00_startRoomHitAim)
 template <class Env>
 bool f1169D8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x40u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // pos
+    [[maybe_unused]] const uint32_t o1 = sp + 0x10u; // range
     uint32_t self{};
-    int32_t result{};
+    uint8_t result{};
     int32_t t1{};
-    uint32_t d{};
-    uint32_t s{};
+    uint32_t self_2{};
+    uint32_t t2{};
     __m128 vf0 = c.vf(0);
     self = static_cast<uint32_t>(c.arg(0));
-    c.putQuad(sp, vf0);
+    {
+        c.putQuad(o0, vf0);
+    }
     if (static_cast<int32_t>(c.u16(0x747A50u)) != 1792)
     {
-        result = 0;
+        result = 0u;
         goto done;
     }
-    c.call(0x2C2638u, 0x116A18u, {I(0x5FEA60u), I(c.u32((self + 0xF0u))), I(sp), I((sp + 0x10u))}); // FindEntityAtPosition_2C2638
+    c.unset(o1, 0x4u);
+    c.call(0x2C2638u, 0x116A18u, {I(0x5FEA60u), I(c.u32((self + 0xF0u))), I(o0), I(o1)}); // cSceAtManager::isHitAt12
     t1 = static_cast<int32_t>(c.v0());
-    if (t1 == 0)
+    if (!(t1 != 0))
     {
-        result = 0;
+        result = 0u;
         goto done;
     }
-    if (static_cast<int32_t>(c.u8(0x5CB010u)) != 0)
+    if (c.u8(0x5CB010u) != 0)
     {
-        result = 0;
+        result = 0u;
         goto done;
     }
-    d = (self + 0x580u);
-    s = sp;
+    self_2 = (self + 0x580u);
     {
-        if (d != s)
+        if (self_2 != o0)
         {
-            c.putF(d, c.f32(s));
-            c.putF((d + 0x4u), c.f32((s + 0x4u)));
-            c.putF((d + 0x8u), c.f32((s + 0x8u)));
+            c.putF(self_2, c.f32(o0));
+            c.putF((self_2 + 0x4u), c.f32((o0 + 0x4u)));
+            c.putF((self_2 + 0x8u), c.f32((o0 + 0x8u)));
         }
+        t2 = self_2;
     }
-    c.putF((self + 0x598u), c.f32((sp + 0x10u)));
-    c.put8((self + 0x2F5u), 0x37u);
-    c.put8((self + 0x2F4u), 0u);
-    c.put8((self + 0x2F6u), 0u);
-    c.put8((self + 0x2F7u), 0u);
-    result = 1;
-    goto done;
-    c.noResult();
+    c.putF((self + 0x598u), c.f32(o1));
+    {
+        c.put8((self + 0x2F4u), 0u);
+        c.put8((self + 0x2F5u), 0x37u);
+        c.put8((self + 0x2F6u), 0u);
+        c.put8((self + 0x2F7u), 0u);
+    }
+    result = 1u;
 done:
     c.returnI(result);
     return c.leave();

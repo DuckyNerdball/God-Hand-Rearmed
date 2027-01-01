@@ -1,5 +1,6 @@
 // Written by tools/decomp (decomp.h): the decomp's C at 0x380000 to 0x38FFFF, at a971489d77. Not edited by hand.
 // god-hand-decomp, its authors' work, MIT: LICENSE beside this file.
+// What stands under a file ntb/src/...: no-thanks-bro's decomp, at e3f2f86de5 (NOTICE beside this file).
 #include "kamite/decomp/code.h"
 #include "kamite/decomp/functions.h"
 
@@ -8,176 +9,175 @@ namespace kamite::decomp
 namespace
 {
 
-// ---- src/cod/00380048.c
+// ---- ntb/src/sde_adx.cpp
 
-// func_00380048
+// cAdxTest::fileDispError (func_00380048)
 template <class Env>
 bool f380048(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t pad{};
-    uint8_t kind{};
-    uint32_t st{};
+    uint32_t menu{};
+    uint8_t step{};
+    uint32_t error{};
     self = static_cast<uint32_t>(c.arg(0));
-    pad = static_cast<uint32_t>(c.arg(1));
-    kind = static_cast<uint8_t>(c.arg(2));
-    if (static_cast<int32_t>(kind) == 8)
+    menu = static_cast<uint32_t>(c.arg(1));
+    step = static_cast<uint8_t>(c.arg(2));
+    if (static_cast<int32_t>(step) == 8)
     {
-        st = ((self + static_cast<uint32_t>((mul(static_cast<int32_t>(c.u8((self + 0x5u))), 72)))) + 0x49u);
+        error = ((self + c.u8((self + 0x5u)) * 72u) + 0x49u);
     }
     else
     {
-        st = (self + 0x319u);
-        if (static_cast<int32_t>(kind) != 9)
+        if (static_cast<int32_t>(step) == 9)
         {
-            st = (static_cast<int32_t>(kind) == 10 ? (self + 0x371u) : (self + 0x471u));
+            error = (self + 0x319u);
+        }
+        else
+        {
+            if (static_cast<int32_t>(step) == 10)
+            {
+                error = (self + 0x371u);
+            }
+            else
+            {
+                error = (self + 0x471u);
+            }
         }
     }
-    if ((c.s32((pad + 0x34u)) & 64) != 0)
+    if ((c.u32((menu + 0x34u)) & 0x40u) != 0)
     {
         c.put8((self + 0x2u), 1u);
-        c.put8(st, 0u);
+        c.put8(error, 0u);
         goto done;
     }
-    if (static_cast<int32_t>(c.u8(st)) == 2)
+    if (static_cast<int32_t>(c.u8(error)) == 2)
     {
-        c.call(0x2E0DE8u, 0x3800E4u, {I16(3), I16(20), I(10), I(c.u32((0x3F28B0u + static_cast<uint32_t>((sub(static_cast<int32_t>(kind), 8))) * 4u)))}); // func_002E0DE8
+        c.call(0x2E0DE8u, 0x3800E4u, {I16(3), I16(20), I(10), I(c.u32((0x3F28B0u + static_cast<uint32_t>((sub(static_cast<int32_t>(step), 8))) * 4u)))}); // DebugPrintf
     }
     else
     {
-        c.call(0x2E0DE8u, 0x380114u, {I16(3), I16(20), I(10), I(c.u32((0x3F28A0u + static_cast<uint32_t>((sub(static_cast<int32_t>(c.u8(st)), 1))) * 4u)))}); // func_002E0DE8
+        c.call(0x2E0DE8u, 0x380114u, {I16(3), I16(20), I(10), I(c.u32((0x3F28A0u + static_cast<uint32_t>((sub(static_cast<int32_t>(c.u8(error)), 1))) * 4u)))}); // DebugPrintf
     }
-    c.call(0x2E0DE8u, 0x38012Cu, {I16(3), I16(21), I(10), I(0x45C328u)}); // func_002E0DE8
+    c.call(0x2E0DE8u, 0x38012Cu, {I16(3), I16(21), I(10), I(0x45C328u)}); // DebugPrintf
 done:
     return c.leave();
 }
 
-// ---- src/cod/00380638.c
-
-// func_00380638
+// cAdxTest::fileDispCursor (func_00380638)
 template <class Env>
 bool f380638(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t object{};
-    int32_t difference{};
-    object = static_cast<uint32_t>(c.arg(0));
-    difference = (sub(c.s32((object + 0xCu)), c.s32((object + 0x8u))));
-    c.call(0x2E0DE8u, 0x38066Cu, {I16(3), I16(static_cast<int16_t>((add(difference, 7)))), I(12), I(0x45C3E0u)}); // func_002E0DE8
+    uint32_t self{};
+    int32_t y{};
+    self = static_cast<uint32_t>(c.arg(0));
+    y = static_cast<int32_t>(((c.u32((self + 0xCu)) - c.u32((self + 0x8u))) + 7u));
+    c.call(0x2E0DE8u, 0x38066Cu, {I16(3), I16(static_cast<int16_t>(y)), I(12), I(0x45C3E0u)}); // DebugPrintf
 done:
     return c.leave();
 }
 
-// ---- src/cod/00380678.c
-
-// func_00380678
+// cAdxTest::dispCursor (func_00380678)
 template <class Env>
 bool f380678(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x20u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t unused{};
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // pos
+    uint32_t self{};
     int16_t x{};
     int16_t y{};
-    uint32_t arg3{};
-    uint32_t arg4{};
-    unused = static_cast<uint32_t>(c.arg(0));
+    uint32_t color{};
+    uint32_t z{};
+    self = static_cast<uint32_t>(c.arg(0));
     x = static_cast<int16_t>(c.arg(1));
     y = static_cast<int16_t>(c.arg(2));
-    arg3 = static_cast<uint32_t>(c.arg(3));
-    arg4 = static_cast<uint32_t>(c.arg(4));
-    c.put16(sp, x);
-    c.put16((sp + 0x2u), y);
-    c.put16((sp + 0x4u), static_cast<int16_t>((add(static_cast<int32_t>(x), 200))));
-    c.put16((sp + 0x6u), y);
-    c.put16((sp + 0x8u), x);
-    c.put16((sp + 0xAu), static_cast<int16_t>((add(static_cast<int32_t>(y), 8))));
-    c.put16((sp + 0xCu), static_cast<int16_t>((add(static_cast<int32_t>(x), 200))));
-    c.put16((sp + 0xEu), static_cast<int16_t>((add(static_cast<int32_t>(y), 8))));
-    c.call(0x31CB80u, 0x3806C8u, {I(sp), I(arg3), I(arg4)}); // func_0031CB80
+    color = static_cast<uint32_t>(c.arg(3));
+    z = static_cast<uint32_t>(c.arg(4));
+    c.put16(o0, x);
+    c.put16((o0 + 0x2u), y);
+    c.put16((o0 + 0x4u), static_cast<int16_t>((add(static_cast<int32_t>(x), 200))));
+    c.put16((o0 + 0x6u), y);
+    c.put16((o0 + 0x8u), x);
+    c.put16((o0 + 0xAu), static_cast<int16_t>((add(static_cast<int32_t>(y), 8))));
+    c.put16((o0 + 0xCu), static_cast<int16_t>((add(static_cast<int32_t>(x), 200))));
+    c.put16((o0 + 0xEu), static_cast<int16_t>((add(static_cast<int32_t>(y), 8))));
+    c.call(0x31CB80u, 0x3806C8u, {I(o0), I(color), I(z)}); // DrawRect
 done:
     return c.leave();
 }
 
-// ---- src/cod/00137aa0.c
-
-// InitObjectFull_3806D8
+// cAdxTest::releaseAll (InitObjectFull_3806D8)
 template <class Env>
 bool f3806D8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x20u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    c.call(0x380E10u, 0x3806ECu, {I(a0)}); // func_00380E10
-    c.call(0x381D38u, 0x3806FCu, {I(a0), I((a0 + 0x348u)), I((a0 + 0x318u))}); // func_00381D38
-    c.call(0x384C60u, 0x380704u, {I(a0)}); // UpdateChildAndFreeSoundHandle
-    c.call(0x385A20u, 0x38070Cu, {I(a0)}); // func_00385A20
+    uint32_t self{};
+    self = static_cast<uint32_t>(c.arg(0));
+    c.call(0x380E10u, 0x3806ECu, {I(self)}); // cAdxTest::adxStopAll
+    c.call(0x381D38u, 0x3806FCu, {I(self), I((self + 0x348u)), I((self + 0x318u))}); // cAdxTest::aixpRelease
+    c.call(0x384C60u, 0x380704u, {I(self)}); // cAdxTest::afsRelease
+    c.call(0x385A20u, 0x38070Cu, {I(self)}); // cAdxTest::acxRelease
 done:
     return c.leave();
 }
 
-// ---- src/cod/00380720.c
-
-// func_00380720
+// cAdxTest::smplToTime (func_00380720)
 template <class Env>
 bool f380720(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    int32_t a{};
-    int32_t b{};
-    uint32_t hh{};
-    uint32_t mm{};
-    uint32_t ss{};
-    uint32_t cc{};
-    int32_t v{};
+    int32_t sfreq{};
+    int32_t num{};
+    uint32_t hour{};
+    uint32_t min_{};
+    uint32_t sec{};
+    uint32_t csec{};
+    int32_t time{};
     self = static_cast<uint32_t>(c.arg(0));
-    a = static_cast<int32_t>(c.arg(1));
-    b = static_cast<int32_t>(c.arg(2));
-    hh = static_cast<uint32_t>(c.arg(3));
-    mm = static_cast<uint32_t>(c.arg(4));
-    ss = static_cast<uint32_t>(c.arg(5));
-    cc = static_cast<uint32_t>(c.arg(6));
-    if (a <= 0)
+    sfreq = static_cast<int32_t>(c.arg(1));
+    num = static_cast<int32_t>(c.arg(2));
+    hour = static_cast<uint32_t>(c.arg(3));
+    min_ = static_cast<uint32_t>(c.arg(4));
+    sec = static_cast<uint32_t>(c.arg(5));
+    csec = static_cast<uint32_t>(c.arg(6));
+    if (((sfreq <= 0) && (num <= 0)))
     {
-        v = 0;
-        if (b <= 0)
-        {
-            goto L1_done;
-        }
+        time = 0;
     }
-    v = toInt((fmul((fdiv(toFloat(b), toFloat(a))), 1e+02f)));
-    L1_done:;
-    c.put32(hh, (quotient(v, 0x57E40)));
-    c.put32(mm, (sub((quotient(v, 0x1770)), (mul(c.s32(hh), 60)))));
-    c.put32(ss, (sub((sub((quotient(v, 100)), (mul(c.s32(hh), 3600)))), (mul(c.s32(mm), 60)))));
-    c.put32(cc, (remainder(v, 100)));
+    else
+    {
+        time = toInt((fmul((fdiv(toFloat(num), toFloat(sfreq))), 1e+02f)));
+    }
+    c.put32(hour, (quotient(time, 0x57E40)));
+    c.put32(min_, (sub((quotient(time, 0x1770)), (mul(c.s32(hour), 60)))));
+    c.put32(sec, (sub((sub((quotient(time, 100)), (mul(c.s32(hour), 3600)))), (mul(c.s32(min_), 60)))));
+    c.put32(csec, (remainder(time, 100)));
 done:
     return c.leave();
 }
 
-// ---- src/cod/003807e0.c
-
-// func_003807E0
+// cAdxTest::volToNo (func_003807E0)
 template <class Env>
 bool f3807E0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    int16_t x{};
+    uint32_t self{};
+    int16_t vol{};
     int16_t i{};
     [[maybe_unused]] uint32_t once0{};
-    int16_t v{};
-    uint16_t u{};
-    int32_t result{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    x = static_cast<int16_t>(c.arg(1));
+    int16_t result{};
+    int16_t half{};
+    int16_t mid{};
+    self = static_cast<uint32_t>(c.arg(0));
+    vol = static_cast<int16_t>(c.arg(1));
     i = 0;
     once0 = 0u;
     for (;;)
@@ -186,21 +186,21 @@ bool f3807E0(Env &env, R5900Context *ctx)
         if (once0 != 0u) c.loop();
         once0 = 1u;
         {
-            v = static_cast<int16_t>(c.u16((0x3F2060u + static_cast<uint32_t>(i) * 2u)));
-            u = c.u16((0x3F2060u + static_cast<uint32_t>(i) * 2u));
-            if (static_cast<int32_t>(x) == static_cast<int32_t>(v))
+            if (static_cast<int32_t>(vol) == static_cast<int32_t>(c.s16((0x3F2060u + static_cast<uint32_t>(i) * 2u))))
             {
-                result = static_cast<int32_t>(i);
+                result = i;
                 goto done;
             }
-            if (static_cast<int32_t>(x) < static_cast<int32_t>(v))
+            if (static_cast<int32_t>(vol) < static_cast<int32_t>(c.s16((0x3F2060u + static_cast<uint32_t>(i) * 2u))))
             {
-                if (static_cast<int32_t>(x) < static_cast<int32_t>(static_cast<int16_t>((sub(static_cast<int32_t>(u), (static_cast<int32_t>(static_cast<int16_t>((sub(static_cast<int32_t>(u), static_cast<int32_t>(c.u16((0x3F2060u + static_cast<uint32_t>((sub(static_cast<int32_t>(i), 1))) * 2u))))))) >> 1))))))
+                half = static_cast<int16_t>((sub(static_cast<int32_t>(c.s16((0x3F2060u + static_cast<uint32_t>(i) * 2u))), static_cast<int32_t>(c.s16((0x3F2060u + static_cast<uint32_t>((sub(static_cast<int32_t>(i), 1))) * 2u))))));
+                mid = static_cast<int16_t>((sub(static_cast<int32_t>(c.s16((0x3F2060u + static_cast<uint32_t>(i) * 2u))), (static_cast<int32_t>(half) >> 1))));
+                if (static_cast<int32_t>(vol) < static_cast<int32_t>(mid))
                 {
-                    result = static_cast<int32_t>(static_cast<int16_t>((sub(static_cast<int32_t>(i), 1))));
+                    result = static_cast<int16_t>((sub(static_cast<int32_t>(i), 1)));
                     goto done;
                 }
-                result = static_cast<int32_t>(i);
+                result = i;
                 c.loop();
                 goto done;
             }
@@ -208,255 +208,228 @@ bool f3807E0(Env &env, R5900Context *ctx)
         i = static_cast<int16_t>(i + 1);
     }
     result = (-1);
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00344bc0.c
-
-// func_00380870
+// SwapEndian (func_00380870)
 template <class Env>
 bool f380870(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    uint32_t a1{};
-    uint32_t v0{};
-    uint32_t v1{};
+    uint32_t n{};
     uint32_t result{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    a1 = (a0 << 8);
-    v0 = (a0 << 24);
-    v1 = (a0 >> 8);
-    a1 = (a1 & 0xFF0000u);
-    v1 = (v1 & 0xFF00u);
-    v0 = (v0 | a1);
-    a0 = (a0 >> 24);
-    v0 = (v0 | v1);
-    result = (v0 | a0);
-    goto done;
-    c.noResult();
+    n = static_cast<uint32_t>(c.arg(0));
+    result = ((((n << 24) | ((n << 8) & 0xFF0000u)) | ((n >> 8) & 0xFF00u)) | (n >> 24));
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/003808a0.c
+// ---- ntb/src/sde_adxt.cpp
 
-// func_003808A0
+// cAdxTest::adxMove (func_003808A0)
 template <class Env>
 bool f3808A0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x60u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // tscale
     uint32_t self{};
-    uint32_t arg{};
-    uint32_t slot{};
-    uint32_t snd{};
-    int32_t v{};
+    uint32_t menu{};
+    uint32_t adx{};
+    uint32_t play{};
     int32_t result{};
     int32_t t1{};
+    int32_t error{};
     int32_t t2{};
     int32_t t3{};
-    int32_t t4{};
-    float t5{};
-    int32_t t6{};
+    uint32_t t4{};
+    int32_t t5{};
+    float t6{};
     int32_t t7{};
     int32_t t8{};
     int32_t t9{};
+    int32_t t10{};
     self = static_cast<uint32_t>(c.arg(0));
-    arg = static_cast<uint32_t>(c.arg(1));
-    slot = ((self + c.u8((self + 0x5u)) * 72u) + 0x48u);
-    snd = (slot + 0x10u);
-    if (static_cast<int32_t>(c.u8((slot + 0x1u))) != 0)
+    menu = static_cast<uint32_t>(c.arg(1));
+    adx = ((self + c.u8((self + 0x5u)) * 72u) + 0x48u);
+    play = (adx + 0x10u);
+    if (c.u8((adx + 0x1u)) != 0)
     {
-        if ((c.s32((arg + 0x34u)) & 240) != 0)
+        if ((c.u32((menu + 0x34u)) & 0xF0u) != 0)
         {
-            c.put8((slot + 0x1u), 0u);
+            c.put8((adx + 0x1u), 0u);
         }
     }
     else
     {
-        c.call(0x380D68u, 0x380904u, {I(self), I(snd)}); // func_00380D68
-        if ((c.s32((arg + 0x34u)) & 64) != 0)
+        c.call(0x380D68u, 0x380904u, {I(self), I(play)}); // cAdxTest::adxtCheckEnd
+        if ((c.u32((menu + 0x34u)) & 0x40u) != 0)
         {
             c.put8(self, 0u);
-            c.put32((slot + 0xCu), 0);
+            c.put32((adx + 0xCu), 0);
             result = 1;
             goto done;
         }
-        if ((c.s32((arg + 0x34u)) & 4) != 0)
+        if ((c.u32((menu + 0x34u)) & 4u) != 0)
         {
             c.put8((self + 0x3u), static_cast<uint8_t>(static_cast<int32_t>(c.u8((self + 0x3u))) ^ 1));
         }
-        if ((c.s32((arg + 0x34u)) & 32) != 0)
+        if ((c.u32((menu + 0x34u)) & 0x20u) != 0)
         {
-            if ((c.s32((arg + 0x2Cu)) & 2) != 0)
+            if ((c.u32((menu + 0x2Cu)) & 2u) != 0)
             {
-                c.call(0x380DC0u, 0x380960u, {I(self)}); // func_00380DC0
+                c.call(0x380DC0u, 0x380960u, {I(self)}); // cAdxTest::stopAll
             }
-            c.call(0x380B70u, 0x38096Cu, {I(self), I(slot)}); // func_00380B70
+            c.call(0x380B70u, 0x38096Cu, {I(self), I(adx)}); // cAdxTest::adxPlay
             t1 = static_cast<int32_t>(c.v0());
             if (t1 != 0)
             {
-                c.call(0x381478u, 0x380AA4u, {I(self)}); // func_00381478
-                c.call(0x380678u, 0x380AC8u, {I(self), I(24), I((add((mul(static_cast<int32_t>(c.u8((self + 0x4u))), 8)), 120))), I((-2147458976)), I(0xFFF8)}); // func_00380678
+                c.call(0x381478u, 0x380AA4u, {I(self)}); // cAdxTest::adxDisp
+                c.call(0x380678u, 0x380AC8u, {I(self), I16(24), I16(static_cast<int16_t>((add((mul(static_cast<int32_t>(c.u8((self + 0x4u))), 8)), 120)))), I(0x80006060u), I(0xFFF8u)}); // cAdxTest::dispCursor
                 result = 1;
                 goto done;
             }
         }
-        c.call(0x380F80u, 0x380980u, {I(self), I(snd), I(slot)}); // MenuCtl_pollStreamAndRefresh
+        c.call(0x380F80u, 0x380980u, {I(self), I(play), I(adx)}); // cAdxTest::adxtCheckError
         t2 = static_cast<int32_t>(c.v0());
-        v = t2;
-        if (v != 0)
+        error = t2;
+        if (error != 0)
         {
-            c.put8((slot + 0x1u), static_cast<uint8_t>(v));
+            c.put8((adx + 0x1u), static_cast<uint8_t>(error));
         }
-        if ((c.s32((arg + 0x34u)) & 128) != 0)
+        if ((c.u32((menu + 0x34u)) & 0x80u) != 0)
         {
-            c.call(0x380F10u, 0x3809A4u, {I(self), I(snd), I(slot)}); // func_00380F10
+            c.call(0x380F10u, 0x3809A4u, {I(self), I(play), I(adx)}); // cAdxTest::adxtPause
         }
-        if ((c.s32((arg + 0x34u)) & 16) != 0)
+        if ((c.u32((menu + 0x34u)) & 0x10u) != 0)
         {
-            c.call(0x380E88u, 0x3809C0u, {I(self), I(snd), I(slot)}); // func_00380E88
+            c.call(0x380E88u, 0x3809C0u, {I(self), I(play), I(adx)}); // cAdxTest::adxtRelease
         }
-        if ((c.s32((arg + 0x34u)) & 1) != 0)
+        if ((c.u32((menu + 0x34u)) & 1u) != 0)
         {
-            c.call(0x380E10u, 0x3809D8u, {I(self)}); // func_00380E10
+            c.call(0x380E10u, 0x3809D8u, {I(self)}); // cAdxTest::adxStopAll
         }
-        c.call(0x381010u, 0x3809E8u, {I(self), I(arg), I8(4u)}); // func_00381010
-        c.call(0x381070u, 0x3809F4u, {I(self), I(arg)}); // func_00381070
-        slot = ((self + c.u8((self + 0x5u)) * 72u) + 0x48u);
-        if (c.s32((snd + 0x30u)) != 0)
+        c.call(0x381010u, 0x3809E8u, {I(self), I(menu), I8(4u)}); // cAdxTest::moveCursor
+        c.call(0x381070u, 0x3809F4u, {I(self), I(menu)}); // cAdxTest::adxEdit
+        adx = ((self + c.u8((self + 0x5u)) * 72u) + 0x48u);
+        if (c.u32((play + 0x30u)) != 0)
         {
-            c.call(0x329F98u, 0x380A18u, {I(c.s32((snd + 0x30u)))}); // GuardedCall_00329FD0_329F98
+            c.call(0x329F98u, 0x380A18u, {I(c.u32((play + 0x30u)))}); // ADXT_GetStat
             t3 = static_cast<int32_t>(c.v0());
-            c.put32((slot + 0xCu), t3);
+            c.put32((adx + 0xCu), t3);
         }
         else
         {
-            c.put32((slot + 0xCu), (-1));
+            c.put32((adx + 0xCu), (-1));
         }
-        if (c.s32((slot + 0xCu)) >= 0)
+        if (c.s32((adx + 0xCu)) >= 0)
         {
-            c.call(0x32A160u, 0x380A40u, {I(c.s32((snd + 0x30u))), I((snd + 0x10u)), I(sp)}); // func_0032A160
-            c.call(0x32B6E0u, 0x380A48u, {I(c.s32((snd + 0x30u)))}); // func_0032B6E0
-            t4 = static_cast<int32_t>(c.v0());
-            c.put32((snd + 0x14u), t4);
-            c.call(0x32AE10u, 0x380A54u, {I(c.s32((snd + 0x30u)))}); // func_0032AE10
-            t5 = c.f0();
-            c.putF((snd + 0x18u), t5);
-            c.call(0x32D0C0u, 0x380A60u, {I(c.s32((snd + 0x30u)))}); // func_0032D0C0
-            t6 = static_cast<int32_t>(c.v0());
-            c.put32((snd + 0x1Cu), t6);
-            if (static_cast<int32_t>(c.u8((self + 0x3u))) != 0)
+            t4 = (play + 0x10u);
+            c.unset(o0, 0x4u);
+            c.call(0x32A160u, 0x380A40u, {I(c.u32((play + 0x30u))), I(t4), I(o0)}); // ADXT_GetTime
+            c.call(0x32B6E0u, 0x380A48u, {I(c.u32((play + 0x30u)))}); // ADXT_GetDecNumSmpl
+            t5 = static_cast<int32_t>(c.v0());
+            c.put32((play + 0x14u), t5);
+            c.call(0x32AE10u, 0x380A54u, {I(c.u32((play + 0x30u)))}); // ADXT_GetIbufRemainTime
+            t6 = c.f0();
+            c.putF((play + 0x18u), t6);
+            c.call(0x32D0C0u, 0x380A60u, {I(c.u32((play + 0x30u)))}); // ADXT_GetStatRead
+            t7 = static_cast<int32_t>(c.v0());
+            c.put32((play + 0x1Cu), t7);
+            if (c.u8((self + 0x3u)) != 0)
             {
-                c.call(0x32AD10u, 0x380A78u, {I(c.s32((snd + 0x30u)))}); // func_0032AD10
-                t7 = static_cast<int32_t>(c.v0());
-                c.put32((snd + 0x24u), t7);
-                c.call(0x326160u, 0x380A88u, {I(c.s32((snd + 0x30u))), I(0)}); // ADXPS2_GetNumDataSjtmp
+                c.call(0x32AD10u, 0x380A78u, {I(c.u32((play + 0x30u)))}); // ADXT_GetNumSctIbuf
                 t8 = static_cast<int32_t>(c.v0());
-                c.put32((snd + 0x28u), t8);
-                c.call(0x3261A8u, 0x380A98u, {I(c.s32((snd + 0x30u))), I(0)}); // ADXPS2_GetNumDataSjiop
+                c.put32((play + 0x24u), t8);
+                c.call(0x326160u, 0x380A88u, {I(c.u32((play + 0x30u))), I(0)}); // ADXPS2_GetNumDataSjtmp
                 t9 = static_cast<int32_t>(c.v0());
-                c.put32((snd + 0x2Cu), t9);
+                c.put32((play + 0x28u), t9);
+                c.call(0x3261A8u, 0x380A98u, {I(c.u32((play + 0x30u))), I(0)}); // ADXPS2_GetNumDataSjiop
+                t10 = static_cast<int32_t>(c.v0());
+                c.put32((play + 0x2Cu), t10);
             }
         }
     }
-    c.call(0x381478u, 0x380AA4u, {I(self)}); // func_00381478
-    c.call(0x380678u, 0x380AC8u, {I(self), I(24), I((add((mul(static_cast<int32_t>(c.u8((self + 0x4u))), 8)), 120))), I((-2147458976)), I(0xFFF8)}); // func_00380678
+    c.call(0x381478u, 0x380AA4u, {I(self)}); // cAdxTest::adxDisp
+    c.call(0x380678u, 0x380AC8u, {I(self), I16(24), I16(static_cast<int16_t>((add((mul(static_cast<int32_t>(c.u8((self + 0x4u))), 8)), 120)))), I(0x80006060u), I(0xFFF8u)}); // cAdxTest::dispCursor
     result = 1;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00126770.c
-
-// func_00380AE8
+// cAdxTest::adxtCreate (func_00380AE8)
 template <class Env>
 bool f380AE8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x20u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t ctl{};
-    uint32_t info{};
-    uint32_t page{};
+    uint32_t self{};
+    uint32_t adxt{};
+    uint32_t pause{};
     uint32_t t1{};
     int32_t result{};
-    int32_t t2{};
-    ctl = static_cast<uint32_t>(c.arg(0));
-    info = static_cast<uint32_t>(c.arg(1));
-    page = static_cast<uint32_t>(c.arg(2));
-    c.call(0x380E88u, 0x380AFCu, {I(ctl), I(info), I(page)}); // func_00380E88
-    c.call(0x31C890u, 0x380B08u, {I(0x231E4u)}); // func_0031C890
+    uint32_t t2{};
+    self = static_cast<uint32_t>(c.arg(0));
+    adxt = static_cast<uint32_t>(c.arg(1));
+    pause = static_cast<uint32_t>(c.arg(2));
+    c.call(0x380E88u, 0x380AFCu, {I(self), I(adxt), I(pause)}); // cAdxTest::adxtRelease
+    c.call(0x31C890u, 0x380B08u, {I(0x231E4u)}); // MemAlloc
     t1 = static_cast<uint32_t>(c.v0());
-    c.put32((info + 0x34u), t1);
-    if (c.u32((info + 0x34u)) == 0x0u)
+    c.put32((adxt + 0x34u), t1);
+    if (c.u32((adxt + 0x34u)) == 0x0u)
     {
-        c.call(0x3A6A20u, 0x380B1Cu, {I(0x45C470u)}); // func_003A6A20
+        c.call(0x3A6A20u, 0x380B1Cu, {I(0x45C470u)}); // printf
         result = 1;
         goto done;
     }
-    c.call(0x329438u, 0x380B38u, {I(2), I(c.u32((info + 0x34u))), I(0x231E4)}); // func_00329438
-    t2 = static_cast<int32_t>(c.v0());
-    c.put32((info + 0x30u), t2);
-    if (c.s32((info + 0x30u)) == 0)
+    c.call(0x329438u, 0x380B38u, {I(2), I(c.u32((adxt + 0x34u))), I(0x231E4)}); // ADXT_Create
+    t2 = static_cast<uint32_t>(c.v0());
+    c.put32((adxt + 0x30u), t2);
+    if (c.u32((adxt + 0x30u)) == 0x0u)
     {
-        c.call(0x3A6A20u, 0x380B54u, {I(0x45C4A0u)}); // func_003A6A20
-        c.call(0x31C900u, 0x380B5Cu, {I(c.u32((info + 0x34u)))}); // func_0031C900
+        c.call(0x3A6A20u, 0x380B54u, {I(0x45C4A0u)}); // printf
+        c.call(0x31C900u, 0x380B5Cu, {I(c.u32((adxt + 0x34u)))}); // MemFree
         result = 2;
         goto done;
     }
     result = 0;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00380d68.c
-
-// func_00380D68
+// cAdxTest::adxtCheckEnd (func_00380D68)
 template <class Env>
 bool f380D68(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x20u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t unused{};
-    uint32_t info{};
-    uint32_t buf{};
+    uint32_t self{};
+    uint32_t adxt{};
     int32_t t1{};
-    unused = static_cast<uint32_t>(c.arg(0));
-    info = static_cast<uint32_t>(c.arg(1));
-    if (c.s32((info + 0x30u)) == 0)
+    self = static_cast<uint32_t>(c.arg(0));
+    adxt = static_cast<uint32_t>(c.arg(1));
+    if (c.u32((adxt + 0x30u)) != 0)
     {
-        goto done;
+        c.call(0x329F98u, 0x380D8Cu, {I(c.u32((adxt + 0x30u)))}); // ADXT_GetStat
+        t1 = static_cast<int32_t>(c.v0());
+        if (t1 == 5)
+        {
+            c.call(0x3298C0u, 0x380DA0u, {I(c.u32((adxt + 0x30u)))}); // ADXT_Destroy
+            c.put32((adxt + 0x30u), 0x0u);
+            c.call(0x31C900u, 0x380DACu, {I(c.u32((adxt + 0x34u)))}); // MemFree
+        }
     }
-    c.call(0x329F98u, 0x380D8Cu, {I(static_cast<uint32_t>(c.s32((info + 0x30u))))}); // GuardedCall_00329FD0_329F98
-    t1 = static_cast<int32_t>(c.v0());
-    if (t1 != 5)
-    {
-        goto done;
-    }
-    c.call(0x3298C0u, 0x380DA0u, {I(static_cast<uint32_t>(c.s32((info + 0x30u))))}); // ADXT_Destroy
-    buf = c.u32((info + 0x34u));
-    c.put32((info + 0x30u), 0);
-    c.call(0x31C900u, 0x380DACu, {I(buf)}); // func_0031C900
 done:
     return c.leave();
 }
 
-// ---- src/cod/00380dc0.c
-
-// func_00380DC0
+// cAdxTest::stopAll (func_00380DC0)
 template <class Env>
 bool f380DC0(Env &env, R5900Context *ctx)
 {
@@ -464,27 +437,25 @@ bool f380DC0(Env &env, R5900Context *ctx)
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
     self = static_cast<uint32_t>(c.arg(0));
-    c.call(0x380E10u, 0x380DD4u, {I(self)}); // func_00380E10
-    c.call(0x381D38u, 0x380DE4u, {I(self), I((self + 0x348u)), I((self + 0x318u))}); // func_00381D38
-    c.call(0x383438u, 0x380DF0u, {I(self), I((self + 0x370u))}); // func_00383438
-    c.call(0x380E88u, 0x380E00u, {I(self), I((self + 0x484u)), I((self + 0x470u))}); // func_00380E88
+    c.call(0x380E10u, 0x380DD4u, {I(self)}); // cAdxTest::adxStopAll
+    c.call(0x381D38u, 0x380DE4u, {I(self), I((self + 0x348u)), I((self + 0x318u))}); // cAdxTest::aixpRelease
+    c.call(0x383438u, 0x380DF0u, {I(self), I((self + 0x370u))}); // cAdxTest::afsStop
+    c.call(0x380E88u, 0x380E00u, {I(self), I((self + 0x484u)), I((self + 0x470u))}); // cAdxTest::adxtRelease
 done:
     return c.leave();
 }
 
-// ---- src/cod/00380e10.c
-
-// func_00380E10
+// cAdxTest::adxStopAll (func_00380E10)
 template <class Env>
 bool f380E10(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x30u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t s{};
-    uint32_t b{};
     int32_t i{};
     [[maybe_unused]] uint32_t once0{};
+    uint32_t adx{};
+    uint32_t play{};
     self = static_cast<uint32_t>(c.arg(0));
     i = 0;
     once0 = 0u;
@@ -494,19 +465,19 @@ bool f380E10(Env &env, R5900Context *ctx)
         if (once0 != 0u) c.loop();
         once0 = 1u;
         {
-            s = ((self + static_cast<uint32_t>(i) * 72u) + 0x48u);
-            b = (s + 0x10u);
-            if (c.s32((b + 0x30u)) != 0)
+            adx = ((self + static_cast<uint32_t>(i) * 72u) + 0x48u);
+            play = (adx + 0x10u);
+            if (c.u32((play + 0x30u)) != 0)
             {
-                c.call(0x329EA8u, 0x380E3Cu, {I(static_cast<uint32_t>(c.s32((b + 0x30u))))}); // ADXT_Stop
-                if (c.u8(s) != 0)
+                c.call(0x329EA8u, 0x380E3Cu, {I(c.u32((play + 0x30u)))}); // ADXT_Stop
+                if (c.u8(adx) != 0)
                 {
-                    c.put8(s, 0u);
-                    c.call(0x32B300u, 0x380E54u, {I(static_cast<uint32_t>(c.s32((b + 0x30u)))), I(0)}); // func_0032B300
+                    c.put8(adx, 0u);
+                    c.call(0x32B300u, 0x380E54u, {I(c.u32((play + 0x30u))), I(0)}); // ADXT_Pause
                 }
-                c.call(0x3298C0u, 0x380E5Cu, {I(static_cast<uint32_t>(c.s32((b + 0x30u))))}); // ADXT_Destroy
-                c.put32((b + 0x30u), 0);
-                c.call(0x31C900u, 0x380E68u, {I(c.s32((b + 0x34u)))}); // func_0031C900
+                c.call(0x3298C0u, 0x380E5Cu, {I(c.u32((play + 0x30u)))}); // ADXT_Destroy
+                c.put32((play + 0x30u), 0x0u);
+                c.call(0x31C900u, 0x380E68u, {I(c.u32((play + 0x34u)))}); // MemFree
             }
         }
         i = add(i, 1);
@@ -515,1030 +486,1019 @@ done:
     return c.leave();
 }
 
-// ---- src/cod/001f83e8.c
-
-// func_00380E88
+// cAdxTest::adxtRelease (func_00380E88)
 template <class Env>
 bool f380E88(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t a0{};
-    uint32_t a1{};
-    a0 = static_cast<int32_t>(c.arg(0));
-    a1 = static_cast<uint32_t>(c.arg(1));
-    if (c.s32((a1 + 0x30u)) != 0)
+    uint32_t self{};
+    uint32_t adxt{};
+    uint32_t pause{};
+    self = static_cast<uint32_t>(c.arg(0));
+    adxt = static_cast<uint32_t>(c.arg(1));
+    pause = static_cast<uint32_t>(c.arg(2));
+    if (c.u32((adxt + 0x30u)) != 0)
     {
-        c.call(0x380EB0u, 0x380EA4u, {}); // func_00380EB0
+        c.call(0x380EB0u, 0x380EA4u, {I(self), I(adxt), I(pause)}); // cAdxTest::adxtDestroy
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/0014ea28.c
-
-// func_00380EB0
+// cAdxTest::adxtDestroy (func_00380EB0)
 template <class Env>
 bool f380EB0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x30u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t a0{};
-    int32_t a1{};
-    int32_t a2{};
-    int32_t t{};
-    a0 = static_cast<int32_t>(c.arg(0));
-    a1 = static_cast<int32_t>(c.arg(1));
-    a2 = static_cast<int32_t>(c.arg(2));
-    c.call(0x329EA8u, 0x380ED0u, {I(c.s32((static_cast<uint32_t>(a1) + 0x30u)))}); // ADXT_Stop
-    if (static_cast<int32_t>(c.u8(static_cast<uint32_t>(a2))) != 0)
+    uint32_t self{};
+    uint32_t adxt{};
+    uint32_t pause{};
+    self = static_cast<uint32_t>(c.arg(0));
+    adxt = static_cast<uint32_t>(c.arg(1));
+    pause = static_cast<uint32_t>(c.arg(2));
+    c.call(0x329EA8u, 0x380ED0u, {I(c.u32((adxt + 0x30u)))}); // ADXT_Stop
+    if (c.u8(pause) != 0)
     {
-        c.put8(static_cast<uint32_t>(a2), 0);
-        c.call(0x32B300u, 0x380EE8u, {I(c.s32((static_cast<uint32_t>(a1) + 0x30u))), I(0)}); // func_0032B300
+        c.put8(pause, 0u);
+        c.call(0x32B300u, 0x380EE8u, {I(c.u32((adxt + 0x30u))), I(0)}); // ADXT_Pause
     }
-    c.call(0x3298C0u, 0x380EF0u, {I(c.s32((static_cast<uint32_t>(a1) + 0x30u)))}); // ADXT_Destroy
-    t = c.s32((static_cast<uint32_t>(a1) + 0x34u));
-    c.put32((static_cast<uint32_t>(a1) + 0x30u), 0);
-    c.call(0x31C900u, 0x380EFCu, {I(t)}); // func_0031C900
+    c.call(0x3298C0u, 0x380EF0u, {I(c.u32((adxt + 0x30u)))}); // ADXT_Destroy
+    c.put32((adxt + 0x30u), 0x0u);
+    c.call(0x31C900u, 0x380EFCu, {I(c.u32((adxt + 0x34u)))}); // MemFree
 done:
     return c.leave();
 }
 
-// ---- src/cod/00380f10.c
-
-// func_00380F10
+// cAdxTest::adxtPause (func_00380F10)
 template <class Env>
 bool f380F10(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x30u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t unused{};
-    uint32_t obj{};
-    uint32_t flag{};
-    uint32_t p{};
-    int32_t r{};
+    uint32_t self{};
+    uint32_t adxt{};
+    uint32_t pause{};
+    int32_t stat{};
     int32_t t1{};
-    unused = static_cast<int32_t>(c.arg(0));
-    obj = static_cast<uint32_t>(c.arg(1));
-    flag = static_cast<uint32_t>(c.arg(2));
-    p = c.u32((obj + 0x30u));
-    if (p == 0x0u)
+    self = static_cast<uint32_t>(c.arg(0));
+    adxt = static_cast<uint32_t>(c.arg(1));
+    pause = static_cast<uint32_t>(c.arg(2));
+    if (c.u32((adxt + 0x30u)) != 0)
     {
-        goto done;
+        c.call(0x329F98u, 0x380F38u, {I(c.u32((adxt + 0x30u)))}); // ADXT_GetStat
+        t1 = static_cast<int32_t>(c.v0());
+        stat = t1;
+        if ((((stat != 0) && (stat != 5)) && (stat != 6)))
+        {
+            c.put8(pause, static_cast<uint8_t>(static_cast<int32_t>(c.u8(pause)) ^ 1));
+            c.call(0x32B300u, 0x380F6Cu, {I(c.u32((adxt + 0x30u))), I(static_cast<int32_t>(c.u8(pause)))}); // ADXT_Pause
+        }
     }
-    c.call(0x329F98u, 0x380F38u, {I(p)}); // GuardedCall_00329FD0_329F98
-    t1 = static_cast<int32_t>(c.v0());
-    r = t1;
-    if (r == 0)
-    {
-        goto done;
-    }
-    if (r == 5)
-    {
-        goto done;
-    }
-    if (r == 6)
-    {
-        goto done;
-    }
-    c.put8(flag, static_cast<uint8_t>(static_cast<int32_t>(c.u8(flag)) ^ 1));
-    c.call(0x32B300u, 0x380F6Cu, {I(c.u32((obj + 0x30u))), I(static_cast<int32_t>(c.u8(flag)))}); // func_0032B300
 done:
     return c.leave();
 }
 
-// ---- src/cod/00308f40.c
-
-// MenuCtl_pollStreamAndRefresh
+// cAdxTest::adxtCheckError (MenuCtl_pollStreamAndRefresh)
 template <class Env>
 bool f380F80(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x50u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t ctl{};
-    uint32_t info{};
-    uint32_t list_{};
-    int32_t st{};
+    uint32_t self{};
+    uint32_t adxt{};
+    uint32_t pause{};
+    int32_t code{};
     int32_t t1{};
     int32_t result{};
-    ctl = static_cast<uint32_t>(c.arg(0));
-    info = static_cast<uint32_t>(c.arg(1));
-    list_ = static_cast<uint32_t>(c.arg(2));
-    if (c.s32((info + 0x30u)) == 0)
+    self = static_cast<uint32_t>(c.arg(0));
+    adxt = static_cast<uint32_t>(c.arg(1));
+    pause = static_cast<uint32_t>(c.arg(2));
+    if (c.u32((adxt + 0x30u)) != 0)
     {
-        goto L1_none;
+        c.call(0x32B0B0u, 0x380FB4u, {I(c.u32((adxt + 0x30u)))}); // ADXT_GetErrCode
+        t1 = static_cast<int32_t>(c.v0());
+        code = t1;
+        if (code != 0)
+        {
+            c.call(0x32B118u, 0x380FC8u, {I(c.u32((adxt + 0x30u)))}); // ADXT_ClearErrCode
+            c.call(0x380EB0u, 0x380FD8u, {I(self), I(adxt), I(pause)}); // cAdxTest::adxtDestroy
+            if (code == (-1))
+            {
+                result = 3;
+                goto done;
+            }
+            result = 4;
+            goto done;
+        }
     }
-    c.call(0x32B0B0u, 0x380FB4u, {I(c.s32((info + 0x30u)))}); // func_0032B0B0
-    t1 = static_cast<int32_t>(c.v0());
-    st = t1;
-    if (st == 0)
-    {
-        goto L1_none;
-    }
-    c.call(0x32B118u, 0x380FC8u, {I(c.s32((info + 0x30u)))}); // ADXT_ClearErrCode_32B118
-    c.call(0x380EB0u, 0x380FD8u, {I(ctl), I(info), I(list_)}); // func_00380EB0
-    result = (st != (-1) ? 4 : 3);
-    goto done;
-    L1_none:;
     result = 0;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00381010.c
-
-// func_00381010
+// cAdxTest::moveCursor (func_00381010)
 template <class Env>
 bool f381010(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    uint32_t a1{};
-    uint8_t m{};
-    int32_t v{};
-    uint32_t w{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    a1 = static_cast<uint32_t>(c.arg(1));
-    m = static_cast<uint8_t>(c.arg(2));
-    if ((c.s32((a1 + 0x38u)) & 0x1000) != 0)
+    uint32_t self{};
+    uint32_t menu{};
+    uint8_t max_{};
+    self = static_cast<uint32_t>(c.arg(0));
+    menu = static_cast<uint32_t>(c.arg(1));
+    max_ = static_cast<uint8_t>(c.arg(2));
+    if ((c.u32((menu + 0x38u)) & 0x1000u) != 0)
     {
-        v = static_cast<int32_t>(c.u8((a0 + 0x4u)));
-        if (v != 0)
+        if (c.u8((self + 0x4u)) != 0)
         {
-            c.put8((a0 + 0x4u), static_cast<uint8_t>((sub(v, 1))));
+            c.put8((self + 0x4u), static_cast<uint8_t>(c.u8((self + 0x4u)) - 1));
         }
         else
         {
-            c.put8((a0 + 0x4u), m);
+            c.put8((self + 0x4u), max_);
         }
     }
-    if ((c.s32((a1 + 0x38u)) & 0x4000) != 0)
+    if ((c.u32((menu + 0x38u)) & 0x4000u) != 0)
     {
-        w = static_cast<uint32_t>(c.u8((a0 + 0x4u)));
-        if (w < static_cast<uint32_t>(m))
+        if (static_cast<int32_t>(c.u8((self + 0x4u))) < static_cast<int32_t>(max_))
         {
-            c.put8((a0 + 0x4u), static_cast<uint8_t>((w + 1u)));
+            c.put8((self + 0x4u), static_cast<uint8_t>(c.u8((self + 0x4u)) + 1));
         }
         else
         {
-            c.put8((a0 + 0x4u), 0u);
+            c.put8((self + 0x4u), 0u);
         }
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/002cbdc0.c
-
-// func_003810F8
+// cAdxTest::adxEditBlock (func_003810F8)
 template <class Env>
 bool f3810F8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    uint32_t a1{};
-    int32_t v{};
-    uint32_t w{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    a1 = static_cast<uint32_t>(c.arg(1));
-    if ((c.s32((a1 + 0x38u)) & 0x8000) != 0)
+    uint32_t self{};
+    uint32_t menu{};
+    self = static_cast<uint32_t>(c.arg(0));
+    menu = static_cast<uint32_t>(c.arg(1));
+    if ((c.u32((menu + 0x38u)) & 0x8000u) != 0)
     {
-        v = static_cast<int32_t>(c.u8((a0 + 0x5u)));
-        c.put8((a0 + 0x5u), static_cast<uint8_t>((v == 0 ? 9 : (sub(v, 1)))));
-    }
-    if ((c.s32((a1 + 0x38u)) & 0x2000) != 0)
-    {
-        w = static_cast<uint32_t>(c.u8((a0 + 0x5u)));
-        if (w < 9u)
+        if (c.u8((self + 0x5u)) != 0)
         {
-            c.put8((a0 + 0x5u), static_cast<uint8_t>((w + 1u)));
+            c.put8((self + 0x5u), static_cast<uint8_t>(c.u8((self + 0x5u)) - 1));
         }
         else
         {
-            c.put8((a0 + 0x5u), 0u);
+            c.put8((self + 0x5u), 9u);
+        }
+    }
+    if ((c.u32((menu + 0x38u)) & 0x2000u) != 0)
+    {
+        if (static_cast<int32_t>(c.u8((self + 0x5u))) < 9)
+        {
+            c.put8((self + 0x5u), static_cast<uint8_t>(c.u8((self + 0x5u)) + 1));
+        }
+        else
+        {
+            c.put8((self + 0x5u), 0u);
         }
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/0018f488.c
-
-// AdjustRowScrollPosition
+// cAdxTest::adxEditVol (AdjustRowScrollPosition)
 template <class Env>
 bool f381150(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x30u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    uint32_t a1{};
-    uint32_t p{};
-    uint32_t q_{};
-    int16_t step{};
-    int32_t f{};
-    int32_t t1{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    a1 = static_cast<uint32_t>(c.arg(1));
-    p = (a0 + static_cast<uint32_t>((add((mul(static_cast<int32_t>(c.u8((a0 + 0x5u))), 72)), 72))));
-    q_ = (p + 0x10u);
-    step = 1;
-    if ((c.s32((a1 + 0x2Cu)) & 2) != 0)
+    uint32_t self{};
+    uint32_t menu{};
+    uint32_t adx{};
+    uint32_t play{};
+    int16_t add_{};
+    int16_t t1{};
+    self = static_cast<uint32_t>(c.arg(0));
+    menu = static_cast<uint32_t>(c.arg(1));
+    adx = ((self + c.u8((self + 0x5u)) * 72u) + 0x48u);
+    play = (adx + 0x10u);
+    add_ = 1;
+    if ((c.u32((menu + 0x2Cu)) & 2u) != 0)
     {
-        step = 10;
+        add_ = 10;
     }
-    f = c.s32((a1 + 0x38u));
-    if (f < 0)
+    if ((c.u32((menu + 0x38u)) & 0x80000000u) != 0)
     {
-        if (static_cast<int32_t>(c.s16((p + 0x4u))) >= (sub(static_cast<int32_t>(step), 960)))
+        if (static_cast<int32_t>(c.s16((adx + 0x4u))) >= (add((-960), static_cast<int32_t>(add_))))
         {
-            c.put16((p + 0x4u), static_cast<int16_t>((sub(static_cast<int32_t>(c.s16((p + 0x4u))), static_cast<int32_t>(step)))));
+            c.put16((adx + 0x4u), static_cast<int16_t>(sub(static_cast<int32_t>(c.s16((adx + 0x4u))), static_cast<int32_t>(add_))));
         }
         else
         {
-            c.put16((p + 0x4u), (-960));
+            c.put16((adx + 0x4u), (-960));
         }
-        goto L1_call1;
-    }
-    if ((f & 0x40000000) != 0)
-    {
-        if (static_cast<int32_t>(c.s16((p + 0x4u))) <= sub(int32_t{0}, static_cast<int32_t>(step)))
-        {
-            c.put16((p + 0x4u), static_cast<int16_t>((add(static_cast<int32_t>(step), static_cast<int32_t>(c.s16((p + 0x4u)))))));
-        }
-        else
-        {
-            c.put16((p + 0x4u), 0);
-        }
-        L1_call1:;
-        c.call(0x3807E0u, 0x381200u, {I(a0), I(static_cast<int32_t>(c.s16((p + 0x4u))))}); // func_003807E0
-        t1 = static_cast<int32_t>(c.v0());
-        c.put16((p + 0x6u), static_cast<int16_t>(t1));
+        goto L1_vol;
     }
     else
     {
-        if ((f & 0x8000) != 0)
+        if ((c.u32((menu + 0x38u)) & 0x40000000u) != 0)
         {
-            if (static_cast<int32_t>(c.s16((p + 0x6u))) >= static_cast<int32_t>(step))
+            if (static_cast<int32_t>(c.s16((adx + 0x4u))) <= sub(int32_t{0}, static_cast<int32_t>(add_)))
             {
-                c.put16((p + 0x6u), static_cast<int16_t>((sub(static_cast<int32_t>(c.s16((p + 0x6u))), static_cast<int32_t>(step)))));
+                c.put16((adx + 0x4u), static_cast<int16_t>(add(static_cast<int32_t>(c.s16((adx + 0x4u))), static_cast<int32_t>(add_))));
             }
             else
             {
-                c.put16((p + 0x6u), 0);
+                c.put16((adx + 0x4u), 0);
             }
-            c.put16((p + 0x4u), static_cast<int16_t>(c.u16((0x3F2060u + static_cast<uint32_t>(c.s16((p + 0x6u))) * 2u))));
+            L1_vol:;
+            c.call(0x3807E0u, 0x381200u, {I(self), I16(c.s16((adx + 0x4u)))}); // cAdxTest::volToNo
+            t1 = static_cast<int16_t>(c.v0());
+            c.put16((adx + 0x6u), t1);
         }
         else
         {
-            if ((f & 0x2000) == 0)
+            if ((c.u32((menu + 0x38u)) & 0x8000u) != 0)
             {
-                goto done;
-            }
-            if (static_cast<int32_t>(c.s16((p + 0x6u))) <= (sub(127, static_cast<int32_t>(step))))
-            {
-                c.put16((p + 0x6u), static_cast<int16_t>((add(static_cast<int32_t>(step), static_cast<int32_t>(c.s16((p + 0x6u)))))));
+                if (static_cast<int32_t>(c.s16((adx + 0x6u))) >= static_cast<int32_t>(add_))
+                {
+                    c.put16((adx + 0x6u), static_cast<int16_t>(sub(static_cast<int32_t>(c.s16((adx + 0x6u))), static_cast<int32_t>(add_))));
+                }
+                else
+                {
+                    c.put16((adx + 0x6u), 0);
+                }
+                c.put16((adx + 0x4u), c.s16((0x3F2060u + static_cast<uint32_t>(c.s16((adx + 0x6u))) * 2u)));
             }
             else
             {
-                c.put16((p + 0x6u), 127);
+                if ((c.u32((menu + 0x38u)) & 0x2000u) != 0)
+                {
+                    if (static_cast<int32_t>(c.s16((adx + 0x6u))) <= (sub(127, static_cast<int32_t>(add_))))
+                    {
+                        c.put16((adx + 0x6u), static_cast<int16_t>(add(static_cast<int32_t>(c.s16((adx + 0x6u))), static_cast<int32_t>(add_))));
+                    }
+                    else
+                    {
+                        c.put16((adx + 0x6u), 127);
+                    }
+                    c.put16((adx + 0x4u), c.s16((0x3F2060u + static_cast<uint32_t>(c.s16((adx + 0x6u))) * 2u)));
+                }
+                else
+                {
+                    goto done;
+                }
             }
-            c.put16((p + 0x4u), static_cast<int16_t>(c.u16((0x3F2060u + static_cast<uint32_t>(c.s16((p + 0x6u))) * 2u))));
         }
     }
-    if (c.s32((q_ + 0x30u)) != 0)
+    if (c.u32((play + 0x30u)) != 0)
     {
-        c.call(0x32A9F0u, 0x381298u, {I(c.s32((q_ + 0x30u))), I(static_cast<int32_t>(c.s16((p + 0x4u))))}); // ADXT_SetOutVol
+        c.call(0x32A9F0u, 0x381298u, {I(c.u32((play + 0x30u))), I(static_cast<int32_t>(c.s16((adx + 0x4u))))}); // ADXT_SetOutVol
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/003812b0.c
-
-// func_003812B0
+// cAdxTest::adxEditPan (func_003812B0)
 template <class Env>
 bool f3812B0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x50u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t pad{};
-    uint8_t right{};
-    uint32_t e{};
-    uint32_t info{};
-    uint32_t v{};
-    int32_t ch{};
+    uint32_t menu{};
+    uint8_t ch{};
+    uint32_t adx{};
+    uint32_t play{};
+    uint32_t pan{};
+    int32_t no{};
     self = static_cast<uint32_t>(c.arg(0));
-    pad = static_cast<uint32_t>(c.arg(1));
-    right = static_cast<uint8_t>(c.arg(2));
-    e = ((self + c.u8((self + 0x5u)) * 72u) + 0x48u);
-    info = (e + 0x10u);
-    if (right != 0)
+    menu = static_cast<uint32_t>(c.arg(1));
+    ch = static_cast<uint8_t>(c.arg(2));
+    adx = ((self + c.u8((self + 0x5u)) * 72u) + 0x48u);
+    play = (adx + 0x10u);
+    if (ch != 0)
     {
-        v = (e + 0xAu);
-        ch = 1;
+        pan = (adx + 0xAu);
+        no = 1;
     }
     else
     {
-        v = (e + 0x8u);
-        ch = 0;
+        pan = (adx + 0x8u);
+        no = 0;
     }
-    if ((c.u32((pad + 0x38u)) & 0x8000u) != 0)
+    if ((c.u32((menu + 0x38u)) & 0x8000u) != 0)
     {
-        if (static_cast<int32_t>(c.s16(v)) == (-128))
+        if (static_cast<int32_t>(c.s16(pan)) == (-128))
         {
-            c.put16(v, 15);
+            c.put16(pan, 15);
         }
         else
         {
-            if (static_cast<int32_t>(c.s16(v)) >= (-14))
+            if (static_cast<int32_t>(c.s16(pan)) > (-15))
             {
-                c.put16(v, static_cast<int16_t>((sub(static_cast<int32_t>(c.s16(v)), 1))));
+                c.put16(pan, static_cast<int16_t>(c.s16(pan) - 1));
             }
             else
             {
-                c.put16(v, (-128));
+                c.put16(pan, (-128));
             }
         }
-        if (c.s32((info + 0x30u)) != 0)
+        if (c.u32((play + 0x30u)) != 0)
         {
-            c.call(0x32A6D0u, 0x381354u, {I(c.s32((info + 0x30u))), I(ch), I(static_cast<int32_t>(c.s16(v)))}); // func_0032A6D0
+            c.call(0x32A6D0u, 0x381354u, {I(c.u32((play + 0x30u))), I(no), I(static_cast<int32_t>(c.s16(pan)))}); // ADXT_SetOutPan
         }
     }
-    if ((c.u32((pad + 0x38u)) & 0x2000u) != 0)
+    if ((c.u32((menu + 0x38u)) & 0x2000u) != 0)
     {
-        if (static_cast<int32_t>(c.s16(v)) == (-128))
+        if (static_cast<int32_t>(c.s16(pan)) == (-128))
         {
-            c.put16(v, (-15));
+            c.put16(pan, (-15));
         }
         else
         {
-            if (static_cast<int32_t>(c.s16(v)) < 15)
+            if (static_cast<int32_t>(c.s16(pan)) < 15)
             {
-                c.put16(v, static_cast<int16_t>((add(static_cast<int32_t>(c.s16(v)), 1))));
+                c.put16(pan, static_cast<int16_t>(c.s16(pan) + 1));
             }
             else
             {
-                c.put16(v, (-128));
+                c.put16(pan, (-128));
             }
         }
-        if (c.s32((info + 0x30u)) != 0)
+        if (c.u32((play + 0x30u)) != 0)
         {
-            c.call(0x32A6D0u, 0x3813ACu, {I(c.s32((info + 0x30u))), I(ch), I(static_cast<int32_t>(c.s16(v)))}); // func_0032A6D0
+            c.call(0x32A6D0u, 0x3813ACu, {I(c.u32((play + 0x30u))), I(no), I(static_cast<int32_t>(c.s16(pan)))}); // ADXT_SetOutPan
         }
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/003813c8.c
-
-// func_003813C8
+// cAdxTest::adxEditBalance (func_003813C8)
 template <class Env>
 bool f3813C8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x30u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t ctrl{};
-    uint32_t item{};
-    int32_t c_{};
-    uint32_t obj{};
+    uint32_t menu{};
+    uint32_t play{};
     self = static_cast<uint32_t>(c.arg(0));
-    ctrl = static_cast<uint32_t>(c.arg(1));
-    item = ((self + (static_cast<uint32_t>(c.u8((self + 0x5u))) * 0x48u)) + 0x58u);
-    if ((c.s32((ctrl + 0x38u)) & 0x8000) != 0)
+    menu = static_cast<uint32_t>(c.arg(1));
+    play = ((self + c.u8((self + 0x5u)) * 72u) + 0x58u);
+    if ((c.u32((menu + 0x38u)) & 0x8000u) != 0)
     {
-        c_ = c.s32((item + 0x20u));
-        if (c_ < (-14))
+        if (c.s32((play + 0x20u)) <= (-15))
         {
-            c.put32((item + 0x20u), 15);
+            c.put32((play + 0x20u), 15);
         }
         else
         {
-            c.put32((item + 0x20u), (sub(c_, 1)));
+            c.put32((play + 0x20u), sub(c.s32((play + 0x20u)), 1));
         }
-        obj = c.u32((item + 0x30u));
-        if (obj != 0x0u)
+        if (c.u32((play + 0x30u)) != 0)
         {
-            c.call(0x32A8C0u, 0x381428u, {I(obj), I(c.s32((item + 0x20u)))}); // ADXT_SetOutBalance
+            c.call(0x32A8C0u, 0x381428u, {I(c.u32((play + 0x30u))), I(c.s32((play + 0x20u)))}); // ADXT_SetOutBalance
         }
     }
-    if ((c.s32((ctrl + 0x38u)) & 0x2000) != 0)
+    if ((c.u32((menu + 0x38u)) & 0x2000u) != 0)
     {
-        c_ = c.s32((item + 0x20u));
-        if (c_ < 15)
+        if (c.s32((play + 0x20u)) >= 15)
         {
-            c.put32((item + 0x20u), (add(c_, 1)));
+            c.put32((play + 0x20u), (-15));
         }
         else
         {
-            c.put32((item + 0x20u), (-15));
+            c.put32((play + 0x20u), add(c.s32((play + 0x20u)), 1));
         }
-        obj = c.u32((item + 0x30u));
-        if (obj != 0x0u)
+        if (c.u32((play + 0x30u)) != 0)
         {
-            c.call(0x32A8C0u, 0x381464u, {I(obj), I(c.s32((item + 0x20u)))}); // ADXT_SetOutBalance
+            c.call(0x32A8C0u, 0x381464u, {I(c.u32((play + 0x30u))), I(c.s32((play + 0x20u)))}); // ADXT_SetOutBalance
         }
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/001e4010.c
+// ---- ntb/src/sde_aix.cpp
 
-// func_00381940
+// cAdxTest::aixMove (func_00381940)
 template <class Env>
 bool f381940(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x60u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    uint32_t a1{};
-    uint32_t s0{};
-    uint32_t s1{};
-    uint32_t s2{};
-    uint32_t s3{};
-    int32_t v{};
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // tscale
+    uint32_t self{};
+    uint32_t menu{};
+    uint32_t aix{};
+    uint32_t play{};
+    uint32_t self_2{};
+    uint32_t t1{};
+    uint32_t t2{};
     int32_t result{};
-    int32_t t1{};
-    int32_t t2{};
     int32_t t3{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    a1 = static_cast<uint32_t>(c.arg(1));
-    s0 = a0;
-    s1 = a1;
-    s2 = (s0 + 0x318u);
-    s3 = (s0 + 0x348u);
-    if (c.s32(static_cast<uint32_t>((sub(c.s32((s0 + 0x3Cu)), 16)))) == 0)
+    int32_t t4{};
+    uint32_t adxt{};
+    uint32_t t5{};
+    uint32_t t6{};
+    self = static_cast<uint32_t>(c.arg(0));
+    menu = static_cast<uint32_t>(c.arg(1));
+    aix = (self + 0x318u);
+    play = (self + 0x348u);
+    self_2 = (self + 0x3Cu);
     {
-        if ((c.s32((s1 + 0x34u)) & 240) != 0)
         {
-            c.put8(s0, 0);
-            result = 1;
-            goto done;
+            t2 = (c.u32(self_2) - 0x10u);
         }
-        c.call(0x2E0DE8u, 0x3819A0u, {I16(14), I16(10), I(14), I(0x45C760u)}); // func_002E0DE8
-        c.call(0x2E0DE8u, 0x3819B8u, {I16(13), I16(12), I(8), I(0x45C780u)}); // func_002E0DE8
+        t1 = c.u32(t2);
+    }
+    if (t1 == 0u)
+    {
+        if ((c.u32((menu + 0x34u)) & 0xF0u) != 0)
+        {
+            c.put8(self, 0u);
+        }
+        else
+        {
+            c.call(0x2E0DE8u, 0x3819A0u, {I16(14), I16(10), I(14), I(0x45C760u)}); // DebugPrintf
+            c.call(0x2E0DE8u, 0x3819B8u, {I16(13), I16(12), I(8), I(0x45C780u)}); // DebugPrintf
+        }
         result = 1;
         goto done;
     }
-    if (static_cast<int32_t>(c.u8((s2 + 0x1u))) != 0)
+    if (c.u8((aix + 0x1u)) != 0)
     {
-        if ((c.s32((s1 + 0x34u)) & 240) != 0)
+        if ((c.u32((menu + 0x34u)) & 0xF0u) != 0)
         {
-            c.put8((s2 + 0x1u), 0);
+            c.put8((aix + 0x1u), 0u);
         }
     }
     else
     {
-        c.call(0x381CE0u, 0x3819ECu, {I(s0), I(s3)}); // func_00381CE0
-        if ((c.s32((s1 + 0x34u)) & 64) != 0)
+        c.call(0x381CE0u, 0x3819ECu, {I(self), I(play)}); // cAdxTest::aixpCheckEnd
+        if ((c.u32((menu + 0x34u)) & 0x40u) != 0)
         {
-            c.put8(s0, 0);
-            c.put32((s2 + 0x2Cu), 0);
+            c.put8(self, 0u);
+            c.put32((aix + 0x2Cu), 0);
             result = 1;
             goto done;
         }
-        if ((c.s32((s1 + 0x34u)) & 32) != 0)
+        if ((c.u32((menu + 0x34u)) & 0x20u) != 0)
         {
-            if ((c.s32((s1 + 0x2Cu)) & 2) != 0)
+            if ((c.u32((menu + 0x2Cu)) & 2u) != 0)
             {
-                c.call(0x380DC0u, 0x381A2Cu, {I(s0)}); // func_00380DC0
+                c.call(0x380DC0u, 0x381A2Cu, {I(self)}); // cAdxTest::stopAll
             }
-            c.call(0x381BC8u, 0x381A38u, {I(s0), I(s2)}); // func_00381BC8
-            t1 = static_cast<int32_t>(c.v0());
-            if (t1 != 0)
+            c.call(0x381BC8u, 0x381A38u, {I(self), I(aix)}); // cAdxTest::aixPlay
+            t3 = static_cast<int32_t>(c.v0());
+            if (t3 != 0)
             {
-                goto L1_done;
+                c.call(0x382898u, 0x381AF4u, {I(self)}); // cAdxTest::aixDisp
+                c.call(0x380678u, 0x381B18u, {I(self), I16(24), I16(static_cast<int16_t>((add((mul(static_cast<int32_t>(c.u8((self + 0x4u))), 8)), 120)))), I(0x80006060u), I(0xFFF8u)}); // cAdxTest::dispCursor
+                result = 1;
+                goto done;
             }
         }
-        if ((c.s32((s1 + 0x34u)) & 128) != 0)
+        if ((c.u32((menu + 0x34u)) & 0x80u) != 0)
         {
-            c.call(0x381DC0u, 0x381A5Cu, {I(s0), I(s3), I(s2)}); // func_00381DC0
+            c.call(0x381DC0u, 0x381A5Cu, {I(self), I(play), I(aix)}); // cAdxTest::aixpPause
         }
-        if ((c.s32((s1 + 0x34u)) & 16) != 0)
+        if ((c.u32((menu + 0x34u)) & 0x10u) != 0)
         {
-            c.call(0x381D38u, 0x381A78u, {I(s0), I(s3), I(s2)}); // func_00381D38
+            c.call(0x381D38u, 0x381A78u, {I(self), I(play), I(aix)}); // cAdxTest::aixpRelease
         }
-        c.call(0x381010u, 0x381A88u, {I(s0), I(s1), I(3)}); // func_00381010
-        c.call(0x381E30u, 0x381A94u, {I(s0), I(s1)}); // func_00381E30
-        c.call(0x381EA0u, 0x381AA0u, {I(s0), I(s1)}); // func_00381EA0
-        if (c.s32((s3 + 0x20u)) != 0)
+        c.call(0x381010u, 0x381A88u, {I(self), I(menu), I8(3u)}); // cAdxTest::moveCursor
+        c.call(0x381E30u, 0x381A94u, {I(self), I(menu)}); // cAdxTest::aixMoveTrack
+        c.call(0x381EA0u, 0x381AA0u, {I(self), I(menu)}); // cAdxTest::aixEdit
+        if (c.u32((play + 0x20u)) != 0)
         {
-            c.call(0x32DC58u, 0x381AB4u, {I(c.s32((s3 + 0x20u)))}); // func_0032DC58
-            t2 = static_cast<int32_t>(c.v0());
-            c.put32((s2 + 0x2Cu), t2);
+            c.call(0x32DC58u, 0x381AB4u, {I(c.u32((play + 0x20u)))}); // AIXP_GetStat
+            t4 = static_cast<int32_t>(c.v0());
+            c.put32((aix + 0x2Cu), t4);
         }
         else
         {
-            c.put32((s2 + 0x2Cu), (-1));
+            c.put32((aix + 0x2Cu), (-1));
         }
-        if (c.s32((s2 + 0x2Cu)) >= 0)
+        if (c.s32((aix + 0x2Cu)) >= 0)
         {
-            c.call(0x32DCD0u, 0x381AD8u, {I(c.s32((s3 + 0x20u))), I(0)}); // func_0032DCD0
-            t3 = static_cast<int32_t>(c.v0());
-            v = t3;
-            if (v != 0)
+            c.call(0x32DCD0u, 0x381AD8u, {I(c.u32((play + 0x20u))), I(0)}); // AIXP_GetAdxt
+            t5 = static_cast<uint32_t>(c.v0());
+            adxt = t5;
+            if (adxt != 0)
             {
-                c.call(0x32A160u, 0x381AECu, {I(v), I((s3 + 0x14u)), I(sp)}); // func_0032A160
+                t6 = (play + 0x14u);
+                c.unset(o0, 0x4u);
+                c.call(0x32A160u, 0x381AECu, {I(adxt), I(t6), I(o0)}); // ADXT_GetTime
             }
         }
     }
-    L1_done:;
-    c.call(0x382898u, 0x381AF4u, {I(s0)}); // func_00382898
-    c.call(0x380678u, 0x381B18u, {I(s0), I(24), I((add((mul(static_cast<int32_t>(c.u8((s0 + 0x4u))), 8)), 120))), I((-2147458976)), I(0xFFF8)}); // func_00380678
+    c.call(0x382898u, 0x381AF4u, {I(self)}); // cAdxTest::aixDisp
+    c.call(0x380678u, 0x381B18u, {I(self), I16(24), I16(static_cast<int16_t>((add((mul(static_cast<int32_t>(c.u8((self + 0x4u))), 8)), 120)))), I(0x80006060u), I(0xFFF8u)}); // cAdxTest::dispCursor
     result = 1;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00160e78.c
-
-// func_00381B38
+// cAdxTest::aixpCreate (func_00381B38)
 template <class Env>
 bool f381B38(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x20u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t a0{};
-    int32_t a1{};
-    uint32_t s0{};
-    int32_t r{};
-    int32_t t1{};
+    uint32_t self{};
+    uint32_t aixp{};
+    uint32_t pause{};
+    uint32_t t1{};
     int32_t result{};
-    int32_t t2{};
-    a0 = static_cast<int32_t>(c.arg(0));
-    a1 = static_cast<int32_t>(c.arg(1));
-    s0 = static_cast<uint32_t>(a1);
-    c.call(0x381D38u, 0x381B4Cu, {}); // func_00381D38
-    c.call(0x31C890u, 0x381B58u, {I(0x8C6D0)}); // func_0031C890
-    t1 = static_cast<int32_t>(c.v0());
-    r = t1;
-    c.put32((s0 + 0x24u), r);
-    if (r == 0)
+    uint32_t t2{};
+    self = static_cast<uint32_t>(c.arg(0));
+    aixp = static_cast<uint32_t>(c.arg(1));
+    pause = static_cast<uint32_t>(c.arg(2));
+    c.call(0x381D38u, 0x381B4Cu, {I(self), I(aixp), I(pause)}); // cAdxTest::aixpRelease
+    c.call(0x31C890u, 0x381B58u, {I(0x8C6D0u)}); // MemAlloc
+    t1 = static_cast<uint32_t>(c.v0());
+    c.put32((aixp + 0x24u), t1);
+    if (c.u32((aixp + 0x24u)) == 0x0u)
     {
-        c.call(0x3A6A20u, 0x381B6Cu, {I(0x45C7A0u)}); // func_003A6A20
+        c.call(0x3A6A20u, 0x381B6Cu, {I(0x45C7A0u)}); // printf
         result = 1;
         goto done;
     }
-    c.call(0x32D340u, 0x381B8Cu, {I(4), I(2), I(r), I(0x8C6D0)}); // func_0032D340
-    t2 = static_cast<int32_t>(c.v0());
-    r = t2;
-    c.put32((s0 + 0x20u), r);
-    if (r == 0)
+    c.call(0x32D340u, 0x381B8Cu, {I(4), I(2), I(c.u32((aixp + 0x24u))), I(0x8C6D0)}); // AIXP_Create
+    t2 = static_cast<uint32_t>(c.v0());
+    c.put32((aixp + 0x20u), t2);
+    if (c.u32((aixp + 0x20u)) == 0x0u)
     {
-        c.call(0x3A6A20u, 0x381BA8u, {I(0x45C7D0u)}); // func_003A6A20
-        c.call(0x31C900u, 0x381BB0u, {I(c.s32((s0 + 0x24u)))}); // func_0031C900
+        c.call(0x3A6A20u, 0x381BA8u, {I(0x45C7D0u)}); // printf
+        c.call(0x31C900u, 0x381BB0u, {I(c.u32((aixp + 0x24u)))}); // MemFree
         result = 2;
         goto done;
     }
     result = 0;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00381bc8.c
-
-// func_00381BC8
+// cAdxTest::aixPlay (func_00381BC8)
 template <class Env>
 bool f381BC8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x50u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // a temporary
     uint32_t self{};
-    uint32_t snd{};
-    uint32_t info{};
-    int32_t r{};
-    int32_t len{};
-    uint32_t src{};
-    uint32_t d{};
+    uint32_t aix{};
+    uint32_t play{};
+    int32_t error{};
     int32_t t1{};
     int32_t result{};
+    uint32_t self_2{};
+    uint32_t t2{};
+    uint32_t t3{};
+    uint32_t t4{};
+    uint32_t t5{};
+    uint32_t t6{};
+    uint32_t t7{};
+    uint32_t t8{};
+    uint32_t t9{};
+    int8_t t10{};
+    int8_t t11{};
+    uint32_t t12{};
+    uint32_t t13{};
+    uint32_t t14{};
     self = static_cast<uint32_t>(c.arg(0));
-    snd = static_cast<uint32_t>(c.arg(1));
-    info = (snd + 0x30u);
-    c.call(0x381B38u, 0x381BF8u, {I(self), I(info), I(snd)}); // func_00381B38
+    aix = static_cast<uint32_t>(c.arg(1));
+    play = (aix + 0x30u);
+    c.call(0x381B38u, 0x381BF8u, {I(self), I(play), I(aix)}); // cAdxTest::aixpCreate
     t1 = static_cast<int32_t>(c.v0());
-    r = t1;
-    if (r != 0)
+    error = t1;
+    if (error != 0)
     {
-        c.put8((snd + 0x1u), static_cast<uint8_t>(r));
+        c.put8((aix + 0x1u), static_cast<uint8_t>(error));
         result = 1;
         goto done;
     }
-    c.call(0x32DE88u, 0x381C14u, {I(c.u32((info + 0x20u))), I(1)}); // func_0032DE88
-    c.call(0x32DEF8u, 0x381C20u, {I(c.u32((info + 0x20u))), I(1)}); // func_0032DEF8
-    c.call(0x32DF70u, 0x381C30u, {I(c.u32((info + 0x20u))), I(1), I(1)}); // func_0032DF70
-    c.call(0x3821D8u, 0x381C3Cu, {I(self), I(snd)}); // func_003821D8
-    c.call(0x3825A8u, 0x381C48u, {I(self), I(snd)}); // func_003825A8
-    d = 0x77BF80u;
-    c.put64(d, c.s64(0x45C7F0u));
-    c.put16((d + 0x8u), c.u16(0x45C7F8u));
-    c.put8((d + 0xAu), c.u8(0x45C7FAu));
-    len = static_cast<int32_t>(c.u32((c.u32((self + 0x3Cu)) - 0x10u)));
-    if (len == 0)
+    c.call(0x32DE88u, 0x381C14u, {I(c.u32((play + 0x20u))), I(1)}); // AIXP_SetLpSw
+    c.call(0x32DEF8u, 0x381C20u, {I(c.u32((play + 0x20u))), I(1)}); // func_0032DEF8
+    c.call(0x32DF70u, 0x381C30u, {I(c.u32((play + 0x20u))), I(1), I(1)}); // func_0032DF70
+    c.call(0x3821D8u, 0x381C3Cu, {I(self), I(aix)}); // cAdxTest::aixSetVol
+    c.call(0x3825A8u, 0x381C48u, {I(self), I(aix)}); // cAdxTest::aixSetPan
+    c.copy(0x77BF80u, 0x45C7F0u, 11u);
+    self_2 = (self + 0x3Cu);
     {
-        src = 0x45C800u;
+        {
+            {
+                t4 = (c.u32(self_2) - 0x10u);
+            }
+            t3 = c.u32(t4);
+        }
+        if (t3 == 0u)
+        {
+            t2 = 0x45C800u;
+            goto end1;
+        }
+        {
+            {
+                t5 = (c.u32(self_2) - 0x10u);
+            }
+            {
+                {
+                    t7 = (c.u32(self_2) - 0x10u);
+                }
+                t6 = c.u32(t7);
+            }
+            {
+                {
+                    t9 = (t5 + 0x10u);
+                }
+                t8 = (t9 + t6);
+            }
+            c.put8(o0, 0);
+            {
+                c.put8(t8, c.s8(o0));
+            }
+        }
+        {
+            {
+                t13 = (c.u32(self_2) - 0x10u);
+            }
+            {
+                t14 = (t13 + 0x10u);
+            }
+        }
+        t2 = t14;
     }
-    else
-    {
-        c.put8((c.u32((self + 0x3Cu)) + static_cast<uint32_t>(len)), 0);
-        src = c.u32((self + 0x3Cu));
-    }
-    c.call(0x3A53A8u, 0x381CA0u, {I(d), I(src)}); // func_003A53A8
-    c.call(0x32D9B8u, 0x381CB0u, {I(c.u32((info + 0x20u))), I(0x77BF80u), I(0)}); // func_0032D9B8
-    c.put8(snd, 0u);
-    c.call(0x32E040u, 0x381CC0u, {I(c.u32((info + 0x20u))), I(0)}); // func_0032E040
+end1:;
+    c.call(0x3A53A8u, 0x381CA0u, {I(0x77BF80u), I(t2)}); // strcat
+    c.call(0x32D9B8u, 0x381CB0u, {I(c.u32((play + 0x20u))), I(0x77BF80u), I(0x0u)}); // AIXP_StartFname
+    c.put8(aix, 0u);
+    c.call(0x32E040u, 0x381CC0u, {I(c.u32((play + 0x20u))), I(0)}); // AIXP_Pause
     result = 0;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00381ce0.c
-
-// func_00381CE0
+// cAdxTest::aixpCheckEnd (func_00381CE0)
 template <class Env>
 bool f381CE0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x20u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t unused{};
-    uint32_t info{};
-    uint32_t buf{};
+    uint32_t self{};
+    uint32_t aixp{};
     int32_t t1{};
-    unused = static_cast<uint32_t>(c.arg(0));
-    info = static_cast<uint32_t>(c.arg(1));
-    if (c.u32((info + 0x20u)) == 0x0u)
+    self = static_cast<uint32_t>(c.arg(0));
+    aixp = static_cast<uint32_t>(c.arg(1));
+    if (c.u32((aixp + 0x20u)) != 0)
     {
-        goto done;
+        c.call(0x32DC58u, 0x381D04u, {I(c.u32((aixp + 0x20u)))}); // AIXP_GetStat
+        t1 = static_cast<int32_t>(c.v0());
+        if (t1 == 5)
+        {
+            c.call(0x32D6F0u, 0x381D18u, {I(c.u32((aixp + 0x20u)))}); // AIXP_Destroy
+            c.put32((aixp + 0x20u), 0x0u);
+            c.call(0x31C900u, 0x381D24u, {I(c.u32((aixp + 0x24u)))}); // MemFree
+        }
     }
-    c.call(0x32DC58u, 0x381D04u, {I(c.u32((info + 0x20u)))}); // func_0032DC58
-    t1 = static_cast<int32_t>(c.v0());
-    if (t1 != 5)
-    {
-        goto done;
-    }
-    c.call(0x32D6F0u, 0x381D18u, {I(c.u32((info + 0x20u)))}); // func_0032D6F0
-    buf = c.u32((info + 0x24u));
-    c.put32((info + 0x20u), 0x0u);
-    c.call(0x31C900u, 0x381D24u, {I(buf)}); // func_0031C900
 done:
     return c.leave();
 }
 
-// ---- src/cod/001f83e8.c
-
-// func_00381D38
+// cAdxTest::aixpRelease (func_00381D38)
 template <class Env>
 bool f381D38(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t a0{};
-    uint32_t a1{};
-    a0 = static_cast<int32_t>(c.arg(0));
-    a1 = static_cast<uint32_t>(c.arg(1));
-    if (c.s32((a1 + 0x20u)) != 0)
+    uint32_t self{};
+    uint32_t aixp{};
+    uint32_t pause{};
+    self = static_cast<uint32_t>(c.arg(0));
+    aixp = static_cast<uint32_t>(c.arg(1));
+    pause = static_cast<uint32_t>(c.arg(2));
+    if (c.u32((aixp + 0x20u)) != 0)
     {
-        c.call(0x381D60u, 0x381D54u, {}); // func_00381D60
+        c.call(0x381D60u, 0x381D54u, {I(self), I(aixp), I(pause)}); // cAdxTest::aixpDestroy
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00150608.c
-
-// func_00381D60
+// cAdxTest::aixpDestroy (func_00381D60)
 template <class Env>
 bool f381D60(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x30u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t a0{};
-    int32_t a1{};
-    int32_t a2{};
-    int32_t t{};
-    a0 = static_cast<int32_t>(c.arg(0));
-    a1 = static_cast<int32_t>(c.arg(1));
-    a2 = static_cast<int32_t>(c.arg(2));
-    c.call(0x32DB70u, 0x381D80u, {I(c.s32((static_cast<uint32_t>(a1) + 0x20u)))}); // func_0032DB70
-    if (static_cast<int32_t>(c.u8(static_cast<uint32_t>(a2))) != 0)
+    uint32_t self{};
+    uint32_t aixp{};
+    uint32_t pause{};
+    self = static_cast<uint32_t>(c.arg(0));
+    aixp = static_cast<uint32_t>(c.arg(1));
+    pause = static_cast<uint32_t>(c.arg(2));
+    c.call(0x32DB70u, 0x381D80u, {I(c.u32((aixp + 0x20u)))}); // AIXP_Stop
+    if (c.u8(pause) != 0)
     {
-        c.put8(static_cast<uint32_t>(a2), 0);
-        c.call(0x32E040u, 0x381D98u, {I(c.s32((static_cast<uint32_t>(a1) + 0x20u))), I(0)}); // func_0032E040
+        c.put8(pause, 0u);
+        c.call(0x32E040u, 0x381D98u, {I(c.u32((aixp + 0x20u))), I(0)}); // AIXP_Pause
     }
-    c.call(0x32D6F0u, 0x381DA0u, {I(c.s32((static_cast<uint32_t>(a1) + 0x20u)))}); // func_0032D6F0
-    t = c.s32((static_cast<uint32_t>(a1) + 0x24u));
-    c.put32((static_cast<uint32_t>(a1) + 0x20u), 0);
-    c.call(0x31C900u, 0x381DACu, {I(t)}); // func_0031C900
+    c.call(0x32D6F0u, 0x381DA0u, {I(c.u32((aixp + 0x20u)))}); // AIXP_Destroy
+    c.put32((aixp + 0x20u), 0x0u);
+    c.call(0x31C900u, 0x381DACu, {I(c.u32((aixp + 0x24u)))}); // MemFree
 done:
     return c.leave();
 }
 
-// ---- src/cod/00381dc0.c
-
-// func_00381DC0
+// cAdxTest::aixpPause (func_00381DC0)
 template <class Env>
 bool f381DC0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x30u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t unused{};
-    uint32_t obj{};
-    uint32_t flag{};
-    uint32_t p{};
-    int32_t r{};
+    uint32_t self{};
+    uint32_t aixp{};
+    uint32_t pause{};
+    int32_t stat{};
     int32_t t1{};
-    unused = static_cast<int32_t>(c.arg(0));
-    obj = static_cast<uint32_t>(c.arg(1));
-    flag = static_cast<uint32_t>(c.arg(2));
-    p = c.u32((obj + 0x20u));
-    if (p == 0x0u)
+    self = static_cast<uint32_t>(c.arg(0));
+    aixp = static_cast<uint32_t>(c.arg(1));
+    pause = static_cast<uint32_t>(c.arg(2));
+    if (c.u32((aixp + 0x20u)) != 0)
     {
-        goto done;
+        c.call(0x32DC58u, 0x381DE8u, {I(c.u32((aixp + 0x20u)))}); // AIXP_GetStat
+        t1 = static_cast<int32_t>(c.v0());
+        stat = t1;
+        if ((((stat != 0) && (stat != 3)) && (stat != 4)))
+        {
+            c.put8(pause, static_cast<uint8_t>(static_cast<int32_t>(c.u8(pause)) ^ 1));
+            c.call(0x32E040u, 0x381E1Cu, {I(c.u32((aixp + 0x20u))), I(static_cast<int32_t>(c.u8(pause)))}); // AIXP_Pause
+        }
     }
-    c.call(0x32DC58u, 0x381DE8u, {I(p)}); // func_0032DC58
-    t1 = static_cast<int32_t>(c.v0());
-    r = t1;
-    if (r == 0)
-    {
-        goto done;
-    }
-    if (r == 3)
-    {
-        goto done;
-    }
-    if (r == 4)
-    {
-        goto done;
-    }
-    c.put8(flag, static_cast<uint8_t>(static_cast<int32_t>(c.u8(flag)) ^ 1));
-    c.call(0x32E040u, 0x381E1Cu, {I(c.u32((obj + 0x20u))), I(static_cast<int32_t>(c.u8(flag)))}); // func_0032E040
 done:
     return c.leave();
 }
 
-// ---- src/cod/001ae630.c
-
-// func_00381E30
+// cAdxTest::aixMoveTrack (func_00381E30)
 template <class Env>
 bool f381E30(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t o{};
-    uint32_t e{};
-    uint32_t c_{};
-    o = static_cast<uint32_t>(c.arg(0));
-    e = static_cast<uint32_t>(c.arg(1));
-    c_ = (o + 0x348u);
-    o = (o + 0x318u);
-    if (c.s32((c_ + 0x8u)) <= 0)
+    uint32_t self{};
+    uint32_t menu{};
+    uint32_t aix{};
+    uint32_t play{};
+    self = static_cast<uint32_t>(c.arg(0));
+    menu = static_cast<uint32_t>(c.arg(1));
+    aix = (self + 0x318u);
+    play = (self + 0x348u);
+    if (c.s32((play + 0x8u)) > 0)
     {
-        goto done;
-    }
-    if ((c.s32((e + 0x38u)) & 4) != 0)
-    {
-        if (static_cast<int32_t>(c.u8((o + 0x2u))) == 0)
+        if ((c.u32((menu + 0x38u)) & 4u) != 0)
         {
-            c.put8((o + 0x2u), static_cast<uint8_t>(c.s32((c_ + 0x8u))));
+            if (c.u8((aix + 0x2u)) != 0)
+            {
+                c.put8((aix + 0x2u), static_cast<uint8_t>(c.u8((aix + 0x2u)) - 1));
+            }
+            else
+            {
+                c.put8((aix + 0x2u), static_cast<uint8_t>(c.s32((play + 0x8u))));
+            }
         }
-        else
+        if ((c.u32((menu + 0x38u)) & 8u) != 0)
         {
-            c.put8((o + 0x2u), static_cast<uint8_t>((sub(static_cast<int32_t>(c.u8((o + 0x2u))), 1))));
-        }
-    }
-    if ((c.s32((e + 0x38u)) & 8) != 0)
-    {
-        if (static_cast<int32_t>(c.u8((o + 0x2u))) < c.s32((c_ + 0x8u)))
-        {
-            c.put8((o + 0x2u), static_cast<uint8_t>((add(static_cast<int32_t>(c.u8((o + 0x2u))), 1))));
-        }
-        else
-        {
-            c.put8((o + 0x2u), 0u);
+            if (static_cast<int32_t>(c.u8((aix + 0x2u))) < c.s32((play + 0x8u)))
+            {
+                c.put8((aix + 0x2u), static_cast<uint8_t>(c.u8((aix + 0x2u)) + 1));
+            }
+            else
+            {
+                c.put8((aix + 0x2u), 0u);
+            }
         }
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00381ea0.c
-
-// func_00381EA0
+// cAdxTest::aixEdit (func_00381EA0)
 template <class Env>
 bool f381EA0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t pad{};
-    uint8_t state{};
+    uint32_t menu{};
     self = static_cast<uint32_t>(c.arg(0));
-    pad = static_cast<uint32_t>(c.arg(1));
-    state = static_cast<uint8_t>(c.s8((self + 0x4u)));
-    switch (static_cast<int32_t>(state))
+    menu = static_cast<uint32_t>(c.arg(1));
+    switch (static_cast<int32_t>(c.u8((self + 0x4u))))
     {
         case 0:;
-        c.call(0x381F18u, 0x381EE8u, {I(self), I(pad)}); // MixChan_stepPad
+        c.call(0x381F18u, 0x381EE8u, {I(self), I(menu)}); // cAdxTest::aixEditVol
         break;
         case 1:;
         case 2:;
-        c.call(0x3822D0u, 0x381EF8u, {I(self), I(pad), I8(static_cast<uint8_t>((sub(static_cast<int32_t>(state), 1))))}); // func_003822D0
+        c.call(0x3822D0u, 0x381EF8u, {I(self), I(menu), I8(static_cast<uint8_t>((sub(static_cast<int32_t>(c.u8((self + 0x4u))), 1))))}); // cAdxTest::aixEditPan
         break;
         case 3:;
-        c.call(0x382660u, 0x381F08u, {I(self), I(pad)}); // MenuCtl_toggleSndMute
+        c.call(0x382660u, 0x381F08u, {I(self), I(menu)}); // cAdxTest::aixEditMute
         break;
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00381f18.c
-
-// MixChan_stepPad
+// cAdxTest::aixEditVol (MixChan_stepPad)
 template <class Env>
 bool f381F18(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x30u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t mix{};
-    uint32_t pad{};
-    uint32_t c_{};
-    int16_t step{};
-    int32_t btn{};
-    int32_t t1{};
-    mix = static_cast<uint32_t>(c.arg(0));
-    pad = static_cast<uint32_t>(c.arg(1));
-    c_ = (mix + 0x318u);
-    step = 1;
-    if ((c.u32((pad + 0x2Cu)) & 2u) != 0u)
+    uint32_t self{};
+    uint32_t menu{};
+    uint32_t aix{};
+    int16_t add_{};
+    uint32_t t1{};
+    uint32_t t2{};
+    int16_t t3{};
+    uint32_t t4{};
+    uint32_t t5{};
+    self = static_cast<uint32_t>(c.arg(0));
+    menu = static_cast<uint32_t>(c.arg(1));
+    aix = (self + 0x318u);
+    add_ = 1;
+    if ((c.u32((menu + 0x2Cu)) & 2u) != 0)
     {
-        step = 10;
+        add_ = 10;
     }
-    btn = c.s32((pad + 0x38u));
-    if (btn < 0)
+    if ((c.u32((menu + 0x38u)) & 0x80000000u) != 0)
     {
-        if (static_cast<int32_t>(c.s16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0x4u))) >= (sub(static_cast<int32_t>(step), 960)))
+        if (static_cast<int32_t>(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0x4u))) >= (add((-960), static_cast<int32_t>(add_))))
         {
-            c.put16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0x4u), static_cast<int16_t>((sub(static_cast<int32_t>(c.s16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0x4u))), static_cast<int32_t>(step)))));
+            t1 = (aix + c.u8((aix + 0x2u)) * 2u);
+            c.put16((t1 + 0x4u), static_cast<int16_t>(sub(static_cast<int32_t>(c.s16((t1 + 0x4u))), static_cast<int32_t>(add_))));
         }
         else
         {
-            c.put16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0x4u), (-960));
+            c.put16(((aix + c.u8((aix + 0x2u)) * 2u) + 0x4u), (-960));
         }
-        goto L1_reidx;
-    }
-    if ((btn & 0x40000000) != 0)
-    {
-        if (static_cast<int32_t>(c.s16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0x4u))) <= sub(int32_t{0}, static_cast<int32_t>(step)))
-        {
-            c.put16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0x4u), static_cast<int16_t>((add(static_cast<int32_t>(c.s16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0x4u))), static_cast<int32_t>(step)))));
-        }
-        else
-        {
-            c.put16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0x4u), 0);
-        }
-        L1_reidx:;
-        c.call(0x3807E0u, 0x381FE0u, {I(mix), I(static_cast<int32_t>(c.s16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0x4u))))}); // func_003807E0
-        t1 = static_cast<int32_t>(c.v0());
-        c.put16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0xEu), static_cast<int16_t>(t1));
+        goto L1_vol;
     }
     else
     {
-        if ((btn & 0x8000) != 0)
+        if ((c.u32((menu + 0x38u)) & 0x40000000u) != 0)
         {
-            if (static_cast<int32_t>(c.s16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0xEu))) >= static_cast<int32_t>(step))
+            if (static_cast<int32_t>(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0x4u))) <= sub(int32_t{0}, static_cast<int32_t>(add_)))
             {
-                c.put16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0xEu), static_cast<int16_t>((sub(static_cast<int32_t>(c.s16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0xEu))), static_cast<int32_t>(step)))));
+                t2 = (aix + c.u8((aix + 0x2u)) * 2u);
+                c.put16((t2 + 0x4u), static_cast<int16_t>(add(static_cast<int32_t>(c.s16((t2 + 0x4u))), static_cast<int32_t>(add_))));
             }
             else
             {
-                c.put16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0xEu), 0);
+                c.put16(((aix + c.u8((aix + 0x2u)) * 2u) + 0x4u), 0);
             }
-            c.put16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0x4u), c.s16((0x3F2060u + static_cast<uint32_t>(c.s16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0xEu))) * 2u)));
+            L1_vol:;
+            c.call(0x3807E0u, 0x381FE0u, {I(self), I16(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0x4u)))}); // cAdxTest::volToNo
+            t3 = static_cast<int16_t>(c.v0());
+            c.put16(((aix + c.u8((aix + 0x2u)) * 2u) + 0xEu), t3);
         }
         else
         {
-            if ((btn & 0x2000) == 0)
+            if ((c.u32((menu + 0x38u)) & 0x8000u) != 0)
             {
-                goto done;
-            }
-            if (static_cast<int32_t>(c.s16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0xEu))) <= (sub(127, static_cast<int32_t>(step))))
-            {
-                c.put16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0xEu), static_cast<int16_t>((add(static_cast<int32_t>(c.s16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0xEu))), static_cast<int32_t>(step)))));
+                if (static_cast<int32_t>(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0xEu))) >= static_cast<int32_t>(add_))
+                {
+                    t4 = (aix + c.u8((aix + 0x2u)) * 2u);
+                    c.put16((t4 + 0xEu), static_cast<int16_t>(sub(static_cast<int32_t>(c.s16((t4 + 0xEu))), static_cast<int32_t>(add_))));
+                }
+                else
+                {
+                    c.put16(((aix + c.u8((aix + 0x2u)) * 2u) + 0xEu), 0);
+                }
+                c.put16(((aix + c.u8((aix + 0x2u)) * 2u) + 0x4u), c.s16((0x3F2060u + static_cast<uint32_t>(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0xEu))) * 2u)));
             }
             else
             {
-                c.put16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0xEu), 127);
+                if ((c.u32((menu + 0x38u)) & 0x2000u) != 0)
+                {
+                    if (static_cast<int32_t>(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0xEu))) <= (sub(127, static_cast<int32_t>(add_))))
+                    {
+                        t5 = (aix + c.u8((aix + 0x2u)) * 2u);
+                        c.put16((t5 + 0xEu), static_cast<int16_t>(add(static_cast<int32_t>(c.s16((t5 + 0xEu))), static_cast<int32_t>(add_))));
+                    }
+                    else
+                    {
+                        c.put16(((aix + c.u8((aix + 0x2u)) * 2u) + 0xEu), 127);
+                    }
+                    c.put16(((aix + c.u8((aix + 0x2u)) * 2u) + 0x4u), c.s16((0x3F2060u + static_cast<uint32_t>(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0xEu))) * 2u)));
+                }
+                else
+                {
+                    goto done;
+                }
             }
-            c.put16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0x4u), c.s16((0x3F2060u + static_cast<uint32_t>(c.s16(((c_ + c.u8((c_ + 0x2u)) * 2u) + 0xEu))) * 2u)));
         }
     }
-    c.call(0x3820C0u, 0x3820A8u, {I(mix), I(c_)}); // func_003820C0
+    c.call(0x3820C0u, 0x3820A8u, {I(self), I(aix)}); // cAdxTest::aixChangeVol
 done:
     return c.leave();
 }
 
-// ---- src/cod/003820c0.c
-
-// func_003820C0
+// cAdxTest::aixChangeVol (func_003820C0)
 template <class Env>
 bool f3820C0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x60u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t snd{};
-    uint32_t info{};
+    uint32_t aix{};
+    uint32_t play{};
     int32_t i{};
-    int32_t j{};
     [[maybe_unused]] uint32_t once0{};
+    int32_t i_2{};
     [[maybe_unused]] uint32_t once1{};
     self = static_cast<uint32_t>(c.arg(0));
-    snd = static_cast<uint32_t>(c.arg(1));
-    info = (snd + 0x30u);
-    if (static_cast<int32_t>(c.u8((snd + 0x2u))) == 0)
+    aix = static_cast<uint32_t>(c.arg(1));
+    play = (aix + 0x30u);
+    if (static_cast<int32_t>(c.u8((aix + 0x2u))) == 0)
     {
-        j = 0;
+        i = 0;
         once0 = 0u;
         for (;;)
         {
-            if (!(j < 4)) break;
+            if (!(i < 4)) break;
             if (once0 != 0u) c.loop();
             once0 = 1u;
             {
-                c.put16(((snd + static_cast<uint32_t>((add(1, j))) * 2u) + 0xEu), c.s16((snd + 0xEu)));
-                c.put16(((snd + static_cast<uint32_t>((add(1, j))) * 2u) + 0x4u), c.s16((snd + 0x4u)));
+                c.put16(((aix + static_cast<uint32_t>((add(i, 1))) * 2u) + 0xEu), c.s16((aix + 0xEu)));
+                c.put16(((aix + static_cast<uint32_t>((add(i, 1))) * 2u) + 0x4u), c.s16((aix + 0x4u)));
             }
-            j = add(j, 1);
+            i = add(i, 1);
         }
     }
-    if (c.u32((info + 0x20u)) == 0x0u)
+    if (c.u32((play + 0x20u)) != 0)
     {
-        goto done;
-    }
-    if (static_cast<int32_t>(c.u8((snd + 0x2u))) != 0)
-    {
-        if (static_cast<int32_t>(c.u8(((info + c.u8((snd + 0x2u))) + 0x18u))) == 0)
+        if (c.u8((aix + 0x2u)) != 0)
         {
-            c.call(0x32EC78u, 0x382158u, {I(c.u32((info + 0x20u))), I((sub(static_cast<int32_t>(c.u8((snd + 0x2u))), 1))), I(static_cast<int32_t>(c.s16(((snd + c.u8((snd + 0x2u)) * 2u) + 0x4u))))}); // AIXP_SetTrackVol
-        }
-        goto done;
-    }
-    i = 0;
-    once1 = 0u;
-    for (;;)
-    {
-        if (!(i < c.s32((info + 0x8u)))) break;
-        if (once1 != 0u) c.loop();
-        once1 = 1u;
-        {
-            if (static_cast<int32_t>(c.u8(((info + static_cast<uint32_t>((add(i, 1)))) + 0x18u))) == 0)
+            if (!(c.u8(((play + c.u8((aix + 0x2u))) + 0x18u)) != 0))
             {
-                c.call(0x32EC78u, 0x3821A0u, {I(c.u32((info + 0x20u))), I(i), I(static_cast<int32_t>(c.s16(((snd + c.u8((snd + 0x2u)) * 2u) + 0x4u))))}); // AIXP_SetTrackVol
+                c.call(0x32EC78u, 0x382158u, {I(c.u32((play + 0x20u))), I((sub(static_cast<int32_t>(c.u8((aix + 0x2u))), 1))), I(static_cast<int32_t>(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0x4u))))}); // AIXP_SetOutVol
             }
         }
-        i = add(i, 1);
+        else
+        {
+            i_2 = 0;
+            once1 = 0u;
+            for (;;)
+            {
+                if (!(i_2 < c.s32((play + 0x8u)))) break;
+                if (once1 != 0u) c.loop();
+                once1 = 1u;
+                {
+                    if (!(c.u8(((play + static_cast<uint32_t>((add(i_2, 1)))) + 0x18u)) != 0))
+                    {
+                        c.call(0x32EC78u, 0x3821A0u, {I(c.u32((play + 0x20u))), I(i_2), I(static_cast<int32_t>(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0x4u))))}); // AIXP_SetOutVol
+                    }
+                }
+                i_2 = add(i_2, 1);
+            }
+        }
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/003821d8.c
-
-// func_003821D8
+// cAdxTest::aixSetVol (func_003821D8)
 template <class Env>
 bool f3821D8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x50u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t ch{};
-    uint32_t list_{};
-    int32_t i{};
+    uint32_t aix{};
+    uint32_t play{};
     int32_t t1{};
+    int32_t i{};
     [[maybe_unused]] uint32_t once0{};
+    int32_t i_2{};
     [[maybe_unused]] uint32_t once1{};
     self = static_cast<uint32_t>(c.arg(0));
-    ch = static_cast<uint32_t>(c.arg(1));
-    list_ = (ch + 0x30u);
-    c.call(0x382850u, 0x382200u, {I(self), I(list_)}); // func_00382850
+    aix = static_cast<uint32_t>(c.arg(1));
+    play = (aix + 0x30u);
+    c.call(0x382850u, 0x382200u, {I(self), I(play)}); // cAdxTest::aixpIsMute
     t1 = static_cast<int32_t>(c.v0());
     if (t1 != 0)
     {
@@ -1546,17 +1506,17 @@ bool f3821D8(Env &env, R5900Context *ctx)
         once0 = 0u;
         for (;;)
         {
-            if (!(i < c.s32((list_ + 0x8u)))) break;
+            if (!(i < c.s32((play + 0x8u)))) break;
             if (once0 != 0u) c.loop();
             once0 = 1u;
             {
-                if (c.u8(((ch + static_cast<uint32_t>((add(i, 1)))) + 0x48u)) != 0)
+                if (c.u8(((play + static_cast<uint32_t>((add(i, 1)))) + 0x18u)) != 0)
                 {
-                    c.call(0x32EC78u, 0x382240u, {I(c.u32((list_ + 0x20u))), I(i), I((-960))}); // AIXP_SetTrackVol
+                    c.call(0x32EC78u, 0x382240u, {I(c.u32((play + 0x20u))), I(i), I((-960))}); // AIXP_SetOutVol
                 }
                 else
                 {
-                    c.call(0x32EC78u, 0x382258u, {I(c.u32((list_ + 0x20u))), I(i), I(static_cast<int32_t>(c.s16(((ch + static_cast<uint32_t>((add(i, 1))) * 2u) + 0x4u))))}); // AIXP_SetTrackVol
+                    c.call(0x32EC78u, 0x382258u, {I(c.u32((play + 0x20u))), I(i), I(static_cast<int32_t>(c.s16(((aix + static_cast<uint32_t>((add(i, 1))) * 2u) + 0x4u))))}); // AIXP_SetOutVol
                 }
             }
             i = add(i, 1);
@@ -1564,184 +1524,171 @@ bool f3821D8(Env &env, R5900Context *ctx)
     }
     else
     {
-        i = 0;
+        i_2 = 0;
         once1 = 0u;
         for (;;)
         {
-            if (!(i < c.s32((list_ + 0x8u)))) break;
+            if (!(i_2 < c.s32((play + 0x8u)))) break;
             if (once1 != 0u) c.loop();
             once1 = 1u;
             {
-                c.call(0x32EC78u, 0x38229Cu, {I(c.u32((list_ + 0x20u))), I(i), I(static_cast<int32_t>(c.s16(((ch + static_cast<uint32_t>((add(i, 1))) * 2u) + 0x4u))))}); // AIXP_SetTrackVol
+                c.call(0x32EC78u, 0x38229Cu, {I(c.u32((play + 0x20u))), I(i_2), I(static_cast<int32_t>(c.s16(((aix + static_cast<uint32_t>((add(i_2, 1))) * 2u) + 0x4u))))}); // AIXP_SetOutVol
             }
-            i = add(i, 1);
+            i_2 = add(i_2, 1);
         }
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/003822d0.c
-
-// func_003822D0
+// cAdxTest::aixEditPan (func_003822D0)
 template <class Env>
 bool f3822D0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x60u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t ctrl{};
-    uint8_t flag{};
-    uint32_t sub_{};
-    uint32_t slot{};
+    uint32_t menu{};
+    uint8_t ch{};
+    uint32_t aix{};
+    uint32_t pan{};
     self = static_cast<uint32_t>(c.arg(0));
-    ctrl = static_cast<uint32_t>(c.arg(1));
-    flag = static_cast<uint8_t>(c.arg(2));
-    sub_ = (self + 0x318u);
-    if (static_cast<int32_t>(flag) != 0)
+    menu = static_cast<uint32_t>(c.arg(1));
+    ch = static_cast<uint8_t>(c.arg(2));
+    aix = (self + 0x318u);
+    if (ch != 0)
     {
-        slot = (sub_ + static_cast<uint32_t>((add((mul(static_cast<int32_t>(c.u8((sub_ + 0x2u))), 2)), 34))));
+        pan = ((aix + c.u8((aix + 0x2u)) * 2u) + 0x22u);
     }
     else
     {
-        slot = (sub_ + static_cast<uint32_t>((add((mul(static_cast<int32_t>(c.u8((sub_ + 0x2u))), 2)), 24))));
+        pan = ((aix + c.u8((aix + 0x2u)) * 2u) + 0x18u);
     }
-    if ((c.s32((ctrl + 0x38u)) & 0x8000) != 0)
+    if ((c.u32((menu + 0x38u)) & 0x8000u) != 0)
     {
-        if (static_cast<int32_t>(c.s16(slot)) == (-128))
+        if (static_cast<int32_t>(c.s16(pan)) == (-128))
         {
-            c.put16(slot, 15);
+            c.put16(pan, 15);
         }
         else
         {
-            if (static_cast<int32_t>(c.s16(slot)) >= (-14))
+            if (static_cast<int32_t>(c.s16(pan)) > (-15))
             {
-                c.put16(slot, static_cast<int16_t>((sub(static_cast<int32_t>(c.s16(slot)), 1))));
+                c.put16(pan, static_cast<int16_t>(c.s16(pan) - 1));
             }
             else
             {
-                c.put16(slot, (-128));
+                c.put16(pan, (-128));
             }
         }
-        c.call(0x3823E0u, 0x38236Cu, {I(self), I(sub_), I8(flag)}); // func_003823E0
+        c.call(0x3823E0u, 0x38236Cu, {I(self), I(aix), I8(ch)}); // cAdxTest::aixChangePan
     }
-    if ((c.s32((ctrl + 0x38u)) & 0x2000) != 0)
+    if ((c.u32((menu + 0x38u)) & 0x2000u) != 0)
     {
-        if (static_cast<int32_t>(c.s16(slot)) == (-128))
+        if (static_cast<int32_t>(c.s16(pan)) == (-128))
         {
-            c.put16(slot, (-15));
+            c.put16(pan, (-15));
         }
         else
         {
-            if (static_cast<int32_t>(c.s16(slot)) < 15)
+            if (static_cast<int32_t>(c.s16(pan)) < 15)
             {
-                c.put16(slot, static_cast<int16_t>((add(static_cast<int32_t>(c.s16(slot)), 1))));
+                c.put16(pan, static_cast<int16_t>(c.s16(pan) + 1));
             }
             else
             {
-                c.put16(slot, (-128));
+                c.put16(pan, (-128));
             }
         }
-        c.call(0x3823E0u, 0x3823BCu, {I(self), I(sub_), I8(flag)}); // func_003823E0
+        c.call(0x3823E0u, 0x3823BCu, {I(self), I(aix), I8(ch)}); // cAdxTest::aixChangePan
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/002bd078.c
-
-// func_003823E0
+// cAdxTest::aixChangePan (func_003823E0)
 template <class Env>
 bool f3823E0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x60u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    uint32_t p{};
-    uint8_t flag{};
-    uint32_t q_{};
-    uint32_t r{};
-    uint32_t e{};
-    uint32_t c_{};
-    uint32_t h{};
-    uint32_t t{};
-    int32_t mode{};
+    uint32_t self{};
+    uint32_t aix{};
+    uint8_t ch{};
+    uint32_t play{};
+    uint32_t pan{};
+    uint32_t select{};
+    int32_t no{};
     int32_t i{};
-    int32_t j{};
     [[maybe_unused]] uint32_t once0{};
     int32_t t1{};
-    int32_t t2{};
-    int32_t t3{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    p = static_cast<uint32_t>(c.arg(1));
-    flag = static_cast<uint8_t>(c.arg(2));
-    c_ = (p + 0x30u);
-    if (static_cast<int32_t>(flag) != 0)
+    uint32_t t2{};
+    int32_t i_2{};
+    [[maybe_unused]] uint32_t once1{};
+    uint32_t t3{};
+    self = static_cast<uint32_t>(c.arg(0));
+    aix = static_cast<uint32_t>(c.arg(1));
+    ch = static_cast<uint8_t>(c.arg(2));
+    play = (aix + 0x30u);
+    if (ch != 0)
     {
-        q_ = (p + 0x22u);
-        mode = 1;
-        e = (p + static_cast<uint32_t>((add((mul(static_cast<int32_t>(c.u8((p + 0x2u))), 2)), 34))));
+        pan = (aix + 0x22u);
+        select = ((aix + c.u8((aix + 0x2u)) * 2u) + 0x22u);
+        no = 1;
     }
     else
     {
-        q_ = (p + 0x18u);
-        mode = 0;
-        e = (p + static_cast<uint32_t>((add((mul(static_cast<int32_t>(c.u8((p + 0x2u))), 2)), 24))));
+        pan = (aix + 0x18u);
+        select = ((aix + c.u8((aix + 0x2u)) * 2u) + 0x18u);
+        no = 0;
     }
-    if (static_cast<int32_t>(c.u8((p + 0x2u))) == 0)
+    if (static_cast<int32_t>(c.u8((aix + 0x2u))) == 0)
     {
-        r = (q_ + 0x2u);
-        j = 3;
+        i = 0;
         once0 = 0u;
         for (;;)
         {
-            if (!(j >= 0)) break;
+            if (!(i < 4)) break;
             if (once0 != 0u) c.loop();
             once0 = 1u;
             {
-                c.put16(r, c.u16(q_));
-                r = r + 2u;
+                c.put16((pan + static_cast<uint32_t>((add(i, 1))) * 2u), c.s16(pan));
             }
-            j = sub(j, 1);
+            i = add(i, 1);
         }
     }
     else
     {
-        c.call(0x382520u, 0x382478u, {I(a0), I(p)}); // func_00382520
+        c.call(0x382520u, 0x382478u, {I(self), I(aix), I8(ch)}); // cAdxTest::aixIsSamePan
         t1 = static_cast<int32_t>(c.v0());
         if (t1 != 0)
         {
-            c.put16(q_, c.u16(e));
+            c.put16(pan, c.s16(select));
         }
     }
-    h = c.u32((c_ + 0x20u));
-    if (h != 0x0u)
+    if (c.u32((play + 0x20u)) != 0)
     {
-        if (static_cast<int32_t>(c.u8((p + 0x2u))) != 0)
+        if (c.u8((aix + 0x2u)) != 0)
         {
-            c.call(0x32DCD0u, 0x3824A8u, {I(h), I((sub(static_cast<int32_t>(c.u8((p + 0x2u))), 1)))}); // func_0032DCD0
-            t2 = static_cast<int32_t>(c.v0());
-            t = static_cast<uint32_t>(t2);
-            c.call(0x32A6D0u, 0x3824B8u, {I(t), I(mode), I16(static_cast<int16_t>(c.u16(e)))}); // func_0032A6D0
+            c.call(0x32DCD0u, 0x3824A8u, {I(c.u32((play + 0x20u))), I((sub(static_cast<int32_t>(c.u8((aix + 0x2u))), 1)))}); // AIXP_GetAdxt
+            t2 = static_cast<uint32_t>(c.v0());
+            c.call(0x32A6D0u, 0x3824B8u, {I(t2), I(no), I(static_cast<int32_t>(c.s16(select)))}); // ADXT_SetOutPan
         }
         else
         {
-            if (c.s32((c_ + 0x8u)) > 0)
+            i_2 = 0;
+            once1 = 0u;
+            for (;;)
             {
-                i = 0;
-                for (;;)
+                if (!(i_2 < c.s32((play + 0x8u)))) break;
+                if (once1 != 0u) c.loop();
+                once1 = 1u;
                 {
-                    {
-                        c.call(0x32DCD0u, 0x3824DCu, {I(c.u32((c_ + 0x20u))), I(i)}); // func_0032DCD0
-                        t3 = static_cast<int32_t>(c.v0());
-                        t = static_cast<uint32_t>(t3);
-                        i = add(i, 1);
-                        c.call(0x32A6D0u, 0x3824F0u, {I(t), I(mode), I16(static_cast<int16_t>(c.u16((q_ + 0x2u))))}); // func_0032A6D0
-                        q_ = q_ + 2u;
-                    }
-                    if (!(i < c.s32((c_ + 0x8u)))) break;
-                    c.loop();
+                    c.call(0x32DCD0u, 0x3824DCu, {I(c.u32((play + 0x20u))), I(i_2)}); // AIXP_GetAdxt
+                    t3 = static_cast<uint32_t>(c.v0());
+                    c.call(0x32A6D0u, 0x3824F0u, {I(t3), I(no), I(static_cast<int32_t>(c.s16((pan + static_cast<uint32_t>((add(i_2, 1))) * 2u))))}); // ADXT_SetOutPan
                 }
+                i_2 = add(i_2, 1);
             }
         }
     }
@@ -1749,46 +1696,44 @@ done:
     return c.leave();
 }
 
-// ---- src/cod/00382520.c
-
-// func_00382520
+// cAdxTest::aixIsSamePan (func_00382520)
 template <class Env>
 bool f382520(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t ctx_{};
-    uint32_t mix{};
-    uint8_t right{};
-    uint32_t trk{};
-    uint32_t vol{};
-    uint32_t sel{};
+    uint32_t self{};
+    uint32_t aix{};
+    uint8_t ch{};
+    uint32_t play{};
+    uint32_t pan{};
+    uint32_t select{};
     int32_t i{};
     [[maybe_unused]] uint32_t once0{};
     int32_t result{};
-    ctx_ = static_cast<uint32_t>(c.arg(0));
-    mix = static_cast<uint32_t>(c.arg(1));
-    right = static_cast<uint8_t>(c.arg(2));
-    trk = (mix + 0x30u);
-    if (right != 0)
+    self = static_cast<uint32_t>(c.arg(0));
+    aix = static_cast<uint32_t>(c.arg(1));
+    ch = static_cast<uint8_t>(c.arg(2));
+    play = (aix + 0x30u);
+    if (ch != 0)
     {
-        vol = (mix + 0x22u);
-        sel = ((mix + c.u8((mix + 0x2u)) * 2u) + 0x22u);
+        pan = (aix + 0x22u);
+        select = ((aix + c.u8((aix + 0x2u)) * 2u) + 0x22u);
     }
     else
     {
-        vol = (mix + 0x18u);
-        sel = ((mix + c.u8((mix + 0x2u)) * 2u) + 0x18u);
+        pan = (aix + 0x18u);
+        select = ((aix + c.u8((aix + 0x2u)) * 2u) + 0x18u);
     }
     i = 0;
     once0 = 0u;
     for (;;)
     {
-        if (!(i < c.s32((trk + 0x8u)))) break;
+        if (!(i < c.s32((play + 0x8u)))) break;
         if (once0 != 0u) c.loop();
         once0 = 1u;
         {
-            if (((i != (sub(static_cast<int32_t>(c.u8((mix + 0x2u))), 1))) && (static_cast<int32_t>(c.s16((vol + static_cast<uint32_t>((add(i, 1))) * 2u))) != static_cast<int32_t>(c.s16(sel)))))
+            if (((i != (sub(static_cast<int32_t>(c.u8((aix + 0x2u))), 1))) && (static_cast<int32_t>(c.s16((pan + static_cast<uint32_t>((add(i, 1))) * 2u))) != static_cast<int32_t>(c.s16(select)))))
             {
                 result = 0;
                 c.loop();
@@ -1798,44 +1743,40 @@ bool f382520(Env &env, R5900Context *ctx)
         i = add(i, 1);
     }
     result = 1;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/003825a8.c
-
-// func_003825A8
+// cAdxTest::aixSetPan (func_003825A8)
 template <class Env>
 bool f3825A8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x70u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t unused{};
-    uint32_t v{};
-    uint32_t trk{};
-    uint32_t adxt{};
+    uint32_t self{};
+    uint32_t aix{};
+    uint32_t play{};
     int32_t i{};
     [[maybe_unused]] uint32_t once0{};
+    uint32_t adxt{};
     uint32_t t1{};
-    unused = static_cast<uint32_t>(c.arg(0));
-    v = static_cast<uint32_t>(c.arg(1));
-    trk = (v + 0x30u);
+    self = static_cast<uint32_t>(c.arg(0));
+    aix = static_cast<uint32_t>(c.arg(1));
+    play = (aix + 0x30u);
     i = 0;
     once0 = 0u;
     for (;;)
     {
-        if (!(i < c.s32((trk + 0x8u)))) break;
+        if (!(i < c.s32((play + 0x8u)))) break;
         if (once0 != 0u) c.loop();
         once0 = 1u;
         {
-            c.call(0x32DCD0u, 0x3825F8u, {I(c.u32((trk + 0x20u))), I(i)}); // func_0032DCD0
+            c.call(0x32DCD0u, 0x3825F8u, {I(c.u32((play + 0x20u))), I(i)}); // AIXP_GetAdxt
             t1 = static_cast<uint32_t>(c.v0());
             adxt = t1;
-            c.call(0x32A6D0u, 0x382614u, {I(adxt), I(0), I(static_cast<int32_t>(c.s16(((v + static_cast<uint32_t>((add(i, 1))) * 2u) + 0x18u))))}); // func_0032A6D0
-            c.call(0x32A6D0u, 0x382628u, {I(adxt), I(1), I(static_cast<int32_t>(c.s16(((v + static_cast<uint32_t>((add(i, 1))) * 2u) + 0x22u))))}); // func_0032A6D0
+            c.call(0x32A6D0u, 0x382614u, {I(adxt), I(0), I(static_cast<int32_t>(c.s16(((aix + static_cast<uint32_t>((add(i, 1))) * 2u) + 0x18u))))}); // ADXT_SetOutPan
+            c.call(0x32A6D0u, 0x382628u, {I(adxt), I(1), I(static_cast<int32_t>(c.s16(((aix + static_cast<uint32_t>((add(i, 1))) * 2u) + 0x22u))))}); // ADXT_SetOutPan
         }
         i = add(i, 1);
     }
@@ -1843,180 +1784,167 @@ done:
     return c.leave();
 }
 
-// ---- src/cod/00382660.c
-
-// MenuCtl_toggleSndMute
+// cAdxTest::aixEditMute (MenuCtl_toggleSndMute)
 template <class Env>
 bool f382660(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x40u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t pad{};
-    uint32_t snd{};
-    uint32_t info{};
+    uint32_t menu{};
+    uint32_t aix{};
+    uint32_t play{};
     uint32_t t1{};
-    int32_t j{};
+    int32_t i{};
     [[maybe_unused]] uint32_t once0{};
     int32_t t2{};
-    int32_t i{};
+    int32_t i_2{};
     [[maybe_unused]] uint32_t once1{};
-    int32_t k{};
+    int32_t i_3{};
     [[maybe_unused]] uint32_t once2{};
     self = static_cast<uint32_t>(c.arg(0));
-    pad = static_cast<uint32_t>(c.arg(1));
-    snd = (self + 0x318u);
-    info = (self + 0x348u);
-    if ((c.s32((pad + 0x34u)) & 0xA000) == 0)
+    menu = static_cast<uint32_t>(c.arg(1));
+    aix = (self + 0x318u);
+    play = (self + 0x348u);
+    if ((c.u32((menu + 0x34u)) & 0xA000u) != 0)
     {
-        goto done;
-    }
-    t1 = (info + c.u8((snd + 0x2u)));
-    c.put8((t1 + 0x18u), static_cast<uint8_t>(static_cast<int32_t>(c.u8((t1 + 0x18u))) ^ 1));
-    if (static_cast<int32_t>(c.u8((snd + 0x2u))) == 0)
-    {
-        j = 0;
-        once0 = 0u;
-        for (;;)
+        t1 = (play + c.u8((aix + 0x2u)));
+        c.put8((t1 + 0x18u), static_cast<uint8_t>(static_cast<int32_t>(c.u8((t1 + 0x18u))) ^ 1));
+        if (static_cast<int32_t>(c.u8((aix + 0x2u))) == 0)
         {
-            if (!(j < 4)) break;
-            if (once0 != 0u) c.loop();
-            once0 = 1u;
+            i = 0;
+            once0 = 0u;
+            for (;;)
             {
-                c.put8(((self + static_cast<uint32_t>((add(1, j)))) + 0x360u), c.u8(((info + c.u8((snd + 0x2u))) + 0x18u)));
+                if (!(i < 4)) break;
+                if (once0 != 0u) c.loop();
+                once0 = 1u;
+                {
+                    c.put8(((play + static_cast<uint32_t>((add(i, 1)))) + 0x18u), c.u8(((play + c.u8((aix + 0x2u))) + 0x18u)));
+                }
+                i = add(i, 1);
             }
-            j = add(j, 1);
-        }
-    }
-    else
-    {
-        c.call(0x3827F0u, 0x3826F0u, {I(self), I(snd)}); // func_003827F0
-        t2 = static_cast<int32_t>(c.v0());
-        if (t2 != 0)
-        {
-            c.put8((info + 0x18u), c.u8(((info + c.u8((snd + 0x2u))) + 0x18u)));
-        }
-    }
-    if (c.u32((info + 0x20u)) == 0x0u)
-    {
-        goto done;
-    }
-    if (static_cast<int32_t>(c.u8((snd + 0x2u))) != 0)
-    {
-        if (c.u8(((info + c.u8((snd + 0x2u))) + 0x18u)) != 0)
-        {
-            c.call(0x32EC78u, 0x38273Cu, {I(c.u32((info + 0x20u))), I((sub(static_cast<int32_t>(c.u8((snd + 0x2u))), 1))), I((-960))}); // AIXP_SetTrackVol
         }
         else
         {
-            c.call(0x32EC78u, 0x382754u, {I(c.u32((info + 0x20u))), I((sub(static_cast<int32_t>(c.u8((snd + 0x2u))), 1))), I(static_cast<int32_t>(c.s16(((snd + c.u8((snd + 0x2u)) * 2u) + 0x4u))))}); // AIXP_SetTrackVol
-        }
-        goto done;
-    }
-    if (c.u8(((info + c.u8((snd + 0x2u))) + 0x18u)) != 0)
-    {
-        i = 0;
-        once1 = 0u;
-        for (;;)
-        {
-            if (!(i < c.s32((info + 0x8u)))) break;
-            if (once1 != 0u) c.loop();
-            once1 = 1u;
+            c.call(0x3827F0u, 0x3826F0u, {I(self), I(aix)}); // cAdxTest::aixIsSameMute
+            t2 = static_cast<int32_t>(c.v0());
+            if (t2 != 0)
             {
-                c.call(0x32EC78u, 0x382788u, {I(c.u32((info + 0x20u))), I(i), I((-960))}); // AIXP_SetTrackVol
+                c.put8((play + 0x18u), c.u8(((play + c.u8((aix + 0x2u))) + 0x18u)));
             }
-            i = add(i, 1);
         }
-    }
-    else
-    {
-        k = 0;
-        once2 = 0u;
-        for (;;)
+        if (c.u32((play + 0x20u)) != 0)
         {
-            if (!(k < c.s32((info + 0x8u)))) break;
-            if (once2 != 0u) c.loop();
-            once2 = 1u;
+            if (c.u8((aix + 0x2u)) != 0)
             {
-                c.call(0x32EC78u, 0x3827C4u, {I(c.u32((info + 0x20u))), I(k), I(static_cast<int32_t>(c.s16(((snd + static_cast<uint32_t>((add(k, 1))) * 2u) + 0x4u))))}); // AIXP_SetTrackVol
+                if (c.u8(((play + c.u8((aix + 0x2u))) + 0x18u)) != 0)
+                {
+                    c.call(0x32EC78u, 0x38273Cu, {I(c.u32((play + 0x20u))), I((sub(static_cast<int32_t>(c.u8((aix + 0x2u))), 1))), I((-960))}); // AIXP_SetOutVol
+                }
+                else
+                {
+                    c.call(0x32EC78u, 0x382754u, {I(c.u32((play + 0x20u))), I((sub(static_cast<int32_t>(c.u8((aix + 0x2u))), 1))), I(static_cast<int32_t>(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0x4u))))}); // AIXP_SetOutVol
+                }
             }
-            k = add(k, 1);
+            else
+            {
+                if (c.u8(((play + c.u8((aix + 0x2u))) + 0x18u)) != 0)
+                {
+                    i_2 = 0;
+                    once1 = 0u;
+                    for (;;)
+                    {
+                        if (!(i_2 < c.s32((play + 0x8u)))) break;
+                        if (once1 != 0u) c.loop();
+                        once1 = 1u;
+                        {
+                            c.call(0x32EC78u, 0x382788u, {I(c.u32((play + 0x20u))), I(i_2), I((-960))}); // AIXP_SetOutVol
+                        }
+                        i_2 = add(i_2, 1);
+                    }
+                }
+                else
+                {
+                    i_3 = 0;
+                    once2 = 0u;
+                    for (;;)
+                    {
+                        if (!(i_3 < c.s32((play + 0x8u)))) break;
+                        if (once2 != 0u) c.loop();
+                        once2 = 1u;
+                        {
+                            c.call(0x32EC78u, 0x3827C4u, {I(c.u32((play + 0x20u))), I(i_3), I(static_cast<int32_t>(c.s16(((aix + static_cast<uint32_t>((add(i_3, 1))) * 2u) + 0x4u))))}); // AIXP_SetOutVol
+                        }
+                        i_3 = add(i_3, 1);
+                    }
+                }
+            }
         }
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/003827f0.c
-
-// func_003827F0
+// cAdxTest::aixIsSameMute (func_003827F0)
 template <class Env>
 bool f3827F0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t snd{};
-    uint32_t info{};
+    uint32_t aix{};
+    uint32_t play{};
     int32_t i{};
     [[maybe_unused]] uint32_t once0{};
     int32_t result{};
     self = static_cast<uint32_t>(c.arg(0));
-    snd = static_cast<uint32_t>(c.arg(1));
-    info = (snd + 0x30u);
+    aix = static_cast<uint32_t>(c.arg(1));
+    play = (aix + 0x30u);
     i = 0;
     once0 = 0u;
     for (;;)
     {
-        if (!(i < c.s32((info + 0x8u)))) break;
+        if (!(i < c.s32((play + 0x8u)))) break;
         if (once0 != 0u) c.loop();
         once0 = 1u;
         {
-            if (i == (sub(static_cast<int32_t>(c.u8((snd + 0x2u))), 1)))
-            {
-                goto cont1;
-            }
-            if (static_cast<int32_t>(c.u8(((info + static_cast<uint32_t>((add(i, 1)))) + 0x18u))) != static_cast<int32_t>(c.u8(((info + c.u8((snd + 0x2u))) + 0x18u))))
+            if (((i != (sub(static_cast<int32_t>(c.u8((aix + 0x2u))), 1))) && (static_cast<int32_t>(c.u8(((play + static_cast<uint32_t>((add(i, 1)))) + 0x18u))) != static_cast<int32_t>(c.u8(((play + c.u8((aix + 0x2u))) + 0x18u))))))
             {
                 result = 0;
                 goto done;
             }
         }
-        cont1:;
         i = add(i, 1);
     }
     result = 1;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00382850.c
-
-// func_00382850
+// cAdxTest::aixpIsMute (func_00382850)
 template <class Env>
 bool f382850(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t list_{};
+    uint32_t aixp{};
     int32_t i{};
     [[maybe_unused]] uint32_t once0{};
     int32_t result{};
     self = static_cast<uint32_t>(c.arg(0));
-    list_ = static_cast<uint32_t>(c.arg(1));
+    aixp = static_cast<uint32_t>(c.arg(1));
     i = 0;
     once0 = 0u;
     for (;;)
     {
-        if (!(i < c.s32((list_ + 0x8u)))) break;
+        if (!(i < c.s32((aixp + 0x8u)))) break;
         if (once0 != 0u) c.loop();
         once0 = 1u;
         {
-            if (c.u8(((list_ + static_cast<uint32_t>((add(i, 1)))) + 0x18u)) != 0)
+            if (c.u8(((aixp + static_cast<uint32_t>((add(i, 1)))) + 0x18u)) != 0)
             {
                 result = 1;
                 goto done;
@@ -2025,60 +1953,104 @@ bool f382850(Env &env, R5900Context *ctx)
         i = add(i, 1);
     }
     result = 0;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00382898.c
-
-// func_00382898
+// cAdxTest::aixDisp (func_00382898)
 template <class Env>
 bool f382898(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x80u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // a temporary
+    [[maybe_unused]] const uint32_t o1 = sp + 0x0u; // hour
+    [[maybe_unused]] const uint32_t o2 = sp + 0x4u; // min
+    [[maybe_unused]] const uint32_t o3 = sp + 0x8u; // sec
+    [[maybe_unused]] const uint32_t o4 = sp + 0xCu; // csec
     uint32_t self{};
-    uint32_t snd{};
-    uint32_t info{};
+    uint32_t aix{};
+    uint32_t play{};
     int32_t color{};
-    uint32_t s{};
+    uint32_t self_2{};
     uint32_t t1{};
-    int32_t len{};
+    uint32_t t2{};
+    uint32_t t3{};
+    uint32_t t4{};
+    uint32_t t5{};
+    uint32_t t6{};
+    uint32_t t7{};
+    uint32_t t8{};
+    int8_t t9{};
+    int8_t t10{};
+    uint32_t t11{};
+    uint32_t t12{};
+    uint32_t t13{};
     self = static_cast<uint32_t>(c.arg(0));
-    snd = (self + 0x318u);
-    info = (self + 0x348u);
-    c.call(0x2E0DE8u, 0x3828DCu, {I16(17), I16(3), I(13), I(0x45C808u)}); // func_002E0DE8
-    s = (self + 0x3Cu);
+    aix = (self + 0x318u);
+    play = (self + 0x348u);
+    c.call(0x2E0DE8u, 0x3828DCu, {I16(17), I16(3), I(13), I(0x45C808u)}); // DebugPrintf
+    self_2 = (self + 0x3Cu);
     {
-        len = static_cast<int32_t>(c.u32((c.u32(s) - 0x10u)));
-        if (len == 0)
+        {
+            {
+                t3 = (c.u32(self_2) - 0x10u);
+            }
+            t2 = c.u32(t3);
+        }
+        if (t2 == 0u)
         {
             t1 = 0x45C800u;
             goto end1;
         }
-        c.put8((c.u32(s) + static_cast<uint32_t>(len)), 0);
-        t1 = c.u32(s);
-        goto end1;
+        {
+            {
+                t4 = (c.u32(self_2) - 0x10u);
+            }
+            {
+                {
+                    t6 = (c.u32(self_2) - 0x10u);
+                }
+                t5 = c.u32(t6);
+            }
+            {
+                {
+                    t8 = (t4 + 0x10u);
+                }
+                t7 = (t8 + t5);
+            }
+            c.put8(o0, 0);
+            {
+                c.put8(t7, c.s8(o0));
+            }
+        }
+        {
+            {
+                t12 = (c.u32(self_2) - 0x10u);
+            }
+            {
+                t13 = (t12 + 0x10u);
+            }
+        }
+        t1 = t13;
     }
 end1:;
-    c.call(0x2E0DE8u, 0x382918u, {I16(3), I16(5), I(8), I(0x45C820u), I(t1)}); // func_002E0DE8
-    switch (c.s32((snd + 0x2Cu)))
+    c.call(0x2E0DE8u, 0x382918u, {I16(3), I16(5), I(8), I(0x45C820u), I(t1)}); // DebugPrintf
+    switch (c.s32((aix + 0x2Cu)))
     {
         case (-1):;
-        if (static_cast<int32_t>(c.u8((snd + 0x1u))) != 0)
+        if (c.u8((aix + 0x1u)) != 0)
         {
-            if (static_cast<int32_t>(c.u8((snd + 0x1u))) == 1)
+            if (static_cast<int32_t>(c.u8((aix + 0x1u))) == 1)
             {
-                c.call(0x2E0DE8u, 0x382984u, {I16(15), I16(22), I(14), I(0x45C830u)}); // func_002E0DE8
+                c.call(0x2E0DE8u, 0x382984u, {I16(15), I16(22), I(14), I(0x45C830u)}); // DebugPrintf
             }
             else
             {
-                c.call(0x2E0DE8u, 0x3829A0u, {I16(15), I16(22), I(14), I(0x45C850u)}); // func_002E0DE8
+                c.call(0x2E0DE8u, 0x3829A0u, {I16(15), I16(22), I(14), I(0x45C850u)}); // DebugPrintf
             }
-            c.call(0x2E0DE8u, 0x3829B8u, {I16(19), I16(23), I(8), I(0x45C870u)}); // func_002E0DE8
+            c.call(0x2E0DE8u, 0x3829B8u, {I16(19), I16(23), I(8), I(0x45C870u)}); // DebugPrintf
         }
         case 0:;
         case 3:;
@@ -2091,289 +2063,271 @@ end1:;
         color = 13;
         break;
     }
-    c.call(0x2E0DE8u, 0x3829DCu, {I16(3), I16(7), I(8), I(0x45C888u)}); // func_002E0DE8
-    if (c.s32((snd + 0x2Cu)) >= 0)
+    c.call(0x2E0DE8u, 0x3829DCu, {I16(3), I16(7), I(8), I(0x45C888u)}); // DebugPrintf
+    if (c.s32((aix + 0x2Cu)) >= 0)
     {
-        c.call(0x2E0DE8u, 0x382A10u, {I16(12), I16(7), I(color), I(0x45C898u), I(c.u32((0x3F2858u + static_cast<uint32_t>(c.s32((snd + 0x2Cu))) * 4u)))}); // func_002E0DE8
+        c.call(0x2E0DE8u, 0x382A10u, {I16(12), I16(7), I(color), I(0x45C898u), I(c.u32((0x3F2858u + static_cast<uint32_t>(c.s32((aix + 0x2Cu))) * 4u)))}); // DebugPrintf
     }
     else
     {
-        c.call(0x2E0DE8u, 0x382A30u, {I16(12), I16(7), I(color), I(0x45C8A0u)}); // func_002E0DE8
+        c.call(0x2E0DE8u, 0x382A30u, {I16(12), I16(7), I(color), I(0x45C8A0u)}); // DebugPrintf
     }
-    c.call(0x2E0DE8u, 0x382A58u, {I16(20), I16(7), I(14), I(c.u32((0x3F2840u + c.u8(snd) * 4u)))}); // func_002E0DE8
-    c.call(0x380720u, 0x382A84u, {I(self), I(c.s32((info + 0x4u))), I(c.s32(info)), I(sp), I((sp + 0x4u)), I((sp + 0x8u)), I((sp + 0xCu))}); // func_00380720
-    c.call(0x2E0DE8u, 0x382AACu, {I16(3), I16(9), I(8), I(0x45C8A8u), I(c.s32(sp)), I(c.s32((sp + 0x4u))), I(c.s32((sp + 0x8u))), I(c.s32((sp + 0xCu)))}); // func_002E0DE8
-    c.call(0x380720u, 0x382ACCu, {I(self), I(c.s32((info + 0x4u))), I(c.s32((info + 0x14u))), I(sp), I((sp + 0x4u)), I((sp + 0x8u)), I((sp + 0xCu))}); // func_00380720
-    c.call(0x2E0DE8u, 0x382AF4u, {I16(3), I16(10), I(8), I(0x45C8C8u), I(c.s32(sp)), I(c.s32((sp + 0x4u))), I(c.s32((sp + 0x8u))), I(c.s32((sp + 0xCu)))}); // func_002E0DE8
-    c.call(0x2E0DE8u, 0x382B10u, {I16(32), I16(7), I(8), I(0x45C8E8u), I(c.s32((info + 0x4u)))}); // func_002E0DE8
-    c.call(0x2E0DE8u, 0x382B2Cu, {I16(32), I16(8), I(8), I(0x45C8F8u), I(c.s32((info + 0x8u)))}); // func_002E0DE8
-    c.call(0x2E0DE8u, 0x382B48u, {I16(32), I16(9), I(8), I(0x45C908u), I(c.s32((info + 0xCu)))}); // func_002E0DE8
-    c.call(0x2E0DE8u, 0x382B64u, {I16(32), I16(10), I(8), I(0x45C918u), I(c.s32((info + 0x10u)))}); // func_002E0DE8
-    c.call(0x2E0DE8u, 0x382B7Cu, {I16(3), I16(13), I(13), I(0x45C928u)}); // func_002E0DE8
-    if (static_cast<int32_t>(c.u8((snd + 0x2u))) == 0)
+    c.call(0x2E0DE8u, 0x382A58u, {I16(20), I16(7), I(14), I(c.u32((0x3F2840u + c.u8(aix) * 4u)))}); // DebugPrintf
+    c.unset(o1, 0x4u);
+    c.unset(o2, 0x4u);
+    c.unset(o3, 0x4u);
+    c.unset(o4, 0x4u);
+    c.call(0x380720u, 0x382A84u, {I(self), I(c.s32((play + 0x4u))), I(c.s32(play)), I(o1), I(o2), I(o3), I(o4)}); // cAdxTest::smplToTime
+    c.call(0x2E0DE8u, 0x382AACu, {I16(3), I16(9), I(8), I(0x45C8A8u), I(c.s32(o1)), I(c.s32(o2)), I(c.s32(o3)), I(c.s32(o4))}); // DebugPrintf
+    c.call(0x380720u, 0x382ACCu, {I(self), I(c.s32((play + 0x4u))), I(c.s32((play + 0x14u))), I(o1), I(o2), I(o3), I(o4)}); // cAdxTest::smplToTime
+    c.call(0x2E0DE8u, 0x382AF4u, {I16(3), I16(10), I(8), I(0x45C8C8u), I(c.s32(o1)), I(c.s32(o2)), I(c.s32(o3)), I(c.s32(o4))}); // DebugPrintf
+    c.call(0x2E0DE8u, 0x382B10u, {I16(32), I16(7), I(8), I(0x45C8E8u), I(c.s32((play + 0x4u)))}); // DebugPrintf
+    c.call(0x2E0DE8u, 0x382B2Cu, {I16(32), I16(8), I(8), I(0x45C8F8u), I(c.s32((play + 0x8u)))}); // DebugPrintf
+    c.call(0x2E0DE8u, 0x382B48u, {I16(32), I16(9), I(8), I(0x45C908u), I(c.s32((play + 0xCu)))}); // DebugPrintf
+    c.call(0x2E0DE8u, 0x382B64u, {I16(32), I16(10), I(8), I(0x45C918u), I(c.s32((play + 0x10u)))}); // DebugPrintf
+    c.call(0x2E0DE8u, 0x382B7Cu, {I16(3), I16(13), I(13), I(0x45C928u)}); // DebugPrintf
+    if (static_cast<int32_t>(c.u8((aix + 0x2u))) == 0)
     {
-        c.call(0x2E0DE8u, 0x382BB4u, {I16(3), I16(15), I(8), I(0x45C948u), I(static_cast<int32_t>(c.s16(((snd + c.u8((snd + 0x2u)) * 2u) + 0x4u)))), I(static_cast<int32_t>(c.s16(((snd + c.u8((snd + 0x2u)) * 2u) + 0xEu))))}); // func_002E0DE8
-        c.call(0x2E0DE8u, 0x382BDCu, {I16(3), I16(16), I(8), I(0x45C960u), I(static_cast<int32_t>(c.s16(((snd + c.u8((snd + 0x2u)) * 2u) + 0x18u))))}); // func_002E0DE8
-        c.call(0x2E0DE8u, 0x382C04u, {I16(3), I16(17), I(8), I(0x45C970u), I(static_cast<int32_t>(c.s16(((snd + c.u8((snd + 0x2u)) * 2u) + 0x22u))))}); // func_002E0DE8
-        c.call(0x2E0DE8u, 0x382C3Cu, {I16(3), I16(18), I(8), I(0x45C980u), I(c.u32((0x3F2870u + c.u8(((info + c.u8((snd + 0x2u))) + 0x18u)) * 4u)))}); // func_002E0DE8
+        c.call(0x2E0DE8u, 0x382BB4u, {I16(3), I16(15), I(8), I(0x45C948u), I(static_cast<int32_t>(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0x4u)))), I(static_cast<int32_t>(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0xEu))))}); // DebugPrintf
+        c.call(0x2E0DE8u, 0x382BDCu, {I16(3), I16(16), I(8), I(0x45C960u), I(static_cast<int32_t>(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0x18u))))}); // DebugPrintf
+        c.call(0x2E0DE8u, 0x382C04u, {I16(3), I16(17), I(8), I(0x45C970u), I(static_cast<int32_t>(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0x22u))))}); // DebugPrintf
+        c.call(0x2E0DE8u, 0x382C3Cu, {I16(3), I16(18), I(8), I(0x45C980u), I(c.u32((0x3F2870u + c.u8(((play + c.u8((aix + 0x2u))) + 0x18u)) * 4u)))}); // DebugPrintf
     }
     else
     {
-        c.call(0x2E0DE8u, 0x382C74u, {I16(3), I16(15), I(8), I(0x45C990u), I((sub(static_cast<int32_t>(c.u8((snd + 0x2u))), 1))), I(static_cast<int32_t>(c.s16(((snd + c.u8((snd + 0x2u)) * 2u) + 0x4u)))), I(static_cast<int32_t>(c.s16(((snd + c.u8((snd + 0x2u)) * 2u) + 0xEu))))}); // func_002E0DE8
-        c.call(0x2E0DE8u, 0x382CA0u, {I16(3), I16(16), I(8), I(0x45C9B0u), I((sub(static_cast<int32_t>(c.u8((snd + 0x2u))), 1))), I(static_cast<int32_t>(c.s16(((snd + c.u8((snd + 0x2u)) * 2u) + 0x18u))))}); // func_002E0DE8
-        c.call(0x2E0DE8u, 0x382CCCu, {I16(3), I16(17), I(8), I(0x45C9C0u), I((sub(static_cast<int32_t>(c.u8((snd + 0x2u))), 1))), I(static_cast<int32_t>(c.s16(((snd + c.u8((snd + 0x2u)) * 2u) + 0x22u))))}); // func_002E0DE8
-        c.call(0x2E0DE8u, 0x382D08u, {I16(3), I16(18), I(8), I(0x45C9D0u), I((sub(static_cast<int32_t>(c.u8((snd + 0x2u))), 1))), I(c.u32((0x3F2870u + c.u8(((info + c.u8((snd + 0x2u))) + 0x18u)) * 4u)))}); // func_002E0DE8
+        c.call(0x2E0DE8u, 0x382C74u, {I16(3), I16(15), I(8), I(0x45C990u), I((sub(static_cast<int32_t>(c.u8((aix + 0x2u))), 1))), I(static_cast<int32_t>(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0x4u)))), I(static_cast<int32_t>(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0xEu))))}); // DebugPrintf
+        c.call(0x2E0DE8u, 0x382CA0u, {I16(3), I16(16), I(8), I(0x45C9B0u), I((sub(static_cast<int32_t>(c.u8((aix + 0x2u))), 1))), I(static_cast<int32_t>(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0x18u))))}); // DebugPrintf
+        c.call(0x2E0DE8u, 0x382CCCu, {I16(3), I16(17), I(8), I(0x45C9C0u), I((sub(static_cast<int32_t>(c.u8((aix + 0x2u))), 1))), I(static_cast<int32_t>(c.s16(((aix + c.u8((aix + 0x2u)) * 2u) + 0x22u))))}); // DebugPrintf
+        c.call(0x2E0DE8u, 0x382D08u, {I16(3), I16(18), I(8), I(0x45C9D0u), I((sub(static_cast<int32_t>(c.u8((aix + 0x2u))), 1))), I(c.u32((0x3F2870u + c.u8(((play + c.u8((aix + 0x2u))) + 0x18u)) * 4u)))}); // DebugPrintf
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00382d30.c
+// ---- ntb/src/sde_afs.cpp
 
-// func_00382D30
+// cAdxTest::afsMove (func_00382D30)
 template <class Env>
 bool f382D30(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x40u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t arg{};
-    uint32_t s2{};
+    uint32_t menu{};
+    uint32_t afs{};
     int32_t result{};
     int32_t t1{};
     self = static_cast<uint32_t>(c.arg(0));
-    arg = static_cast<uint32_t>(c.arg(1));
-    s2 = (self + 0x370u);
-    if (c.u32((s2 + 0xFCu)) == 0x0u)
+    menu = static_cast<uint32_t>(c.arg(1));
+    afs = (self + 0x370u);
+    if (c.u32((afs + 0xFCu)) == 0x0u)
     {
-        if ((c.s32((arg + 0x34u)) & 240) != 0)
+        if ((c.u32((menu + 0x34u)) & 0xF0u) != 0)
         {
             c.put8(self, 0u);
-            result = 1;
-            goto done;
         }
-        c.call(0x2E0DE8u, 0x382D84u, {I16(14), I16(10), I(14), I(0x45CA00u)}); // func_002E0DE8
-        c.call(0x2E0DE8u, 0x382D9Cu, {I16(13), I16(12), I(8), I(0x45CA20u)}); // func_002E0DE8
+        else
+        {
+            c.call(0x2E0DE8u, 0x382D84u, {I16(14), I16(10), I(14), I(0x45CA00u)}); // DebugPrintf
+            c.call(0x2E0DE8u, 0x382D9Cu, {I16(13), I16(12), I(8), I(0x45CA20u)}); // DebugPrintf
+        }
         result = 1;
         goto done;
     }
-    if (static_cast<int32_t>(c.u8((s2 + 0x1u))) != 0)
+    if (c.u8((afs + 0x1u)) != 0)
     {
-        if ((c.s32((arg + 0x34u)) & 240) != 0)
+        if ((c.u32((menu + 0x34u)) & 0xF0u) != 0)
         {
-            c.put8((s2 + 0x1u), 0u);
+            c.put8((afs + 0x1u), 0u);
         }
     }
     else
     {
-        c.call(0x382F00u, 0x382DD0u, {I(self), I(s2)}); // func_00382F00
+        c.call(0x382F00u, 0x382DD0u, {I(self), I(afs)}); // cAdxTest::afsCheckEnd
         if (((static_cast<int32_t>(c.u8((self + 0x4u))) != 0) || (static_cast<int32_t>(c.u8((self + 0x2u))) == 0)))
         {
-            if ((((c.s32((arg + 0x34u)) & 64) != 0) && (static_cast<int32_t>(c.u8((self + 0x2u))) == 0)))
+            if ((((c.u32((menu + 0x34u)) & 0x40u) != 0) && (static_cast<int32_t>(c.u8((self + 0x2u))) == 0)))
             {
                 c.put8(self, 0u);
-                c.put32((s2 + 0x30u), 0);
+                c.put32((afs + 0x30u), 0);
                 result = 1;
                 goto done;
             }
-            if ((c.s32((arg + 0x34u)) & 32) != 0)
+            if ((c.u32((menu + 0x34u)) & 0x20u) != 0)
             {
-                if ((c.s32((arg + 0x2Cu)) & 2) != 0)
+                if ((c.u32((menu + 0x2Cu)) & 2u) != 0)
                 {
-                    c.call(0x380DC0u, 0x382E38u, {I(self)}); // func_00380DC0
+                    c.call(0x380DC0u, 0x382E38u, {I(self)}); // cAdxTest::stopAll
                 }
-                c.call(0x382F40u, 0x382E44u, {I(self), I(s2)}); // func_00382F40
+                c.call(0x382F40u, 0x382E44u, {I(self), I(afs)}); // cAdxTest::afsPlay
                 t1 = static_cast<int32_t>(c.v0());
                 if (t1 != 0)
                 {
-                    c.call(0x384198u, 0x382EC0u, {I(self)}); // func_00384198
-                    c.call(0x380678u, 0x382EE4u, {I(self), I(24), I((add((mul(static_cast<int32_t>(c.u8((self + 0x4u))), 8)), 160))), I((-2147458976)), I(0xFFF8)}); // func_00380678
+                    c.call(0x384198u, 0x382EC0u, {I(self)}); // cAdxTest::afsDisp
+                    c.call(0x380678u, 0x382EE4u, {I(self), I16(24), I16(static_cast<int16_t>((add((mul(static_cast<int32_t>(c.u8((self + 0x4u))), 8)), 160)))), I(0x80006060u), I(0xFFF8u)}); // cAdxTest::dispCursor
                     result = 1;
                     goto done;
                 }
             }
-            c.call(0x3833B0u, 0x382E54u, {I(self), I(s2)}); // func_003833B0
-            if ((c.s32((arg + 0x34u)) & 128) != 0)
+            c.call(0x3833B0u, 0x382E54u, {I(self), I(afs)}); // cAdxTest::afsCheckError
+            if ((c.u32((menu + 0x34u)) & 0x80u) != 0)
             {
-                c.call(0x3833F8u, 0x382E6Cu, {I(self), I(s2)}); // func_003833F8
+                c.call(0x3833F8u, 0x382E6Cu, {I(self), I(afs)}); // cAdxTest::afsPause
             }
-            if ((c.s32((arg + 0x34u)) & 16) != 0)
+            if ((c.u32((menu + 0x34u)) & 0x10u) != 0)
             {
-                c.call(0x383438u, 0x382E84u, {I(self), I(s2)}); // func_00383438
+                c.call(0x383438u, 0x382E84u, {I(self), I(afs)}); // cAdxTest::afsStop
             }
-            c.call(0x381010u, 0x382E94u, {I(self), I(arg), I8(4u)}); // func_00381010
-            c.call(0x383478u, 0x382EA0u, {I(self), I(arg)}); // func_00383478
+            c.call(0x381010u, 0x382E94u, {I(self), I(menu), I8(4u)}); // cAdxTest::moveCursor
+            c.call(0x383478u, 0x382EA0u, {I(self), I(menu)}); // cAdxTest::afsMoveTrack
         }
-        c.call(0x383518u, 0x382EACu, {I(self), I(arg)}); // func_00383518
-        c.call(0x3835A0u, 0x382EB8u, {I(self), I(s2)}); // func_003835A0
+        c.call(0x383518u, 0x382EACu, {I(self), I(menu)}); // cAdxTest::afsEdit
+        c.call(0x3835A0u, 0x382EB8u, {I(self), I(afs)}); // cAdxTest::afsGetStat
     }
-    c.call(0x384198u, 0x382EC0u, {I(self)}); // func_00384198
-    c.call(0x380678u, 0x382EE4u, {I(self), I(24), I((add((mul(static_cast<int32_t>(c.u8((self + 0x4u))), 8)), 160))), I((-2147458976)), I(0xFFF8)}); // func_00380678
+    c.call(0x384198u, 0x382EC0u, {I(self)}); // cAdxTest::afsDisp
+    c.call(0x380678u, 0x382EE4u, {I(self), I16(24), I16(static_cast<int16_t>((add((mul(static_cast<int32_t>(c.u8((self + 0x4u))), 8)), 160)))), I(0x80006060u), I(0xFFF8u)}); // cAdxTest::dispCursor
     result = 1;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00382f00.c
-
-// func_00382F00
+// cAdxTest::afsCheckEnd (func_00382F00)
 template <class Env>
 bool f382F00(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    uint32_t a1{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    a1 = static_cast<uint32_t>(c.arg(1));
-    if ((static_cast<int32_t>(c.u8((a1 + 0x3u))) & 1) != 0)
+    uint32_t self{};
+    uint32_t afs{};
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = static_cast<uint32_t>(c.arg(1));
+    if ((static_cast<int32_t>(c.u8((afs + 0x3u))) & 1) != 0)
     {
-        c.call(0x381CE0u, 0x382F20u, {I(a0), I((a1 + 0xA4u))}); // func_00381CE0
+        c.call(0x381CE0u, 0x382F20u, {I(self), I((afs + 0xA4u))}); // cAdxTest::aixpCheckEnd
     }
     else
     {
-        c.call(0x380D68u, 0x382F30u, {I(a0), I((a1 + 0x34u))}); // func_00380D68
+        c.call(0x380D68u, 0x382F30u, {I(self), I((afs + 0x34u))}); // cAdxTest::adxtCheckEnd
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00124c30.c
-
-// func_00382F40
+// cAdxTest::afsPlay (func_00382F40)
 template <class Env>
 bool f382F40(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x70u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    uint32_t a1{};
-    uint32_t s3{};
-    uint32_t s0{};
-    uint32_t t{};
-    uint32_t s2{};
-    uint32_t s5{};
-    uint32_t s1{};
-    uint32_t s4{};
-    int32_t v{};
-    int32_t nv{};
-    int32_t nv2{};
-    int32_t r{};
+    uint32_t self{};
+    uint32_t afs{};
     int32_t result{};
+    uint32_t play{};
+    uint32_t select{};
+    uint32_t aixPlay{};
+    uint32_t aixSelect{};
+    int32_t error{};
     int32_t t1{};
     int32_t t2{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    a1 = static_cast<uint32_t>(c.arg(1));
-    s3 = a0;
-    s0 = a1;
-    t = c.u32((s0 + 0xF8u));
-    if (((((c.s32(t) == 0) && (c.s32((t + 0x4u)) == 0)) && (c.s32((t + 0x8u)) == 0)) && (c.s32((t + 0xCu)) == 0)))
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = static_cast<uint32_t>(c.arg(1));
+    if (((((c.s32(c.u32((afs + 0xF8u))) == 0) && (c.s32((c.u32((afs + 0xF8u)) + 0x4u)) == 0)) && (c.s32((c.u32((afs + 0xF8u)) + 0x8u)) == 0)) && (c.s32((c.u32((afs + 0xF8u)) + 0xCu)) == 0)))
     {
         result = 1;
         goto done;
     }
-    s2 = (s0 + 0x34u);
-    s5 = (s0 + 0x6Cu);
-    s1 = (s0 + 0xA4u);
-    s4 = (s0 + 0xCCu);
-    if ((static_cast<int32_t>(c.s8((s0 + 0x3u))) & 1) != 0)
+    play = (afs + 0x34u);
+    select = (afs + 0x6Cu);
+    aixPlay = (afs + 0xA4u);
+    aixSelect = (afs + 0xCCu);
+    if ((static_cast<int32_t>(c.u8((afs + 0x3u))) & 1) != 0)
     {
-        c.call(0x381D38u, 0x382FCCu, {I(s3), I(s1), I(s0)}); // func_00381D38
+        c.call(0x381D38u, 0x382FCCu, {I(self), I(aixPlay), I(afs)}); // cAdxTest::aixpRelease
     }
     else
     {
-        c.call(0x380E88u, 0x382FE4u, {I(s3), I(s2), I(s0)}); // func_00380E88
+        c.call(0x380E88u, 0x382FE4u, {I(self), I(play), I(afs)}); // cAdxTest::adxtRelease
     }
-    if ((static_cast<int32_t>(c.u8((s0 + 0x3u))) & 2) != 0)
+    if ((static_cast<int32_t>(c.u8((afs + 0x3u))) & 2) != 0)
     {
-        c.call(0x381B38u, 0x383000u, {I(s3), I(s1), I(s0)}); // func_00381B38
+        c.call(0x381B38u, 0x383000u, {I(self), I(aixPlay), I(afs)}); // cAdxTest::aixpCreate
         t1 = static_cast<int32_t>(c.v0());
-        v = t1;
-        if (v != 0)
+        error = t1;
+        if (error != 0)
         {
-            c.put8((s0 + 0x1u), static_cast<uint8_t>(v));
+            c.put8((afs + 0x1u), static_cast<uint8_t>(error));
             result = 1;
             goto done;
         }
-        c.call(0x32DE88u, 0x383014u, {I(c.s32((s1 + 0x20u))), I(1)}); // func_0032DE88
-        c.call(0x32DEF8u, 0x383020u, {I(c.s32((s1 + 0x20u))), I(1)}); // func_0032DEF8
-        c.call(0x32DF70u, 0x383030u, {I(c.s32((s1 + 0x20u))), I(1), I(1)}); // func_0032DF70
-        c.put8(s0, 0u);
-        c.call(0x32E040u, 0x383040u, {I(c.s32((s1 + 0x20u))), I(0)}); // func_0032E040
-        c.put32(s1, c.s32(s4));
-        c.put32((s1 + 0x4u), c.s32((s4 + 0x4u)));
-        c.put32((s1 + 0x8u), c.s32((s4 + 0x8u)));
-        c.put32((s1 + 0xCu), c.s32((s4 + 0xCu)));
-        nv2 = c.s32((s4 + 0x10u));
-        c.put32((s1 + 0x10u), nv2);
-        c.call(0x383170u, 0x383078u, {I(s3), I(s0), I(1)}); // func_00383170
-        c.call(0x3832C8u, 0x383088u, {I(s3), I(s0), I(1)}); // func_003832C8
-        c.call(0x32DA28u, 0x383098u, {I(c.s32((s1 + 0x20u))), I(255), I(static_cast<int32_t>(c.u8((s3 + 0x6u))))}); // func_0032DA28
-        nv = static_cast<int32_t>(c.u8((s0 + 0x3u)));
-        nv2 = static_cast<int32_t>(c.u8((s3 + 0x6u)));
-        nv = nv | 1;
+        c.call(0x32DE88u, 0x383014u, {I(c.u32((aixPlay + 0x20u))), I(1)}); // AIXP_SetLpSw
+        c.call(0x32DEF8u, 0x383020u, {I(c.u32((aixPlay + 0x20u))), I(1)}); // func_0032DEF8
+        c.call(0x32DF70u, 0x383030u, {I(c.u32((aixPlay + 0x20u))), I(1), I(1)}); // func_0032DF70
+        c.put8(afs, 0u);
+        c.call(0x32E040u, 0x383040u, {I(c.u32((aixPlay + 0x20u))), I(0)}); // AIXP_Pause
+        c.put32(aixPlay, c.s32(aixSelect));
+        c.put32((aixPlay + 0x4u), c.s32((aixSelect + 0x4u)));
+        c.put32((aixPlay + 0x8u), c.s32((aixSelect + 0x8u)));
+        c.put32((aixPlay + 0xCu), c.s32((aixSelect + 0xCu)));
+        c.put32((aixPlay + 0x10u), c.s32((aixSelect + 0x10u)));
+        c.call(0x383170u, 0x383078u, {I(self), I(afs), I8(1u)}); // cAdxTest::afsSetVol
+        c.call(0x3832C8u, 0x383088u, {I(self), I(afs), I8(1u)}); // cAdxTest::afsSetPan
+        c.call(0x32DA28u, 0x383098u, {I(c.u32((aixPlay + 0x20u))), I(255), I(static_cast<int32_t>(c.u8((self + 0x6u))))}); // AIXP_StartAfs
+        c.put8((afs + 0x2u), c.u8((self + 0x6u)));
+        c.put8((afs + 0x3u), static_cast<uint8_t>(static_cast<int32_t>(c.u8((afs + 0x3u))) | 1));
     }
     else
     {
-        c.call(0x380AE8u, 0x3830B4u, {I(s3), I(s2), I(s0)}); // func_00380AE8
+        c.call(0x380AE8u, 0x3830B4u, {I(self), I(play), I(afs)}); // cAdxTest::adxtCreate
         t2 = static_cast<int32_t>(c.v0());
-        v = t2;
-        if (v != 0)
+        error = t2;
+        if (error != 0)
         {
-            c.put8((s0 + 0x1u), static_cast<uint8_t>(v));
+            c.put8((afs + 0x1u), static_cast<uint8_t>(error));
             result = 1;
             goto done;
         }
-        c.call(0x32B188u, 0x3830D0u, {I(c.s32((s2 + 0x30u))), I(1)}); // func_0032B188
-        c.put8(s0, 0u);
-        c.call(0x32B300u, 0x3830E0u, {I(static_cast<uint32_t>(c.s32((s2 + 0x30u)))), I(0)}); // func_0032B300
-        c.put32(s2, c.s32(s5));
-        c.put32((s2 + 0x4u), c.s32((s5 + 0x4u)));
-        c.put32((s2 + 0x8u), c.s32((s5 + 0x8u)));
-        c.put32((s2 + 0xCu), c.s32((s5 + 0xCu)));
-        c.call(0x383170u, 0x383110u, {I(s3), I(s0), I(0)}); // func_00383170
-        c.call(0x3832C8u, 0x383120u, {I(s3), I(s0), I(0)}); // func_003832C8
-        c.call(0x32BB48u, 0x383130u, {I(c.s32((s2 + 0x30u))), I(255), I(static_cast<int32_t>(c.u8((s3 + 0x6u))))}); // func_0032BB48
-        nv = static_cast<int32_t>(c.u8((s0 + 0x3u)));
-        nv2 = static_cast<int32_t>(c.u8((s3 + 0x6u)));
-        nv = nv & 254;
+        c.call(0x32B188u, 0x3830D0u, {I(c.u32((play + 0x30u))), I(1)}); // ADXT_SetLpFlg
+        c.put8(afs, 0u);
+        c.call(0x32B300u, 0x3830E0u, {I(c.u32((play + 0x30u))), I(0)}); // ADXT_Pause
+        c.put32(play, c.s32(select));
+        c.put32((play + 0x4u), c.s32((select + 0x4u)));
+        c.put32((play + 0x8u), c.s32((select + 0x8u)));
+        c.put32((play + 0xCu), c.s32((select + 0xCu)));
+        c.call(0x383170u, 0x383110u, {I(self), I(afs), I8(0u)}); // cAdxTest::afsSetVol
+        c.call(0x3832C8u, 0x383120u, {I(self), I(afs), I8(0u)}); // cAdxTest::afsSetPan
+        c.call(0x32BB48u, 0x383130u, {I(c.u32((play + 0x30u))), I(255), I(static_cast<int32_t>(c.u8((self + 0x6u))))}); // ADXT_StartAfs
+        c.put8((afs + 0x2u), c.u8((self + 0x6u)));
+        c.put8((afs + 0x3u), static_cast<uint8_t>(static_cast<int32_t>(c.u8((afs + 0x3u))) & (-2)));
     }
-    c.put8((s0 + 0x2u), static_cast<uint8_t>(nv2));
-    c.put8((s0 + 0x3u), static_cast<uint8_t>(nv));
     result = 0;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00383170.c
-
-// func_00383170
+// cAdxTest::afsSetVol (func_00383170)
 template <class Env>
 bool f383170(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x50u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    uint32_t c_{};
-    uint8_t enable{};
-    uint32_t l{};
-    int32_t i{};
+    uint32_t self{};
+    uint32_t afs{};
+    uint8_t aix{};
+    uint32_t play{};
     int32_t t1{};
+    int32_t i{};
     [[maybe_unused]] uint32_t once0{};
+    int32_t i_2{};
     [[maybe_unused]] uint32_t once1{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    c_ = static_cast<uint32_t>(c.arg(1));
-    enable = static_cast<uint8_t>(c.arg(2));
-    if (enable != 0)
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = static_cast<uint32_t>(c.arg(1));
+    aix = static_cast<uint8_t>(c.arg(2));
+    if (aix != 0)
     {
-        l = (c_ + 0xA4u);
-        c.call(0x383280u, 0x3831A0u, {I(a0), I(l)}); // func_00383280
+        play = (afs + 0xA4u);
+        c.call(0x383280u, 0x3831A0u, {I(self), I(play)}); // cAdxTest::afsIsMute
         t1 = static_cast<int32_t>(c.v0());
         if (t1 != 0)
         {
@@ -2381,17 +2335,17 @@ bool f383170(Env &env, R5900Context *ctx)
             once0 = 0u;
             for (;;)
             {
-                if (!(i < c.s32((l + 0x8u)))) break;
+                if (!(i < c.s32((play + 0x8u)))) break;
                 if (once0 != 0u) c.loop();
                 once0 = 1u;
                 {
-                    if (c.u8(((l + static_cast<uint32_t>((add(i, 1)))) + 0x18u)) != 0)
+                    if (c.u8(((play + static_cast<uint32_t>((add(i, 1)))) + 0x18u)) != 0)
                     {
-                        c.call(0x32EC78u, 0x3831E0u, {I(c.u32((l + 0x20u))), I(i), I((-960))}); // AIXP_SetTrackVol
+                        c.call(0x32EC78u, 0x3831E0u, {I(c.u32((play + 0x20u))), I(i), I((-960))}); // AIXP_SetOutVol
                     }
                     else
                     {
-                        c.call(0x32EC78u, 0x3831F8u, {I(c.u32((l + 0x20u))), I(i), I(static_cast<int32_t>(c.s16(((c_ + static_cast<uint32_t>((add(i, 1))) * 2u) + 0x8u))))}); // AIXP_SetTrackVol
+                        c.call(0x32EC78u, 0x3831F8u, {I(c.u32((play + 0x20u))), I(i), I(static_cast<int32_t>(c.s16(((afs + static_cast<uint32_t>((add(i, 1))) * 2u) + 0x8u))))}); // AIXP_SetOutVol
                     }
                 }
                 i = add(i, 1);
@@ -2399,52 +2353,50 @@ bool f383170(Env &env, R5900Context *ctx)
         }
         else
         {
-            i = 0;
+            i_2 = 0;
             once1 = 0u;
             for (;;)
             {
-                if (!(i < c.s32((l + 0x8u)))) break;
+                if (!(i_2 < c.s32((play + 0x8u)))) break;
                 if (once1 != 0u) c.loop();
                 once1 = 1u;
                 {
-                    c.call(0x32EC78u, 0x38323Cu, {I(c.u32((l + 0x20u))), I(i), I(static_cast<int32_t>(c.s16(((c_ + static_cast<uint32_t>((add(i, 1))) * 2u) + 0x8u))))}); // AIXP_SetTrackVol
+                    c.call(0x32EC78u, 0x38323Cu, {I(c.u32((play + 0x20u))), I(i_2), I(static_cast<int32_t>(c.s16(((afs + static_cast<uint32_t>((add(i_2, 1))) * 2u) + 0x8u))))}); // AIXP_SetOutVol
                 }
-                i = add(i, 1);
+                i_2 = add(i_2, 1);
             }
         }
     }
     else
     {
-        c.call(0x32A9F0u, 0x383264u, {I(c.u32((c_ + 0x64u))), I(static_cast<int32_t>(c.s16((c_ + 0x8u))))}); // ADXT_SetOutVol
+        c.call(0x32A9F0u, 0x383264u, {I(c.u32((afs + 0x64u))), I(static_cast<int32_t>(c.s16((afs + 0x8u))))}); // ADXT_SetOutVol
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00382850.c
-
-// func_00383280
+// cAdxTest::afsIsMute (func_00383280)
 template <class Env>
 bool f383280(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t list_{};
+    uint32_t aixp{};
     int32_t i{};
     [[maybe_unused]] uint32_t once0{};
     int32_t result{};
     self = static_cast<uint32_t>(c.arg(0));
-    list_ = static_cast<uint32_t>(c.arg(1));
+    aixp = static_cast<uint32_t>(c.arg(1));
     i = 0;
     once0 = 0u;
     for (;;)
     {
-        if (!(i < c.s32((list_ + 0x8u)))) break;
+        if (!(i < c.s32((aixp + 0x8u)))) break;
         if (once0 != 0u) c.loop();
         once0 = 1u;
         {
-            if (c.u8(((list_ + static_cast<uint32_t>((add(i, 1)))) + 0x18u)) != 0)
+            if (c.u8(((aixp + static_cast<uint32_t>((add(i, 1)))) + 0x18u)) != 0)
             {
                 result = 1;
                 goto done;
@@ -2453,372 +2405,368 @@ bool f383280(Env &env, R5900Context *ctx)
         i = add(i, 1);
     }
     result = 0;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/003832c8.c
-
-// func_003832C8
+// cAdxTest::afsSetPan (func_003832C8)
 template <class Env>
 bool f3832C8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x70u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t ctl{};
-    uint32_t m{};
-    uint8_t multi{};
-    uint32_t g{};
-    uint32_t info{};
+    uint32_t self{};
+    uint32_t afs{};
+    uint8_t aix{};
+    uint32_t play{};
     int32_t i{};
-    uint32_t h{};
     [[maybe_unused]] uint32_t once0{};
+    uint32_t adxt{};
     uint32_t t1{};
-    ctl = static_cast<uint32_t>(c.arg(0));
-    m = static_cast<uint32_t>(c.arg(1));
-    multi = static_cast<uint8_t>(c.arg(2));
-    if (multi != 0)
+    uint32_t play_2{};
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = static_cast<uint32_t>(c.arg(1));
+    aix = static_cast<uint8_t>(c.arg(2));
+    if (aix != 0)
     {
-        g = (m + 0xA4u);
+        play = (afs + 0xA4u);
         i = 0;
         once0 = 0u;
         for (;;)
         {
-            if (!(i < c.s32((g + 0x8u)))) break;
+            if (!(i < c.s32((play + 0x8u)))) break;
             if (once0 != 0u) c.loop();
             once0 = 1u;
             {
-                c.call(0x32DCD0u, 0x383320u, {I(c.u32((g + 0x20u))), I(i)}); // func_0032DCD0
+                c.call(0x32DCD0u, 0x383320u, {I(c.u32((play + 0x20u))), I(i)}); // AIXP_GetAdxt
                 t1 = static_cast<uint32_t>(c.v0());
-                h = t1;
-                c.call(0x32A6D0u, 0x38333Cu, {I(h), I(0), I(static_cast<int32_t>(c.s16(((m + static_cast<uint32_t>((add(i, 1))) * 2u) + 0x1Cu))))}); // func_0032A6D0
-                c.call(0x32A6D0u, 0x383350u, {I(h), I(1), I(static_cast<int32_t>(c.s16(((m + static_cast<uint32_t>((add(i, 1))) * 2u) + 0x26u))))}); // func_0032A6D0
+                adxt = t1;
+                c.call(0x32A6D0u, 0x38333Cu, {I(adxt), I(0), I(static_cast<int32_t>(c.s16(((afs + static_cast<uint32_t>((add(i, 1))) * 2u) + 0x1Cu))))}); // ADXT_SetOutPan
+                c.call(0x32A6D0u, 0x383350u, {I(adxt), I(1), I(static_cast<int32_t>(c.s16(((afs + static_cast<uint32_t>((add(i, 1))) * 2u) + 0x26u))))}); // ADXT_SetOutPan
             }
             i = add(i, 1);
         }
     }
     else
     {
-        info = (m + 0x34u);
-        c.call(0x32A6D0u, 0x38337Cu, {I(c.u32((info + 0x30u))), I(0), I(static_cast<int32_t>(c.s16((m + 0x1Cu))))}); // func_0032A6D0
-        c.call(0x32A6D0u, 0x38338Cu, {I(c.u32((info + 0x30u))), I(1), I(static_cast<int32_t>(c.s16((m + 0x26u))))}); // func_0032A6D0
+        play_2 = (afs + 0x34u);
+        c.call(0x32A6D0u, 0x38337Cu, {I(c.u32((play_2 + 0x30u))), I(0), I(static_cast<int32_t>(c.s16((afs + 0x1Cu))))}); // ADXT_SetOutPan
+        c.call(0x32A6D0u, 0x38338Cu, {I(c.u32((play_2 + 0x30u))), I(1), I(static_cast<int32_t>(c.s16((afs + 0x26u))))}); // ADXT_SetOutPan
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/003833b0.c
-
-// func_003833B0
+// cAdxTest::afsCheckError (func_003833B0)
 template <class Env>
 bool f3833B0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x20u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    uint32_t a1{};
-    int32_t result_{};
+    uint32_t self{};
+    uint32_t afs{};
+    int32_t error{};
     int32_t t1{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    a1 = static_cast<uint32_t>(c.arg(1));
-    if (((static_cast<int32_t>(c.u8((a1 + 0x3u))) ^ 1) & 1) != 0)
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = static_cast<uint32_t>(c.arg(1));
+    if (!((static_cast<int32_t>(c.u8((afs + 0x3u))) & 1) != 0))
     {
-        c.call(0x380F80u, 0x3833DCu, {I(a0), I((a1 + 0x34u)), I(a1)}); // MenuCtl_pollStreamAndRefresh
+        c.call(0x380F80u, 0x3833DCu, {I(self), I((afs + 0x34u)), I(afs)}); // cAdxTest::adxtCheckError
         t1 = static_cast<int32_t>(c.v0());
-        result_ = t1;
-        if (result_ != 0)
+        error = t1;
+        if (error != 0)
         {
-            c.put8((a1 + 0x1u), static_cast<uint8_t>(result_));
+            c.put8((afs + 0x1u), static_cast<uint8_t>(error));
         }
     }
 done:
     return c.leave();
 }
 
-// func_003833F8
+// cAdxTest::afsPause (func_003833F8)
 template <class Env>
 bool f3833F8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    uint32_t a1{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    a1 = static_cast<uint32_t>(c.arg(1));
-    if ((static_cast<int32_t>(c.u8((a1 + 0x3u))) & 1) != 0)
+    uint32_t self{};
+    uint32_t afs{};
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = static_cast<uint32_t>(c.arg(1));
+    if ((static_cast<int32_t>(c.u8((afs + 0x3u))) & 1) != 0)
     {
-        c.call(0x381DC0u, 0x383418u, {I(a0), I((a1 + 0xA4u)), I(a1)}); // func_00381DC0
+        c.call(0x381DC0u, 0x383418u, {I(self), I((afs + 0xA4u)), I(afs)}); // cAdxTest::aixpPause
     }
     else
     {
-        c.call(0x380F10u, 0x383428u, {I(a0), I((a1 + 0x34u)), I(a1)}); // func_00380F10
+        c.call(0x380F10u, 0x383428u, {I(self), I((afs + 0x34u)), I(afs)}); // cAdxTest::adxtPause
     }
 done:
     return c.leave();
 }
 
-// func_00383438
+// cAdxTest::afsStop (func_00383438)
 template <class Env>
 bool f383438(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    uint32_t a1{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    a1 = static_cast<uint32_t>(c.arg(1));
-    if ((static_cast<int32_t>(c.u8((a1 + 0x3u))) & 1) != 0)
+    uint32_t self{};
+    uint32_t afs{};
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = static_cast<uint32_t>(c.arg(1));
+    if ((static_cast<int32_t>(c.u8((afs + 0x3u))) & 1) != 0)
     {
-        c.call(0x381D38u, 0x383458u, {I(a0), I((a1 + 0xA4u)), I(a1)}); // func_00381D38
+        c.call(0x381D38u, 0x383458u, {I(self), I((afs + 0xA4u)), I(afs)}); // cAdxTest::aixpRelease
     }
     else
     {
-        c.call(0x380E88u, 0x383468u, {I(a0), I((a1 + 0x34u)), I(a1)}); // func_00380E88
+        c.call(0x380E88u, 0x383468u, {I(self), I((afs + 0x34u)), I(afs)}); // cAdxTest::adxtRelease
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00146978.c
-
-// func_00383478
+// cAdxTest::afsMoveTrack (func_00383478)
 template <class Env>
 bool f383478(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t o{};
-    uint32_t s{};
-    uint8_t b{};
-    uint32_t p{};
-    int32_t lim{};
-    int32_t f{};
-    int32_t cur{};
-    uint32_t q_{};
-    o = static_cast<uint32_t>(c.arg(0));
-    s = static_cast<uint32_t>(c.arg(1));
-    p = (o + 0x370u);
-    if ((static_cast<int32_t>(c.u8((p + 0x3u))) & 1) != 0)
+    uint32_t self{};
+    uint32_t menu{};
+    uint32_t afs{};
+    int32_t num{};
+    uint32_t afs_2{};
+    int32_t t1{};
+    uint32_t aix{};
+    self = static_cast<uint32_t>(c.arg(0));
+    menu = static_cast<uint32_t>(c.arg(1));
+    afs = (self + 0x370u);
+    afs_2 = afs;
     {
-        q_ = (o + 0x414u);
-        if (c.s32((q_ + 0x20u)) != 0)
+        if ((static_cast<int32_t>(c.u8((afs_2 + 0x3u))) & 1) != 0)
         {
-            lim = c.s32((q_ + 0x8u));
-            goto L1_have;
+            aix = (afs_2 + 0xA4u);
+            if (c.u32((aix + 0x20u)) != 0)
+            {
+                t1 = c.s32((aix + 0x8u));
+                goto end1;
+            }
+        }
+        else
+        {
+            if (c.u32((afs_2 + 0x64u)) != 0)
+            {
+                t1 = 0;
+                goto end1;
+            }
+        }
+        if ((static_cast<int32_t>(c.u8((afs_2 + 0x3u))) & 2) != 0)
+        {
+            t1 = c.s32((afs_2 + 0xD4u));
+            goto end1;
+        }
+        t1 = 0;
+    }
+end1:;
+    num = t1;
+    if ((c.u32((menu + 0x38u)) & 4u) != 0)
+    {
+        if (c.u8((afs + 0x4u)) != 0)
+        {
+            c.put8((afs + 0x4u), static_cast<uint8_t>(c.u8((afs + 0x4u)) - 1));
+        }
+        else
+        {
+            c.put8((afs + 0x4u), static_cast<uint8_t>(num));
         }
     }
     else
     {
-        if (c.s32((p + 0x64u)) != 0)
+        if ((c.u32((menu + 0x38u)) & 8u) != 0)
         {
-            lim = 0;
-            goto L1_have;
-        }
-    }
-    lim = 0;
-    if ((static_cast<int32_t>(c.u8((p + 0x3u))) & 2) != 0)
-    {
-        lim = c.s32((p + 0xD4u));
-    }
-    L1_have:;
-    f = c.s32((s + 0x38u));
-    if ((f & 4) != 0)
-    {
-        cur = static_cast<int32_t>(c.u8((p + 0x4u)));
-        if (cur != 0)
-        {
-            c.put8((p + 0x4u), static_cast<int8_t>((sub(cur, 1))));
-        }
-        else
-        {
-            c.put8((p + 0x4u), static_cast<int8_t>(lim));
-        }
-        goto done;
-    }
-    if ((f & 8) != 0)
-    {
-        b = c.u8((p + 0x4u));
-        cur = static_cast<int32_t>(b);
-        if (cur < lim)
-        {
-            c.put8((p + 0x4u), static_cast<int8_t>((add(cur, 1))));
-        }
-        else
-        {
-            c.put8((p + 0x4u), 0);
+            if (static_cast<int32_t>(c.u8((afs + 0x4u))) < num)
+            {
+                c.put8((afs + 0x4u), static_cast<uint8_t>(c.u8((afs + 0x4u)) + 1));
+            }
+            else
+            {
+                c.put8((afs + 0x4u), 0u);
+            }
         }
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00383518.c
-
-// func_00383518
+// cAdxTest::afsEdit (func_00383518)
 template <class Env>
 bool f383518(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t arg{};
-    int32_t arg1{};
-    arg = static_cast<uint32_t>(c.arg(0));
-    arg1 = static_cast<int32_t>(c.arg(1));
-    switch (static_cast<int32_t>(c.u8((arg + 0x4u))))
+    uint32_t self{};
+    uint32_t menu{};
+    self = static_cast<uint32_t>(c.arg(0));
+    menu = static_cast<uint32_t>(c.arg(1));
+    switch (static_cast<int32_t>(c.u8((self + 0x4u))))
     {
         case 0:;
-        c.call(0x383690u, 0x383554u, {I(arg)}); // PhaseObj_updatePhase
+        c.call(0x383690u, 0x383554u, {I(self), I(menu)}); // cAdxTest::afsEditId
         break;
         case 1:;
-        c.call(0x383878u, 0x383564u, {I(arg)}); // ListCtl_stepSlot
+        c.call(0x383878u, 0x383564u, {I(self), I(menu)}); // cAdxTest::afsEditVol
         break;
         case 2:;
         case 3:;
-        c.call(0x383B60u, 0x383580u, {I(arg), I(arg1), I(static_cast<int32_t>(static_cast<uint8_t>((sub(static_cast<int32_t>(c.u8((arg + 0x4u))), 2)))))}); // func_00383B60
+        c.call(0x383B60u, 0x383580u, {I(self), I(menu), I8(static_cast<uint8_t>((sub(static_cast<int32_t>(c.u8((self + 0x4u))), 2))))}); // cAdxTest::afsEditPan
         break;
         case 4:;
-        c.call(0x383E40u, 0x383590u, {I(arg)}); // func_00383E40
+        c.call(0x383E40u, 0x383590u, {I(self), I(menu)}); // cAdxTest::afsEditBalanceMute
         break;
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/003835a0.c
-
-// func_003835A0
+// cAdxTest::afsGetStat (func_003835A0)
 template <class Env>
 bool f3835A0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x40u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t unused{};
-    uint32_t v{};
-    uint32_t a{};
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // tscale
+    uint32_t self{};
+    uint32_t afs{};
+    uint32_t play{};
     int32_t t1{};
-    int32_t h{};
-    int32_t t2{};
-    uint32_t b{};
-    int32_t t3{};
+    uint32_t adxt{};
+    uint32_t t2{};
+    uint32_t t3{};
+    uint32_t play_2{};
     int32_t t4{};
-    float t5{};
-    int32_t t6{};
-    unused = static_cast<uint32_t>(c.arg(0));
-    v = static_cast<uint32_t>(c.arg(1));
-    if ((static_cast<int32_t>(c.u8((v + 0x3u))) & 1) != 0)
+    int32_t t5{};
+    float t6{};
+    int32_t t7{};
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = static_cast<uint32_t>(c.arg(1));
+    if ((static_cast<int32_t>(c.u8((afs + 0x3u))) & 1) != 0)
     {
-        a = (v + 0xA4u);
-        if (c.u32((a + 0x20u)) != 0x0u)
+        play = (afs + 0xA4u);
+        if (c.u32((play + 0x20u)) != 0)
         {
-            c.call(0x32DC58u, 0x3835D8u, {I(c.u32((a + 0x20u)))}); // func_0032DC58
+            c.call(0x32DC58u, 0x3835D8u, {I(c.u32((play + 0x20u)))}); // AIXP_GetStat
             t1 = static_cast<int32_t>(c.v0());
-            c.put32((v + 0x30u), t1);
+            c.put32((afs + 0x30u), t1);
         }
         else
         {
-            c.put32((v + 0x30u), (-1));
+            c.put32((afs + 0x30u), (-1));
         }
-        if (c.s32((v + 0x30u)) < 0)
+        if (c.s32((afs + 0x30u)) >= 0)
         {
-            goto done;
-        }
-        c.call(0x32DCD0u, 0x3835FCu, {I(c.u32((a + 0x20u))), I(0)}); // func_0032DCD0
-        t2 = static_cast<int32_t>(c.v0());
-        h = t2;
-        if (h != 0)
-        {
-            c.call(0x32A160u, 0x383610u, {I(h), I((a + 0x14u)), I(sp)}); // func_0032A160
+            c.call(0x32DCD0u, 0x3835FCu, {I(c.u32((play + 0x20u))), I(0)}); // AIXP_GetAdxt
+            t2 = static_cast<uint32_t>(c.v0());
+            adxt = t2;
+            if (adxt != 0)
+            {
+                t3 = (play + 0x14u);
+                c.unset(o0, 0x4u);
+                c.call(0x32A160u, 0x383610u, {I(adxt), I(t3), I(o0)}); // ADXT_GetTime
+            }
         }
     }
     else
     {
-        b = (v + 0x34u);
-        if (c.s32((b + 0x30u)) != 0)
+        play_2 = (afs + 0x34u);
+        if (c.u32((play_2 + 0x30u)) != 0)
         {
-            c.call(0x329F98u, 0x383630u, {I(static_cast<uint32_t>(c.s32((b + 0x30u))))}); // GuardedCall_00329FD0_329F98
-            t3 = static_cast<int32_t>(c.v0());
-            c.put32((v + 0x30u), t3);
+            c.call(0x329F98u, 0x383630u, {I(c.u32((play_2 + 0x30u)))}); // ADXT_GetStat
+            t4 = static_cast<int32_t>(c.v0());
+            c.put32((afs + 0x30u), t4);
         }
         else
         {
-            c.put32((v + 0x30u), (-1));
+            c.put32((afs + 0x30u), (-1));
         }
-        if (c.s32((v + 0x30u)) < 0)
+        if (c.s32((afs + 0x30u)) >= 0)
         {
-            goto done;
+            c.call(0x32A160u, 0x383654u, {I(c.u32((play_2 + 0x30u))), I((play_2 + 0x10u)), I(o0)}); // ADXT_GetTime
+            c.call(0x32B6E0u, 0x38365Cu, {I(c.u32((play_2 + 0x30u)))}); // ADXT_GetDecNumSmpl
+            t5 = static_cast<int32_t>(c.v0());
+            c.put32((play_2 + 0x14u), t5);
+            c.call(0x32AE10u, 0x383668u, {I(c.u32((play_2 + 0x30u)))}); // ADXT_GetIbufRemainTime
+            t6 = c.f0();
+            c.putF((play_2 + 0x18u), t6);
+            c.call(0x32D0C0u, 0x383674u, {I(c.u32((play_2 + 0x30u)))}); // ADXT_GetStatRead
+            t7 = static_cast<int32_t>(c.v0());
+            c.put32((play_2 + 0x1Cu), t7);
         }
-        c.call(0x32A160u, 0x383654u, {I(c.s32((b + 0x30u))), I((b + 0x10u)), I(sp)}); // func_0032A160
-        c.call(0x32B6E0u, 0x38365Cu, {I(c.s32((b + 0x30u)))}); // func_0032B6E0
-        t4 = static_cast<int32_t>(c.v0());
-        c.put32((b + 0x14u), t4);
-        c.call(0x32AE10u, 0x383668u, {I(c.s32((b + 0x30u)))}); // func_0032AE10
-        t5 = c.f0();
-        c.putF((b + 0x18u), t5);
-        c.call(0x32D0C0u, 0x383674u, {I(c.s32((b + 0x30u)))}); // func_0032D0C0
-        t6 = static_cast<int32_t>(c.v0());
-        c.put32((b + 0x1Cu), t6);
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/0016fd68.c
-
-// PhaseObj_updatePhase
+// cAdxTest::afsEditId (PhaseObj_updatePhase)
 template <class Env>
 bool f383690(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
+    uint32_t menu{};
     self = static_cast<uint32_t>(c.arg(0));
+    menu = static_cast<uint32_t>(c.arg(1));
     switch (static_cast<int32_t>(c.u8((self + 0x2u))))
     {
         case 0:;
-        c.call(0x383708u, 0x3836D8u, {I(self)}); // func_00383708
+        c.call(0x383708u, 0x3836D8u, {I(self), I(menu)}); // cAdxTest::afsChangeId
         break;
         case 1:;
-        c.call(0x3837E8u, 0x3836E8u, {I(self)}); // func_003837E8
+        c.call(0x3837E8u, 0x3836E8u, {I(self), I(menu)}); // cAdxTest::afsCheckRead
         break;
         case 2:;
-        c.call(0x383848u, 0x3836F8u, {I(self)}); // func_00383848
+        c.call(0x383848u, 0x3836F8u, {I(self), I(menu)}); // cAdxTest::afsCheckInfo
         break;
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/003835a0.c
-
-// func_00383708
+// cAdxTest::afsChangeId (func_00383708)
 template <class Env>
 bool f383708(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x30u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t pad{};
-    uint32_t w{};
-    uint32_t list_{};
-    uint32_t buf{};
-    int32_t t1{};
+    uint32_t menu{};
+    uint32_t afs{};
+    uint32_t file{};
+    uint32_t t1{};
     uint32_t t2{};
     self = static_cast<uint32_t>(c.arg(0));
-    pad = static_cast<uint32_t>(c.arg(1));
-    w = (self + 0x370u);
-    list_ = c.u32((w + 0xFCu));
-    if ((c.u32((pad + 0x38u)) & 0x8000u) != 0)
+    menu = static_cast<uint32_t>(c.arg(1));
+    afs = (self + 0x370u);
+    file = c.u32((afs + 0xFCu));
+    if ((c.u32((menu + 0x38u)) & 0x8000u) != 0)
     {
-        c.put8((self + 0x6u), static_cast<uint8_t>((sub((static_cast<int32_t>(c.u8((self + 0x6u))) == 0 ? c.s32((list_ + 0x8u)) : static_cast<int32_t>(c.u8((self + 0x6u)))), 1))));
+        if (c.u8((self + 0x6u)) != 0)
+        {
+            c.put8((self + 0x6u), static_cast<uint8_t>(c.u8((self + 0x6u)) - 1));
+        }
+        else
+        {
+            c.put8((self + 0x6u), static_cast<uint8_t>((sub(c.s32((file + 0x8u)), 1))));
+        }
     }
     else
     {
-        if ((c.u32((pad + 0x38u)) & 0x2000u) != 0)
+        if ((c.u32((menu + 0x38u)) & 0x2000u) != 0)
         {
-            if (static_cast<int32_t>(c.u8((self + 0x6u))) < (sub(c.s32((list_ + 0x8u)), 1)))
+            if (static_cast<int32_t>(c.u8((self + 0x6u))) < (sub(c.s32((file + 0x8u)), 1)))
             {
                 c.put8((self + 0x6u), static_cast<uint8_t>(c.u8((self + 0x6u)) + 1));
             }
@@ -2832,1197 +2780,1105 @@ bool f383708(Env &env, R5900Context *ctx)
             goto done;
         }
     }
-    c.put8((w + 0x4u), 0u);
-    c.call(0x323918u, 0x383788u, {I(255), I(static_cast<int32_t>(c.u8((self + 0x6u))))}); // func_00323918
-    t1 = static_cast<int32_t>(c.v0());
-    c.put32((w + 0xF4u), t1);
-    c.call(0x31C8B8u, 0x383798u, {I(0x800u), I(0x40u)}); // func_0031C8B8
+    c.put8((afs + 0x4u), 0u);
+    c.call(0x323918u, 0x383788u, {I(255), I(static_cast<int32_t>(c.u8((self + 0x6u))))}); // ADXF_OpenAfs
+    t1 = static_cast<uint32_t>(c.v0());
+    c.put32((afs + 0xF4u), t1);
+    c.call(0x31C8B8u, 0x383798u, {I(0x800u), I(0x40u)}); // MemAlloc
     t2 = static_cast<uint32_t>(c.v0());
-    buf = t2;
-    c.put32((w + 0xF8u), t2);
-    if (t2 == 0x0u)
+    c.put32((afs + 0xF8u), t2);
+    if (c.u32((afs + 0xF8u)) == 0x0u)
     {
-        c.call(0x3A6A20u, 0x3837ACu, {I(0x45CA58u)}); // func_003A6A20
-        c.put8((w + 0x1u), 1u);
+        c.call(0x3A6A20u, 0x3837ACu, {I(0x45CA58u)}); // printf
+        c.put8((afs + 0x1u), 1u);
+        goto done;
     }
-    else
-    {
-        c.call(0x323E80u, 0x3837C8u, {I(c.s32((w + 0xF4u))), I(1), I(static_cast<int32_t>(buf))}); // func_00323E80
-        c.put8((self + 0x2u), 1u);
-    }
+    c.call(0x323E80u, 0x3837C8u, {I(c.u32((afs + 0xF4u))), I(1), I(c.u32((afs + 0xF8u)))}); // ADXF_ReadNw
+    c.put8((self + 0x2u), 1u);
 done:
     return c.leave();
 }
 
-// func_003837E8
+// cAdxTest::afsCheckRead (func_003837E8)
 template <class Env>
 bool f3837E8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x30u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t w{};
+    uint32_t menu{};
+    uint32_t afs{};
     int32_t t1{};
     int32_t t2{};
     self = static_cast<uint32_t>(c.arg(0));
-    w = (self + 0x370u);
-    c.call(0x3244C8u, 0x383808u, {I(c.s32((w + 0xF4u)))}); // func_003244C8
+    menu = static_cast<uint32_t>(c.arg(1));
+    afs = (self + 0x370u);
+    c.call(0x3244C8u, 0x383808u, {I(c.u32((afs + 0xF4u)))}); // ADXF_GetStat
     t1 = static_cast<int32_t>(c.v0());
-    if (t1 != 3)
+    if (t1 == 3)
     {
-        goto done;
-    }
-    c.call(0x37FD28u, 0x383820u, {I(self), I(w)}); // func_0037FD28
-    t2 = static_cast<int32_t>(c.v0());
-    if (t2 != 0)
-    {
-        c.put8((self + 0x2u), 0u);
-    }
-    else
-    {
-        c.put8((self + 0x2u), 2u);
+        c.call(0x37FD28u, 0x383820u, {I(self), I(afs)}); // cAdxTest::afsReadEnd
+        t2 = static_cast<int32_t>(c.v0());
+        if (t2 != 0)
+        {
+            c.put8((self + 0x2u), 0u);
+        }
+        else
+        {
+            c.put8((self + 0x2u), 2u);
+        }
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00383848.c
-
-// func_00383848
+// cAdxTest::afsCheckInfo (func_00383848)
 template <class Env>
 bool f383848(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x20u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
+    uint32_t menu{};
     int32_t t1{};
     self = static_cast<uint32_t>(c.arg(0));
-    c.call(0x37FE78u, 0x383860u, {I(self), I((self + 0x370u))}); // func_0037FE78
+    menu = static_cast<uint32_t>(c.arg(1));
+    c.call(0x37FE78u, 0x383860u, {I(self), I((self + 0x370u))}); // cAdxTest::afsGetInfo
     t1 = static_cast<int32_t>(c.v0());
     if (t1 != 0)
     {
-        c.put8((self + 0x2u), 0);
+        c.put8((self + 0x2u), 0u);
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/001612c8.c
-
-// func_00383A20
+// cAdxTest::afsChangeVol (func_00383A20)
 template <class Env>
 bool f383A20(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x60u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t a0{};
-    uint32_t p{};
+    uint32_t self{};
+    uint32_t afs{};
     int32_t i{};
-    int32_t j{};
-    int32_t k{};
-    uint32_t h{};
-    int32_t n{};
-    uint32_t q_{};
-    uint32_t r{};
-    uint32_t s{};
-    uint32_t t{};
-    uint32_t u{};
-    uint32_t v{};
-    uint32_t d1{};
-    uint32_t d2{};
-    uint32_t t1{};
-    uint32_t t2{};
-    int32_t t3{};
+    [[maybe_unused]] uint32_t once0{};
+    uint32_t play{};
+    int32_t i_2{};
     [[maybe_unused]] uint32_t once1{};
-    a0 = static_cast<int32_t>(c.arg(0));
-    p = static_cast<uint32_t>(c.arg(1));
-    if (static_cast<int32_t>(c.u8((p + 0x4u))) == 0)
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = static_cast<uint32_t>(c.arg(1));
+    if (static_cast<int32_t>(c.u8((afs + 0x4u))) == 0)
     {
         i = 0;
-        d1 = (p + 0xAu);
-        d2 = (p + 0x14u);
-        L1_copy:;
-        t1 = d2;
-        d2 = t1 + 2u;
-        c.put16(t1, c.u16((p + 0x12u)));
-        t2 = d1;
-        d1 = t2 + 2u;
-        c.put16(t2, c.u16((p + 0x8u)));
-        t3 = add(i, 1);
-        i = t3;
-        if (t3 < 4)
+        once0 = 0u;
+        for (;;)
         {
-            c.loop();
-            goto L1_copy;
+            if (!(i < 4)) break;
+            if (once0 != 0u) c.loop();
+            once0 = 1u;
+            {
+                c.put16(((afs + static_cast<uint32_t>((add(i, 1))) * 2u) + 0x12u), c.s16((afs + 0x12u)));
+                c.put16(((afs + static_cast<uint32_t>((add(i, 1))) * 2u) + 0x8u), c.s16((afs + 0x8u)));
+            }
+            i = add(i, 1);
         }
     }
-    if ((static_cast<int32_t>(c.u8((p + 0x3u))) & 1) != 0)
+    if ((static_cast<int32_t>(c.u8((afs + 0x3u))) & 1) != 0)
     {
-        q_ = (p + 0xA4u);
-        h = c.u32((q_ + 0x20u));
-        if (h == 0x0u)
+        play = (afs + 0xA4u);
+        if (c.u32((play + 0x20u)) != 0)
         {
-            goto done;
-        }
-        if (static_cast<int32_t>(c.u8((p + 0x4u))) != 0)
-        {
-            n = static_cast<int32_t>(c.u8((p + 0x4u)));
-            t = p;
-            t = t + static_cast<uint32_t>(n);
-            if (static_cast<int32_t>(c.u8((t + 0xBCu))) != 0)
+            if (c.u8((afs + 0x4u)) != 0)
             {
-                goto done;
-            }
-            u = p;
-            u = u + static_cast<uint32_t>((mul(n, 2)));
-            c.call(0x32EC78u, 0x383AC8u, {I(h), I((sub(n, 1))), I(static_cast<int32_t>(c.s16((u + 0x8u))))}); // AIXP_SetTrackVol
-        }
-        else
-        {
-            j = 0;
-            once1 = 0u;
-            for (;;)
-            {
-                if (!(j < c.s32((q_ + 0x8u)))) break;
-                if (once1 != 0u) c.loop();
-                once1 = 1u;
+                if (!(c.u8(((play + c.u8((afs + 0x4u))) + 0x18u)) != 0))
                 {
-                    r = (p + 0xBCu);
-                    s = (p + 0x8u);
-                    k = (add(j, 1));
-                    if (static_cast<int32_t>(c.u8((r + static_cast<uint32_t>(k)))) == 0)
-                    {
-                        v = s;
-                        v = v + static_cast<uint32_t>((mul(static_cast<int32_t>(c.u8((p + 0x4u))), 2)));
-                        c.call(0x32EC78u, 0x383B10u, {I(c.u32((q_ + 0x20u))), I(j), I(static_cast<int32_t>(c.s16(v)))}); // AIXP_SetTrackVol
-                    }
+                    c.call(0x32EC78u, 0x383AC8u, {I(c.u32((play + 0x20u))), I((sub(static_cast<int32_t>(c.u8((afs + 0x4u))), 1))), I(static_cast<int32_t>(c.s16(((afs + c.u8((afs + 0x4u)) * 2u) + 0x8u))))}); // AIXP_SetOutVol
                 }
-                j = add(j, 1);
+            }
+            else
+            {
+                i_2 = 0;
+                once1 = 0u;
+                for (;;)
+                {
+                    if (!(i_2 < c.s32((play + 0x8u)))) break;
+                    if (once1 != 0u) c.loop();
+                    once1 = 1u;
+                    {
+                        if (!(c.u8(((play + static_cast<uint32_t>((add(i_2, 1)))) + 0x18u)) != 0))
+                        {
+                            c.call(0x32EC78u, 0x383B10u, {I(c.u32((play + 0x20u))), I(i_2), I(static_cast<int32_t>(c.s16(((afs + c.u8((afs + 0x4u)) * 2u) + 0x8u))))}); // AIXP_SetOutVol
+                        }
+                    }
+                    i_2 = add(i_2, 1);
+                }
             }
         }
     }
     else
     {
-        if (c.s32((p + 0x64u)) != 0)
+        if (c.u32((afs + 0x64u)) != 0)
         {
-            c.call(0x32A9F0u, 0x383B40u, {I(c.u32((p + 0x64u))), I(static_cast<int32_t>(c.s16((p + 0x8u))))}); // ADXT_SetOutVol
+            c.call(0x32A9F0u, 0x383B40u, {I(c.u32((afs + 0x64u))), I(static_cast<int32_t>(c.s16((afs + 0x8u))))}); // ADXT_SetOutVol
         }
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00383b60.c
-
-// func_00383B60
+// cAdxTest::afsEditPan (func_00383B60)
 template <class Env>
 bool f383B60(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x60u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t ctrl{};
-    uint8_t flag{};
-    uint32_t sub_{};
-    uint32_t slot{};
+    uint32_t menu{};
+    uint8_t ch{};
+    uint32_t afs{};
+    uint32_t pan{};
     self = static_cast<uint32_t>(c.arg(0));
-    ctrl = static_cast<uint32_t>(c.arg(1));
-    flag = static_cast<uint8_t>(c.arg(2));
-    sub_ = (self + 0x370u);
-    if (static_cast<int32_t>(flag) != 0)
+    menu = static_cast<uint32_t>(c.arg(1));
+    ch = static_cast<uint8_t>(c.arg(2));
+    afs = (self + 0x370u);
+    if (ch != 0)
     {
-        slot = (sub_ + static_cast<uint32_t>((add((mul(static_cast<int32_t>(c.u8((sub_ + 0x4u))), 2)), 38))));
+        pan = ((afs + c.u8((afs + 0x4u)) * 2u) + 0x26u);
     }
     else
     {
-        slot = (sub_ + static_cast<uint32_t>((add((mul(static_cast<int32_t>(c.u8((sub_ + 0x4u))), 2)), 28))));
+        pan = ((afs + c.u8((afs + 0x4u)) * 2u) + 0x1Cu);
     }
-    if ((c.s32((ctrl + 0x38u)) & 0x8000) != 0)
+    if ((c.u32((menu + 0x38u)) & 0x8000u) != 0)
     {
-        if (static_cast<int32_t>(c.s16(slot)) == (-128))
+        if (static_cast<int32_t>(c.s16(pan)) == (-128))
         {
-            c.put16(slot, 15);
+            c.put16(pan, 15);
         }
         else
         {
-            if (static_cast<int32_t>(c.s16(slot)) >= (-14))
+            if (static_cast<int32_t>(c.s16(pan)) > (-15))
             {
-                c.put16(slot, static_cast<int16_t>((sub(static_cast<int32_t>(c.s16(slot)), 1))));
+                c.put16(pan, static_cast<int16_t>(c.s16(pan) - 1));
             }
             else
             {
-                c.put16(slot, (-128));
+                c.put16(pan, (-128));
             }
         }
-        c.call(0x383C70u, 0x383BFCu, {I(self), I(sub_), I8(flag)}); // func_00383C70
+        c.call(0x383C70u, 0x383BFCu, {I(self), I(afs), I8(ch)}); // cAdxTest::afsChangePan
     }
-    if ((c.s32((ctrl + 0x38u)) & 0x2000) != 0)
+    if ((c.u32((menu + 0x38u)) & 0x2000u) != 0)
     {
-        if (static_cast<int32_t>(c.s16(slot)) == (-128))
+        if (static_cast<int32_t>(c.s16(pan)) == (-128))
         {
-            c.put16(slot, (-15));
+            c.put16(pan, (-15));
         }
         else
         {
-            if (static_cast<int32_t>(c.s16(slot)) < 15)
+            if (static_cast<int32_t>(c.s16(pan)) < 15)
             {
-                c.put16(slot, static_cast<int16_t>((add(static_cast<int32_t>(c.s16(slot)), 1))));
+                c.put16(pan, static_cast<int16_t>(c.s16(pan) + 1));
             }
             else
             {
-                c.put16(slot, (-128));
+                c.put16(pan, (-128));
             }
         }
-        c.call(0x383C70u, 0x383C4Cu, {I(self), I(sub_), I8(flag)}); // func_00383C70
+        c.call(0x383C70u, 0x383C4Cu, {I(self), I(afs), I8(ch)}); // cAdxTest::afsChangePan
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/0012cf70.c
-
-// func_00383C70
+// cAdxTest::afsChangePan (func_00383C70)
 template <class Env>
 bool f383C70(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x50u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    uint32_t p{};
-    uint8_t flag{};
-    uint32_t q_{};
-    uint32_t r{};
-    uint32_t c_{};
-    uint32_t h{};
-    uint32_t t{};
-    int32_t mode{};
+    uint32_t self{};
+    uint32_t afs{};
+    uint8_t ch{};
+    uint32_t pan{};
+    int32_t no{};
     int32_t i{};
-    int32_t j{};
     [[maybe_unused]] uint32_t once0{};
     int32_t t1{};
-    int32_t t2{};
-    int32_t t3{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    p = static_cast<uint32_t>(c.arg(1));
-    flag = static_cast<uint8_t>(c.arg(2));
-    if (static_cast<int32_t>(flag) != 0)
-    {
-        q_ = (p + 0x26u);
-        mode = 1;
-    }
-    else
-    {
-        q_ = (p + 0x1Cu);
-        mode = 0;
-    }
-    if (static_cast<int32_t>(c.u8((p + 0x4u))) == 0)
-    {
-        r = (q_ + 0x2u);
-        j = 3;
-        once0 = 0u;
-        for (;;)
-        {
-            if (!(j >= 0)) break;
-            if (once0 != 0u) c.loop();
-            once0 = 1u;
-            {
-                c.put16(r, c.u16(q_));
-                r = r + 2u;
-            }
-            j = sub(j, 1);
-        }
-    }
-    else
-    {
-        c.call(0x383DD0u, 0x383CE0u, {I(a0), I(p)}); // MixChannel_isUniform
-        t1 = static_cast<int32_t>(c.v0());
-        if (t1 != 0)
-        {
-            c.put16(q_, c.u16((q_ + c.u8((p + 0x4u)) * 2u)));
-        }
-    }
-    if ((static_cast<int32_t>(c.u8((p + 0x3u))) & 1) != 0)
-    {
-        c_ = (p + 0xA4u);
-        h = c.u32((c_ + 0x20u));
-        if (h != 0x0u)
-        {
-            if (static_cast<int32_t>(c.u8((p + 0x4u))) != 0)
-            {
-                c.call(0x32DCD0u, 0x383D2Cu, {I(h), I((sub(static_cast<int32_t>(c.u8((p + 0x4u))), 1)))}); // func_0032DCD0
-                t2 = static_cast<int32_t>(c.v0());
-                t = static_cast<uint32_t>(t2);
-                c.call(0x32A6D0u, 0x383D48u, {I(t), I(mode), I16(static_cast<int16_t>(c.u16((q_ + c.u8((p + 0x4u)) * 2u))))}); // func_0032A6D0
-            }
-            else
-            {
-                if (c.s32((c_ + 0x8u)) > 0)
-                {
-                    i = 0;
-                    for (;;)
-                    {
-                        {
-                            c.call(0x32DCD0u, 0x383D6Cu, {I(c.u32((c_ + 0x20u))), I(i)}); // func_0032DCD0
-                            t3 = static_cast<int32_t>(c.v0());
-                            t = static_cast<uint32_t>(t3);
-                            i = add(i, 1);
-                            c.call(0x32A6D0u, 0x383D80u, {I(t), I(mode), I16(static_cast<int16_t>(c.u16((q_ + 0x2u))))}); // func_0032A6D0
-                            q_ = q_ + 2u;
-                        }
-                        if (!(i < c.s32((c_ + 0x8u)))) break;
-                        c.loop();
-                    }
-                }
-            }
-        }
-    }
-    else
-    {
-        h = c.u32((p + 0x64u));
-        if (h != 0x0u)
-        {
-            c.call(0x32A6D0u, 0x383DB0u, {I(h), I(mode), I16(static_cast<int16_t>(c.u16(q_)))}); // func_0032A6D0
-        }
-    }
-done:
-    return c.leave();
-}
-
-// ---- src/cod/00383dd0.c
-
-// MixChannel_isUniform
-template <class Env>
-bool f383DD0(Env &env, R5900Context *ctx)
-{
-    Code<Env> c(env, ctx, 0x0u);
-    [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t owner{};
-    uint32_t mix{};
-    uint8_t useB{};
-    uint32_t level{};
-    int32_t i{};
-    [[maybe_unused]] uint32_t once0{};
-    int32_t result{};
-    owner = static_cast<uint32_t>(c.arg(0));
-    mix = static_cast<uint32_t>(c.arg(1));
-    useB = static_cast<uint8_t>(c.arg(2));
-    level = (mix + 0x1Cu);
-    if (useB != 0)
-    {
-        level = (mix + 0x26u);
-    }
-    i = 0;
-    once0 = 0u;
-    for (;;)
-    {
-        if (!(i < c.s32((mix + 0xACu)))) break;
-        if (once0 != 0u) c.loop();
-        once0 = 1u;
-        {
-            if (i != (sub(static_cast<int32_t>(c.u8((mix + 0x4u))), 1)))
-            {
-                if (static_cast<int32_t>(c.s16((level + static_cast<uint32_t>((add(i, 1))) * 2u))) != static_cast<int32_t>(c.s16((level + c.u8((mix + 0x4u)) * 2u))))
-                {
-                    result = 0;
-                    goto done;
-                }
-            }
-        }
-        i = add(i, 1);
-    }
-    result = 1;
-    goto done;
-    c.noResult();
-done:
-    c.returnI(result);
-    return c.leave();
-}
-
-// ---- src/cod/00383eb0.c
-
-// func_00383EB0
-template <class Env>
-bool f383EB0(Env &env, R5900Context *ctx)
-{
-    Code<Env> c(env, ctx, 0x30u);
-    [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t self{};
-    uint32_t ctrl{};
-    uint32_t sub_{};
-    int32_t c_{};
-    uint32_t obj{};
-    self = static_cast<uint32_t>(c.arg(0));
-    ctrl = static_cast<uint32_t>(c.arg(1));
-    sub_ = (self + 0x3A4u);
-    if ((c.s32((ctrl + 0x38u)) & 0x8000) != 0)
-    {
-        c_ = c.s32((sub_ + 0x20u));
-        if (c_ < (-14))
-        {
-            c.put32((sub_ + 0x20u), 15);
-        }
-        else
-        {
-            c.put32((sub_ + 0x20u), (sub(c_, 1)));
-        }
-        obj = c.u32((sub_ + 0x30u));
-        if (obj != 0x0u)
-        {
-            c.call(0x32A8C0u, 0x383F00u, {I(obj), I(c.s32((sub_ + 0x20u)))}); // ADXT_SetOutBalance
-        }
-    }
-    if ((c.s32((ctrl + 0x38u)) & 0x2000) != 0)
-    {
-        c_ = c.s32((sub_ + 0x20u));
-        if (c_ < 15)
-        {
-            c.put32((sub_ + 0x20u), (add(c_, 1)));
-        }
-        else
-        {
-            c.put32((sub_ + 0x20u), (-15));
-        }
-        obj = c.u32((sub_ + 0x30u));
-        if (obj != 0x0u)
-        {
-            c.call(0x32A8C0u, 0x383F3Cu, {I(obj), I(c.s32((sub_ + 0x20u)))}); // ADXT_SetOutBalance
-        }
-    }
-done:
-    return c.leave();
-}
-
-// ---- src/cod/00383f50.c
-
-// MenuCtl2_toggleSndMute
-template <class Env>
-bool f383F50(Env &env, R5900Context *ctx)
-{
-    Code<Env> c(env, ctx, 0x60u);
-    [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t self{};
-    uint32_t pad{};
-    uint32_t snd{};
-    uint32_t info{};
-    uint32_t info2{};
-    uint32_t mute{};
-    uint32_t mute2{};
-    uint32_t t1{};
+    uint32_t play{};
     uint32_t t2{};
-    int32_t j{};
-    [[maybe_unused]] uint32_t once0{};
-    int32_t t3{};
-    int32_t i{};
+    int32_t i_2{};
     [[maybe_unused]] uint32_t once1{};
-    int32_t k{};
-    [[maybe_unused]] uint32_t once2{};
+    uint32_t t3{};
     self = static_cast<uint32_t>(c.arg(0));
-    pad = static_cast<uint32_t>(c.arg(1));
-    snd = (self + 0x370u);
-    info = (self + 0x414u);
-    info2 = (self + 0x43Cu);
-    if ((c.s32((pad + 0x34u)) & 0xA000) == 0)
+    afs = static_cast<uint32_t>(c.arg(1));
+    ch = static_cast<uint8_t>(c.arg(2));
+    if (ch != 0)
     {
-        goto done;
-    }
-    mute = (info + 0x18u);
-    mute2 = (info2 + 0x18u);
-    t1 = (mute + c.u8((snd + 0x4u)));
-    c.put8(t1, static_cast<uint8_t>(static_cast<int32_t>(c.u8(t1)) ^ 1));
-    t2 = (mute2 + c.u8((snd + 0x4u)));
-    c.put8(t2, static_cast<uint8_t>(static_cast<int32_t>(c.u8(t2)) ^ 1));
-    if (static_cast<int32_t>(c.u8((snd + 0x4u))) == 0)
-    {
-        j = 0;
-        once0 = 0u;
-        for (;;)
-        {
-            if (!(j < 4)) break;
-            if (once0 != 0u) c.loop();
-            once0 = 1u;
-            {
-                c.put8(((self + static_cast<uint32_t>((add(1, j)))) + 0x42Cu), c.u8(((info + c.u8((snd + 0x4u))) + 0x18u)));
-                c.put8(((self + static_cast<uint32_t>((add(1, j)))) + 0x454u), c.u8(((info2 + c.u8((snd + 0x4u))) + 0x18u)));
-            }
-            j = add(j, 1);
-        }
+        pan = (afs + 0x26u);
+        no = 1;
     }
     else
     {
-        c.call(0x384138u, 0x38401Cu, {I(self), I(snd)}); // MixChannel_isUniformC
-        t3 = static_cast<int32_t>(c.v0());
-        if (t3 != 0)
-        {
-            c.put8((info + 0x18u), c.u8((mute + c.u8((snd + 0x4u)))));
-            c.put8((info2 + 0x18u), c.u8((mute2 + c.u8((snd + 0x4u)))));
-        }
+        pan = (afs + 0x1Cu);
+        no = 0;
     }
-    if (c.u32((info + 0x20u)) == 0x0u)
-    {
-        goto done;
-    }
-    if (static_cast<int32_t>(c.u8((snd + 0x4u))) != 0)
-    {
-        if (c.u8(((info + c.u8((snd + 0x4u))) + 0x18u)) != 0)
-        {
-            c.call(0x32EC78u, 0x384078u, {I(c.u32((info + 0x20u))), I((sub(static_cast<int32_t>(c.u8((snd + 0x4u))), 1))), I((-960))}); // AIXP_SetTrackVol
-        }
-        else
-        {
-            c.call(0x32EC78u, 0x384090u, {I(c.u32((info + 0x20u))), I((sub(static_cast<int32_t>(c.u8((snd + 0x4u))), 1))), I(static_cast<int32_t>(c.s16(((snd + c.u8((snd + 0x4u)) * 2u) + 0x8u))))}); // AIXP_SetTrackVol
-        }
-        goto done;
-    }
-    if (c.u8(((info + c.u8((snd + 0x4u))) + 0x18u)) != 0)
+    if (static_cast<int32_t>(c.u8((afs + 0x4u))) == 0)
     {
         i = 0;
-        once1 = 0u;
+        once0 = 0u;
         for (;;)
         {
-            if (!(i < c.s32((info + 0x8u)))) break;
-            if (once1 != 0u) c.loop();
-            once1 = 1u;
+            if (!(i < 4)) break;
+            if (once0 != 0u) c.loop();
+            once0 = 1u;
             {
-                c.call(0x32EC78u, 0x3840C8u, {I(c.u32((info + 0x20u))), I(i), I((-960))}); // AIXP_SetTrackVol
+                c.put16((pan + static_cast<uint32_t>((add(i, 1))) * 2u), c.s16(pan));
             }
             i = add(i, 1);
         }
     }
     else
     {
-        k = 0;
-        once2 = 0u;
-        for (;;)
+        c.call(0x383DD0u, 0x383CE0u, {I(self), I(afs), I8(ch)}); // cAdxTest::afsIsSamePan
+        t1 = static_cast<int32_t>(c.v0());
+        if (t1 != 0)
         {
-            if (!(k < c.s32((info + 0x8u)))) break;
-            if (once2 != 0u) c.loop();
-            once2 = 1u;
+            c.put16(pan, c.s16((pan + c.u8((afs + 0x4u)) * 2u)));
+        }
+    }
+    if ((static_cast<int32_t>(c.u8((afs + 0x3u))) & 1) != 0)
+    {
+        play = (afs + 0xA4u);
+        if (c.u32((play + 0x20u)) != 0)
+        {
+            if (c.u8((afs + 0x4u)) != 0)
             {
-                c.call(0x32EC78u, 0x384104u, {I(c.u32((info + 0x20u))), I(k), I(static_cast<int32_t>(c.s16(((snd + static_cast<uint32_t>((add(k, 1))) * 2u) + 0x8u))))}); // AIXP_SetTrackVol
+                c.call(0x32DCD0u, 0x383D2Cu, {I(c.u32((play + 0x20u))), I((sub(static_cast<int32_t>(c.u8((afs + 0x4u))), 1)))}); // AIXP_GetAdxt
+                t2 = static_cast<uint32_t>(c.v0());
+                c.call(0x32A6D0u, 0x383D48u, {I(t2), I(no), I(static_cast<int32_t>(c.s16((pan + c.u8((afs + 0x4u)) * 2u))))}); // ADXT_SetOutPan
             }
-            k = add(k, 1);
+            else
+            {
+                i_2 = 0;
+                once1 = 0u;
+                for (;;)
+                {
+                    if (!(i_2 < c.s32((play + 0x8u)))) break;
+                    if (once1 != 0u) c.loop();
+                    once1 = 1u;
+                    {
+                        c.call(0x32DCD0u, 0x383D6Cu, {I(c.u32((play + 0x20u))), I(i_2)}); // AIXP_GetAdxt
+                        t3 = static_cast<uint32_t>(c.v0());
+                        c.call(0x32A6D0u, 0x383D80u, {I(t3), I(no), I(static_cast<int32_t>(c.s16((pan + static_cast<uint32_t>((add(i_2, 1))) * 2u))))}); // ADXT_SetOutPan
+                    }
+                    i_2 = add(i_2, 1);
+                }
+            }
+        }
+    }
+    else
+    {
+        if (c.u32((afs + 0x64u)) != 0)
+        {
+            c.call(0x32A6D0u, 0x383DB0u, {I(c.u32((afs + 0x64u))), I(no), I(static_cast<int32_t>(c.s16(pan)))}); // ADXT_SetOutPan
         }
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00376ea0.c
+// cAdxTest::afsIsSamePan (MixChannel_isUniform)
+template <class Env>
+bool f383DD0(Env &env, R5900Context *ctx)
+{
+    Code<Env> c(env, ctx, 0x0u);
+    [[maybe_unused]] const uint32_t sp = c.sp;
+    uint32_t self{};
+    uint32_t afs{};
+    uint8_t ch{};
+    uint32_t pan{};
+    int32_t i{};
+    [[maybe_unused]] uint32_t once0{};
+    int32_t result{};
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = static_cast<uint32_t>(c.arg(1));
+    ch = static_cast<uint8_t>(c.arg(2));
+    pan = ((ch != 0) ? (afs + 0x26u) : (afs + 0x1Cu));
+    i = 0;
+    once0 = 0u;
+    for (;;)
+    {
+        if (!(i < c.s32((afs + 0xACu)))) break;
+        if (once0 != 0u) c.loop();
+        once0 = 1u;
+        {
+            if (((i != (sub(static_cast<int32_t>(c.u8((afs + 0x4u))), 1))) && (static_cast<int32_t>(c.s16((pan + static_cast<uint32_t>((add(i, 1))) * 2u))) != static_cast<int32_t>(c.s16((pan + c.u8((afs + 0x4u)) * 2u))))))
+            {
+                result = 0;
+                goto done;
+            }
+        }
+        i = add(i, 1);
+    }
+    result = 1;
+done:
+    c.returnI(result);
+    return c.leave();
+}
 
-// MixChannel_isUniformC
+// cAdxTest::afsEditBalance (func_00383EB0)
+template <class Env>
+bool f383EB0(Env &env, R5900Context *ctx)
+{
+    Code<Env> c(env, ctx, 0x30u);
+    [[maybe_unused]] const uint32_t sp = c.sp;
+    uint32_t self{};
+    uint32_t menu{};
+    uint32_t play{};
+    self = static_cast<uint32_t>(c.arg(0));
+    menu = static_cast<uint32_t>(c.arg(1));
+    play = (self + 0x3A4u);
+    if ((c.u32((menu + 0x38u)) & 0x8000u) != 0)
+    {
+        if (c.s32((play + 0x20u)) <= (-15))
+        {
+            c.put32((play + 0x20u), 15);
+        }
+        else
+        {
+            c.put32((play + 0x20u), sub(c.s32((play + 0x20u)), 1));
+        }
+        if (c.u32((play + 0x30u)) != 0)
+        {
+            c.call(0x32A8C0u, 0x383F00u, {I(c.u32((play + 0x30u))), I(c.s32((play + 0x20u)))}); // ADXT_SetOutBalance
+        }
+    }
+    if ((c.u32((menu + 0x38u)) & 0x2000u) != 0)
+    {
+        if (c.s32((play + 0x20u)) >= 15)
+        {
+            c.put32((play + 0x20u), (-15));
+        }
+        else
+        {
+            c.put32((play + 0x20u), add(c.s32((play + 0x20u)), 1));
+        }
+        if (c.u32((play + 0x30u)) != 0)
+        {
+            c.call(0x32A8C0u, 0x383F3Cu, {I(c.u32((play + 0x30u))), I(c.s32((play + 0x20u)))}); // ADXT_SetOutBalance
+        }
+    }
+done:
+    return c.leave();
+}
+
+// cAdxTest::afsEditMute (MenuCtl2_toggleSndMute)
+template <class Env>
+bool f383F50(Env &env, R5900Context *ctx)
+{
+    Code<Env> c(env, ctx, 0x60u);
+    [[maybe_unused]] const uint32_t sp = c.sp;
+    uint32_t self{};
+    uint32_t menu{};
+    uint32_t afs{};
+    uint32_t play{};
+    uint32_t select{};
+    uint32_t t1{};
+    uint32_t t2{};
+    int32_t i{};
+    [[maybe_unused]] uint32_t once0{};
+    int32_t t3{};
+    int32_t i_2{};
+    [[maybe_unused]] uint32_t once1{};
+    int32_t i_3{};
+    [[maybe_unused]] uint32_t once2{};
+    self = static_cast<uint32_t>(c.arg(0));
+    menu = static_cast<uint32_t>(c.arg(1));
+    afs = (self + 0x370u);
+    play = (self + 0x414u);
+    select = (self + 0x43Cu);
+    if ((c.u32((menu + 0x34u)) & 0xA000u) != 0)
+    {
+        t1 = (play + c.u8((afs + 0x4u)));
+        c.put8((t1 + 0x18u), static_cast<uint8_t>(static_cast<int32_t>(c.u8((t1 + 0x18u))) ^ 1));
+        t2 = (select + c.u8((afs + 0x4u)));
+        c.put8((t2 + 0x18u), static_cast<uint8_t>(static_cast<int32_t>(c.u8((t2 + 0x18u))) ^ 1));
+        if (static_cast<int32_t>(c.u8((afs + 0x4u))) == 0)
+        {
+            i = 0;
+            once0 = 0u;
+            for (;;)
+            {
+                if (!(i < 4)) break;
+                if (once0 != 0u) c.loop();
+                once0 = 1u;
+                {
+                    c.put8(((play + static_cast<uint32_t>((add(i, 1)))) + 0x18u), c.u8(((play + c.u8((afs + 0x4u))) + 0x18u)));
+                    c.put8(((select + static_cast<uint32_t>((add(i, 1)))) + 0x18u), c.u8(((select + c.u8((afs + 0x4u))) + 0x18u)));
+                }
+                i = add(i, 1);
+            }
+        }
+        else
+        {
+            c.call(0x384138u, 0x38401Cu, {I(self), I(afs)}); // cAdxTest::afsIsSameMute
+            t3 = static_cast<int32_t>(c.v0());
+            if (t3 != 0)
+            {
+                c.put8((play + 0x18u), c.u8(((play + c.u8((afs + 0x4u))) + 0x18u)));
+                c.put8((select + 0x18u), c.u8(((select + c.u8((afs + 0x4u))) + 0x18u)));
+            }
+        }
+        if (c.u32((play + 0x20u)) != 0)
+        {
+            if (c.u8((afs + 0x4u)) != 0)
+            {
+                if (c.u8(((play + c.u8((afs + 0x4u))) + 0x18u)) != 0)
+                {
+                    c.call(0x32EC78u, 0x384078u, {I(c.u32((play + 0x20u))), I((sub(static_cast<int32_t>(c.u8((afs + 0x4u))), 1))), I((-960))}); // AIXP_SetOutVol
+                }
+                else
+                {
+                    c.call(0x32EC78u, 0x384090u, {I(c.u32((play + 0x20u))), I((sub(static_cast<int32_t>(c.u8((afs + 0x4u))), 1))), I(static_cast<int32_t>(c.s16(((afs + c.u8((afs + 0x4u)) * 2u) + 0x8u))))}); // AIXP_SetOutVol
+                }
+            }
+            else
+            {
+                if (c.u8(((play + c.u8((afs + 0x4u))) + 0x18u)) != 0)
+                {
+                    i_2 = 0;
+                    once1 = 0u;
+                    for (;;)
+                    {
+                        if (!(i_2 < c.s32((play + 0x8u)))) break;
+                        if (once1 != 0u) c.loop();
+                        once1 = 1u;
+                        {
+                            c.call(0x32EC78u, 0x3840C8u, {I(c.u32((play + 0x20u))), I(i_2), I((-960))}); // AIXP_SetOutVol
+                        }
+                        i_2 = add(i_2, 1);
+                    }
+                }
+                else
+                {
+                    i_3 = 0;
+                    once2 = 0u;
+                    for (;;)
+                    {
+                        if (!(i_3 < c.s32((play + 0x8u)))) break;
+                        if (once2 != 0u) c.loop();
+                        once2 = 1u;
+                        {
+                            c.call(0x32EC78u, 0x384104u, {I(c.u32((play + 0x20u))), I(i_3), I(static_cast<int32_t>(c.s16(((afs + static_cast<uint32_t>((add(i_3, 1))) * 2u) + 0x8u))))}); // AIXP_SetOutVol
+                        }
+                        i_3 = add(i_3, 1);
+                    }
+                }
+            }
+        }
+    }
+done:
+    return c.leave();
+}
+
+// cAdxTest::afsIsSameMute (MixChannel_isUniformC)
 template <class Env>
 bool f384138(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x0u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t owner{};
-    uint32_t mix{};
-    uint32_t level{};
+    uint32_t self{};
+    uint32_t afs{};
+    uint32_t play{};
     int32_t i{};
-    int32_t next{};
     [[maybe_unused]] uint32_t once0{};
     int32_t result{};
-    owner = static_cast<uint32_t>(c.arg(0));
-    mix = static_cast<uint32_t>(c.arg(1));
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = static_cast<uint32_t>(c.arg(1));
+    play = (afs + 0xA4u);
     i = 0;
     once0 = 0u;
     for (;;)
     {
-        if (!(i < c.s32((mix + 0xACu)))) break;
+        if (!(i < c.s32((play + 0x8u)))) break;
         if (once0 != 0u) c.loop();
         once0 = 1u;
         {
-            level = (mix + 0xBCu);
-            next = (add(i, 1));
-            if (i != (sub(static_cast<int32_t>(c.u8((mix + 0x4u))), 1)))
+            if (((i != (sub(static_cast<int32_t>(c.u8((afs + 0x4u))), 1))) && (static_cast<int32_t>(c.u8(((play + static_cast<uint32_t>((add(i, 1)))) + 0x18u))) != static_cast<int32_t>(c.u8(((play + c.u8((afs + 0x4u))) + 0x18u))))))
             {
-                if (static_cast<int32_t>(c.u8((level + static_cast<uint32_t>(next)))) != static_cast<int32_t>(c.u8((level + c.u8((mix + 0x4u))))))
-                {
-                    result = 0;
-                    goto done;
-                }
+                result = 0;
+                goto done;
             }
         }
-        i = next;
+        i = add(i, 1);
     }
     result = 1;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/0037aec0.c
-
-// func_00384350
+// cAdxTest::afsDispStat (func_00384350)
 template <class Env>
 bool f384350(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x40u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t a0{};
-    uint32_t s0{};
-    int32_t col{};
-    int32_t t{};
-    uint32_t p{};
+    uint32_t self{};
+    uint32_t afs{};
+    uint32_t name{};
+    int32_t color{};
+    int32_t error{};
     int32_t t1{};
-    a0 = static_cast<int32_t>(c.arg(0));
-    s0 = static_cast<uint32_t>(c.arg(1));
-    p = 0x3F28D0u;
-    if ((static_cast<int32_t>(c.u8((s0 + 0x3u))) & 1) != 0)
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = static_cast<uint32_t>(c.arg(1));
+    name = 0x3F28D0u;
+    if ((static_cast<int32_t>(c.u8((afs + 0x3u))) & 1) != 0)
     {
-        switch (c.s32((s0 + 0x30u)))
+        switch (c.s32((afs + 0x30u)))
         {
-            case 0:;
-            col = 15;
-            break;
             case (-1):;
-            if (static_cast<int32_t>(c.u8((s0 + 0x1u))) != 0)
+            if (c.u8((afs + 0x1u)) != 0)
             {
-                if (static_cast<int32_t>(c.u8((s0 + 0x1u))) == 1)
+                if (static_cast<int32_t>(c.u8((afs + 0x1u))) == 1)
                 {
-                    c.call(0x2E0DE8u, 0x3843E8u, {I16(15), I16(22), I(14), I(0x45CB48u)}); // func_002E0DE8
+                    c.call(0x2E0DE8u, 0x3843E8u, {I16(15), I16(22), I(14), I(0x45CB48u)}); // DebugPrintf
                 }
                 else
                 {
-                    c.call(0x2E0DE8u, 0x384404u, {I16(15), I16(22), I(14), I(0x45CB68u)}); // func_002E0DE8
+                    c.call(0x2E0DE8u, 0x384404u, {I16(15), I16(22), I(14), I(0x45CB68u)}); // DebugPrintf
                 }
-                c.call(0x2E0DE8u, 0x38441Cu, {I16(19), I16(23), I(8), I(0x45CB88u)}); // func_002E0DE8
+                c.call(0x2E0DE8u, 0x38441Cu, {I16(19), I16(23), I(8), I(0x45CB88u)}); // DebugPrintf
             }
+            case 0:;
             case 3:;
-            col = 15;
+            color = 15;
             break;
             case 4:;
-            col = 10;
+            color = 10;
             break;
             default:;
-            col = 13;
+            color = 13;
             break;
         }
-        if (c.s32((s0 + 0x30u)) >= 0)
+        if (c.s32((afs + 0x30u)) >= 0)
         {
-            p = c.u32((0x3F2858u + static_cast<uint32_t>(c.s32((s0 + 0x30u))) * 4u));
+            name = c.u32((0x3F2858u + static_cast<uint32_t>(c.s32((afs + 0x30u))) * 4u));
         }
     }
     else
     {
-        switch (c.s32((s0 + 0x30u)))
+        switch (c.s32((afs + 0x30u)))
         {
-            case 0:;
-            col = 15;
-            break;
             case (-1):;
-            if (static_cast<int32_t>(c.u8((s0 + 0x1u))) != 0)
+            if (c.u8((afs + 0x1u)) != 0)
             {
-                c.call(0x2E0DE8u, 0x3844B0u, {I16(15), I16(22), I(14), I(c.u32((0x3F2848u + static_cast<uint32_t>((sub(static_cast<int32_t>(c.u8((s0 + 0x1u))), 1))) * 4u)))}); // func_002E0DE8
-                c.call(0x2E0DE8u, 0x3844C8u, {I16(19), I16(23), I(8), I(0x45CB88u)}); // func_002E0DE8
+                c.call(0x2E0DE8u, 0x3844B0u, {I16(15), I16(22), I(14), I(c.u32((0x3F2848u + static_cast<uint32_t>((sub(static_cast<int32_t>(c.u8((afs + 0x1u))), 1))) * 4u)))}); // DebugPrintf
+                c.call(0x2E0DE8u, 0x3844C8u, {I16(19), I16(23), I(8), I(0x45CB88u)}); // DebugPrintf
             }
+            case 0:;
             case 5:;
-            col = 15;
+            color = 15;
             break;
             case 6:;
-            col = 10;
-            c.call(0x32B0B0u, 0x3844DCu, {I(c.s32((s0 + 0x64u)))}); // func_0032B0B0
+            color = 10;
+            c.call(0x32B0B0u, 0x3844DCu, {I(c.u32((afs + 0x64u)))}); // ADXT_GetErrCode
             t1 = static_cast<int32_t>(c.v0());
-            t = t1;
-            c.call(0x2E0DE8u, 0x3844F8u, {I16(20), I16(7), I(13), I(0x45CBA0u), I(t)}); // func_002E0DE8
+            error = t1;
+            c.call(0x2E0DE8u, 0x3844F8u, {I16(20), I16(7), I(13), I(0x45CBA0u), I(error)}); // DebugPrintf
             break;
             default:;
-            col = 13;
+            color = 13;
             break;
         }
-        if (c.s32((s0 + 0x30u)) >= 0)
+        if (c.s32((afs + 0x30u)) >= 0)
         {
-            p = c.u32((0x3F2820u + static_cast<uint32_t>(c.s32((s0 + 0x30u))) * 4u));
+            name = c.u32((0x3F2820u + static_cast<uint32_t>(c.s32((afs + 0x30u))) * 4u));
         }
     }
-    c.call(0x2E0DE8u, 0x384534u, {I16(3), I16(12), I(8), I(0x45CBB0u)}); // func_002E0DE8
-    c.call(0x2E0DE8u, 0x384550u, {I16(16), I16(12), I(col), I(0x45CBC0u), I(p)}); // func_002E0DE8
-    c.call(0x2E0DE8u, 0x384578u, {I16(24), I16(12), I(14), I(c.u32((0x3F2840u + c.u8(s0) * 4u)))}); // func_002E0DE8
+    c.call(0x2E0DE8u, 0x384534u, {I16(3), I16(12), I(8), I(0x45CBB0u)}); // DebugPrintf
+    c.call(0x2E0DE8u, 0x384550u, {I16(16), I16(12), I(color), I(0x45CBC0u), I(name)}); // DebugPrintf
+    c.call(0x2E0DE8u, 0x384578u, {I16(24), I16(12), I(14), I(c.u32((0x3F2840u + c.u8(afs) * 4u)))}); // DebugPrintf
 done:
     return c.leave();
 }
 
-// ---- src/cod/00384828.c
-
-// func_00384828
+// cAdxTest::afsDispSelect (func_00384828)
 template <class Env>
 bool f384828(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x60u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t a0{};
-    uint32_t a1{};
-    uint32_t s0{};
-    int32_t s1{};
-    int32_t s2{};
-    a0 = static_cast<int32_t>(c.arg(0));
-    a1 = static_cast<uint32_t>(c.arg(1));
-    if ((static_cast<int32_t>(c.s8((a1 + 0x3u))) & 2) != 0)
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // hour
+    [[maybe_unused]] const uint32_t o1 = sp + 0x4u; // min
+    [[maybe_unused]] const uint32_t o2 = sp + 0x8u; // sec
+    [[maybe_unused]] const uint32_t o3 = sp + 0xCu; // csec
+    uint32_t self{};
+    uint32_t afs{};
+    int32_t num{};
+    int32_t sfreq{};
+    uint32_t select{};
+    uint32_t select_2{};
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = static_cast<uint32_t>(c.arg(1));
+    if ((static_cast<int32_t>(c.u8((afs + 0x3u))) & 2) != 0)
     {
-        s0 = (a1 + 0xCCu);
-        s2 = c.s32((a1 + 0xCCu));
-        s1 = c.s32((s0 + 0x4u));
-        c.call(0x2E0DE8u, 0x384878u, {I16(32), I16(15), I(8), I(0x45CBC8u), I(c.s32((s0 + 0x8u)))}); // func_002E0DE8
-        c.call(0x2E0DE8u, 0x384894u, {I16(32), I16(16), I(8), I(0x45CBD8u), I(c.s32((s0 + 0xCu)))}); // func_002E0DE8
-        c.call(0x2E0DE8u, 0x3848B0u, {I16(32), I16(17), I(8), I(0x45CBE8u), I(c.s32((s0 + 0x10u)))}); // func_002E0DE8
+        select = (afs + 0xCCu);
+        num = c.s32(select);
+        sfreq = c.s32((select + 0x4u));
+        c.call(0x2E0DE8u, 0x384878u, {I16(32), I16(15), I(8), I(0x45CBC8u), I(c.s32((select + 0x8u)))}); // DebugPrintf
+        c.call(0x2E0DE8u, 0x384894u, {I16(32), I16(16), I(8), I(0x45CBD8u), I(c.s32((select + 0xCu)))}); // DebugPrintf
+        c.call(0x2E0DE8u, 0x3848B0u, {I16(32), I16(17), I(8), I(0x45CBE8u), I(c.s32((select + 0x10u)))}); // DebugPrintf
     }
     else
     {
-        s0 = (a1 + 0x6Cu);
-        s2 = c.s32((a1 + 0x6Cu));
-        s1 = c.s32((s0 + 0x4u));
-        c.call(0x2E0DE8u, 0x3848E0u, {I16(32), I16(15), I(8), I(0x45CC18u), I(c.s32((s0 + 0x8u)))}); // func_002E0DE8
-        c.call(0x2E0DE8u, 0x3848FCu, {I16(32), I16(16), I(8), I(0x45CC28u), I(c.s32((s0 + 0xCu)))}); // func_002E0DE8
+        select_2 = (afs + 0x6Cu);
+        num = c.s32(select_2);
+        sfreq = c.s32((select_2 + 0x4u));
+        c.call(0x2E0DE8u, 0x3848E0u, {I16(32), I16(15), I(8), I(0x45CC18u), I(c.s32((select_2 + 0x8u)))}); // DebugPrintf
+        c.call(0x2E0DE8u, 0x3848FCu, {I16(32), I16(16), I(8), I(0x45CC28u), I(c.s32((select_2 + 0xCu)))}); // DebugPrintf
     }
-    c.call(0x380720u, 0x38491Cu, {I(a0), I(s1), I(s2), I(sp), I((sp + 0x4u)), I((sp + 0x8u)), I((sp + 0xCu))}); // func_00380720
-    c.call(0x2E0DE8u, 0x384944u, {I16(3), I16(16), I(8), I(0x45CC60u), I(c.s32(sp)), I(c.s32((sp + 0x4u))), I(c.s32((sp + 0x8u))), I(c.s32((sp + 0xCu)))}); // func_002E0DE8
-    c.call(0x2E0DE8u, 0x384960u, {I16(32), I16(14), I(8), I(0x45CCA0u), I(s1)}); // func_002E0DE8
+    c.unset(o0, 0x4u);
+    c.unset(o1, 0x4u);
+    c.unset(o2, 0x4u);
+    c.unset(o3, 0x4u);
+    c.call(0x380720u, 0x38491Cu, {I(self), I(sfreq), I(num), I(o0), I(o1), I(o2), I(o3)}); // cAdxTest::smplToTime
+    c.call(0x2E0DE8u, 0x384944u, {I16(3), I16(16), I(8), I(0x45CC60u), I(c.s32(o0)), I(c.s32(o1)), I(c.s32(o2)), I(c.s32(o3))}); // DebugPrintf
+    c.call(0x2E0DE8u, 0x384960u, {I16(32), I16(14), I(8), I(0x45CCA0u), I(sfreq)}); // DebugPrintf
 done:
     return c.leave();
 }
 
-// ---- src/cod/00384980.c
-
-// func_00384980
+// cAdxTest::afsDispParam (func_00384980)
 template <class Env>
 bool f384980(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    uint32_t a1{};
-    uint8_t b{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    a1 = static_cast<uint32_t>(c.arg(1));
-    b = c.u8((a1 + 0x3u));
-    if ((static_cast<int32_t>(b) & 1) != 0)
+    uint32_t self{};
+    uint32_t afs{};
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = static_cast<uint32_t>(c.arg(1));
+    if ((static_cast<int32_t>(c.u8((afs + 0x3u))) & 1) != 0)
     {
-        if (c.s32((a1 + 0xC4u)) != 0)
+        if (c.u32((afs + 0xC4u)) != 0)
         {
-            c.call(0x3849F8u, 0x3849D8u, {I(a0), I(a1), I(static_cast<int32_t>(c.u8((a1 + 0x4u))))}); // func_003849F8
+            c.call(0x3849F8u, 0x3849D8u, {I(self), I(afs), I8(c.u8((afs + 0x4u)))}); // cAdxTest::afsDispVolPan
             goto done;
         }
     }
     else
     {
-        if (c.s32((a1 + 0x64u)) != 0)
+        if (c.u32((afs + 0x64u)) != 0)
         {
-            c.call(0x3849F8u, 0x3849BCu, {I(a0), I(a1), I(0)}); // func_003849F8
+            c.call(0x3849F8u, 0x3849BCu, {I(self), I(afs), I8(0u)}); // cAdxTest::afsDispVolPan
             goto done;
         }
     }
-    if ((static_cast<int32_t>(c.u8((a1 + 0x3u))) & 2) != 0)
+    if ((static_cast<int32_t>(c.u8((afs + 0x3u))) & 2) != 0)
     {
-        c.call(0x3849F8u, 0x3849D8u, {I(a0), I(a1), I(static_cast<int32_t>(c.u8((a1 + 0x4u))))}); // func_003849F8
-        goto done;
+        c.call(0x3849F8u, 0x3849D8u, {I(self), I(afs), I8(c.u8((afs + 0x4u)))}); // cAdxTest::afsDispVolPan
     }
-    c.call(0x3849F8u, 0x3849E8u, {I(a0), I(a1), I(0)}); // func_003849F8
+    else
+    {
+        c.call(0x3849F8u, 0x3849E8u, {I(self), I(afs), I8(0u)}); // cAdxTest::afsDispVolPan
+    }
 done:
     return c.leave();
 }
 
-// ---- src/cod/0037b3f0.c
-
-// func_003849F8
+// cAdxTest::afsDispVolPan (func_003849F8)
 template <class Env>
 bool f3849F8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x40u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t a0{};
-    uint32_t p{};
-    uint8_t idx{};
-    int32_t n{};
-    a0 = static_cast<int32_t>(c.arg(0));
-    p = static_cast<uint32_t>(c.arg(1));
-    idx = static_cast<uint8_t>(c.arg(2));
-    if (static_cast<int32_t>(idx) == 0)
+    uint32_t self{};
+    uint32_t afs{};
+    uint8_t track{};
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = static_cast<uint32_t>(c.arg(1));
+    track = static_cast<uint8_t>(c.arg(2));
+    if (static_cast<int32_t>(track) == 0)
     {
-        c.call(0x2E0DE8u, 0x384A38u, {I16(3), I16(21), I(8), I(0x45CCB0u), I(static_cast<int32_t>(c.s16((p + 0x8u)))), I(static_cast<int32_t>(c.s16((p + 0x12u))))}); // func_002E0DE8
-        c.call(0x2E0DE8u, 0x384A54u, {I16(3), I16(22), I(8), I(0x45CCD0u), I(static_cast<int32_t>(c.s16((p + 0x1Cu))))}); // func_002E0DE8
-        c.call(0x2E0DE8u, 0x384A70u, {I16(3), I16(23), I(8), I(0x45CCE0u), I(static_cast<int32_t>(c.s16((p + 0x26u))))}); // func_002E0DE8
+        c.call(0x2E0DE8u, 0x384A38u, {I16(3), I16(21), I(8), I(0x45CCB0u), I(static_cast<int32_t>(c.s16((afs + 0x8u)))), I(static_cast<int32_t>(c.s16((afs + 0x12u))))}); // DebugPrintf
+        c.call(0x2E0DE8u, 0x384A54u, {I16(3), I16(22), I(8), I(0x45CCD0u), I(static_cast<int32_t>(c.s16((afs + 0x1Cu))))}); // DebugPrintf
+        c.call(0x2E0DE8u, 0x384A70u, {I16(3), I16(23), I(8), I(0x45CCE0u), I(static_cast<int32_t>(c.s16((afs + 0x26u))))}); // DebugPrintf
     }
     else
     {
-        n = (sub(static_cast<int32_t>(idx), 1));
-        c.call(0x2E0DE8u, 0x384AACu, {I16(3), I16(21), I(8), I(0x45CCF0u), I(n), I(static_cast<int32_t>(c.s16(((p + idx * 2u) + 0x8u)))), I(static_cast<int32_t>(c.s16(((p + idx * 2u) + 0x12u))))}); // func_002E0DE8
-        c.call(0x2E0DE8u, 0x384AD0u, {I16(3), I16(22), I(8), I(0x45CD10u), I(n), I(static_cast<int32_t>(c.s16(((p + idx * 2u) + 0x1Cu))))}); // func_002E0DE8
-        c.call(0x2E0DE8u, 0x384AF4u, {I16(3), I16(23), I(8), I(0x45CD28u), I(n), I(static_cast<int32_t>(c.s16(((p + idx * 2u) + 0x26u))))}); // func_002E0DE8
+        c.call(0x2E0DE8u, 0x384AACu, {I16(3), I16(21), I(8), I(0x45CCF0u), I((sub(static_cast<int32_t>(track), 1))), I(static_cast<int32_t>(c.s16(((afs + track * 2u) + 0x8u)))), I(static_cast<int32_t>(c.s16(((afs + track * 2u) + 0x12u))))}); // DebugPrintf
+        c.call(0x2E0DE8u, 0x384AD0u, {I16(3), I16(22), I(8), I(0x45CD10u), I((sub(static_cast<int32_t>(track), 1))), I(static_cast<int32_t>(c.s16(((afs + track * 2u) + 0x1Cu))))}); // DebugPrintf
+        c.call(0x2E0DE8u, 0x384AF4u, {I16(3), I16(23), I(8), I(0x45CD28u), I((sub(static_cast<int32_t>(track), 1))), I(static_cast<int32_t>(c.s16(((afs + track * 2u) + 0x26u))))}); // DebugPrintf
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00384b10.c
-
-// func_00384B10
+// cAdxTest::afsDispBalanceMute (func_00384B10)
 template <class Env>
 bool f384B10(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t ctx_{};
     uint32_t self{};
-    uint32_t t{};
-    uint32_t st{};
-    ctx_ = static_cast<int32_t>(c.arg(0));
-    self = static_cast<uint32_t>(c.arg(1));
-    t = (self + 0xA4u);
-    if ((static_cast<int32_t>(c.s8((self + 0x3u))) & 1) != 0)
+    uint32_t afs{};
+    uint32_t play{};
+    uint32_t play_2{};
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = static_cast<uint32_t>(c.arg(1));
+    if ((static_cast<int32_t>(c.u8((afs + 0x3u))) & 1) != 0)
     {
-        if (c.s32((t + 0x20u)) != 0)
+        play = (afs + 0xA4u);
+        if (c.u32((play + 0x20u)) != 0)
         {
-            c.call(0x384BC8u, 0x384B3Cu, {I(ctx_), I(self), I(t)}); // MenuSndTest_printMuteRow
+            c.call(0x384BC8u, 0x384B3Cu, {I(self), I(afs), I(play)}); // cAdxTest::afsDispMute
             goto done;
         }
     }
     else
     {
-        st = (self + 0x34u);
-        if (c.s32((st + 0x30u)) != 0)
+        play_2 = (afs + 0x34u);
+        if (c.u32((play_2 + 0x30u)) != 0)
         {
-            c.call(0x384B98u, 0x384B5Cu, {I(ctx_), I(c.s32((st + 0x20u)))}); // func_00384B98
+            c.call(0x384B98u, 0x384B5Cu, {I(self), I(c.s32((play_2 + 0x20u)))}); // cAdxTest::afsDispBalance
             goto done;
         }
     }
-    if ((static_cast<int32_t>(c.s8((self + 0x3u))) & 2) != 0)
+    if ((static_cast<int32_t>(c.u8((afs + 0x3u))) & 2) != 0)
     {
-        c.call(0x384BC8u, 0x384B78u, {I(ctx_), I(self), I((self + 0xCCu))}); // MenuSndTest_printMuteRow
+        c.call(0x384BC8u, 0x384B78u, {I(self), I(afs), I((afs + 0xCCu))}); // cAdxTest::afsDispMute
     }
     else
     {
-        c.call(0x384B98u, 0x384B88u, {I(ctx_), I(c.s32((self + 0x8Cu)))}); // func_00384B98
+        c.call(0x384B98u, 0x384B88u, {I(self), I(c.s32((afs + 0x8Cu)))}); // cAdxTest::afsDispBalance
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00384b98.c
-
-// func_00384B98
+// cAdxTest::afsDispBalance (func_00384B98)
 template <class Env>
 bool f384B98(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int32_t unused{};
-    int32_t value{};
-    unused = static_cast<int32_t>(c.arg(0));
-    value = static_cast<int32_t>(c.arg(1));
-    c.call(0x2E0DE8u, 0x384BBCu, {I16(3), I16(24), I(8), I(0x45CD40u), I(value)}); // func_002E0DE8
+    uint32_t self{};
+    int32_t balance{};
+    self = static_cast<uint32_t>(c.arg(0));
+    balance = static_cast<int32_t>(c.arg(1));
+    c.call(0x2E0DE8u, 0x384BBCu, {I16(3), I16(24), I(8), I(0x45CD40u), I(balance)}); // DebugPrintf
 done:
     return c.leave();
 }
 
-// ---- src/cod/00308f40.c
-
-// MenuSndTest_printMuteRow
+// cAdxTest::afsDispMute (MenuSndTest_printMuteRow)
 template <class Env>
 bool f384BC8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t unused{};
-    uint32_t cur{};
-    uint32_t info{};
-    unused = static_cast<uint32_t>(c.arg(0));
-    cur = static_cast<uint32_t>(c.arg(1));
-    info = static_cast<uint32_t>(c.arg(2));
-    if (static_cast<int32_t>(c.u8((cur + 0x4u))) != 0)
+    uint32_t self{};
+    uint32_t afs{};
+    uint32_t aixp{};
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = static_cast<uint32_t>(c.arg(1));
+    aixp = static_cast<uint32_t>(c.arg(2));
+    if (c.u8((afs + 0x4u)) != 0)
     {
-        c.call(0x2E0DE8u, 0x384C14u, {I16(3), I16(24), I(8), I(0x45CD50u), I((sub(static_cast<int32_t>(c.u8((cur + 0x4u))), 1))), I(c.u32((0x3F2870u + c.u8(((info + c.u8((cur + 0x4u))) + 0x18u)) * 4u)))}); // func_002E0DE8
+        c.call(0x2E0DE8u, 0x384C14u, {I16(3), I16(24), I(8), I(0x45CD50u), I((sub(static_cast<int32_t>(c.u8((afs + 0x4u))), 1))), I(c.u32((0x3F2870u + c.u8(((aixp + c.u8((afs + 0x4u))) + 0x18u)) * 4u)))}); // DebugPrintf
     }
     else
     {
-        c.call(0x2E0DE8u, 0x384C54u, {I16(3), I16(24), I(8), I(0x45CD60u), I(c.u32((0x3F2870u + c.u8(((info + c.u8((cur + 0x4u))) + 0x18u)) * 4u)))}); // func_002E0DE8
+        c.call(0x2E0DE8u, 0x384C54u, {I16(3), I16(24), I(8), I(0x45CD60u), I(c.u32((0x3F2870u + c.u8(((aixp + c.u8((afs + 0x4u))) + 0x18u)) * 4u)))}); // DebugPrintf
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/001b87a8.c
-
-// UpdateChildAndFreeSoundHandle
+// cAdxTest::afsRelease (UpdateChildAndFreeSoundHandle)
 template <class Env>
 bool f384C60(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x20u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    uint32_t p{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    p = (a0 + 0x370u);
-    c.call(0x383438u, 0x384C78u, {I(a0), I(p)}); // func_00383438
-    if (c.s32((p + 0xFCu)) != 0)
+    uint32_t self{};
+    uint32_t afs{};
+    self = static_cast<uint32_t>(c.arg(0));
+    afs = (self + 0x370u);
+    c.call(0x383438u, 0x384C78u, {I(self), I(afs)}); // cAdxTest::afsStop
+    if (c.u32((afs + 0xFCu)) != 0)
     {
-        c.call(0x31C900u, 0x384C8Cu, {I(c.s32((p + 0xFCu)))}); // func_0031C900
-        c.put32((p + 0xFCu), 0);
+        c.call(0x31C900u, 0x384C8Cu, {I(c.u32((afs + 0xFCu)))}); // MemFree
+        c.put32((afs + 0xFCu), 0x0u);
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00384ca0.c
+// ---- ntb/src/sde_acx.cpp
 
-// func_00384CA0
+// cAdxTest::acxMove (func_00384CA0)
 template <class Env>
 bool f384CA0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x60u);
     [[maybe_unused]] const uint32_t sp = c.sp;
+    [[maybe_unused]] const uint32_t o0 = sp + 0x0u; // tscale
     uint32_t self{};
-    uint32_t arg{};
-    uint32_t s1{};
-    uint32_t s2{};
-    int32_t v{};
+    uint32_t menu{};
+    uint32_t acx{};
+    uint32_t play{};
     int32_t result{};
     int32_t t1{};
+    int32_t error{};
     int32_t t2{};
     int32_t t3{};
-    int32_t t4{};
-    float t5{};
-    int32_t t6{};
+    uint32_t t4{};
+    int32_t t5{};
+    float t6{};
+    int32_t t7{};
     self = static_cast<uint32_t>(c.arg(0));
-    arg = static_cast<uint32_t>(c.arg(1));
-    s1 = (self + 0x470u);
-    s2 = (self + 0x484u);
-    if (c.u32((s1 + 0x84u)) == 0x0u)
+    menu = static_cast<uint32_t>(c.arg(1));
+    acx = (self + 0x470u);
+    play = (self + 0x484u);
+    if (c.u32((acx + 0x84u)) == 0x0u)
     {
-        if ((c.s32((arg + 0x34u)) & 240) != 0)
+        if ((c.u32((menu + 0x34u)) & 0xF0u) != 0)
         {
             c.put8(self, 0u);
-            result = 1;
-            goto done;
         }
-        c.call(0x2E0DE8u, 0x384CFCu, {I16(14), I16(10), I(14), I(0x45CD90u)}); // func_002E0DE8
-        c.call(0x2E0DE8u, 0x384D14u, {I16(13), I16(12), I(8), I(0x45CDB0u)}); // func_002E0DE8
+        else
+        {
+            c.call(0x2E0DE8u, 0x384CFCu, {I16(14), I16(10), I(14), I(0x45CD90u)}); // DebugPrintf
+            c.call(0x2E0DE8u, 0x384D14u, {I16(13), I16(12), I(8), I(0x45CDB0u)}); // DebugPrintf
+        }
         result = 1;
         goto done;
     }
-    if (static_cast<int32_t>(c.u8((s1 + 0x1u))) != 0)
+    if (c.u8((acx + 0x1u)) != 0)
     {
-        if ((c.s32((arg + 0x34u)) & 240) != 0)
+        if ((c.u32((menu + 0x34u)) & 0xF0u) != 0)
         {
-            c.put8((s1 + 0x1u), 0u);
+            c.put8((acx + 0x1u), 0u);
         }
     }
     else
     {
-        c.call(0x380D68u, 0x384D48u, {I(self), I(s2)}); // func_00380D68
+        c.call(0x380D68u, 0x384D48u, {I(self), I(play)}); // cAdxTest::adxtCheckEnd
         if (((static_cast<int32_t>(c.u8((self + 0x4u))) != 0) || (static_cast<int32_t>(c.u8((self + 0x2u))) == 0)))
         {
-            if ((c.s32((arg + 0x34u)) & 64) != 0)
+            if ((c.u32((menu + 0x34u)) & 0x40u) != 0)
             {
                 c.put8(self, 0u);
-                c.put32((s1 + 0xCu), 0);
+                c.put32((acx + 0xCu), 0);
                 result = 1;
                 goto done;
             }
-            if ((c.s32((arg + 0x34u)) & 32) != 0)
+            if ((c.u32((menu + 0x34u)) & 0x20u) != 0)
             {
-                if ((c.s32((arg + 0x2Cu)) & 2) != 0)
+                if ((c.u32((menu + 0x2Cu)) & 2u) != 0)
                 {
-                    c.call(0x380DC0u, 0x384DA0u, {I(self)}); // func_00380DC0
+                    c.call(0x380DC0u, 0x384DA0u, {I(self)}); // cAdxTest::stopAll
                 }
-                c.call(0x384EC8u, 0x384DACu, {I(self), I(s1)}); // func_00384EC8
+                c.call(0x384EC8u, 0x384DACu, {I(self), I(acx)}); // cAdxTest::acxPlay
                 t1 = static_cast<int32_t>(c.v0());
                 if (t1 != 0)
                 {
-                    c.call(0x3854B0u, 0x384E80u, {I(self)}); // func_003854B0
-                    c.call(0x380678u, 0x384EA4u, {I(self), I(24), I((add((mul(static_cast<int32_t>(c.u8((self + 0x4u))), 8)), 160))), I((-2147458976)), I(0xFFF8)}); // func_00380678
+                    c.call(0x3854B0u, 0x384E80u, {I(self)}); // cAdxTest::acxDisp
+                    c.call(0x380678u, 0x384EA4u, {I(self), I16(24), I16(static_cast<int16_t>((add((mul(static_cast<int32_t>(c.u8((self + 0x4u))), 8)), 160)))), I(0x80006060u), I(0xFFF8u)}); // cAdxTest::dispCursor
                     result = 1;
                     goto done;
                 }
             }
-            c.call(0x380F80u, 0x384DC0u, {I(self), I(s2), I(s1)}); // MenuCtl_pollStreamAndRefresh
+            c.call(0x380F80u, 0x384DC0u, {I(self), I(play), I(acx)}); // cAdxTest::adxtCheckError
             t2 = static_cast<int32_t>(c.v0());
-            v = t2;
-            if (v != 0)
+            error = t2;
+            if (error != 0)
             {
-                c.put8((s1 + 0x1u), static_cast<uint8_t>(v));
+                c.put8((acx + 0x1u), static_cast<uint8_t>(error));
             }
-            if ((c.s32((arg + 0x34u)) & 128) != 0)
+            if ((c.u32((menu + 0x34u)) & 0x80u) != 0)
             {
-                c.call(0x380F10u, 0x384DE4u, {I(self), I(s2), I(s1)}); // func_00380F10
+                c.call(0x380F10u, 0x384DE4u, {I(self), I(play), I(acx)}); // cAdxTest::adxtPause
             }
-            if ((c.s32((arg + 0x34u)) & 16) != 0)
+            if ((c.u32((menu + 0x34u)) & 0x10u) != 0)
             {
-                c.call(0x380E88u, 0x384E00u, {I(self), I(s2), I(s1)}); // func_00380E88
+                c.call(0x380E88u, 0x384E00u, {I(self), I(play), I(acx)}); // cAdxTest::adxtRelease
             }
-            c.call(0x381010u, 0x384E10u, {I(self), I(arg), I8(4u)}); // func_00381010
+            c.call(0x381010u, 0x384E10u, {I(self), I(menu), I8(4u)}); // cAdxTest::moveCursor
         }
-        c.call(0x384FA8u, 0x384E1Cu, {I(self), I(arg)}); // func_00384FA8
-        if (c.s32((s2 + 0x30u)) != 0)
+        c.call(0x384FA8u, 0x384E1Cu, {I(self), I(menu)}); // cAdxTest::acxEdit
+        if (c.u32((play + 0x30u)) != 0)
         {
-            c.call(0x329F98u, 0x384E30u, {I(c.s32((s2 + 0x30u)))}); // GuardedCall_00329FD0_329F98
+            c.call(0x329F98u, 0x384E30u, {I(c.u32((play + 0x30u)))}); // ADXT_GetStat
             t3 = static_cast<int32_t>(c.v0());
-            c.put32((s1 + 0xCu), t3);
+            c.put32((acx + 0xCu), t3);
         }
         else
         {
-            c.put32((s1 + 0xCu), (-1));
+            c.put32((acx + 0xCu), (-1));
         }
-        if (c.s32((s1 + 0xCu)) >= 0)
+        if (c.s32((acx + 0xCu)) >= 0)
         {
-            c.call(0x32A160u, 0x384E54u, {I(c.s32((s2 + 0x30u))), I((s2 + 0x10u)), I(sp)}); // func_0032A160
-            c.call(0x32B6E0u, 0x384E5Cu, {I(c.s32((s2 + 0x30u)))}); // func_0032B6E0
-            t4 = static_cast<int32_t>(c.v0());
-            c.put32((s2 + 0x14u), t4);
-            c.call(0x32AE10u, 0x384E68u, {I(c.s32((s2 + 0x30u)))}); // func_0032AE10
-            t5 = c.f0();
-            c.putF((s2 + 0x18u), t5);
-            c.call(0x32D0C0u, 0x384E74u, {I(c.s32((s2 + 0x30u)))}); // func_0032D0C0
-            t6 = static_cast<int32_t>(c.v0());
-            c.put32((s2 + 0x1Cu), t6);
+            t4 = (play + 0x10u);
+            c.unset(o0, 0x4u);
+            c.call(0x32A160u, 0x384E54u, {I(c.u32((play + 0x30u))), I(t4), I(o0)}); // ADXT_GetTime
+            c.call(0x32B6E0u, 0x384E5Cu, {I(c.u32((play + 0x30u)))}); // ADXT_GetDecNumSmpl
+            t5 = static_cast<int32_t>(c.v0());
+            c.put32((play + 0x14u), t5);
+            c.call(0x32AE10u, 0x384E68u, {I(c.u32((play + 0x30u)))}); // ADXT_GetIbufRemainTime
+            t6 = c.f0();
+            c.putF((play + 0x18u), t6);
+            c.call(0x32D0C0u, 0x384E74u, {I(c.u32((play + 0x30u)))}); // ADXT_GetStatRead
+            t7 = static_cast<int32_t>(c.v0());
+            c.put32((play + 0x1Cu), t7);
         }
     }
-    c.call(0x3854B0u, 0x384E80u, {I(self)}); // func_003854B0
-    c.call(0x380678u, 0x384EA4u, {I(self), I(24), I((add((mul(static_cast<int32_t>(c.u8((self + 0x4u))), 8)), 160))), I((-2147458976)), I(0xFFF8)}); // func_00380678
+    c.call(0x3854B0u, 0x384E80u, {I(self)}); // cAdxTest::acxDisp
+    c.call(0x380678u, 0x384EA4u, {I(self), I16(24), I16(static_cast<int16_t>((add((mul(static_cast<int32_t>(c.u8((self + 0x4u))), 8)), 160)))), I(0x80006060u), I(0xFFF8u)}); // cAdxTest::dispCursor
     result = 1;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00384ec8.c
-
-// func_00384EC8
+// cAdxTest::acxPlay (func_00384EC8)
 template <class Env>
 bool f384EC8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x50u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t ctl{};
-    uint32_t list_{};
-    uint32_t work{};
-    uint32_t info{};
-    int32_t r{};
+    uint32_t self{};
+    uint32_t acx{};
+    uint32_t play{};
+    uint32_t select{};
+    int32_t error{};
     int32_t t1{};
     int32_t result{};
-    ctl = static_cast<uint32_t>(c.arg(0));
-    list_ = static_cast<uint32_t>(c.arg(1));
-    work = (list_ + 0x14u);
-    info = (list_ + 0x4Cu);
-    c.call(0x380AE8u, 0x384EFCu, {I(ctl), I(work), I(list_)}); // func_00380AE8
+    self = static_cast<uint32_t>(c.arg(0));
+    acx = static_cast<uint32_t>(c.arg(1));
+    play = (acx + 0x14u);
+    select = (acx + 0x4Cu);
+    c.call(0x380AE8u, 0x384EFCu, {I(self), I(play), I(acx)}); // cAdxTest::adxtCreate
     t1 = static_cast<int32_t>(c.v0());
-    r = t1;
-    if (r != 0)
+    error = t1;
+    if (error != 0)
     {
-        c.put8((list_ + 0x1u), static_cast<uint8_t>(r));
+        c.put8((acx + 0x1u), static_cast<uint8_t>(error));
         result = 1;
         goto done;
     }
-    c.call(0x32B188u, 0x384F10u, {I(c.s32((work + 0x30u))), I(1)}); // func_0032B188
-    c.put32(work, c.s32((list_ + 0x4Cu)));
-    c.put32((work + 0x4u), c.s32((info + 0x4u)));
-    c.put32((work + 0x8u), c.s32((info + 0x8u)));
-    c.put32((work + 0xCu), c.s32((info + 0xCu)));
-    c.call(0x32A9F0u, 0x384F3Cu, {I(static_cast<uint32_t>(c.s32((work + 0x30u)))), I(static_cast<int32_t>(c.s16((list_ + 0x4u))))}); // ADXT_SetOutVol
-    c.call(0x32A6D0u, 0x384F4Cu, {I(c.s32((work + 0x30u))), I(0), I(static_cast<int32_t>(c.s16((list_ + 0x8u))))}); // func_0032A6D0
-    c.call(0x32A6D0u, 0x384F5Cu, {I(c.s32((work + 0x30u))), I(1), I(static_cast<int32_t>(c.s16((list_ + 0xAu))))}); // func_0032A6D0
-    c.put8(list_, 0u);
-    c.call(0x32B300u, 0x384F6Cu, {I(static_cast<uint32_t>(c.s32((work + 0x30u)))), I(0)}); // func_0032B300
-    c.call(0x32BDC0u, 0x384F7Cu, {I(c.s32((work + 0x30u))), I(static_cast<int32_t>(c.u32((list_ + 0x84u)))), I(static_cast<int32_t>(c.u8((ctl + 0x7u))))}); // func_0032BDC0
+    c.call(0x32B188u, 0x384F10u, {I(c.u32((play + 0x30u))), I(1)}); // ADXT_SetLpFlg
+    c.put32(play, c.s32(select));
+    c.put32((play + 0x4u), c.s32((select + 0x4u)));
+    c.put32((play + 0x8u), c.s32((select + 0x8u)));
+    c.put32((play + 0xCu), c.s32((select + 0xCu)));
+    c.call(0x32A9F0u, 0x384F3Cu, {I(c.u32((play + 0x30u))), I(static_cast<int32_t>(c.s16((acx + 0x4u))))}); // ADXT_SetOutVol
+    c.call(0x32A6D0u, 0x384F4Cu, {I(c.u32((play + 0x30u))), I(0), I(static_cast<int32_t>(c.s16((acx + 0x8u))))}); // ADXT_SetOutPan
+    c.call(0x32A6D0u, 0x384F5Cu, {I(c.u32((play + 0x30u))), I(1), I(static_cast<int32_t>(c.s16((acx + 0xAu))))}); // ADXT_SetOutPan
+    c.put8(acx, 0u);
+    c.call(0x32B300u, 0x384F6Cu, {I(c.u32((play + 0x30u))), I(0)}); // ADXT_Pause
+    c.call(0x32BDC0u, 0x384F7Cu, {I(c.u32((play + 0x30u))), I(c.u32((acx + 0x84u))), I(static_cast<int32_t>(c.u8((self + 0x7u))))}); // ADXT_StartMemIdx
     result = 0;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00384fa8.c
-
-// func_00384FA8
+// cAdxTest::acxEdit (func_00384FA8)
 template <class Env>
 bool f384FA8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t p{};
-    int32_t b{};
-    p = static_cast<uint32_t>(c.arg(0));
-    b = static_cast<int32_t>(c.arg(1));
-    switch (static_cast<int32_t>(c.u8((p + 0x4u))))
+    uint32_t self{};
+    uint32_t menu{};
+    self = static_cast<uint32_t>(c.arg(0));
+    menu = static_cast<uint32_t>(c.arg(1));
+    switch (static_cast<int32_t>(c.u8((self + 0x4u))))
     {
         case 0:;
-        c.call(0x385030u, 0x384FE4u, {I(p)}); // StateObj_runStep
+        c.call(0x385030u, 0x384FE4u, {I(self), I(menu)}); // cAdxTest::acxEditId
         break;
         case 1:;
-        c.call(0x3851C0u, 0x384FF4u, {I(p)}); // func_003851C0
+        c.call(0x3851C0u, 0x384FF4u, {I(self), I(menu)}); // cAdxTest::acxEditVol
         break;
         case 2:;
         case 3:;
-        c.call(0x385308u, 0x385010u, {I(p), I(b), I(static_cast<int32_t>(static_cast<uint8_t>((sub(static_cast<int32_t>(c.u8((p + 0x4u))), 2)))))}); // func_00385308
+        c.call(0x385308u, 0x385010u, {I(self), I(menu), I8(static_cast<uint8_t>((sub(static_cast<int32_t>(c.u8((self + 0x4u))), 2))))}); // cAdxTest::acxEditPan
         break;
         case 4:;
-        c.call(0x385410u, 0x385020u, {I(p)}); // func_00385410
+        c.call(0x385410u, 0x385020u, {I(self), I(menu)}); // cAdxTest::acxEditBalance
         break;
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/001bded8.c
-
-// StateObj_runStep
+// cAdxTest::acxEditId (StateObj_runStep)
 template <class Env>
 bool f385030(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
+    uint32_t menu{};
     self = static_cast<uint32_t>(c.arg(0));
+    menu = static_cast<uint32_t>(c.arg(1));
     switch (static_cast<int32_t>(c.u8((self + 0x2u))))
     {
         case 0:;
-        c.call(0x385078u, 0x38505Cu, {I(self)}); // func_00385078
+        c.call(0x385078u, 0x38505Cu, {I(self), I(menu)}); // cAdxTest::acxChangeId
         break;
         case 1:;
-        c.call(0x385138u, 0x38506Cu, {I(self)}); // func_00385138
+        c.call(0x385138u, 0x38506Cu, {I(self), I(menu)}); // cAdxTest::acxGetInfo
         break;
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00385078.c
-
-// func_00385078
+// cAdxTest::acxChangeId (func_00385078)
 template <class Env>
 bool f385078(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x40u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t ctl{};
-    uint32_t pad{};
-    uint32_t list_{};
-    uint32_t info{};
-    int32_t r{};
+    uint32_t self{};
+    uint32_t menu{};
+    uint32_t acx{};
+    uint32_t select{};
+    int32_t error{};
     int32_t t1{};
-    ctl = static_cast<uint32_t>(c.arg(0));
-    pad = static_cast<uint32_t>(c.arg(1));
-    list_ = (ctl + 0x470u);
-    info = (ctl + 0x4BCu);
-    if ((c.u32((pad + 0x38u)) & 0x8000u) != 0)
+    self = static_cast<uint32_t>(c.arg(0));
+    menu = static_cast<uint32_t>(c.arg(1));
+    acx = (self + 0x470u);
+    select = (self + 0x4BCu);
+    if ((c.u32((menu + 0x38u)) & 0x8000u) != 0)
     {
-        c.put8((ctl + 0x7u), static_cast<uint8_t>(((static_cast<int32_t>(c.u8((ctl + 0x7u))) == 0 ? c.u32((list_ + 0x10u)) : static_cast<uint32_t>(c.u8((ctl + 0x7u)))) - 1u)));
+        if (c.u8((self + 0x7u)) != 0)
+        {
+            c.put8((self + 0x7u), static_cast<uint8_t>(c.u8((self + 0x7u)) - 1));
+        }
+        else
+        {
+            c.put8((self + 0x7u), static_cast<uint8_t>((sub(c.s32((acx + 0x10u)), 1))));
+        }
     }
     else
     {
-        if ((c.u32((pad + 0x38u)) & 0x2000u) != 0)
+        if ((c.u32((menu + 0x38u)) & 0x2000u) != 0)
         {
-            if (static_cast<uint32_t>(c.u8((ctl + 0x7u))) < (c.u32((list_ + 0x10u)) - 1u))
+            if (static_cast<uint32_t>(c.u8((self + 0x7u))) < static_cast<uint32_t>((sub(c.s32((acx + 0x10u)), 1))))
             {
-                c.put8((ctl + 0x7u), static_cast<uint8_t>(c.u8((ctl + 0x7u)) + 1));
+                c.put8((self + 0x7u), static_cast<uint8_t>(c.u8((self + 0x7u)) + 1));
             }
             else
             {
-                c.put8((ctl + 0x7u), 0u);
+                c.put8((self + 0x7u), 0u);
             }
         }
         else
@@ -4030,486 +3886,446 @@ bool f385078(Env &env, R5900Context *ctx)
             goto done;
         }
     }
-    c.call(0x380AE8u, 0x3850FCu, {I(ctl), I(info), I(list_)}); // func_00380AE8
+    c.call(0x380AE8u, 0x3850FCu, {I(self), I(select), I(acx)}); // cAdxTest::adxtCreate
     t1 = static_cast<int32_t>(c.v0());
-    r = t1;
-    if (r != 0)
+    error = t1;
+    if (error != 0)
     {
-        c.put8((list_ + 0x1u), static_cast<uint8_t>(r));
+        c.put8((acx + 0x1u), static_cast<uint8_t>(error));
+        goto done;
     }
-    else
-    {
-        c.call(0x32BDC0u, 0x385118u, {I(c.s32((info + 0x30u))), I(static_cast<int32_t>(c.u32((list_ + 0x84u)))), I(static_cast<int32_t>(c.u8((ctl + 0x7u))))}); // func_0032BDC0
-        c.put8((ctl + 0x2u), 1u);
-    }
+    c.call(0x32BDC0u, 0x385118u, {I(c.u32((select + 0x30u))), I(c.u32((acx + 0x84u))), I(static_cast<int32_t>(c.u8((self + 0x7u))))}); // ADXT_StartMemIdx
+    c.put8((self + 0x2u), 1u);
 done:
     return c.leave();
 }
 
-// func_00385138
+// cAdxTest::acxGetInfo (func_00385138)
 template <class Env>
 bool f385138(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x30u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t ctl{};
-    uint32_t info{};
+    uint32_t self{};
+    uint32_t menu{};
+    uint32_t select{};
     int32_t t1{};
     int32_t t2{};
     int32_t t3{};
     int32_t t4{};
     int32_t t5{};
-    ctl = static_cast<uint32_t>(c.arg(0));
-    info = (ctl + 0x4BCu);
-    c.call(0x329F98u, 0x385158u, {I(static_cast<uint32_t>(c.s32((info + 0x30u))))}); // GuardedCall_00329FD0_329F98
+    self = static_cast<uint32_t>(c.arg(0));
+    menu = static_cast<uint32_t>(c.arg(1));
+    select = (self + 0x4BCu);
+    c.call(0x329F98u, 0x385158u, {I(c.u32((select + 0x30u)))}); // ADXT_GetStat
     t1 = static_cast<int32_t>(c.v0());
-    if (t1 < 2)
+    if (t1 >= 2)
     {
-        goto done;
+        c.call(0x32A4A8u, 0x38516Cu, {I(c.u32((select + 0x30u)))}); // ADXT_GetNumSmpl
+        t2 = static_cast<int32_t>(c.v0());
+        c.put32(select, t2);
+        c.call(0x32A530u, 0x385178u, {I(c.u32((select + 0x30u)))}); // ADXT_GetSfreq
+        t3 = static_cast<int32_t>(c.v0());
+        c.put32((select + 0x4u), t3);
+        c.call(0x32A5B8u, 0x385184u, {I(c.u32((select + 0x30u)))}); // ADXT_GetNumChan
+        t4 = static_cast<int32_t>(c.v0());
+        c.put32((select + 0x8u), t4);
+        c.call(0x32A648u, 0x385190u, {I(c.u32((select + 0x30u)))}); // ADXT_GetFmtBps
+        t5 = static_cast<int32_t>(c.v0());
+        c.put32((select + 0xCu), t5);
+        c.call(0x380EB0u, 0x3851A4u, {I(self), I(select), I((self + 0x470u))}); // cAdxTest::adxtDestroy
+        c.put8((self + 0x2u), 0u);
     }
-    c.call(0x32A4A8u, 0x38516Cu, {I(c.s32((info + 0x30u)))}); // func_0032A4A8
-    t2 = static_cast<int32_t>(c.v0());
-    c.put32(info, t2);
-    c.call(0x32A530u, 0x385178u, {I(c.s32((info + 0x30u)))}); // func_0032A530
-    t3 = static_cast<int32_t>(c.v0());
-    c.put32((info + 0x4u), t3);
-    c.call(0x32A5B8u, 0x385184u, {I(static_cast<uint32_t>(c.s32((info + 0x30u))))}); // func_0032A5B8
-    t4 = static_cast<int32_t>(c.v0());
-    c.put32((info + 0x8u), t4);
-    c.call(0x32A648u, 0x385190u, {I(c.s32((info + 0x30u)))}); // func_0032A648
-    t5 = static_cast<int32_t>(c.v0());
-    c.put32((info + 0xCu), t5);
-    c.call(0x380EB0u, 0x3851A4u, {I(ctl), I(info), I((ctl + 0x470u))}); // func_00380EB0
-    c.put8((ctl + 0x2u), 0u);
 done:
     return c.leave();
 }
 
-// ---- src/cod/00385308.c
-
-// func_00385308
+// cAdxTest::acxEditPan (func_00385308)
 template <class Env>
 bool f385308(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x50u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t p{};
-    uint32_t pad{};
-    uint8_t which{};
-    uint32_t snd{};
-    uint32_t v{};
-    int32_t idx{};
-    p = static_cast<uint32_t>(c.arg(0));
-    pad = static_cast<uint32_t>(c.arg(1));
-    which = static_cast<uint8_t>(c.arg(2));
-    snd = (p + 0x484u);
-    if (which != 0)
+    uint32_t self{};
+    uint32_t menu{};
+    uint8_t ch{};
+    uint32_t play{};
+    uint32_t pan{};
+    int32_t no{};
+    self = static_cast<uint32_t>(c.arg(0));
+    menu = static_cast<uint32_t>(c.arg(1));
+    ch = static_cast<uint8_t>(c.arg(2));
+    play = (self + 0x484u);
+    if (ch != 0)
     {
-        v = (p + 0x47Au);
-        idx = 1;
+        pan = (self + 0x47Au);
+        no = 1;
     }
     else
     {
-        v = (p + 0x478u);
-        idx = 0;
+        pan = (self + 0x478u);
+        no = 0;
     }
-    if ((c.u32((pad + 0x38u)) & 0x8000u) != 0)
+    if ((c.u32((menu + 0x38u)) & 0x8000u) != 0)
     {
-        if (static_cast<int32_t>(c.s16(v)) == (-128))
+        if (static_cast<int32_t>(c.s16(pan)) == (-128))
         {
-            c.put16(v, 15);
+            c.put16(pan, 15);
         }
         else
         {
-            if (static_cast<int32_t>(c.s16(v)) >= (-14))
+            if (static_cast<int32_t>(c.s16(pan)) > (-15))
             {
-                c.put16(v, static_cast<int16_t>((sub(static_cast<int32_t>(c.s16(v)), 1))));
+                c.put16(pan, static_cast<int16_t>(c.s16(pan) - 1));
             }
             else
             {
-                c.put16(v, (-128));
+                c.put16(pan, (-128));
             }
         }
-        if (c.u32((snd + 0x30u)) != 0x0u)
+        if (c.u32((play + 0x30u)) != 0)
         {
-            c.call(0x32A6D0u, 0x385398u, {I(c.u32((snd + 0x30u))), I(idx), I(static_cast<int32_t>(c.s16(v)))}); // func_0032A6D0
+            c.call(0x32A6D0u, 0x385398u, {I(c.u32((play + 0x30u))), I(no), I(static_cast<int32_t>(c.s16(pan)))}); // ADXT_SetOutPan
         }
     }
-    if ((c.u32((pad + 0x38u)) & 0x2000u) != 0)
+    if ((c.u32((menu + 0x38u)) & 0x2000u) != 0)
     {
-        if (static_cast<int32_t>(c.s16(v)) == (-128))
+        if (static_cast<int32_t>(c.s16(pan)) == (-128))
         {
-            c.put16(v, (-15));
+            c.put16(pan, (-15));
         }
         else
         {
-            if (static_cast<int32_t>(c.s16(v)) < 15)
+            if (static_cast<int32_t>(c.s16(pan)) < 15)
             {
-                c.put16(v, static_cast<int16_t>((add(static_cast<int32_t>(c.s16(v)), 1))));
+                c.put16(pan, static_cast<int16_t>(c.s16(pan) + 1));
             }
             else
             {
-                c.put16(v, (-128));
+                c.put16(pan, (-128));
             }
         }
-        if (c.u32((snd + 0x30u)) != 0x0u)
+        if (c.u32((play + 0x30u)) != 0)
         {
-            c.call(0x32A6D0u, 0x3853F0u, {I(c.u32((snd + 0x30u))), I(idx), I(static_cast<int32_t>(c.s16(v)))}); // func_0032A6D0
+            c.call(0x32A6D0u, 0x3853F0u, {I(c.u32((play + 0x30u))), I(no), I(static_cast<int32_t>(c.s16(pan)))}); // ADXT_SetOutPan
         }
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00385410.c
-
-// func_00385410
+// cAdxTest::acxEditBalance (func_00385410)
 template <class Env>
 bool f385410(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x30u);
     [[maybe_unused]] const uint32_t sp = c.sp;
     uint32_t self{};
-    uint32_t ctrl{};
-    uint32_t sub_{};
-    int32_t c_{};
-    uint32_t obj{};
+    uint32_t menu{};
+    uint32_t play{};
     self = static_cast<uint32_t>(c.arg(0));
-    ctrl = static_cast<uint32_t>(c.arg(1));
-    sub_ = (self + 0x484u);
-    if ((c.s32((ctrl + 0x38u)) & 0x8000) != 0)
+    menu = static_cast<uint32_t>(c.arg(1));
+    play = (self + 0x484u);
+    if ((c.u32((menu + 0x38u)) & 0x8000u) != 0)
     {
-        c_ = c.s32((sub_ + 0x20u));
-        if (c_ < (-14))
+        if (c.s32((play + 0x20u)) <= (-15))
         {
-            c.put32((sub_ + 0x20u), 15);
+            c.put32((play + 0x20u), 15);
         }
         else
         {
-            c.put32((sub_ + 0x20u), (sub(c_, 1)));
+            c.put32((play + 0x20u), sub(c.s32((play + 0x20u)), 1));
         }
-        obj = c.u32((sub_ + 0x30u));
-        if (obj != 0x0u)
+        if (c.u32((play + 0x30u)) != 0)
         {
-            c.call(0x32A8C0u, 0x385460u, {I(obj), I(c.s32((sub_ + 0x20u)))}); // ADXT_SetOutBalance
+            c.call(0x32A8C0u, 0x385460u, {I(c.u32((play + 0x30u))), I(c.s32((play + 0x20u)))}); // ADXT_SetOutBalance
         }
     }
-    if ((c.s32((ctrl + 0x38u)) & 0x2000) != 0)
+    if ((c.u32((menu + 0x38u)) & 0x2000u) != 0)
     {
-        c_ = c.s32((sub_ + 0x20u));
-        if (c_ < 15)
+        if (c.s32((play + 0x20u)) >= 15)
         {
-            c.put32((sub_ + 0x20u), (add(c_, 1)));
+            c.put32((play + 0x20u), (-15));
         }
         else
         {
-            c.put32((sub_ + 0x20u), (-15));
+            c.put32((play + 0x20u), add(c.s32((play + 0x20u)), 1));
         }
-        obj = c.u32((sub_ + 0x30u));
-        if (obj != 0x0u)
+        if (c.u32((play + 0x30u)) != 0)
         {
-            c.call(0x32A8C0u, 0x38549Cu, {I(obj), I(c.s32((sub_ + 0x20u)))}); // ADXT_SetOutBalance
+            c.call(0x32A8C0u, 0x38549Cu, {I(c.u32((play + 0x30u))), I(c.s32((play + 0x20u)))}); // ADXT_SetOutBalance
         }
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00145410.c
-
-// func_00385A20
+// cAdxTest::acxRelease (func_00385A20)
 template <class Env>
 bool f385A20(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x20u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t a0{};
-    uint32_t p{};
-    a0 = static_cast<uint32_t>(c.arg(0));
-    p = (a0 + 0x470u);
-    c.call(0x380E88u, 0x385A3Cu, {I(a0), I((a0 + 0x484u)), I(p)}); // func_00380E88
-    if (c.s32((p + 0x84u)) != 0)
+    uint32_t self{};
+    uint32_t acx{};
+    self = static_cast<uint32_t>(c.arg(0));
+    acx = (self + 0x470u);
+    c.call(0x380E88u, 0x385A3Cu, {I(self), I((self + 0x484u)), I(acx)}); // cAdxTest::adxtRelease
+    if (c.u32((acx + 0x84u)) != 0)
     {
-        c.call(0x31C900u, 0x385A50u, {I(c.s32((p + 0x84u)))}); // func_0031C900
-        c.put32((p + 0x84u), 0);
+        c.call(0x31C900u, 0x385A50u, {I(c.u32((acx + 0x84u)))}); // MemFree
+        c.put32((acx + 0x84u), 0x0u);
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/003866b8.c
+// ---- ntb/src/sde_dir.cpp
 
-// func_003866B8
+// sdeDir::isExt (func_003866B8)
 template <class Env>
 bool f3866B8(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x20u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t unused{};
+    uint32_t self{};
     uint32_t name{};
     uint32_t ext{};
-    uint32_t text{};
+    uint32_t p{};
     uint32_t t1{};
     int32_t result{};
     int32_t t2{};
-    unused = static_cast<uint32_t>(c.arg(0));
+    self = static_cast<uint32_t>(c.arg(0));
     name = static_cast<uint32_t>(c.arg(1));
     ext = static_cast<uint32_t>(c.arg(2));
-    c.call(0x3A93A8u, 0x3866D4u, {I(name), I(46)}); // func_003A93A8
+    c.call(0x3A93A8u, 0x3866D4u, {I(name), I(46)}); // strrchr
     t1 = static_cast<uint32_t>(c.v0());
-    text = t1;
-    if (text == 0x0u)
+    p = t1;
+    if (p == 0x0u)
     {
         result = 0;
         goto done;
     }
-    c.call(0x3A5678u, 0x3866E4u, {I((text + 0x1u)), I(ext)}); // func_003A5678
+    c.call(0x3A5678u, 0x3866E4u, {I((p + 0x1u)), I(ext)}); // strcmp
     t2 = static_cast<int32_t>(c.v0());
-    result = static_cast<int32_t>(t2 == 0);
-    goto done;
-    c.noResult();
+    result = static_cast<int32_t>(static_cast<uint32_t>(t2 == 0));
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00150048.c
+// ---- ntb/src/sde_str.cpp
 
-// func_00386D48
+// SdeIssMain (func_00386D48)
 template <class Env>
 bool f386D48(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    c.call(0x386D70u, 0x386D58u, {}); // sdeIssLumpProcess
-    c.call(0x37BE98u, 0x386D60u, {}); // SdeVoiceExecute
+    c.call(0x386D70u, 0x386D58u, {}); // SdeIssVolReset
+    c.call(0x37BE98u, 0x386D60u, {}); // SdeIssReqMain
 done:
     return c.leave();
 }
 
-// ---- src/cod/00318418.c
-
-// sdeIssLumpProcess
+// SdeIssVolReset (sdeIssLumpProcess)
 template <class Env>
 bool f386D70(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x20u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    uint32_t base{};
-    uint32_t p{};
-    uint16_t v{};
-    base = 0x76A790u;
-    p = (base + 0x22u);
-    v = c.u16(p);
-    if ((static_cast<int32_t>(v) & 1) != 0)
+    uint32_t sys{};
+    sys = 0x76A790u;
+    if ((static_cast<int32_t>(c.u16((sys + 0x22u))) & 1) != 0)
     {
-        c.put16((base + 0x22u), static_cast<uint16_t>((static_cast<int32_t>(v) & 0xFFFE)));
-        c.call(0x37D9B0u, 0x386DA4u, {I(1), I(1)}); // SeqNode_setSubByKind
-        v = c.u16((base + 0x22u));
+        c.put16((sys + 0x22u), static_cast<uint16_t>(static_cast<int32_t>(c.u16((sys + 0x22u))) & (-2)));
+        c.call(0x37D9B0u, 0x386DA4u, {I8(1u), I16(1u)}); // SdeVoiceReset
     }
-    if ((static_cast<int32_t>(v) & 2) != 0)
+    if ((static_cast<int32_t>(c.u16((sys + 0x22u))) & 2) != 0)
     {
-        c.put16((base + 0x22u), static_cast<uint16_t>((static_cast<int32_t>(v) & 0xFFFD)));
-        c.call(0x37D9B0u, 0x386DC4u, {I(1), I(2)}); // SeqNode_setSubByKind
+        c.put16((sys + 0x22u), static_cast<uint16_t>(static_cast<int32_t>(c.u16((sys + 0x22u))) & (-3)));
+        c.call(0x37D9B0u, 0x386DC4u, {I8(1u), I16(2u)}); // SdeVoiceReset
     }
 done:
     return c.leave();
 }
 
-// ---- src/cod/00386de0.c
-
-// SdeStrTblGet
+// SdeStrTblGet (SdeStrTblGet)
 template <class Env>
 bool f386DE0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x10u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int16_t blkNo{};
-    int16_t reqNo{};
-    uint32_t row{};
-    uint32_t bank{};
-    uint32_t src{};
-    uint32_t tag{};
+    int16_t blk{};
+    int16_t req{};
+    uint32_t tbl{};
+    uint32_t hed{};
     int32_t result{};
-    blkNo = static_cast<int16_t>(c.arg(0));
-    reqNo = static_cast<int16_t>(c.arg(1));
-    row = static_cast<uint32_t>(c.arg(2));
-    bank = (0x76E510u + static_cast<uint32_t>(blkNo) * 32u);
-    if (static_cast<int32_t>(reqNo) >= static_cast<int32_t>(static_cast<int16_t>(c.s32(bank))))
+    uint32_t src{};
+    uint32_t pcm{};
+    blk = static_cast<int16_t>(c.arg(0));
+    req = static_cast<int16_t>(c.arg(1));
+    tbl = static_cast<uint32_t>(c.arg(2));
+    hed = (0x76E510u + static_cast<uint32_t>(blk) * 32u);
+    if (static_cast<int32_t>(req) >= static_cast<int32_t>(static_cast<int16_t>(c.s32(hed))))
     {
-        c.call(0x386F38u, 0x386E40u, {I16(blkNo), I16(reqNo), I(row)}); // strTblSetError
+        c.call(0x386F38u, 0x386E40u, {I16(blk), I16(req), I(tbl)}); // SdeStrTblClear
         result = (-1);
         goto done;
     }
-    src = c.u32((bank + 0x4u));
-    src = src + (static_cast<uint32_t>(static_cast<int32_t>(reqNo)) * 96u);
+    src = c.u32((hed + 0x4u));
+    src = src + (static_cast<uint32_t>(static_cast<int32_t>(req)) * 96u);
     if ((static_cast<int32_t>(c.u16((src + 0xEu))) & 0x8000) != 0)
     {
-        c.call(0x386F38u, 0x386E40u, {I16(blkNo), I16(reqNo), I(row)}); // strTblSetError
+        c.call(0x386F38u, 0x386E40u, {I16(blk), I16(req), I(tbl)}); // SdeStrTblClear
         result = (-1);
         goto done;
     }
-    c.copy(row, src, 0x60u);
-    tag = (c.u32((bank + 0xCu)) + static_cast<uint32_t>(c.s16((row + 0x4u))) * 32u);
-    c.put32((row + 0x40u), c.s32(tag));
-    c.put32((row + 0x44u), c.s32((tag + 0x4u)));
-    c.put32((row + 0x48u), c.s32((tag + 0x8u)));
-    c.put32((row + 0x4Cu), c.s32((tag + 0xCu)));
-    c.put32((row + 0x50u), c.s32((tag + 0x10u)));
-    c.put32((row + 0x54u), c.s32((tag + 0x14u)));
-    c.put16(row, blkNo);
-    c.put16((row + 0x2u), reqNo);
+    c.copy(tbl, src, 0x60u);
+    pcm = (c.u32((hed + 0xCu)) + static_cast<uint32_t>(c.s16((tbl + 0x4u))) * 32u);
+    c.put32((tbl + 0x40u), static_cast<uint32_t>(c.s32(pcm)));
+    c.put32((tbl + 0x44u), c.s32((pcm + 0x4u)));
+    c.put32((tbl + 0x48u), c.s32((pcm + 0x8u)));
+    c.put32((tbl + 0x4Cu), c.s32((pcm + 0xCu)));
+    c.put32((tbl + 0x50u), c.s32((pcm + 0x10u)));
+    c.put32((tbl + 0x54u), c.s32((pcm + 0x14u)));
+    c.put16(tbl, blk);
+    c.put16((tbl + 0x2u), req);
     result = 0;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00386f38.c
-
-// strTblSetError
+// SdeStrTblClear (strTblSetError)
 template <class Env>
 bool f386F38(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x40u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int16_t blkNo{};
-    int16_t reqNo{};
-    uint32_t row{};
-    blkNo = static_cast<int16_t>(c.arg(0));
-    reqNo = static_cast<int16_t>(c.arg(1));
-    row = static_cast<uint32_t>(c.arg(2));
-    c.call(0x3A52F0u, 0x386F70u, {I(row), I(0), I(0x60u)}); // func_003A52F0
-    c.put16((row + 0x2u), reqNo);
-    c.put16(row, blkNo);
-    c.put16((row + 0xEu), 0x8000u);
+    int16_t blk{};
+    int16_t req{};
+    uint32_t tbl{};
+    blk = static_cast<int16_t>(c.arg(0));
+    req = static_cast<int16_t>(c.arg(1));
+    tbl = static_cast<uint32_t>(c.arg(2));
+    c.call(0x3A52F0u, 0x386F70u, {I(tbl), I(0), I(0x60u)}); // memset
+    c.put16((tbl + 0x2u), req);
+    c.put16(tbl, blk);
+    c.put16((tbl + 0xEu), 0x8000u);
 done:
     return c.leave();
 }
 
-// ---- src/cod/00386fa0.c
-
-// SdeStrOpen
+// SdeStrPlay (SdeStrOpen)
 template <class Env>
 bool f386FA0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x40u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int16_t id{};
-    uint32_t req{};
-    uint32_t n{};
+    int16_t ch{};
+    uint32_t tbl{};
     int32_t t1{};
     int32_t result{};
+    uint32_t req{};
     uint32_t t2{};
     int32_t t3{};
-    id = static_cast<int16_t>(c.arg(0));
-    req = static_cast<uint32_t>(c.arg(1));
-    c.call(0x387430u, 0x386FC8u, {I16(id)}); // SdeStrStatusGetByWorkId
+    ch = static_cast<int16_t>(c.arg(0));
+    tbl = static_cast<uint32_t>(c.arg(1));
+    c.call(0x387430u, 0x386FC8u, {I16(ch)}); // SdeStrStatGet
     t1 = static_cast<int32_t>(c.v0());
     if (t1 != 0)
     {
         result = 0;
         goto done;
     }
-    if ((static_cast<int32_t>(c.u16((req + 0xEu))) & 0x8000) != 0)
+    if ((static_cast<int32_t>(c.u16((tbl + 0xEu))) & 0x8000) != 0)
     {
         result = 0;
         goto done;
     }
-    c.call(0x377998u, 0x386FE8u, {}); // SdeStrExeOpen
+    c.call(0x377998u, 0x386FE8u, {}); // SdeStrReqGet
     t2 = static_cast<uint32_t>(c.v0());
-    n = t2;
-    if (n == 0x0u)
+    req = t2;
+    if (req == 0x0u)
     {
         result = 0;
         goto done;
     }
-    c.put16(n, 1);
-    c.call(0x377FF8u, 0x387004u, {}); // SdeSndIdNew
+    c.put16(req, 1u);
+    c.call(0x377FF8u, 0x387004u, {}); // SdeSndIdGet
     t3 = static_cast<int32_t>(c.v0());
-    c.put32((n + 0x4u), t3);
-    c.put8((n + 0x8u), c.u8((req + 0x6u)));
-    c.put8((n + 0x9u), 2u);
-    c.put16((n + 0xAu), (-1));
-    c.put16((n + 0xCu), id);
-    c.copy((n + 0x10u), req, 0x60u);
-    result = c.s32((n + 0x4u));
-    goto done;
-    c.noResult();
+    c.put32((req + 0x4u), t3);
+    c.put8((req + 0x8u), c.u8((tbl + 0x6u)));
+    c.put8((req + 0x9u), 2u);
+    c.put16((req + 0xAu), (-1));
+    c.put16((req + 0xCu), ch);
+    c.copy((req + 0x10u), tbl, 0x60u);
+    result = c.s32((req + 0x4u));
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/003870e0.c
-
-// SdeStrPlay
+// SdeStrStop (SdeStrPlay)
 template <class Env>
 bool f3870E0(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x20u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int16_t id{};
-    int32_t st{};
-    uint32_t node{};
+    int16_t ch{};
     int32_t t1{};
     int32_t result{};
+    uint32_t req{};
     uint32_t t2{};
-    id = static_cast<int16_t>(c.arg(0));
-    c.call(0x387430u, 0x3870FCu, {I(static_cast<int32_t>(id))}); // SdeStrStatusGetByWorkId
+    ch = static_cast<int16_t>(c.arg(0));
+    c.call(0x387430u, 0x3870FCu, {I16(ch)}); // SdeStrStatGet
     t1 = static_cast<int32_t>(c.v0());
-    st = t1;
-    if ((st & 8) != 0)
+    if ((t1 & 8) != 0)
     {
         result = (-1);
         goto done;
     }
-    c.call(0x377998u, 0x387110u, {}); // SdeStrExeOpen
+    c.call(0x377998u, 0x387110u, {}); // SdeStrReqGet
     t2 = static_cast<uint32_t>(c.v0());
-    node = t2;
-    if (node == 0x0u)
+    req = t2;
+    if (req == 0x0u)
     {
         result = (-1);
         goto done;
     }
-    c.put16((node + 0xCu), id);
-    c.put16(node, 1);
-    c.put8((node + 0x8u), 16);
-    c.put8((node + 0x9u), 2);
-    c.put16((node + 0xAu), 2);
-    c.put32((node + 0x4u), 0);
+    c.put16(req, 1u);
+    c.put32((req + 0x4u), 0);
+    c.put8((req + 0x8u), 0x10u);
+    c.put8((req + 0x9u), 2u);
+    c.put16((req + 0xAu), 2);
+    c.put16((req + 0xCu), ch);
     result = 0;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00387270.c
-
-// SdeStrFadeSet2
+// SdeStrFadeSet (SdeStrFadeSet2)
 template <class Env>
 bool f387270(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x60u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int16_t id{};
-    int16_t prm{};
-    int16_t val{};
-    int32_t mask{};
+    int16_t ch{};
+    int16_t end{};
+    int16_t time{};
+    int32_t bit{};
     int32_t i{};
     [[maybe_unused]] uint32_t once0{};
     int32_t t1{};
     int32_t result{};
     int32_t t2{};
-    id = static_cast<int16_t>(c.arg(0));
-    prm = static_cast<int16_t>(c.arg(1));
-    val = static_cast<int16_t>(c.arg(2));
-    mask = static_cast<int32_t>(c.arg(3));
-    if (static_cast<int32_t>(id) == (-1))
+    ch = static_cast<int16_t>(c.arg(0));
+    end = static_cast<int16_t>(c.arg(1));
+    time = static_cast<int16_t>(c.arg(2));
+    bit = static_cast<int32_t>(c.arg(3));
+    if (static_cast<int32_t>(ch) == (-1))
     {
         i = 0;
         once0 = 0u;
@@ -4519,7 +4335,7 @@ bool f387270(Env &env, R5900Context *ctx)
             if (once0 != 0u) c.loop();
             once0 = 1u;
             {
-                c.call(0x387328u, 0x3872D4u, {I16(static_cast<int16_t>(i)), I16(prm), I16(val), I(mask)}); // strFadeSetOne
+                c.call(0x387328u, 0x3872D4u, {I16(static_cast<int16_t>(i)), I16(end), I16(time), I(bit)}); // SdeStrFadeSetCh
                 t1 = static_cast<int32_t>(c.v0());
                 if (t1 == (-1))
                 {
@@ -4532,54 +4348,50 @@ bool f387270(Env &env, R5900Context *ctx)
         result = 0;
         goto done;
     }
-    c.call(0x387328u, 0x387308u, {I16(id), I16(prm), I16(val), I(mask)}); // strFadeSetOne
+    c.call(0x387328u, 0x387308u, {I16(ch), I16(end), I16(time), I(bit)}); // SdeStrFadeSetCh
     t2 = static_cast<int32_t>(c.v0());
     result = t2;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00387328.c
-
-// strFadeSetOne
+// SdeStrFadeSetCh (strFadeSetOne)
 template <class Env>
 bool f387328(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x50u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int16_t id{};
-    int16_t prm{};
-    int16_t val{};
-    int32_t mask{};
-    uint32_t c_{};
+    int16_t ch{};
+    int16_t end{};
+    int16_t time{};
+    int32_t bit{};
+    uint32_t req{};
     uint32_t t1{};
     uint32_t i{};
-    int32_t bit{};
     int32_t result{};
     [[maybe_unused]] uint32_t once0{};
+    int32_t mask{};
     [[maybe_unused]] uint32_t once1{};
-    id = static_cast<int16_t>(c.arg(0));
-    prm = static_cast<int16_t>(c.arg(1));
-    val = static_cast<int16_t>(c.arg(2));
-    mask = static_cast<int32_t>(c.arg(3));
-    c.call(0x377998u, 0x387360u, {}); // SdeStrExeOpen
+    ch = static_cast<int16_t>(c.arg(0));
+    end = static_cast<int16_t>(c.arg(1));
+    time = static_cast<int16_t>(c.arg(2));
+    bit = static_cast<int32_t>(c.arg(3));
+    c.call(0x377998u, 0x387360u, {}); // SdeStrReqGet
     t1 = static_cast<uint32_t>(c.v0());
-    c_ = t1;
-    if (c_ == 0x0u)
+    req = t1;
+    if (req == 0x0u)
     {
         result = (-1);
         goto done;
     }
-    c.put16(c_, 1);
-    c.put8((c_ + 0x8u), 0x10u);
-    c.put8((c_ + 0x9u), 2u);
-    c.put16((c_ + 0xCu), id);
-    c.put32((c_ + 0x4u), 0);
-    c.put16((c_ + 0xAu), 0);
-    if (static_cast<int32_t>(static_cast<uint16_t>((add(static_cast<int32_t>(val), 1)))) < 2)
+    c.put16(req, 1u);
+    c.put32((req + 0x4u), 0);
+    c.put8((req + 0x8u), 0x10u);
+    c.put8((req + 0x9u), 2u);
+    c.put16((req + 0xAu), 0);
+    c.put16((req + 0xCu), ch);
+    if (((static_cast<int32_t>(time) == 0) || (static_cast<int32_t>(time) == (-1))))
     {
         i = 0u;
         once0 = 0u;
@@ -4589,78 +4401,86 @@ bool f387328(Env &env, R5900Context *ctx)
             if (once0 != 0u) c.loop();
             once0 = 1u;
             {
-                c.put16(((c_ + i * 8u) + 0x22u), 0);
-                c.put16(((c_ + i * 8u) + 0x26u), 1);
+                c.put16(((req + i * 8u) + 0x22u), 0);
+                c.put16(((req + i * 8u) + 0x26u), 1);
             }
             i = i + 1u;
         }
-        c.put32((c_ + 0x40u), 15);
+        c.put32((req + 0x40u), 0xFu);
         result = 0;
         goto done;
     }
-    bit = 1;
-    i = 0u;
-    once1 = 0u;
-    for (;;)
+    else
     {
-        if (!(i < 4u)) break;
-        if (once1 != 0u) c.loop();
-        once1 = 1u;
+        mask = 1;
+        i = 0u;
+        once1 = 0u;
+        for (;;)
         {
-            if ((mask & bit) != 0)
+            if (!(i < 4u)) break;
+            if (once1 != 0u) c.loop();
+            once1 = 1u;
             {
-                c.put16(((c_ + i * 8u) + 0x22u), prm);
-                c.put16(((c_ + i * 8u) + 0x26u), val);
+                if ((bit & mask) != 0)
+                {
+                    c.put16(((req + i * 8u) + 0x22u), end);
+                    c.put16(((req + i * 8u) + 0x26u), time);
+                }
+                mask = shl(mask, 1);
             }
-            bit = shl(bit, 1);
+            i = i + 1u;
         }
-        i = i + 1u;
+        c.put32((req + 0x40u), static_cast<uint32_t>(bit));
     }
-    c.put32((c_ + 0x40u), mask);
     result = 0;
-    goto done;
-    c.noResult();
 done:
     c.returnI(result);
     return c.leave();
 }
 
-// ---- src/cod/00387430.c
-
-// SdeStrStatusGetByWorkId
+// SdeStrStatGet (SdeStrStatusGetByWorkId)
 template <class Env>
 bool f387430(Env &env, R5900Context *ctx)
 {
     Code<Env> c(env, ctx, 0x20u);
     [[maybe_unused]] const uint32_t sp = c.sp;
-    int16_t idx{};
-    uint16_t flags{};
-    int32_t result_{};
-    int32_t t{};
-    int32_t t1{};
+    int16_t ch{};
+    uint32_t t1{};
     int32_t result{};
-    idx = static_cast<int16_t>(c.arg(0));
-    c.call(0x3779D0u, 0x38744Cu, {I(static_cast<int32_t>(idx))}); // SdeStrExeSearchByWorkId
-    t1 = static_cast<int32_t>(c.v0());
+    uint32_t work{};
+    int32_t stat{};
+    ch = static_cast<int16_t>(c.arg(0));
+    c.call(0x3779D0u, 0x38744Cu, {I16(ch)}); // SdeStrReqSearch
+    t1 = static_cast<uint32_t>(c.v0());
     if (t1 != 0)
     {
         result = 1;
         goto done;
     }
-    flags = c.u16((0x76E910u + static_cast<uint32_t>((mul(static_cast<int32_t>(idx), 160)))));
-    if (static_cast<int32_t>(flags) != 0)
+    work = (0x76E910u + static_cast<uint32_t>(ch) * 160u);
+    if (static_cast<int32_t>(c.u16(work)) == 0)
     {
-        result_ = ((static_cast<int32_t>(flags) & 2) != 0 ? 6 : 2);
-        result_ = ((static_cast<int32_t>(flags) & 4) != 0 ? (result_ | 8) : result_);
-        t = result_;
-        result_ = ((static_cast<int32_t>(flags) & 16) | t);
-        result_ = ((static_cast<int32_t>(flags) & 0x8000) != 0 ? (result_ | 32) : result_);
-        result = result_;
+        result = 0;
         goto done;
     }
-    result = 0;
-    goto done;
-    c.noResult();
+    stat = 2;
+    if ((static_cast<int32_t>(c.u16(work)) & 2) != 0)
+    {
+        stat = stat | 4;
+    }
+    if ((static_cast<int32_t>(c.u16(work)) & 4) != 0)
+    {
+        stat = stat | 8;
+    }
+    if ((static_cast<int32_t>(c.u16(work)) & 16) != 0)
+    {
+        stat = stat | 16;
+    }
+    if ((static_cast<int32_t>(c.u16(work)) & 0x8000) != 0)
+    {
+        stat = stat | 32;
+    }
+    result = stat;
 done:
     c.returnI(result);
     return c.leave();

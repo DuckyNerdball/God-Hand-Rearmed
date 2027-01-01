@@ -11,7 +11,7 @@ namespace
 
 // ---- ntb/src/cEm00.cpp
 
-// func_0025FE30
+// cEm00::createDevil (func_0025FE30)
 template <class Env>
 bool f25FE30(Env &env, R5900Context *ctx)
 {
@@ -59,7 +59,7 @@ bool f25FE30(Env &env, R5900Context *ctx)
     setFlag = static_cast<uint32_t>(c.arg(1));
     isForced = static_cast<int32_t>(c.arg(2));
     max_ = 2u;
-    c.call(0x1FA010u, 0x25FE78u, {I(0x569B70u)}); // getGameLevel__9cCoreSave
+    c.call(0x1FA010u, 0x25FE78u, {I(0x569B70u)}); // cCoreSave::getGameLevel
     t1 = static_cast<int32_t>(c.v0());
     if (t1 <= 2)
     {
@@ -67,7 +67,7 @@ bool f25FE30(Env &env, R5900Context *ctx)
     }
     if (!((c.u32((self + 0x16D4u)) & 0x1000000u) != 0))
     {
-        c.call(0x294998u, 0x25FEA0u, {I(0x5864F0u)}); // useCount__9cEmManage
+        c.call(0x294998u, 0x25FEA0u, {I(0x5864F0u)}); // cEmManage::useCount
         t2 = static_cast<uint8_t>(c.v0());
         if (((t2 != 0) && (!((c.u32((self + 0x1644u)) & 0x8000000u) != 0))))
         {
@@ -104,16 +104,16 @@ bool f25FE30(Env &env, R5900Context *ctx)
                 c.loop();
                 goto done;
             }
-            c.call(0x2919C0u, 0x25FF18u, {I(0x5864F0u), I(544), I(544)}); // getKindEmNum__9cEmManageii
+            c.call(0x2919C0u, 0x25FF18u, {I(0x5864F0u), I(544), I(544)}); // cEmManage::getKindEmNum
             t3 = static_cast<int32_t>(c.v0());
             num = static_cast<uint32_t>(t3);
-            c.call(0x2919C0u, 0x25FF2Cu, {I(0x5864F0u), I(544), I(545)}); // getKindEmNum__9cEmManageii
+            c.call(0x2919C0u, 0x25FF2Cu, {I(0x5864F0u), I(544), I(545)}); // cEmManage::getKindEmNum
             t4 = static_cast<int32_t>(c.v0());
             num = num + static_cast<uint32_t>(t4);
-            c.call(0x2919C0u, 0x25FF40u, {I(0x5864F0u), I(544), I(546)}); // getKindEmNum__9cEmManageii
+            c.call(0x2919C0u, 0x25FF40u, {I(0x5864F0u), I(544), I(546)}); // cEmManage::getKindEmNum
             t5 = static_cast<int32_t>(c.v0());
             num = num + static_cast<uint32_t>(t5);
-            c.call(0x2919C0u, 0x25FF54u, {I(0x5864F0u), I(547), I(547)}); // getKindEmNum__9cEmManageii
+            c.call(0x2919C0u, 0x25FF54u, {I(0x5864F0u), I(547), I(547)}); // cEmManage::getKindEmNum
             t6 = static_cast<int32_t>(c.v0());
             num = num + static_cast<uint32_t>(t6);
             if (num >= max_)
@@ -135,11 +135,11 @@ bool f25FE30(Env &env, R5900Context *ctx)
     once0 = 0u;
     for (;;)
     {
-        c.call(0x28FE58u, 0x25FF9Cu, {I(0x5864E0u)}); // getLoadedNum__FP12cDataManager
+        c.call(0x28FE58u, 0x25FF9Cu, {I(0x5864E0u)}); // getLoadedNum
         t7 = static_cast<int32_t>(c.v0());
         if (!(i < static_cast<uint32_t>(t7))) break;
         {
-            c.call(0x28FED8u, 0x25FFB0u, {I(0x5864E0u), I(i)}); // getLoadedId__FP12cDataManagerUi
+            c.call(0x28FED8u, 0x25FFB0u, {I(0x5864E0u), I(i)}); // getLoadedId
             t8 = static_cast<int32_t>(c.v0());
             id = t8;
             if ((((id == 544) || (id == 547)) || (id == 521)))
@@ -178,7 +178,7 @@ bool f25FE30(Env &env, R5900Context *ctx)
         c.put8((o0 + 0x31u), 0xFFu);
         c.put32((o0 + 0x2Cu), 0);
         c.put8((o0 + 0x30u), 0u);
-        c.call(0x31CFE0u, 0x260054u, {}); // irand__Fv
+        c.call(0x31CFE0u, 0x260054u, {}); // irand
         t10 = static_cast<uint32_t>(c.v0());
         switch ((remainder(t10, 3u)))
         {
@@ -206,7 +206,7 @@ bool f25FE30(Env &env, R5900Context *ctx)
             case 259:;
             case 260:;
             case 261:;
-            c.call(0x1FA010u, 0x2600E8u, {I(0x569B70u)}); // getGameLevel__9cCoreSave
+            c.call(0x1FA010u, 0x2600E8u, {I(0x569B70u)}); // cCoreSave::getGameLevel
             t11 = static_cast<int32_t>(c.v0());
             if (t11 == 5)
             {
@@ -287,11 +287,11 @@ bool f25FE30(Env &env, R5900Context *ctx)
         goto done;
     }
     c.put8(0x586A2Eu, 7);
-    c.call(0x2905D0u, 0x260210u, {I(0x5864F0u), I(o0), I(0), I(self)}); // EntryEm__9cEmManageP11SET_EM_DATAiP7cEmBase
+    c.call(0x2905D0u, 0x260210u, {I(0x5864F0u), I(o0), I(0), I(self)}); // cEmManage::EntryEm
     t16 = c.u32((self + 0x214u)); // the table of cEm00
     c.callAt(c.u32((t16 + 0xB4u)), 0x260224u, {I(self + static_cast<uint32_t>(c.s16((t16 + 0xB0u))))}); // getDamageTake__5cEm00
     t17 = static_cast<uint32_t>(c.v0());
-    c.call(0x1FD668u, 0x260230u, {I(t17), I8(0u)}); // SetDamageCollActive__11cDamageUnitb
+    c.call(0x1FD668u, 0x260230u, {I(t17), I8(0u)}); // cDamageUnit::SetDamageCollActive
     c.put32((self + 0x16D0u), c.u32((self + 0x16D0u)) & 0xFFFFFDFFu);
     result = 1;
 done:

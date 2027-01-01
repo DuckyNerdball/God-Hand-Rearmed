@@ -350,6 +350,8 @@ def prepare(args):
         for _ in range(2):  # the arrays he assigns; then what is left
             errors = his_names(f'{WORK}/ntb/names')
             arrays_assigned(f'{WORK}/c', errors)
+        with open(f'{WORK}/ntb/names/log.txt') as f, open(f'{WORK}/ntb/called.txt', 'w') as to:  # address: as his compiler writes it, as he does
+            to.writelines(sorted({'%06X %s\n' % (int((x := line.rstrip('\n').split(' ', 3))[1], 16), ' '.join(x[2:])) for line in f if line.startswith('NAME ')}))
         print('\n'.join(x for x in errors.split('\n') if ': error: ' in x))
     known = functions()
     jobs = []
@@ -1057,6 +1059,7 @@ def pack(args):
     where = sources()
     out = f'{WORK}/pack'
     log = translate(out, False, os.path.join(HERE, 'learned.txt'), sorted(want))
+    called = {x[:6]: x.rstrip('\n').split(' ', 2)[2] for x in open(f'{WORK}/ntb/called.txt')} if os.path.exists(f'{WORK}/ntb/called.txt') else {}
     parts, stale = collections.defaultdict(list), []
     for i in sorted(want):
         if not log.get(i, (False,))[0] or text_hash(open(f'{out}/{i}.inc').read()) != want[i]:
@@ -1082,7 +1085,12 @@ def pack(args):
             if where[i] != last:
                 last = where[i]
                 text.append(f'\n// ---- {last}\n')
-            text.append('\n' + t[: m.start()].rstrip() + '\n')
+            body = t[: m.start()].rstrip()
+            if last.startswith('ntb/'):  # his names as he writes them, in the comments
+                body = re.sub(r'(c\.call\(0x([0-9A-F]+)u, .*\); // )\S+$', lambda x: x[1] + called.get(x[2].zfill(6), x[0][len(x[1]) :]), body, flags=re.M)
+                if i in called:
+                    body = re.sub(r'^// (.*)$', rf'// {called[i]} (\1)', body, count=1, flags=re.M)
+            text.append('\n' + body + '\n')
             loops = 'c.loop()' in t or any(int(x, 16) > 64 for x in re.findall(r'c\.copy\(.*, 0x(\w+)u\);', t))
             kind, f = 'callEntry' if 'kGuestCalls' in m[2] else 'loopEntry' if loops else 'leafEntry', f'f{i}<kamite::native::RealEnv>'
             rows.append(f'    {{"{m[1]}", 0x{i}u, &{kind}<&{f}>}},\n')

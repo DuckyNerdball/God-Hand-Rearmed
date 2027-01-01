@@ -15,6 +15,7 @@ Newest first, one line per change; the code comments say how.
 - Internal: the log names each recompiled function that still runs although its native is there.
 - Internal: nothing leads to those recompiled functions any more but a save state that was paused in one.
 - Internal: 264 functions we had written from the disassembly now come from no-thanks-bro's decomp.
+- Internal: 5,121 more functions come from no-thanks-bro's decomp, with its names.
 
 ## December 31, 2026
 

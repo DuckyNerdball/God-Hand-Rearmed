@@ -3269,7 +3269,7 @@ namespace
                 uint32_t a = 0;
                 const bool known = cxxAddress(name, a);
                 if (g_names)
-                    g_log << (known ? "NAME " + hex(a) : "NONAME") << " " << name << (f->isInlined() ? " inline" : "") << "\n";
+                    g_log << (known ? "NAME " + hex(a) : "NONAME") << " " << name << " " << f->getQualifiedNameAsString() << "\n";
                 else if (known)
                     to.one(ctx, f, a);
                 return true;
