@@ -776,6 +776,8 @@
                 line("c.zero(" + pointer(args[0]).text() + ", 0x10u);");
                 return {};
             }
+            if (f->getNameAsString().rfind("km_", 0) == 0 && !f->hasBody()) // a rule of ours (edits.txt)
+                return hostCall(c, f->getNameAsString(), used);
             if (const auto *m = dyn_cast<CXXMethodDecl>(f); m && !m->isStatic())
             {
                 const Expr *object = nullptr;

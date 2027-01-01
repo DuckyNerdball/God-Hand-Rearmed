@@ -934,7 +934,7 @@ namespace
                 const string n = x ? oldName(ctx, x) : oldName(ctx, llvm::cast<FunctionDecl>(v));
                 if (x && x->isStaticLocal())
                     a = staticLocal(x).second;
-                else if (!cxxAddress(n, a))
+                else if (!(v->getNameAsString().rfind("km_", 0) == 0 ? addressOf(v->getNameAsString(), a) : cxxAddress(n, a))) // (km.h's are named by address)
                     no("no address for " + n);
                 return {"", a};
             }
@@ -3269,7 +3269,11 @@ namespace
                 uint32_t a = 0;
                 const bool known = cxxAddress(name, a);
                 if (g_names)
-                    g_log << (known ? "NAME " + hex(a) : "NONAME") << " " << name << " " << f->getQualifiedNameAsString() << "\n";
+                {
+                    const SourceManager &sm = ctx.getSourceManager();
+                    const SourceLocation from = sm.getFileLoc(f->getBeginLoc()), end = Lexer::getLocForEndOfToken(sm.getFileLoc(f->getEndLoc()), 0, sm, ctx.getLangOpts());
+                    g_log << (known ? "NAME " + hex(a) : "NONAME") << " " << name << " " << sm.getFilename(from).str() << ":" << sm.getFileOffset(from) << ":" << sm.getFileOffset(end) << " " << f->getQualifiedNameAsString() << "\n";
+                }
                 else if (known)
                     to.one(ctx, f, a);
                 return true;

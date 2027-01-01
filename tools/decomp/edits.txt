@@ -1,4 +1,4 @@
-# Our changes inside functions the decomp has C for: <address> <text in its C> => <ours>. km_* is ours (ours/km.h, src/kamite/decomp/ours.h).
+# Our changes inside functions the decomp has C for: <address> [ntb: no-thanks-bro's text, else LP's] <text in it> => <ours>. km_* is ours (ours/km.h, src/kamite/decomp/ours.h).
 # What a toml patch does to the recompiled code, this does to the C: the patches of such a function go to recomp/fps60_reference.toml (the lab's
 # originals keep them, so the fuzzer compares with them), and live.py check lets them stand.
 2FBFB0 (D_007474A0.flags5E4 & SYSFLAG_SLOWMO) => km_world_slow(D_007474A0.flags5E4 & SYSFLAG_SLOWMO)

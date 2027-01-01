@@ -497,6 +497,12 @@ namespace kamite::decomp_fuzz
         uint32_t g_entrySp = 0;
         uint32_t g_bytes = 0; // the function's
         PS2Runtime::RecompiledFunction g_under = nullptr; // the original under test: it may call itself
+        // KAMITE_DECOMP_FUZZ_BESIDE=<a file of plugin paths>: another version of the native in the original's place. Where a rule of ours (km_*) stands
+        // in a decomp's text, the original can't say whether it says the same in another's: here each rule is only told, with its arguments and the
+        // cycles so far, and gives back what those and the call draw (decomp.py rules).
+        using Told = const char *(*)(uint64_t draw, uint64_t from); // from ~0: what was told since
+        const NativeFunction *g_beside = nullptr;
+        Told g_toldBeside = nullptr, g_told = nullptr;
 
         void scramble(R5900Context *ctx) // everything a callee may leave changed
         {
@@ -722,6 +728,7 @@ namespace kamite::decomp_fuzz
             std::vector<Log> log;
             Pages pages;
             std::vector<std::pair<const char *, uint32_t>> camera; // what the camera's rules remember (camera_rules.h), and Gene's and the rolls'
+            std::string told;
             uint64_t cycles = 0;
             bool ran = true, ended = true, result = true, late = false;
             char why = ' '; // an original that didn't end: l late, s a call to nowhere, e an exception (an address not aligned), p parked
@@ -807,6 +814,9 @@ namespace kamite::decomp_fuzz
                 if (ctx.pc != g_return && ctx.cop0_cause == 0u && !runtime.isStopRequested() && runtime.hasFunction(ctx.pc) && runtime.lookupFunction(ctx.pc) == &stub)
                     stub(g_ram, &ctx, &runtime);
             };
+            const Told told = native ? g_told : g_toldBeside;
+            if (told)
+                told(seed, g_from);
             if (native)
             {
                 g_doing = "native";
@@ -823,7 +833,14 @@ namespace kamite::decomp_fuzz
                 if (sigsetjmp(g_out, 1) == 0)
                 {
                     timer(spec.ms);
-                    g_under(g_ram, &ctx, &runtime);
+                    if (g_beside)
+                    {
+                        g_self = g_beside;
+                        kamite::native::RealEnv env{g_ram, &runtime};
+                        o.ended = kamite::native::runNative(*g_beside, g_beside->runReal, env, &ctx);
+                    }
+                    else
+                        g_under(g_ram, &ctx, &runtime);
                     // a switch the recompiler left to the dispatcher (0x126080), the return from a call of itself (a jump there in the recompiled
                     // code): back in at one of its own labels
                     for (int n = 0; n < 64 && ctx.pc > spec.address && ctx.pc < spec.address + g_bytes && ctx.cop0_cause == 0u && !runtime.isStopRequested() &&
@@ -860,6 +877,8 @@ namespace kamite::decomp_fuzz
                 o.why = o.ended ? 'e' : o.why;
                 o.ended = false;
             }
+            if (told)
+                o.told = told(0u, ~0ull);
             o.ctx = ctx;
             o.log = g_log;
             o.camera = kamite::camera::stateForTests();
@@ -1333,20 +1352,25 @@ namespace kamite::decomp_fuzz
         const int show = env("KAMITE_DECOMP_FUZZ_SHOW") ? std::atoi(env("KAMITE_DECOMP_FUZZ_SHOW")) : 2;
         const bool learn = env("KAMITE_DECOMP_FUZZ_LEARN") != nullptr;
 
-        std::unordered_map<uint32_t, NativeFunction> natives;
-        std::ifstream in(env("KAMITE_DECOMP_FUZZ_SO") ? env("KAMITE_DECOMP_FUZZ_SO") : "");
-        for (std::string path; std::getline(in, path);)
-        {
-            void *so = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
-            const auto list = so ? reinterpret_cast<std::vector<NativeFunction> *(*)()>(dlsym(so, "km_decomp_list")) : nullptr;
-            if (!list)
+        std::unordered_map<uint32_t, NativeFunction> natives, beside;
+        std::unordered_map<uint32_t, Told> told, toldBeside;
+        const auto load = [](const char *name, std::unordered_map<uint32_t, NativeFunction> &to, std::unordered_map<uint32_t, Told> &tells) {
+            std::ifstream in(env(name) ? env(name) : "");
+            for (std::string path; std::getline(in, path);)
             {
-                std::fprintf(g_report, "%s: not loaded (%s)\n", path.c_str(), dlerror());
-                continue;
+                void *so = dlopen(path.c_str(), RTLD_NOW | RTLD_LOCAL);
+                const auto list = so ? reinterpret_cast<std::vector<NativeFunction> *(*)()>(dlsym(so, "km_decomp_list")) : nullptr;
+                if (!list)
+                {
+                    std::fprintf(g_report, "%s: not loaded (%s)\n", path.c_str(), dlerror());
+                    continue;
+                }
+                for (const NativeFunction &n : *list())
+                    to[n.address] = n, tells[n.address] = reinterpret_cast<Told>(dlsym(so, "km_decomp_told"));
             }
-            for (const NativeFunction &n : *list())
-                natives[n.address] = n;
-        }
+        };
+        load("KAMITE_DECOMP_FUZZ_SO", natives, told);
+        load("KAMITE_DECOMP_FUZZ_BESIDE", beside, toldBeside);
 
         // The timers stand still: the original and the native read them one after the other.
         for (const uint32_t mode : {0x10000010u, 0x10000810u, 0x10001010u, 0x10001810u})
@@ -1399,6 +1423,16 @@ namespace kamite::decomp_fuzz
                 continue;
             }
             g_bytes = fn.size;
+            g_told = told[spec.address];
+            g_beside = nullptr, g_toldBeside = nullptr;
+            if (const auto other = beside.find(spec.address); other != beside.end())
+                g_beside = &other->second, g_toldBeside = toldBeside[spec.address];
+            else if (!beside.empty())
+            {
+                std::fprintf(g_report, "R %06X %s nothing to set it beside\n", spec.address, spec.name.c_str());
+                continue;
+            }
+            std::map<std::string, int> rulesTold;
             g_under = table[(spec.address - g_ps2RecompiledFunctionTableBase) >> 2];
             if (const PS2Runtime::RecompiledFunction bare = kamite::FunctionHooks::instance().original(spec.address); bare && !spec.hooked)
                 g_under = bare; // our entry observers (the menus' mouse) aren't part of it
@@ -1481,7 +1515,18 @@ namespace kamite::decomp_fuzz
                         for (const Log &l : o->log)
                             std::fprintf(g_report, "T %s %06X ra %06X %llX %llX %llX %llX\n", o == &a ? "original" : "native  ", l.target, l.ra, static_cast<unsigned long long>(l.a[0]), static_cast<unsigned long long>(l.a[1]),
                                          static_cast<unsigned long long>(l.a[2]), static_cast<unsigned long long>(l.a[3]));
-                const std::string what = b.ended ? compare(spec, fn, a, b, learn ? &learned : nullptr) : "stopped: the native called nothing's address, or parked";
+                std::string what;
+                if (g_beside) // the rules first: what else differs comes of them
+                {
+                    std::istringstream x(a.told), y(b.told);
+                    for (std::string l, m; what.empty() && (static_cast<bool>(std::getline(x, l)) | static_cast<bool>(std::getline(y, m))); l.clear(), m.clear())
+                        if (++rulesTold[l.substr(0, l.find(' '))]; l.substr(0, l.find(" at ")) != m.substr(0, m.find(" at ")))
+                            what = "rules: " + l + " / native " + m;
+                        else if (l != m) // the same rule on the other side of a loop's last cycles
+                            ++rulesTold["time:" + l.substr(0, l.find(' '))];
+                }
+                if (what.empty())
+                    what = b.ended ? compare(spec, fn, a, b, learn ? &learned : nullptr) : "stopped: the native called nothing's address, or parked";
                 if (what.empty())
                     continue;
                 ++bad;
@@ -1546,6 +1591,8 @@ namespace kamite::decomp_fuzz
                 std::fprintf(g_report, "  N %06X a%d %d\n", who.first, who.second, n);
             for (const auto &[who, n] : g_above)
                 std::fprintf(g_report, "  W %06X a%d %d %d %d\n", who.first, who.second, n[0], n[1], n[2]);
+            for (const auto &[name, n] : rulesTold)
+                std::fprintf(g_report, "  K %s %d\n", name.c_str(), n);
             if (bad)
                 std::fprintf(g_report, "%s", shown.c_str());
             else if (!g_early.empty() && !learn)

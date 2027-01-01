@@ -15,6 +15,7 @@
     decomp.py trace <address> <call>     one fuzz call's calls, original beside native (--fps60 1)
     decomp.py sources                    how many run from whose C (proven.txt's last column), and where that isn't so
     decomp.py compare [<address>...]     LP's version and no-thanks-bro's beside each other: widths, and both with the wider ones through the fuzzer
+    decomp.py rules [<address>...]       edits.txt's lines for no-thanks-bro's text beside those for LP's: the same rules, the same arguments, the same time
     decomp.py stale                      the proven ones a changed translator writes otherwise now
     decomp.py left                       what isn't proven, by reason
 
@@ -84,6 +85,63 @@ extern "C" __attribute__((visibility("default"))) std::vector<kamite::native::Na
 """
 
 
+# decomp.py rules: in a plugin every rule of ours (km_*) is only told, and gives back a number drawn from what it got: two versions of a function
+# say the same then, or their rules don't
+TOLD = """#include <cstdio>
+#include <string>
+#include <type_traits>
+#include "runtime/ee_scheduler.h"
+extern uint64_t g_ps2xEeDeferred;
+namespace
+{
+    std::string g_rules;
+    uint64_t g_draw = 0, g_since = 0;
+    template <class R, class C, class... A>
+    R tell(C &c, const char *name, A... a)
+    {
+        std::string t = name;
+        [[maybe_unused]] float firstFloat = 1.0f;
+        [[maybe_unused]] uint32_t first = 0u;
+        bool anyFloat = false, any = false;
+        const auto add = [&](auto v) {
+            char text[32];
+            if constexpr (std::is_floating_point_v<decltype(v)>)
+            {
+                std::snprintf(text, sizeof(text), " %a", static_cast<double>(v));
+                firstFloat = anyFloat ? firstFloat : static_cast<float>(v), anyFloat = true;
+            }
+            else
+            {
+                const uint32_t x = static_cast<uint32_t>(v); // the two may keep a local in two places of their frame
+                std::snprintf(text, sizeof(text), x >= 0x1C00000u && x < 0x2000000u ? " stack" : " %X", x);
+                first = any ? first : x, any = true;
+            }
+            t += text;
+        };
+        (add(a), ...);
+        uint64_t h = g_draw * 0x9E3779B97F4A7C15ull + 0xCBF29CE484222325ull;
+        for (const char x : t)
+            h = (h ^ static_cast<uint8_t>(x)) * 0x100000001B3ull;
+        h ^= h >> 29;
+        g_rules += t + " at " + std::to_string(c.env.runtime->eeScheduler().currentCycle() + g_ps2xEeDeferred - g_since) + "\\n";
+        if constexpr (std::is_void_v<R>)
+            return;
+        else if constexpr (std::is_floating_point_v<R>)
+            return h % 4u == 0u ? firstFloat : h % 4u == 1u ? firstFloat * 0.5f : static_cast<float>((h >> 8) % 64u) / 16.0f;
+        else
+            return static_cast<R>(h % 4u == 0u ? first : h % 4u == 1u ? 0u : h % 4u == 2u ? 1u : (h >> 8) % 32u);
+    }
+}
+extern "C" __attribute__((visibility("default"))) const char *km_decomp_told(uint64_t draw, uint64_t from)
+{
+    if (from != ~0ull)
+        g_rules.clear(), g_draw = draw, g_since = from;
+    return g_rules.c_str();
+}
+"""
+REAL = {'km_call', 'km_dispatch', 'km_alloca'}  # no rules: a guest call (compared as one), what the C can't say
+
+
 def functions():
     with open(os.path.join(ROOT, 'recomp', 'kamite_functions.csv')) as f:
         return {int(r['Start'], 16): (r['Name'], int(r['End'], 16)) for r in csv.DictReader(f)}
@@ -105,7 +163,7 @@ def sources():
     one with a patch of ours inside."""
     his = dict(line.split() for line in open(f'{WORK}/ntb/files.txt')) if os.path.exists(f'{WORK}/ntb/files.txt') else {}
     if SOURCE == 'ntb':
-        return his
+        return edited(his, True)
     record = {} if SOURCE == 'LP' else {i: s for i, s in on_record().items() if s == 'ntb'}
     where = dict(line.split() for line in open(f'{WORK}/all.txt'))
     for d, name in ((HERE, 'ours'), (DESK, 'desk_' + os.path.basename(DESK or ''))):
@@ -122,8 +180,8 @@ def sources():
                 where[n[:6]] = f'{name}/{n}'
     ours_ = edited(where)
     if lost := [i for i in record if ours_.get(i, '').startswith('edits')]:
-        sys.exit(f"edits.txt is written against LP's text, and these run from no-thanks-bro's (proven.txt): {' '.join(lost)}")
-    return {**ours_, **{i: his[i] for i in record if i in his}}
+        sys.exit(f"edits.txt has lines against LP's text for what runs from no-thanks-bro's (proven.txt): {' '.join(lost)}")
+    return {**ours_, **edited({i: his[i] for i in record if i in his}, True)}
 
 
 def on_record():
@@ -160,30 +218,46 @@ def body_of(text, name):
     raise SystemExit(f'edits.txt: no definition of {name}')
 
 
-def edited(where):
-    """edits.txt: our changes inside a function the decomp has C for. <address> <text in its C> => <ours> (km_*: ours/km.h); every place it
-    stands in the function changes, \\n is a line's end. The desk's own beside the repo's."""
+def his_functions():
+    """address: a function of no-thanks-bro's as his compiler writes it, where it stands (file, begin, end), as he writes it"""
+    path = f'{WORK}/ntb/called.txt'
+    return {x[:6]: x.rstrip('\n')[7:].split(' ', 2) for x in open(path)} if os.path.exists(path) else {}
+
+
+def edited(where, his=False):
+    """edits.txt: our changes inside a function a decomp has. <address> [ntb] <text in its C> => <ours> (km_*: ours/km.h); every place it stands
+    in the function changes, \\n is a line's end. `ntb`: the line is for no-thanks-bro's text, the others for LP's. The desk's own beside the repo's."""
     edits = collections.defaultdict(list)
     for x in read_lines('edits.txt'):
         a, rest = x.split(' ', 1)
-        edits[a].append(rest.split(' => ', 1))
+        if rest.startswith('ntb ') == his and (not his or a in where):
+            edits[a].append(rest[4 * his :].split(' => ', 1))
     name_of = functions() if edits else {}
+    places = his_functions() if his else {}
     more = f'#include "{DESK}/ours/km_more_c.h"\n' if DESK and os.path.exists(f'{DESK}/ours/km_more_c.h') else ''  # the desk's own km_*
     for a, changes in edits.items():
-        src = where.get(a) or matched_file(a)
-        text = open(f'{WORK}/c/{src}').read()
-        begin, end = body_of(text, name_of[int(a, 16)][0] if name_of[int(a, 16)][0] in text else 'func_00' + a)
+        if his:  # its own file's name stays: what his compiler did in each file goes by it
+            src, begin, end = places[a][1].split(':')
+            text = open(f'{WORK}/c/{src}', errors='surrogateescape', newline='').read()
+            begin, end = (len(text.encode(errors='surrogateescape')[: int(x)].decode(errors='surrogateescape')) for x in (begin, end))
+            to = f'ntb/edits{"_" + os.path.basename(DESK) if DESK else ""}/{a}/{os.path.basename(where[a])}'
+            if src != where[a]:
+                raise SystemExit(f'edits.txt: {a} stands in {src}, not in its own file')
+        else:
+            src = where.get(a) or matched_file(a)
+            text = open(f'{WORK}/c/{src}').read()
+            begin, end = body_of(text, name_of[int(a, 16)][0] if name_of[int(a, 16)][0] in text else 'func_00' + a)
+            to = f'edits{"_" + os.path.basename(DESK) if DESK else ""}/{a}{os.path.splitext(src)[1]}'
         body = text[begin:end]
         for old, new in changes:
             old, new = (x.replace('\\n', '\n') for x in (converted(old), new))
             if old not in body:
                 raise SystemExit(f'edits.txt: {a} has no "{old}" in its C any more')
             body = body.replace(old, new)
-        to = f'edits{"_" + os.path.basename(DESK) if DESK else ""}/{a}{os.path.splitext(src)[1]}'
         os.makedirs(os.path.dirname(f'{WORK}/c/{to}'), exist_ok=True)
         new = '#ifdef __cplusplus\nextern "C" {\n#endif\n#include "km.h"\n' + more + '#ifdef __cplusplus\n}\n#endif\n' + text[:begin] + body + text[end:]
-        if not os.path.exists(f'{WORK}/c/{to}') or open(f'{WORK}/c/{to}').read() != new:
-            with open(f'{WORK}/c/{to}', 'w') as f:
+        if not os.path.exists(f'{WORK}/c/{to}') or open(f'{WORK}/c/{to}', errors='surrogateescape').read() != new:
+            with open(f'{WORK}/c/{to}', 'w', errors='surrogateescape') as f:
                 f.write(new)
         where[a] = to
     return where
@@ -232,8 +306,8 @@ def readable_cxx(ntb, out):
     os.makedirs(f'{out}/shim', exist_ok=True)
     with open(f'{out}/shim/km_prelude.h', 'w') as f:
         f.write('typedef unsigned long long km_q128 __attribute__((vector_size(16)));\ntypedef long long km_s128 __attribute__((vector_size(16)));\n')
-        f.write('extern "C" { float sqrtf(float); int memcmp(const void *, const void *, unsigned); int abs(int); void *memcpy(void *, const void *, unsigned); void km_zero16(void *); }\n')
-        f.write('inline int km_abs(int x) { return x < 0 ? -x : x; }\n#define __builtin_abs km_abs\ntemplate <unsigned n> struct km_block { char bytes[n]; };\n')
+        f.write('extern "C" { float sqrtf(float); int memcmp(const void *, const void *, unsigned); int abs(int); void *memcpy(void *, const void *, unsigned); void km_zero16(void *); unsigned long long fptodp(float); }\n')
+        f.write('inline int km_abs(int x) { return x < 0 ? -x : x; }\n#define __builtin_abs km_abs\ntemplate <unsigned n> struct km_bytes { char bytes[n]; };\n')
         f.write('template <class T, unsigned n> void km_assign(T (&)[n], const T (&)[n]); // cxx.inc, assignValue\n')
 
 
@@ -350,8 +424,8 @@ def prepare(args):
         for _ in range(2):  # the arrays he assigns; then what is left
             errors = his_names(f'{WORK}/ntb/names')
             arrays_assigned(f'{WORK}/c', errors)
-        with open(f'{WORK}/ntb/names/log.txt') as f, open(f'{WORK}/ntb/called.txt', 'w') as to:  # address: as his compiler writes it, as he does
-            to.writelines(sorted({'%06X %s\n' % (int((x := line.rstrip('\n').split(' ', 3))[1], 16), ' '.join(x[2:])) for line in f if line.startswith('NAME ')}))
+        with open(f'{WORK}/ntb/names/log.txt') as f, open(f'{WORK}/ntb/called.txt', 'w') as to:  # address: as his compiler writes it, where it stands, as he does
+            to.writelines(sorted({'%06X %s\n' % (int((x := line.rstrip('\n').split(' ', 2))[1], 16), x[2]) for line in f if line.startswith('NAME ')}))
         print('\n'.join(x for x in errors.split('\n') if ': error: ' in x))
     known = functions()
     jobs = []
@@ -440,8 +514,8 @@ def compile_plugin(src, so, learn):
     return '' if r.returncode == 0 else r.stderr
 
 
-def build(out, ids, learn, per, jobs):
-    """Plugins of `per` functions; one that doesn't compile is named and left out."""
+def build(out, ids, learn, per, jobs, told=False):
+    """Plugins of `per` functions; one that doesn't compile is named and left out. told: its rules of ours are only told (TOLD)"""
     parts, broken = [ids[i : i + per] for i in range(0, len(ids), per)], {}
 
     def one(k):
@@ -449,6 +523,10 @@ def build(out, ids, learn, per, jobs):
         for _ in range(8):
             with open(src, 'w') as f:
                 f.write(PRELUDE.replace('#include <vector>', f'#include "{DESK}/km_more.h"\n#include <vector>') if DESK and os.path.exists(f'{DESK}/km_more.h') else PRELUDE)
+                if told:
+                    names = sorted({n for i in todo for n in re.findall(r'\bkm_\w+(?=\(c\b)', open(f'{out}/{i}.inc').read())} - REAL)
+                    f.write('}\n}\n' + TOLD + 'namespace kamite::decomp\n{\nnamespace\n{\n')
+                    f.writelines(f'#define {n}(c, ...) tell<decltype({n}(c __VA_OPT__(, ) __VA_ARGS__))>(c, "{n}" __VA_OPT__(, ) __VA_ARGS__)\n' for n in names)
                 for i in todo:
                     f.write(f'#line 1 "{i}.inc"\n' + open(f'{out}/{i}.inc').read())
                 f.write(POSTLUDE)
@@ -1036,6 +1114,33 @@ def again(args):
     print(f'{len(said) - len(bad)} of {len(want)} the same')
 
 
+def rules(args):
+    """edits.txt's lines against no-thanks-bro's text beside those against LP's, for functions that have both: every rule (km_*) is told with the same
+    arguments at the same cycle, whatever each gives back. The original doesn't know them: this stands for them before a function changes its source."""
+    global SOURCE
+    his = {x.split()[0] for x in read_lines('edits.txt') if x.split()[1] == 'ntb'}
+    ids, out, plugins = sorted(i for i in (args.list or his) if i in his), {}, {}
+    for SOURCE in ('LP', 'ntb'):
+        out[SOURCE] = f'{DESK or WORK}/rules_{SOURCE}'
+        log = translate(out[SOURCE], False, os.path.join(DESK if DESK and SOURCE == 'ntb' else HERE, 'learned.txt'), ids)
+        if lost := [f'{i} ({SOURCE}): {log.get(i, (0, "no text"))[1]}' for i in ids if not log.get(i, (False,))[0]]:
+            print('\n'.join(lost))
+        plugins[SOURCE], broken = build(out[SOURCE], [i for i in ids if log.get(i, (False,))[0]], False, args.per, args.jobs, told=True)
+        for i, what in broken.items():
+            print(f'{i} ({SOURCE}) does not compile: {what}')
+    os.environ['KAMITE_DECOMP_FUZZ_BESIDE'] = f'{out["LP"]}/all.txt'
+    with open(f'{out["LP"]}/all.txt', 'w') as f:
+        f.writelines(so + '\n' for so, _ in plugins['LP'])
+    said = results(run(out['ntb'], plugins['ntb'], False, args))
+    for i, (w, t) in sorted(said.items()):
+        names = {n for n in re.findall(r'\bkm_\w+(?=\(c\b)', open(f'{out["ntb"]}/{i}.inc').read())} - REAL
+        never = names - set(re.findall(r'^  K (\w+) ', t, re.M))
+        late = re.findall(r'^  K time:(\w+) (\d+)', t, re.M)
+        if not w.startswith('same') or never or late:
+            print(f'{i} {w}' + (f'; never told: {" ".join(sorted(never))}' if never else '') + ''.join(f'; {n} at another cycle in {k} calls' for n, k in late) + '\n'.join([''] + re.findall(r'^  D .*', t, re.M)[:2]))
+    print(f'{sum(w.startswith("same") for w, _ in said.values())} of {len(ids)} say the same')
+
+
 def unset(args):
     """The proven ones' originals against themselves with something else below their stack pointer: those that differ read stack nothing has written."""
     os.environ['KAMITE_DECOMP_FUZZ_STACK'] = '1'
@@ -1059,7 +1164,7 @@ def pack(args):
     where = sources()
     out = f'{WORK}/pack'
     log = translate(out, False, os.path.join(HERE, 'learned.txt'), sorted(want))
-    called = {x[:6]: x.rstrip('\n').split(' ', 2)[2] for x in open(f'{WORK}/ntb/called.txt')} if os.path.exists(f'{WORK}/ntb/called.txt') else {}
+    called = {i: x[2] for i, x in his_functions().items()}
     parts, stale = collections.defaultdict(list), []
     for i in sorted(want):
         if not log.get(i, (False,))[0] or text_hash(open(f'{out}/{i}.inc').read()) != want[i]:
@@ -1190,7 +1295,7 @@ def show(args):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('what', choices=['prepare', 'given', 'sources', 'compare', 'take', 'prove', 'tries', 'park', 'pack', 'again', 'unset', 'show', 'ways', 'left', 'stale', 'trace', 'check'])
+    p.add_argument('what', choices=['prepare', 'given', 'sources', 'compare', 'rules', 'take', 'prove', 'tries', 'park', 'pack', 'again', 'unset', 'show', 'ways', 'left', 'stale', 'trace', 'check'])
     p.add_argument('list', nargs='*')
     p.add_argument('--decomp', default=os.environ.get('DECOMP', os.path.join(ROOT, '..', 'god-hand-decomp')))
     p.add_argument('--calls', type=int, default=1000)
