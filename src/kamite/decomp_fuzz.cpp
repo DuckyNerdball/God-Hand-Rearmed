@@ -4,6 +4,7 @@
 
 #ifdef KAMITE_RATE_LAB
 #define KM_DECOMP_LEARN
+#define KM_DECOMP_FUZZED
 #include "kamite/decomp/code.h"
 #include "kamite/frame_patches.h"
 #include "kamite/function_hooks.h"
@@ -15,6 +16,7 @@
 #include "runtime/ee_scheduler.h"
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <csetjmp>
 #include <csignal>
@@ -112,6 +114,7 @@ namespace kamite::decomp_fuzz
             int arg;
             uint32_t bytes;
             bool floats;
+            bool looks = false; // const there: compared, never written
         };
         struct Callee
         {
@@ -119,6 +122,14 @@ namespace kamite::decomp_fuzz
             std::string kind;
             std::vector<Out> outs;
             bool wide = false; // the original hands back 64 bits, whatever the C says (tools/decomp/wide.py)
+            struct Put
+            {
+                int arg;
+                uint32_t offset, bytes;
+                Values values;
+            };
+            std::vector<Put> puts; // a hint for C++: what it leaves in the place an argument leads to (an object of ours)
+            bool quiet = false; // gcc's own (a float to an unsigned number): gcc knows that it writes nothing, and keeps what it has read
         };
         struct Spec
         {
@@ -142,6 +153,8 @@ namespace kamite::decomp_fuzz
             std::vector<uint32_t> sites;
             std::set<int> itself;
             Values returns; // a hint: where it is called from ("returns 10B758 20A9F8"), for what tells its callers apart (irand)
+            int gaps = 0;        // of the switches' values (code.h gap)
+            bool unset = false;  // C++ with objects on the stack: what nothing has written in one yet may be anything (unsetAt)
             bool hooked = false; // a hint: a wrapper of ours stands at the address, and the C holds its rule too: compared with both (138740)
         };
 
@@ -214,6 +227,24 @@ namespace kamite::decomp_fuzz
                 }
                 else if (k == "hooked")
                     out.back().hooked = true;
+                else if (k == "unset")
+                    out.back().unset = true;
+                else if (k == "put")
+                {
+                    uint32_t at = 0;
+                    Callee::Put p{};
+                    s >> std::hex >> at >> std::dec >> p.arg >> std::hex >> p.offset >> std::dec >> p.bytes;
+                    p.values = parseValues(s);
+                    out.back().callees[at].puts.push_back(p);
+                }
+                else if (k == "quiet")
+                {
+                    uint32_t at = 0;
+                    s >> std::hex >> at;
+                    out.back().callees[at].quiet = true;
+                }
+                else if (k == "gaps")
+                    s >> out.back().gaps;
                 else if (k == "returns")
                     out.back().returns = parseValues(s);
                 else if (k == "most")
@@ -265,6 +296,7 @@ namespace kamite::decomp_fuzz
                     std::string kind;
                     s >> std::hex >> at >> std::dec >> o.arg >> o.bytes >> kind;
                     o.floats = kind == "f";
+                    o.looks = kind == "c";
                     std::vector<Out> &outs = out.back().callees[at].outs; // a hint's line stands in for the tool's
                     outs.erase(std::remove_if(outs.begin(), outs.end(), [&](const Out &x) { return x.arg == o.arg; }), outs.end());
                     outs.push_back(o);
@@ -450,9 +482,15 @@ namespace kamite::decomp_fuzz
                 v.insert(v.end(), from, from + 6u * loops);
             for (const uint32_t *from : {g.jumps, g.blocks}) // no more blocks than jumps
                 v.insert(v.end(), from, from + std::min(spec.jumps, 1024));
+            for (const uint32_t *from : {g.thens, g.elses})
+                if (spec.unset)
+                    v.insert(v.end(), from, from + std::min(spec.branches, 1024));
+            v.insert(v.end(), g.gaps, g.gaps + std::min(spec.gaps, 1024));
             return v;
         }
         bool g_learning = false;
+        // A learning native made from no-thanks-bro's C++ has its locals below its frame, each at a place of its own (tools/decomp/cxx.inc, object)
+        constexpr uint32_t kObjects = 0x8000u;
         uint64_t g_callSeed = 0;
         volatile sig_atomic_t g_busy = 0, g_late = 0;
         sigjmp_buf g_out;
@@ -509,6 +547,40 @@ namespace kamite::decomp_fuzz
                 }
             g_state = outer;
         }
+        // What the stack holds before a run of a function with objects on it (Spec::unset), the same for both. A byte the native hands on that is still
+        // this one was never written: its object isn't set yet, and the original has there what an earlier object left. Those aren't compared; the
+        // report has an N line for each callee that got one (it must fill the place, not read it).
+        uint64_t g_unsetSeed = 0;
+        uint8_t unsetAt(uint32_t at) // floats from 0.5 to 8 either way: the original may work with them, and a NaN would come out as the host's registers fell
+        {
+            uint64_t z = g_unsetSeed + (at >> 2) * 0x9E3779B97F4A7C15ull;
+            z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+            z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+            z ^= z >> 31;
+            return static_cast<uint8_t>(((static_cast<uint32_t>(z) & 0x81FFFFFFu) + 0x3F000000u) >> (8u * (at & 3u)));
+        }
+        void drawUnset(uint32_t from)
+        {
+            for (uint32_t at = from & ~7u; at < kStackTop; at += 4u)
+                write(at, static_cast<uint32_t>(unsetAt(at)) | static_cast<uint32_t>(unsetAt(at + 1u)) << 8 | static_cast<uint32_t>(unsetAt(at + 2u)) << 16 | static_cast<uint32_t>(unsetAt(at + 3u)) << 24, 4u);
+        }
+        void unsetNow(uint32_t at, uint32_t bytes) // an object of the native begins: whatever its place still holds doesn't count
+        {
+            if (g_spec && g_spec->unset && at < kStackTop)
+                for (uint32_t i = at; i < at + bytes; ++i)
+                    write(i, unsetAt(i), 1u);
+        }
+        std::map<std::pair<uint32_t, int>, int> g_unsets; // callee, argument: how often
+        // Arguments of 8 or 16 bits: what the original hands on above them. {anything, zeros where the sign is set, ones}
+        std::map<std::pair<uint32_t, int>, std::array<int, 3>> g_above;
+        void above(uint32_t callee, int arg, uint64_t v, uint32_t bytes)
+        {
+            const uint32_t bits = 8u * bytes;
+            const uint64_t low = v & ((uint64_t{1} << bits) - 1u);
+            const bool zeros = v == low, sign = v == static_cast<uint64_t>(static_cast<int64_t>(low << (64u - bits)) >> (64u - bits));
+            if (!zeros || !sign)
+                ++g_above[{callee, arg}][zeros ? 1 : sign ? 2 : 0];
+        }
         void stub(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
         {
             g_busy = 1;
@@ -544,6 +616,7 @@ namespace kamite::decomp_fuzz
             l.floats = kamite::native::g_callFloats;
             l.sp = ee::u32(ctx, ee::sp);
             l.onStack = kamite::decomp::g_callStack;
+            const uint32_t low = l.sp - (native && g_learning ? kObjects : 0u);
             std::memcpy(l.bytes, kamite::decomp::g_callBytes, 8);
             for (int i = 0; i < 8; ++i)
             {
@@ -551,7 +624,7 @@ namespace kamite::decomp_fuzz
                 l.a[i] = ee::u64(ctx, 4 + i);
                 std::memcpy(&l.f[i], &ctx->f[12 + i], 4);
                 const uint32_t p = static_cast<uint32_t>(l.a[i]);
-                uint32_t bytes = p >= l.sp && p < g_entrySp ? 4u : 0u;
+                uint32_t bytes = p >= low && p < g_entrySp ? 4u : 0u;
                 for (const Out &o : c.outs)
                     if (o.arg == i && bytes)
                         bytes = o.bytes;
@@ -565,16 +638,21 @@ namespace kamite::decomp_fuzz
                 fillPlace(static_cast<uint32_t>(l.a[i]), l.sp, g_state);
             for (const Out &o : c.outs)
             {
+                if (o.looks)
+                    continue;
                 const uint32_t p = static_cast<uint32_t>(l.a[o.arg]);
-                const bool there = p >= l.sp && p < g_entrySp;
+                const bool there = p >= low && p < g_entrySp;
                 for (uint32_t i = 0; i < o.bytes; i += 4u)
                 {
                     const uint32_t v = o.floats ? bitsOf(rndFloat(-20.0f, 20.0f)) : rnd() % 3u ? rnd() % 8u : rnd();
-                    if (there && rnd() % 8u != 0u)
+                    if (there && (rnd() % 8u != 0u || g_spec->unset)) // (what it left alone would be another object's remains in the original)
                         write(p + i, v, std::min(4u, o.bytes - i));
                 }
             }
-            if (rnd() % 3u == 0u && !g_spec->fields.empty())
+            for (const Callee::Put &o : c.puts)
+                if (const uint32_t p = o.arg < 8 ? static_cast<uint32_t>(l.a[o.arg]) : l.stack[o.arg - 8]; p >= low && p < g_entrySp)
+                    write(p + o.offset, draw(o.values), o.bytes);
+            if (rnd() % 3u == 0u && !g_spec->fields.empty() && !c.quiet)
                 if (const Field &f = g_spec->fields[rnd() % g_spec->fields.size()]; !f.fixed)
                     drawField(f);
             scramble(ctx);
@@ -698,6 +776,11 @@ namespace kamite::decomp_fuzz
             }
             if (g_below != 0u)
                 drawBelow();
+            else if (spec.unset)
+            {
+                g_unsetSeed = seed * 0x1337ull;
+                drawUnset(kStackTop - std::max(kBelow, spec.frame + (native && g_learning ? kObjects : 0u)));
+            }
             kamite::camera::drawStateForTests(g_ram, ee::u32(&ctx, ee::a0), &rnd);
             g_return = spec.returns.empty() ? kReturn : static_cast<uint32_t>(draw(spec.returns));
             {
@@ -799,7 +882,7 @@ namespace kamite::decomp_fuzz
             struct Row // one call: its back-edges' cycles, and how often each loop and jump of ours came round
             {
                 int64_t total;
-                std::vector<int> passes, first, ends, firstEnd, incs, firstInc, mids, firstMid, jumps, blocks;
+                std::vector<int> passes, first, ends, firstEnd, incs, firstInc, mids, firstMid, jumps, blocks, turns;
                 int back(size_t k, int form) const
                 {
                     switch (form) // translate.cpp, formOf
@@ -819,7 +902,7 @@ namespace kamite::decomp_fuzz
                     }
                 }
                 bool touched(size_t k) const { return (passes[k] | ends[k] | incs[k] | mids[k * 6u]) != 0; }
-                auto all() const { return std::tie(total, passes, first, ends, firstEnd, incs, firstInc, mids, firstMid, jumps, blocks); }
+                auto all() const { return std::tie(total, passes, first, ends, firstEnd, incs, firstInc, mids, firstMid, jumps, blocks, turns); }
                 bool operator<(const Row &o) const { return all() < o.all(); }
             };
             std::map<Row, int> rows;  // whole runs
@@ -899,15 +982,19 @@ namespace kamite::decomp_fuzz
                 for (int r = 0; r < 8; ++r)
                 {
                     const uint32_t p = static_cast<uint32_t>(x.a[r]), q = static_cast<uint32_t>(y.a[r]);
-                    const bool both = r < y.ints && p >= x.sp && p < g_entrySp && q >= y.sp && q < g_entrySp;
+                    const bool both = r < y.ints && p >= x.sp && p < g_entrySp && q >= y.sp - (learned ? kObjects : 0u) && q < g_entrySp;
                     if (both && learned)
                         ++learned->slots[q - y.sp][p - x.sp];
+                    if (!learned && r < y.ints && (y.bytes[r] == 1u || y.bytes[r] == 2u))
+                        above(x.target, r, x.a[r], y.bytes[r]);
                     if (const uint64_t mask = y.bytes[r] == 1u ? 0xFFull : y.bytes[r] == 2u ? 0xFFFFull : ~0ull; r < y.ints && ((x.a[r] ^ y.a[r]) & mask) != 0u && !(both && learned))
                     {
                         std::snprintf(t, sizeof(t), "argument: %zu: %06X (ra %06X) a%d %llX / native %llX", i, x.target, x.ra, r, static_cast<unsigned long long>(x.a[r]), static_cast<unsigned long long>(y.a[r]));
                         return t;
                     }
-                    if (r < y.onStack && x.stack[r] != y.stack[r])
+                    if (const uint32_t own = y.stack[r]; learned && r < y.onStack && x.stack[r] >= x.sp && x.stack[r] < g_entrySp && own >= y.sp - kObjects && own < g_entrySp)
+                        ++learned->slots[own - y.sp][x.stack[r] - x.sp];
+                    else if (r < y.onStack && x.stack[r] != y.stack[r])
                     {
                         std::snprintf(t, sizeof(t), "argument: %zu: %06X (ra %06X) stack %d %08X / native %08X", i, x.target, x.ra, r, x.stack[r], y.stack[r]);
                         return t;
@@ -920,10 +1007,28 @@ namespace kamite::decomp_fuzz
                     if (r < y.ints && x.memory[r] != y.memory[r])
                     {
                         size_t k = 0;
-                        while (k < x.memory[r].size() && k < y.memory[r].size() && x.memory[r][k] == y.memory[r][k])
-                            ++k;
+                        bool never = false;
+                        while (k < x.memory[r].size() && k < y.memory[r].size() && (x.memory[r][k] == y.memory[r][k] || (spec.unset && y.memory[r][k] == unsetAt(q + static_cast<uint32_t>(k)))))
+                            never |= x.memory[r][k] != y.memory[r][k], ++k;
+                        if (never && !learned)
+                            ++g_unsets[{x.target, r}];
+                        if (k == x.memory[r].size() && k == y.memory[r].size())
+                            continue;
                         std::snprintf(t, sizeof(t), "stack memory: %zu: %06X (ra %06X) a%d points at (sp+%X) byte %zu of %zu differs: %02X / native %02X", i, x.target, x.ra, r, p - x.sp, k, x.memory[r].size(), k < x.memory[r].size() ? x.memory[r][k] : 0, k < y.memory[r].size() ? y.memory[r][k] : 0);
-                        return t;
+                        std::string more = t;
+                        for (const Log *l : {&x, &y})
+                        {
+                            more += l == &x ? " [" : " / [";
+                            for (size_t i = 0; i < 4u; ++i)
+                                if (uint32_t w = 0; (k & ~15u) + 4u * i + 4u <= l->memory[r].size())
+                                {
+                                    std::memcpy(&w, &l->memory[r][(k & ~15u) + 4u * i], 4);
+                                    std::snprintf(t, sizeof(t), "%s%08X", i ? " " : "", w);
+                                    more += t;
+                                }
+                            more += "]";
+                        }
+                        return more;
                     }
                 }
             }
@@ -1019,6 +1124,7 @@ namespace kamite::decomp_fuzz
                         *to = part(6u * loops), at += static_cast<std::ptrdiff_t>(6u * loops);
                     for (std::vector<int> *to : {&r.jumps, &r.blocks})
                         *to = part(static_cast<size_t>(std::min(spec.jumps, 1024))), at += std::min(spec.jumps, 1024);
+                    r.turns.assign(at, v.end());
                     return r;
                 };
                 if (learned->rows.size() < 400u)
@@ -1042,7 +1148,8 @@ namespace kamite::decomp_fuzz
         }
 
         // Which form each loop has (1: every pass is a back-edge, 0: all but the first, 2: none), from the cycles of all calls.
-        constexpr int kBlock = 10000; // a block's number among the jumps'
+        constexpr int kBlock = 10000, kTurn = 20000; // a block's number among the jumps', a condition's (true, then false)
+        int timesAt(const Learned::Row &r, int j) { return j < kBlock ? r.jumps[static_cast<size_t>(j)] : j < kTurn ? r.blocks[static_cast<size_t>(j - kBlock)] : r.turns[static_cast<size_t>(j - kTurn)]; }
         bool solve(const Learned &l, int loops, std::vector<int> &form, const std::vector<int> &backward = {}, bool atCalls = true)
         {
             form.assign(static_cast<size_t>(loops), -1);
@@ -1067,7 +1174,7 @@ namespace kamite::decomp_fuzz
                 std::vector<int> open;
                 int64_t left = r.total;
                 for (const int j : backward)
-                    left -= 32ll * (j < kBlock ? r.jumps[static_cast<size_t>(j)] : r.blocks[static_cast<size_t>(j - kBlock)]);
+                    left -= 32ll * timesAt(r, j);
                 for (int i = 0; i < loops; ++i)
                 {
                     const size_t k = static_cast<size_t>(i);
@@ -1097,6 +1204,101 @@ namespace kamite::decomp_fuzz
                 return false;
             form = f;
             return true;
+        }
+
+        // Each loop's form as the runs say that only it came round in: the one that leaves nothing over the most often, and never less than nothing.
+        std::vector<int> likely(const Learned &l, const Spec &spec, bool atCalls)
+        {
+            std::vector<int> out(static_cast<size_t>(spec.loops), 0);
+            for (size_t k = 0; k < out.size(); ++k)
+            {
+                std::vector<const Learned::Row *> rows;
+                for (const bool alone : {true, false})
+                    for (const auto *from : {&l.rows, &l.calls})
+                        if (rows.empty() || (alone && from == &l.calls && atCalls))
+                            for (const auto &[r, n] : *from)
+                            {
+                                int others = 0;
+                                for (size_t i = 0; i < out.size(); ++i)
+                                    others += i != k && r.touched(i);
+                                if (r.touched(k) && (!alone || others == 0))
+                                    rows.push_back(&r);
+                            }
+                int most = -1;
+                for (const int form : {0, 1, 3, 4, 5, 6, 7, 8, 2, 0x17, 0x18, 0x27, 0x28, 0x37, 0x38, 0x47, 0x48, 0x57, 0x58})
+                {
+                    int exact = 0;
+                    bool can = true;
+                    for (const auto *r : rows)
+                    {
+                        const int64_t rest = r->total / 32 - r->back(k, form);
+                        can &= rest >= 0, exact += rest == 0;
+                    }
+                    if (can && exact > most)
+                        most = exact, out[k] = form;
+                }
+            }
+            return out;
+        }
+        // Which jumps go backward, from the runs no loop came round in: not those of a run that is as long as the original's; else the one most of the
+        // others have, until each of them is explained.
+        // `guess`: the loops' forms, and the runs they came round in count too (none: those don't).
+        std::vector<int> backwardOf(const Learned &l, const Spec &spec, bool atCalls, const std::vector<int> &guess)
+        {
+            std::vector<const Learned::Row *> rows;
+            std::map<const Learned::Row *, int64_t> left;
+            for (const auto *from : {&l.rows, &l.calls})
+                if (from == &l.rows || atCalls)
+                    for (const auto &[r, n] : *from)
+                    {
+                        bool touched = false;
+                        int64_t rest = r.total / 32;
+                        for (int i = 0; i < spec.loops; ++i)
+                            if (const size_t k = static_cast<size_t>(i); r.touched(k))
+                                touched = true, rest -= guess.empty() ? 0 : r.back(k, guess[k]);
+                        if ((!touched || !guess.empty()) && rest >= 0)
+                            rows.push_back(&r), left[&r] = rest;
+                    }
+            const int n = std::min(spec.jumps, 1024);
+            std::set<int> open, chosen;
+            for (int p = 0; p < n; ++p)
+                open.insert(p), open.insert(kBlock + p);
+            for (int p = 0; p < 2 * std::min(spec.branches, 1024) + std::min(spec.gaps, 1024); ++p)
+                open.insert(kTurn + p);
+            while (true)
+            {
+                for (const auto *r : rows) // what can't be one any more
+                    for (auto it = open.begin(); it != open.end();)
+                        it = timesAt(*r, *it) > left[r] ? open.erase(it) : std::next(it);
+                int best = -1, most = 0;
+                for (const int p : open)
+                {
+                    int k = 0;
+                    for (const auto *r : rows)
+                        k += left[r] > 0 && timesAt(*r, p) != 0;
+                    if (k > most)
+                        best = p, most = k;
+                }
+                if (best < 0)
+                    break;
+                for (const auto *r : rows) // a run only one of them can explain goes first
+                    if (left[r] > 0)
+                    {
+                        int only = -1, k = 0;
+                        for (const int p : open)
+                            if (timesAt(*r, p) != 0)
+                                only = p, ++k;
+                        if (k == 1)
+                        {
+                            best = only;
+                            break;
+                        }
+                    }
+                chosen.insert(best), open.erase(best);
+                for (const auto *r : rows)
+                    left[r] -= timesAt(*r, best);
+            }
+            return {chosen.begin(), chosen.end()};
         }
 
         const char *env(const char *name)
@@ -1237,6 +1439,8 @@ namespace kamite::decomp_fuzz
             kamite::decomp::g_learn = {};
             g_learning = learn;
             g_early.clear();
+            g_unsets.clear();
+            g_above.clear();
             kamite::decomp::Learn seen{};
             Learned learned;
             int bad = 0, done = 0, unended = 0, lates = 0;
@@ -1304,6 +1508,7 @@ namespace kamite::decomp_fuzz
                     unseen += " " + std::to_string(i) + (g.yes[i] ? "-" : g.no[i] ? "+" : "?");
             }
             uint32_t all = 0, reached = 0;
+            std::string never; // the original's calls nothing came to
             for (uint32_t pc = spec.address; pc < spec.address + fn.size; pc += 4u)
             {
                 uint32_t w;
@@ -1314,6 +1519,8 @@ namespace kamite::decomp_fuzz
                     continue;
                 ++all;
                 reached += sites.count(pc + 8u) != 0u;
+                if (char at[12]; sites.count(pc + 8u) == 0u)
+                    std::snprintf(at, sizeof(at), " %06X", pc + 8u), never += at;
             }
             std::string labels, places; // of ours: the switches' labels, the calls
             for (int i = 0; learn && i < std::min(spec.cases, 4096); ++i)
@@ -1331,8 +1538,14 @@ namespace kamite::decomp_fuzz
                 std::fprintf(g_report, "  U%s\n", unseen.c_str());
             if (!labels.empty())
                 std::fprintf(g_report, "  C%s\n", labels.c_str());
+            if (!never.empty() && learn)
+                std::fprintf(g_report, "  S%s\n", never.c_str());
             if (!places.empty())
                 std::fprintf(g_report, "  V%s\n", places.c_str());
+            for (const auto &[who, n] : g_unsets)
+                std::fprintf(g_report, "  N %06X a%d %d\n", who.first, who.second, n);
+            for (const auto &[who, n] : g_above)
+                std::fprintf(g_report, "  W %06X a%d %d %d %d\n", who.first, who.second, n[0], n[1], n[2]);
             if (bad)
                 std::fprintf(g_report, "%s", shown.c_str());
             else if (!g_early.empty() && !learn)
@@ -1376,11 +1589,19 @@ namespace kamite::decomp_fuzz
                         for (size_t i = 0; i < places.size() && !solved; ++i)
                             for (size_t k = i + 1u; k < places.size() && !solved; ++k)
                                 solved = solve(learned, spec.loops, form, backward = {places[i], places[k]}, atCalls);
+                        if (!solved && spec.unset) // C++: as many as it takes
+                            for (const std::vector<int> &guess : {std::vector<int>{}, std::vector<int>(static_cast<size_t>(spec.loops), 0), likely(learned, spec, atCalls)})
+                                solved = solved || solve(learned, spec.loops, form, backward = backwardOf(learned, spec, atCalls, guess), atCalls);
                     }
                     if (solved)
                     {
                         for (const int j : backward)
-                            std::fprintf(g_report, "  L %X %s %d\n", spec.address, j < kBlock ? "jump" : "block", j < kBlock ? j : j - kBlock);
+                            if (const int n = std::min(spec.branches, 1024); j >= kTurn + 2 * n)
+                                std::fprintf(g_report, "  L %X gap %d\n", spec.address, j - kTurn - 2 * n);
+                            else if (j >= kTurn)
+                                std::fprintf(g_report, "  L %X turn %d %c\n", spec.address, (j - kTurn) % n, j - kTurn < n ? '+' : '-');
+                            else
+                                std::fprintf(g_report, "  L %X %s %d\n", spec.address, j < kBlock ? "jump" : "block", j < kBlock ? j : j - kBlock);
                         for (int i = 0; i < spec.loops; ++i)
                             if (form[static_cast<size_t>(i)] >= 0)
                                 std::fprintf(g_report, "  L %X loop %d %X\n", spec.address, i, form[static_cast<size_t>(i)]);
@@ -1389,6 +1610,13 @@ namespace kamite::decomp_fuzz
                     {
                         std::fprintf(g_report, "  M %X cycles not explained by %d loops\n", spec.address, spec.loops);
                         int n = 0;
+                        if (spec.unset)
+                        {
+                            std::fprintf(g_report, "    backward?");
+                            for (const int j : backward)
+                                std::fprintf(g_report, " %d", j);
+                            std::fprintf(g_report, "\n");
+                        }
                         for (const auto &[r, k] : learned.rows)
                             if (r.total != 0 && ++n <= 4)
                             {
@@ -1409,5 +1637,10 @@ namespace kamite::decomp_fuzz
         std::fflush(g_report);
         std::_Exit(0);
     }
+}
+
+void kamite::decomp::unsetForTests(uint32_t at, uint32_t bytes)
+{
+    kamite::decomp_fuzz::unsetNow(at, bytes);
 }
 #endif

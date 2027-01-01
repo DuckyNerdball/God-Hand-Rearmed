@@ -6,14 +6,18 @@
 #include "clang/AST/Decl.h"
 #include "clang/AST/Expr.h"
 #include "clang/AST/ExprCXX.h"
+#include "clang/AST/ExternalASTSource.h"
 #include "clang/AST/RecordLayout.h"
 #include "clang/AST/RecursiveASTVisitor.h"
 #include "clang/AST/Stmt.h"
 #include "clang/AST/StmtCXX.h"
+#include "clang/Basic/Builtins.h"
 #include "clang/Frontend/ASTUnit.h"
+#include "clang/Frontend/CompilerInstance.h"
 #include "clang/Tooling/Tooling.h"
 #include "llvm/ADT/StringExtras.h"
 
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 #include <filesystem>
@@ -58,6 +62,8 @@ namespace
         std::map<uint32_t, uint32_t> slots;
         std::set<string> knobs;
         std::set<int> jumps, blocks;
+        std::map<int, char> turns;
+        std::set<int> gaps;
     };
     std::map<uint32_t, Facts> g_facts;
     std::map<string, uint32_t> g_symbols;
@@ -65,7 +71,7 @@ namespace
     std::map<uint32_t, string> g_only; // address: the file its C stands in (a changed copy of a file holds the others' too)
     string g_file;
     string g_out;
-    bool g_learn = false;
+    bool g_learn = false, g_names = false;
     std::ofstream g_log;
 
     struct Unsupported
@@ -103,6 +109,27 @@ namespace
         return false;
     }
 
+#include "abi.inc"
+    // gcc 2.95 reads a const table of C++ like any memory (its elements have no numbers in the initializer, which expand_expr would look for); clang would not.
+    bool readsTable(const Stmt *s)
+    {
+        if (const auto *c = dyn_cast<ImplicitCastExpr>(s); c && c->getCastKind() == CK_LValueToRValue)
+        {
+            const Expr *x = c->getSubExpr()->IgnoreParens();
+            if (isa<ArraySubscriptExpr>(x) || isa<MemberExpr>(x))
+                return true;
+        }
+        for (const Stmt *x : s->children())
+            if (x && readsTable(x))
+                return true;
+        return false;
+    }
+    bool evaluates(const Expr *e, Expr::EvalResult &r, const ASTContext &ctx)
+    {
+        return !(g_cxx && readsTable(e)) && e->EvaluateAsRValue(r, ctx);
+    }
+#include "fold.inc"
+
     // What a value is made of, for the fuzzer: where it was loaded from (a region and an offset), or what returned it.
     struct Origin
     {
@@ -125,6 +152,7 @@ namespace
     class Translator
     {
     public:
+        friend class Heap;
         Translator(ASTContext &c, const FunctionDecl *f, const Facts &facts) : ctx(c), policy(c.getPrintingPolicy()), fn(f), facts(facts)
         {
             if (const auto it = g_fixes.find(facts.address); it != g_fixes.end())
@@ -139,6 +167,14 @@ namespace
         {
             if (fn->isVariadic())
                 no("variadic");
+            if (g_cxx)
+            {
+                if (const Stmt *body = fn->getBody())
+                    outgoing(body);
+                for (const Jump &j : facts.jumps)
+                    targets.insert(j.target);
+                return cxxFunction();
+            }
             collectAddressTaken(fn->getBody());
             for (const Jump &j : facts.jumps)
                 targets.insert(j.target);
@@ -184,10 +220,33 @@ namespace
             finish();
         }
 
-        string native() const
+        void withoutMarks() // the conditions' numbers, which the last text doesn't need: both texts are made alike
+        {
+            for (size_t at = out.find("c.br("); at != string::npos; at = out.find("c.br(", at))
+            {
+                int depth = 0;
+                size_t end = at + 4u;
+                for (; end < out.size(); ++end)
+                    if ((depth += out[end] == '(' ? 1 : out[end] == ')' ? -1 : 0) == 0)
+                        break;
+                const size_t comma = out.find(", ", at);
+                const int k = std::stoi(out.substr(at + 5u, comma - at - 5u));
+                const string c = out.substr(comma + 2u, end - comma - 2u);
+                const auto it = fixes.turns.find(k);
+                const bool whole = at >= 4u && out.compare(at - 4u, 4, "if (") == 0 && out.compare(end + 1u, 2, ")\n") == 0;
+                const string with = it != fixes.turns.end() ? "c.turn(" + c + ", " + (it->second == '+' ? "true" : "false") + ")" : whole ? c : "(" + c + ")";
+                out.replace(at, end + 1u - at, with);
+            }
+        }
+        bool knob(const string &k) const { return fixes.knobs.count((g_cxx ? "ntb." : "") + k) != 0u; } // (ntb.<knob>: for his C++; else for the C)
+        static constexpr const char *kSums[] = {"fadd(", "fsub(", "fmul(", "fdiv("};
+        string native()
         {
             const QualType r = fn->getReturnType().getCanonicalType();
-            const bool ret = !r->isVoidType() && returnsValue;
+            const bool ret = (!r->isVoidType() && returnsValue) || !returns.empty();
+            if (g_cxx)
+                out = withoutNeedless(out);
+            const string places = objectLines();
             std::ostringstream s;
             char a[16];
             std::snprintf(a, sizeof(a), "%06X", facts.address);
@@ -198,6 +257,7 @@ namespace
             s << "    [[maybe_unused]] const uint32_t sp = c.sp" << (beyond ? " - " + hex((frameTop + 15u) & ~15u) + "u" : "") << ";\n";
             if (ownTop)
                 s << "    alignas(16) uint8_t own[" << ((ownTop + 15u) & ~15u) << "]{};\n    c.own = own;\n";
+            s << places;
             for (const string &d : decls)
                 s << "    " << d << ";\n";
             for (const int v : vfs)
@@ -206,20 +266,24 @@ namespace
                 s << "    __m128 acc = c.acc();\n";
             if (usesQ)
                 s << "    float q = c.q();\n";
-            s << out;
+            const bool sums = g_cxx && !knob("nofold") && std::any_of(std::begin(kSums), std::end(kSums), [&](const char *x) { return out.find(x) != string::npos; });
+            if (g_cxx && !g_learn)
+                withoutMarks();
+            s << (sums ? FloatFolder().run(out) : out);
             s << "done:\n";
             for (const int v : vfs)
                 if (vfWritten.count(v))
                     s << "    c.setVf(" << v << ", vf" << v << ");\n";
             if (ret)
-                s << (isFloat(r) ? "    c.returnF(result);\n" : "    c.returnI(result);\n");
+                s << (returns == "pair" ? "    c.returnI(c.u64(" + pairAt + "));\n    ee::setLow64(ctx, 3, c.u64(" + pairAt + " + 8u));\n" : !returns.empty() ? "    c.returnI(" + returns + ");\n" : isFloat(r) ? "    c.returnF(result);\n" : "    c.returnI(result);\n");
             s << "    return c.leave();\n}\n";
             const string flags = calls || indirectCalls ? "NativeFunction::kRenderPath | NativeFunction::kGuestCalls" : "NativeFunction::kRenderPath | NativeFunction::kChargeAtEnd";
             s << "KM_DECOMP(f" << id << ", \"" << facts.name << "\", 0x" << id << "u, " << hex(facts.end - facts.address) << "u, " << flags << ", "
-              << (!ret || fallsOff ? "0u" : isFloat(r) ? "NativeFunction::kReturnsF0" : "NativeFunction::kReturnsV0") << ")\n";
+              << (!ret || fallsOff ? "0u" : isFloat(r) && returns.empty() ? "NativeFunction::kReturnsF0" : "NativeFunction::kReturnsV0") << ")\n";
             return s.str();
         }
 
+        int switchesMade = 0, gaps = 0;
         int loops = 0, jumps = 0, blocks = 0, cases = 0, calls = 0, indirectCalls = 0, tails = 0, branches = 0;
         bool fallsOff = false;
 
@@ -250,6 +314,28 @@ namespace
             bool isSwitch = false;
         };
         std::vector<Loop> stack;
+        struct Val
+        {
+            string s;
+            bool fixed = false; // a constant or a temporary: nothing emitted later can change it
+        };
+        struct Addr
+        {
+            string base;     // "" : none
+            int64_t offset = 0;
+            bool fixed() const
+            {
+                return base.empty() || base == "sp" || ((base[0] == 't' || (g_cxx && base[0] == 'o')) && base.size() > 1u && base.find_first_not_of("0123456789", 1) == string::npos) || (g_cxx && base.rfind("self", 0) == 0);
+            }
+            string text() const
+            {
+                if (base.empty())
+                    return hex(static_cast<uint32_t>(offset)) + "u";
+                if (offset == 0)
+                    return base;
+                return offset < 0 ? "(" + base + " - " + hex(static_cast<uint64_t>(-offset)) + "u)" : "(" + base + " + " + hex(static_cast<uint64_t>(offset)) + "u)";
+            }
+        };
         struct Inline
         {
             string result, end;
@@ -257,8 +343,17 @@ namespace
             const FunctionDecl *fn;
             uint32_t frameBase;
             bool used = false;
+            Addr where{}; // his: where its class value goes
         };
         std::vector<Inline> inlines;
+        struct Place
+        {
+            string base; // "": not known. "&x": the variable's own address; else what the pointer's value is
+            int64_t at = 0;
+            std::set<const VarDecl *> of; // what it was made from
+            bool memory = false;          // read from memory: until the next store or call
+        };
+#include "cxx.inc"
 
         // ---- types ----
         static bool isFloat(QualType t)
@@ -341,7 +436,11 @@ namespace
         {
             auto it = names.find(v);
             if (it == names.end())
-                it = names.emplace(v, unique(v->getName().empty() ? "unnamed" : v->getNameAsString())).first;
+            {
+                static const std::regex ours("^(o[0-9]+|self.*)$");
+                const string n = v->getName().empty() ? "unnamed" : v->getNameAsString();
+                it = names.emplace(v, unique(g_cxx && std::regex_match(n, ours) ? "its_" + n : n)).first;
+            }
             return it->second;
         }
 
@@ -351,6 +450,11 @@ namespace
             if (slots.count(v))
                 return;
             const QualType t = v->getType().getCanonicalType();
+            if (g_cxx)
+            {
+                slots[v] = object(size, v->getNameAsString());
+                return;
+            }
             if (t->isRecordType() && !addressTaken.count(v) && (size == 1u || size == 2u || size == 4u || size == 8u) && alignOf(t) == size) // gcc kept it in a register
             {
                 slots[v] = own(size);
@@ -389,8 +493,24 @@ namespace
                         t.takeAddress(u->getSubExpr());
                     return true;
                 }
+                bool VisitCXXConstructExpr(CXXConstructExpr *c)
+                {
+                    const FunctionDecl *f = c->getConstructor();
+                    for (unsigned i = 0; g_cxx && i < f->getNumParams() && i < c->getNumArgs(); ++i)
+                        if (f->getParamDecl(i)->getType()->isReferenceType())
+                            t.takeAddress(c->getArg(i)->IgnoreImpCasts());
+                    return true;
+                }
                 bool VisitCallExpr(CallExpr *c)
                 {
+                    if (g_cxx && isa<CXXOperatorCallExpr>(c) && isa_and_nonnull<CXXMethodDecl>(c->getDirectCallee()))
+                    {
+                        const FunctionDecl *f = c->getDirectCallee();
+                        for (unsigned i = 0; i < f->getNumParams() && i + 1u < c->getNumArgs(); ++i)
+                            if (f->getParamDecl(i)->getType()->isReferenceType())
+                                t.takeAddress(c->getArg(i + 1u)->IgnoreImpCasts());
+                        return true;
+                    }
                     if (const FunctionDecl *f = c->getDirectCallee())
                         for (unsigned i = 0; i < f->getNumParams() && i < c->getNumArgs(); ++i)
                             if (f->getParamDecl(i)->getType()->isReferenceType())
@@ -435,39 +555,17 @@ namespace
         {
             e = e->IgnoreParens();
             if (const auto *d = dyn_cast<DeclRefExpr>(e))
-                if (const auto *v = dyn_cast<VarDecl>(d->getDecl()); v && v->hasLocalStorage())
+                if (const auto *v = dyn_cast<VarDecl>(d->getDecl()); v && v->hasLocalStorage() && !(g_cxx && v->getType()->isReferenceType())) // (a reference's: that of what it stands for)
                     addressTaken.insert(v);
         }
         static bool aggregate(QualType t)
         {
             t = t.getCanonicalType();
-            return t->isRecordType() || t->isArrayType();
+            return t->isRecordType() || t->isArrayType() || (g_cxx && t->isMemberFunctionPointerType());
         }
 
         // ---- values ----
-        struct Val
-        {
-            string s;
-            bool fixed = false; // a constant or a temporary: nothing emitted later can change it
-        };
-        struct Addr
-        {
-            string base;     // "" : none
-            int64_t offset = 0;
-            bool fixed() const
-            {
-                return base.empty() || base == "sp" || (base[0] == 't' && base.find_first_not_of("0123456789", 1) == string::npos);
-            }
-            string text() const
-            {
-                if (base.empty())
-                    return hex(static_cast<uint32_t>(offset)) + "u";
-                if (offset == 0)
-                    return base;
-                return offset < 0 ? "(" + base + " - " + hex(static_cast<uint64_t>(-offset)) + "u)" : "(" + base + " + " + hex(static_cast<uint64_t>(offset)) + "u)";
-            }
-        };
-        Addr slotAddr(uint32_t at) const { return at >= 0xE0000000u ? Addr{"", at} : Addr{"sp", at}; }
+        Addr slotAddr(uint32_t at) const { return at >= kObjects && at < 0xE0000000u ? objectAddr(at) : at >= 0xE0000000u ? Addr{"", at} : Addr{"sp", at}; }
         struct Lv
         {
             enum { Local, Mem, Bits } kind = Mem;
@@ -604,7 +702,7 @@ namespace
             if (!(t->isIntegralOrEnumerationType() || isFloat(t) || t->isPointerType()))
                 return false;
             Expr::EvalResult r;
-            if (!e->EvaluateAsRValue(r, ctx) || r.HasSideEffects)
+            if (!evaluates(e, r, ctx) || r.HasSideEffects)
                 return false;
             if (r.Val.isInt() && t->isIntegralOrEnumerationType())
             {
@@ -672,8 +770,12 @@ namespace
             if (const auto *d = dyn_cast<DeclRefExpr>(e))
             {
                 const auto *v = dyn_cast<VarDecl>(d->getDecl());
+                if (!v && g_cxx && isa<FunctionDecl>(d->getDecl()))
+                    return {Lv::Mem, "", global(d->getDecl()), t};
                 if (!v)
                     no("reference to " + d->getDecl()->getNameAsString());
+                if (const auto it = byAddress.find(v); it != byAddress.end())
+                    return {Lv::Mem, "", {it->second, 0}, t};
                 if (v->getType()->isReferenceType()) // the variable holds the address
                 {
                     if (!v->hasLocalStorage())
@@ -696,10 +798,12 @@ namespace
             }
             if (const auto *m = dyn_cast<MemberExpr>(e))
             {
+                if (const auto *v = dyn_cast<VarDecl>(m->getMemberDecl()); v && g_cxx)
+                    return {Lv::Mem, "", global(v), t};
                 const auto *f = dyn_cast<FieldDecl>(m->getMemberDecl());
                 if (!f)
                     no("member " + m->getMemberDecl()->getNameAsString());
-                Addr a = m->isArrow() ? pointer(m->getBase()) : lvalue(m->getBase()).at;
+                Addr a = g_cxx ? objectOf(m->getBase()) : m->isArrow() ? pointer(m->getBase()) : lvalue(m->getBase()).at;
                 const ASTRecordLayout &layout = ctx.getASTRecordLayout(f->getParent());
                 const uint64_t bit = layout.getFieldOffset(f->getFieldIndex());
                 if (f->isBitField())
@@ -709,6 +813,8 @@ namespace
                     return {Lv::Bits, "", a, t, static_cast<uint32_t>(bit % unit), f->getBitWidthValue(ctx)};
                 }
                 a.offset += static_cast<int64_t>(bit / 8u);
+                if (f->getType()->isReferenceType())
+                    return {Lv::Mem, "", {load(a, ctx.UnsignedIntTy), 0}, t};
                 return {Lv::Mem, "", a, t};
             }
             if (const auto *a = dyn_cast<ArraySubscriptExpr>(e))
@@ -722,6 +828,14 @@ namespace
             }
             if (const auto *c = dyn_cast<CastExpr>(e))
             {
+                if (upward(c) || c->getCastKind() == CK_BaseToDerived)
+                {
+                    Addr a = objectOf(c->getSubExpr());
+                    a.offset += upward(c) ? baseOffset(c, true) : -baseOffset(c, false);
+                    return {Lv::Mem, "", a, t};
+                }
+                if (c->getCastKind() == CK_UserDefinedConversion)
+                    return lvalue(c->getSubExpr());
                 if (c->getCastKind() == CK_LValueBitCast || c->getCastKind() == CK_NoOp)
                 {
                     Lv l = lvalue(c->getSubExpr());
@@ -733,6 +847,8 @@ namespace
             }
             if (const auto *m = dyn_cast<MaterializeTemporaryExpr>(e)) // a const reference to a value: it lies in memory of the native's own
             {
+                if (g_cxx)
+                    return {Lv::Mem, "", temporary(m->getSubExpr()), t};
                 const QualType mt = m->getType().getCanonicalType();
                 const Addr a = slotAddr(own(sizeOf(mt)));
                 if (mt->isRecordType())
@@ -774,19 +890,54 @@ namespace
                 const string test = condition(x->getCond());
                 Lv a, b;
                 const string pa = apart([&] { a = lvalue(x->getTrueExpr()); }), pb = apart([&] { b = lvalue(x->getFalseExpr()); });
-                if (!pa.empty() || !pb.empty() || a.kind != Lv::Mem || b.kind != Lv::Mem)
+                if (a.kind != Lv::Mem || b.kind != Lv::Mem || (!g_cxx && (!pa.empty() || !pb.empty())))
                     no("a conditional lvalue");
+                if (!pa.empty() || !pb.empty())
+                {
+                    const string r = temp(ctx.UnsignedIntTy);
+                    line("if (" + branch(test) + ")");
+                    for (const auto &[text, l] : {std::pair<const string &, const Lv &>{pa, a}, {pb, b}})
+                    {
+                        open();
+                        out += text;
+                        line(r + " = " + l.at.text() + ";");
+                        close();
+                        if (&l == &a)
+                            line("else");
+                    }
+                    return {Lv::Mem, "", {r, 0}, t};
+                }
                 return {Lv::Mem, "", {"(" + branch(test) + " ? " + a.at.text() + " : " + b.at.text() + ")", 0}, t};
             }
-            if (isa<StringLiteral>(e))
-                no("string literal");
+            if (const auto *s = dyn_cast<StringLiteral>(e))
+                return {Lv::Mem, "", literal(s), t};
             if (isa<CompoundLiteralExpr>(e))
                 return {Lv::Mem, "", recordAt(e), t};
             no(string("lvalue ") + e->getStmtClassName());
         }
+        Addr literal(const StringLiteral *s) const // his strings: found in the disc's file, in what his file has there (ntb.py)
+        {
+            const string text = s->getBytes().str().c_str();
+            auto it = g_cxx ? g_strings.find(text) : g_strings.end();
+            if (g_cxx && it == g_strings.end()) // the linker's map doesn't say for every file: one that is there once
+                it = g_onlyStrings.find(text), it = it == g_onlyStrings.end() ? g_strings.end() : it;
+            if (it == g_strings.end())
+                no("string literal");
+            return {"", it->second};
+        }
         Addr global(const ValueDecl *v)
         {
             uint32_t a = 0;
+            if (g_cxx)
+            {
+                const auto *x = dyn_cast<VarDecl>(v);
+                const string n = x ? oldName(ctx, x) : oldName(ctx, llvm::cast<FunctionDecl>(v));
+                if (x && x->isStaticLocal())
+                    a = staticLocal(x).second;
+                else if (!cxxAddress(n, a))
+                    no("no address for " + n);
+                return {"", a};
+            }
             if (!addressOf(v->getNameAsString(), a))
                 no("no address for " + v->getNameAsString());
             return {"", a};
@@ -801,7 +952,7 @@ namespace
             const int64_t size = et->isVoidType() || et->isFunctionType() ? 1 : static_cast<int64_t>(sizeOf(et));
             Addr a = pointer(base);
             Expr::EvalResult r;
-            if (index->EvaluateAsRValue(r, ctx) && r.Val.isInt() && !r.HasSideEffects)
+            if (evaluates(index, r, ctx) && r.Val.isInt() && !r.HasSideEffects)
             {
                 const int64_t n = ival(r.Val.getInt());
                 a.offset += (minus ? -n : n) * size;
@@ -809,7 +960,7 @@ namespace
             }
             const size_t mark = out.size();
             Val i = value(index);
-            if (fixes.knobs.count("left"))
+            if (knob("left"))
                 a = freeze(a, mark);
             const QualType it = index->getType().getCanonicalType();
             string s = isSigned(it) || sizeOf(it) == 8u ? "static_cast<uint32_t>(" + i.s + ")" : i.s;
@@ -833,12 +984,24 @@ namespace
                 switch (c->getCastKind())
                 {
                 case CK_ArrayToPointerDecay:
-                    if (isa<StringLiteral>(c->getSubExpr()->IgnoreParens()))
-                        no("string literal");
                     return lvalue(c->getSubExpr()).at;
                 case CK_BitCast:
                 case CK_NoOp:
                     return pointer(c->getSubExpr());
+                case CK_DerivedToBase:
+                case CK_UncheckedDerivedToBase:
+                case CK_BaseToDerived:
+                {
+                    const int64_t n = upward(c) ? baseOffset(c, true) : -baseOffset(c, false);
+                    Addr a = pointer(c->getSubExpr());
+                    if (n != 0 && !isa<CXXThisExpr>(bare(c->getSubExpr())) && c->getCastKind() != CK_UncheckedDerivedToBase) // null stays null
+                    {
+                        const Val p = keep(Val{a.text(), a.fixed()}, ctx.UnsignedIntTy);
+                        return {"(" + branch(p.s + " != 0u") + " ? " + Addr{p.s, n}.text() + " : 0u)", 0};
+                    }
+                    a.offset += n;
+                    return a;
+                }
                 case CK_FunctionToPointerDecay:
                     if (const auto *d = dyn_cast<DeclRefExpr>(c->getSubExpr()->IgnoreParens()))
                         return global(d->getDecl());
@@ -877,11 +1040,25 @@ namespace
         }
         Val value(const Expr *e)
         {
-            e = e->IgnoreParens();
+            e = g_cxx ? bare(e) : e->IgnoreParens();
             const QualType t = e->getType().getCanonicalType();
             Val v;
             if (constant(e, v))
                 return v;
+            if (g_cxx)
+            {
+                if (isa<CXXThisExpr>(e))
+                    return {self(), true};
+                if (const auto *x = dyn_cast<CXXNewExpr>(e))
+                    return makeNew(x);
+                if (block(t)) // its address
+                {
+                    const Addr a = addressOfValue(e);
+                    return {a.text(), a.fixed()};
+                }
+                if (e->isGLValue() || isa<MemberExpr>(e))
+                    return {get(lvalue(e))};
+            }
             if (isDouble(t))
                 no("double");
             if (const auto *c = dyn_cast<CastExpr>(e))
@@ -922,6 +1099,8 @@ namespace
                 return value(x->getExpr());
             if (isa<VAArgExpr>(e))
                 no("va_arg");
+            if (const auto *x = dyn_cast<UnaryExprOrTypeTraitExpr>(e); x && x->getKind() == UETT_SizeOf)
+                return {std::to_string(sizeOf(x->getTypeOfArgument())) + "u", true};
             no(string("value ") + e->getStmtClassName());
         }
         Val statementValue(const StmtExpr *s, bool used)
@@ -976,7 +1155,15 @@ namespace
                 return {a.text(), a.fixed()};
             }
             case CK_BitCast:
+            case CK_UserDefinedConversion:
                 return value(sub);
+            case CK_DerivedToBase:
+            case CK_UncheckedDerivedToBase:
+            case CK_BaseToDerived:
+            {
+                const Addr a = pointer(c);
+                return {a.text(), a.fixed()};
+            }
             case CK_NullToPointer:
                 return {"0u", true};
             case CK_IntegralCast:
@@ -1001,6 +1188,8 @@ namespace
                 if (isDouble(to))
                     no("double");
                 const Val v = value(sub);
+                if (string s; sizeOf(from) == 8u && isSigned(from) && library("__floatdisf", "I(" + v.s + ")", "", to, s))
+                    return {s, true};
                 if (sizeOf(from) == 8u)
                     no("64-bit integer to float");
                 if (!isSigned(from) && sizeOf(from) == 4u)
@@ -1012,8 +1201,12 @@ namespace
                 if (isDouble(from))
                     no("double");
                 const Val v = value(sub);
+                if (string s; sizeOf(to) == 8u && !isSigned(to) && library("__fixunssfdi", "", v.s, to, s))
+                    return {s, true};
                 if (sizeOf(to) == 8u)
                     no("float to 64-bit integer");
+                if (string s; !isSigned(to) && sizeOf(to) == 4u && library("fptoui", "", v.s, to, s))
+                    return {s, true};
                 if (!isSigned(to) && sizeOf(to) == 4u)
                     return {"toUnsigned(" + v.s + ")"};
                 return {cast("toInt(" + v.s + ")", ctx.IntTy, to)};
@@ -1027,6 +1220,81 @@ namespace
             default:
                 no(string("cast ") + c->getCastKindName());
             }
+        }
+        string blockCopy(const Addr &to, const Addr &from, QualType t)
+        {
+            const string what = to.text() + ", " + from.text() + ", " + hex(sizeOf(t)) + "u";
+            return "c.copy(" + what + ");";
+        }
+        // gcc looks for a switch's case by halves, and a value between two of them may leave by a jump to an earlier return. A learning text counts which
+        // case or gap between two a value is (gap n: 2 k + 1 the k-th, 2 k what is below it); the last one has the jumps found backward.
+        string between(const SwitchStmt *w, const string &v)
+        {
+            std::set<int64_t> cases;
+            for (const SwitchCase *x = w->getSwitchCaseList(); x; x = x->getNextSwitchCase())
+                if (const auto *c = dyn_cast<CaseStmt>(x))
+                {
+                    Expr::EvalResult a, b;
+                    if (!evaluates(c->getLHS(), a, ctx) || !a.Val.isInt() || (c->getRHS() && !evaluates(c->getRHS(), b, ctx)))
+                        return v;
+                    const int64_t from = ival(a.Val.getInt()), to = c->getRHS() ? ival(b.Val.getInt()) : from;
+                    if (to - from > 64)
+                        return v;
+                    for (int64_t i = from; i <= to; ++i)
+                        cases.insert(i);
+                }
+            if (cases.empty() || cases.size() > 200u || gaps + 2 * static_cast<int>(cases.size()) + 1 > 1000)
+                return v;
+            const int first = gaps;
+            gaps += 2 * static_cast<int>(cases.size()) + 1;
+            string list, back;
+            for (const int64_t x : cases)
+                list += (list.empty() ? "" : ", ") + std::to_string(x);
+            if (g_learn)
+                return "c.gap(" + std::to_string(first) + ", " + v + ", {" + list + "})";
+            for (const int n : fixes.gaps)
+                if (n >= first && n < gaps)
+                    back += (back.empty() ? "" : ", ") + std::to_string(n - first);
+            return back.empty() ? v : "c.gap(" + v + ", {" + list + "}, {" + back + "})";
+        }
+        static bool converts(const Stmt *s) // a conversion inside that is a call of gcc's own (library): the written calls come before it
+        {
+            if (const auto *c = dyn_cast<CastExpr>(s); c && c->getCastKind() == CK_FloatingToIntegral && !c->getType()->isSignedIntegerOrEnumerationType())
+                return true;
+            return std::any_of(s->child_begin(), s->child_end(), [](const Stmt *x) { return x && converts(x); });
+        }
+        // v = (u32)x; v = something else: the first isn't kept, and its library call neither
+        static const VarDecl *setTo(const Stmt *s, const Expr *&what)
+        {
+            const auto *e = dyn_cast<Expr>(s);
+            const auto *b = dyn_cast_or_null<BinaryOperator>(e ? e->IgnoreParens() : nullptr);
+            const auto *d = b && b->getOpcode() == BO_Assign ? dyn_cast<DeclRefExpr>(b->getLHS()->IgnoreParens()) : nullptr;
+            what = d ? b->getRHS() : nullptr;
+            return d ? dyn_cast<VarDecl>(d->getDecl()) : nullptr;
+        }
+        bool overwritten(const Stmt *first, const Stmt *second) const
+        {
+            const Expr *a = nullptr, *b = nullptr;
+            const VarDecl *v = setTo(first, a), *w = setTo(second, b);
+            return v && v == w && v->hasLocalStorage() && converts(a) && !a->HasSideEffects(ctx) && !mentions(b, v);
+        }
+        static bool mentions(const Stmt *s, const VarDecl *v)
+        {
+            if (const auto *d = dyn_cast<DeclRefExpr>(s); d && d->getDecl() == v)
+                return true;
+            return std::any_of(s->child_begin(), s->child_end(), [&](const Stmt *x) { return x && mentions(x, v); });
+        }
+        // gcc's own functions for what the EE has no instruction for (his C++ has the plain conversion, where LP's C writes the call)
+        bool library(const string &name, const string &ints, const string &floats, QualType t, string &result)
+        {
+            uint32_t at = 0;
+            if (!g_cxx || !cxxAddress(name, at) || !targets.count(at))
+                return false;
+            line("c.call(" + hex(at) + "u, " + raMark(at) + ", {" + ints + "}" + (floats.empty() ? "" : ", {" + floats + "}") + "); // " + name);
+            ++calls;
+            result = temp(t);
+            line(result + " = " + (isFloat(t) ? "c.f0()" : "static_cast<" + type(t) + ">(c.v0())") + ";");
+            return true;
         }
         static bool comparison(BinaryOperatorKind k) { return k == BO_LT || k == BO_GT || k == BO_LE || k == BO_GE || k == BO_EQ || k == BO_NE; }
         string arithmetic(BinaryOperatorKind k, const string &a, const string &b, QualType t, QualType rt)
@@ -1094,8 +1362,21 @@ namespace
                 const Val x = value(b->getLHS()), y = value(b->getRHS());
                 const uint32_t size = lt->getPointeeType()->isVoidType() ? 1u : sizeOf(lt->getPointeeType());
                 const string d = "static_cast<int32_t>(" + br(x.s) + " - " + br(y.s) + ")";
+                if (g_cxx && size > 1u) // an exact division: times the odd part's inverse, then shifted (what isn't a multiple comes out as in the original)
+                {
+                    uint32_t odd = size, low = 0, inverse = 1;
+                    for (; !(odd & 1u); odd >>= 1)
+                        ++low;
+                    for (int i = 0; i < 5; ++i)
+                        inverse *= 2u - odd * inverse;
+                    const string q = odd == 1u ? d : "static_cast<int32_t>((" + br(x.s) + " - " + br(y.s) + ") * " + hex(inverse) + "u)";
+                    return {low ? "(" + q + " >> " + std::to_string(low) + ")" : q};
+                }
                 return {size == 1u ? d : "(" + d + " / " + std::to_string(size) + ")"};
             }
+            const Ahead early(*this);
+            if (g_cxx && converts(b))
+                ahead(b->getLHS()), ahead(b->getRHS());
             Val x = value(b->getLHS());
             const Val y = value(b->getRHS()); // calls inside either operand come first (gcc's preexpand_calls): x is read after them
             return {"(" + arithmetic(k, x.s, y.s, t, rt) + ")"};
@@ -1121,6 +1402,10 @@ namespace
             case UO_Not:
                 return {"(~" + br(value(u->getSubExpr()).s) + ")"};
             case UO_LNot:
+                // a bool is turned with an exclusive or (expr.c, TRUTH_NOT_EXPR): one in memory may hold more than 0 and 1
+                if (g_cxx && u->getSubExpr()->getType()->isBooleanType())
+                    if (const Expr *b = bare(u->getSubExpr()); isa<CallExpr>(b) || (isa<ImplicitCastExpr>(b) && llvm::cast<ImplicitCastExpr>(b)->getCastKind() == CK_LValueToRValue))
+                        return {"static_cast<" + type(t) + ">(" + br(value(u->getSubExpr()).s) + " ^ 1)"};
                 return {"static_cast<" + type(t) + ">(" + condition(u) + ")"};
             case UO_PostInc:
             case UO_PostDec:
@@ -1196,6 +1481,17 @@ namespace
                 return firstOf(u->getSubExpr());
             return false;
         }
+        // Two chars or shorts of one kind are compared as they are (c-typeck.c, shorten_compare): the left one stays a plain read
+        bool asNarrow(const Expr *x, const Expr *y) const
+        {
+            const auto of = [&](const Expr *e) -> const Expr * {
+                e = e->IgnoreParens();
+                const auto *c = dyn_cast<ImplicitCastExpr>(e);
+                return c && c->getCastKind() == CK_IntegralCast && sizeOf(c->getSubExpr()->getType()) < 4u ? c->getSubExpr()->IgnoreParens() : nullptr;
+            };
+            const Expr *a = of(x), *b = of(y);
+            return a && b && plainLoad(a) && ctx.hasSameUnqualifiedType(a->getType().getCanonicalType(), b->getType().getCanonicalType());
+        }
         bool firstOf(const Expr *lv) const // what lies at the very address a plain read gives
         {
             lv = lv->IgnoreParens();
@@ -1220,11 +1516,16 @@ namespace
         Val assign(const BinaryOperator *b, bool used)
         {
             const QualType t = b->getLHS()->getType().getCanonicalType();
+            if (g_cxx && block(t))
+            {
+                construct(keep(lvalue(b->getLHS()).at), t, b->getRHS());
+                return {};
+            }
             if (t->isRecordType())
             {
                 const Addr to = keep(lvalue(b->getLHS()).at);
                 const Addr from = recordAt(b->getRHS());
-                line("c.copy(" + to.text() + ", " + from.text() + ", " + hex(sizeOf(t)) + "u);");
+                line(blockCopy(to, from, t));
                 if (used)
                     no("record assignment as a value");
                 return {};
@@ -1236,7 +1537,7 @@ namespace
                 Lv l = lvalue(b->getLHS());
                 const size_t mark = out.size();
                 const Val r = value(b->getRHS());
-                if (fixes.knobs.count("left"))
+                if (knob("left"))
                     l.at = freeze(l.at, mark);
                 l.at = keep(l.at);
                 const BinaryOperatorKind k = BinaryOperator::getOpForCompoundAssignment(b->getOpcode());
@@ -1261,7 +1562,9 @@ namespace
                     else
                         x = cast(x, t, ct);
                     v = arithmetic(k, x, r.s, ct, b->getRHS()->getType().getCanonicalType());
-                    if (isFloat(ct) && !isFloat(t))
+                    if (string s; isFloat(ct) && !isFloat(t) && !isSigned(t) && sizeOf(t) == 4u && library("fptoui", "", v, t, s))
+                        v = s;
+                    else if (isFloat(ct) && !isFloat(t))
                         v = isSigned(t) || sizeOf(t) < 4u ? cast("toInt(" + v + ")", ctx.IntTy, t) : "toUnsigned(" + v + ")";
                     else
                         v = type(ct) == type(t) && sizeOf(t) >= 4u ? v : "static_cast<" + type(t) + ">(" + v + ")";
@@ -1278,6 +1581,9 @@ namespace
             }
             Lv l;
             Val r;
+            const Ahead early(*this); // (an inline function's body is gone through again at its next call)
+            if (g_cxx)
+                ahead(b->getLHS());
             if (directCall(b->getRHS())) // gcc: a call's value first, then where it goes
             {
                 r = value(b->getRHS());
@@ -1289,7 +1595,7 @@ namespace
                 const size_t mark = out.size();
                 r = value(b->getRHS());
                 // gcc 2.95 makes the calls of the whole assignment before it computes where it goes (knob left: the place first)
-                if (l.kind != Lv::Local && fixes.knobs.count("left"))
+                if (l.kind != Lv::Local && knob("left"))
                     l.at = freeze(l.at, mark);
             }
             string v = r.s;
@@ -1308,9 +1614,12 @@ namespace
         // ---- conditions: a C++ bool ----
         string branch(const string &c)
         {
-            if (!g_learn || (settledAs(c) >= 0 && c.find("c.br(") == string::npos) || (!ofHost.empty() && hosts(c)))
+            if ((settledAs(c) >= 0 && c.find("c.br(") == string::npos) || (!ofHost.empty() && hosts(c)))
                 return unmarked(c);
-            return "c.br(" + std::to_string(branches++) + ", " + c + ")";
+            const int k = branches++;
+            if (g_learn || g_cxx)
+                return "c.br(" + std::to_string(k) + ", " + c + ")";
+            return unmarked(c);
         }
 #include "holds.inc"
         static string both(const string &x, const string &y, bool all) // && / ||, one side known
@@ -1367,7 +1676,7 @@ namespace
                     Val x = value(b->getLHS());
                     const size_t mark = out.size();
                     const Val y = value(b->getRHS());
-                    if (!plainLoad(b->getLHS()) && !fixes.knobs.count("compare")) // gcc: a widened or computed left side is in its register before the right side's calls
+                    if (!plainLoad(b->getLHS()) && !knob("compare") && !(g_cxx && asNarrow(b->getLHS(), b->getRHS()))) // gcc: a widened or computed left side is in its register before the right side's calls
                         x = freeze(x, lt, mark);
                     if (isFloat(lt))
                         switch (k)
@@ -1430,6 +1739,8 @@ namespace
         }
         Val call(const CallExpr *c, bool used)
         {
+            if (g_cxx)
+                return callOf(c, used, nullptr);
             const Expr *callee = c->getCallee()->IgnoreParens();
             const FunctionDecl *f = c->getDirectCallee();
             const QualType rt = c->isGLValue() ? ctx.getPointerType(c->getType()).getCanonicalType() : c->getType().getCanonicalType();
@@ -1495,7 +1806,7 @@ namespace
                 marks.push_back(out.size());
             }
             // In order, but a plain read waits until all are done (knob args: every one waits)
-            const bool inOrder = fixes.knobs.count("args") == 0u;
+            const bool inOrder = !knob("args");
             for (size_t i = values.size(); inOrder && i-- > 0;)
                 if (!values[i].fixed && marks[i] != out.size() && !plainLoad(c->getArg(static_cast<unsigned>(i))))
                 {
@@ -1547,7 +1858,7 @@ namespace
             if (isDouble(rt))
                 no("double");
             if (rt->isRecordType())
-                no("record result");
+                no("record result"); // (his: cxxCall)
             const string r = temp(rt);
             line(s + ";" + (comment.empty() ? "" : " // " + comment));
             line(r + " = " + (isFloat(rt) ? string("c.f0()") : "static_cast<" + type(rt) + ">(c.v0())") + ";");
@@ -1555,6 +1866,8 @@ namespace
         }
         Addr recordAt(const Expr *e) // where a record value lies
         {
+            if (g_cxx)
+                return addressOfValue(e);
             e = e->IgnoreParens();
             if (const auto *c = dyn_cast<CastExpr>(e); c && (c->getCastKind() == CK_LValueToRValue || c->getCastKind() == CK_NoOp || c->getCastKind() == CK_ConstructorConversion))
                 return recordAt(c->getSubExpr());
@@ -1606,7 +1919,7 @@ namespace
         }
         Val builtin(const CallExpr *c, const string &n, bool)
         {
-            if (n == "__builtin_sqrtf") // gcc: sqrt.s, then the library's for a NaN, which the EE has none of
+            if (n == "__builtin_sqrtf" || (g_cxx && n == "sqrtf")) // gcc: sqrt.s, then the library's for a NaN, which the EE has none of
                 return {"fsqrt(" + value(c->getArg(0)).s + ")"};
             if (n == "__builtin_fabsf" || n == "fabsf")
                 return {"fabsF(" + value(c->getArg(0)).s + ")"};
@@ -1616,6 +1929,8 @@ namespace
                 if (!addressOf("memcpy", memcpy))
                     no("no address for memcpy");
                 const Val d = keep(value(c->getArg(0)), ctx.UnsignedIntTy), from = value(c->getArg(1)), size = value(c->getArg(2));
+                if (g_cxx)
+                    memcpy = 0xFFFFFFFFu; // one that is a call is made by cxxCall
                 if (targets.count(memcpy))
                 {
                     line("c.call(" + hex(memcpy) + "u, " + raMark(memcpy) + ", {I(" + d.s + "), I(" + from.s + "), I(" + size.s + ")}); // memcpy");
@@ -1623,6 +1938,15 @@ namespace
                 }
                 else
                     line("c.copy(" + d.s + ", " + from.s + ", static_cast<uint32_t>(" + size.s + "));");
+                return d;
+            }
+            if (g_cxx && (n == "strcpy" || n == "__builtin_strcpy")) // a string of its own: gcc copies as many bytes
+            {
+                const Val d = keep(value(c->getArg(0)), ctx.UnsignedIntTy);
+                const auto *x = dyn_cast<StringLiteral>(c->getArg(1)->IgnoreParenCasts());
+                if (!x)
+                    no("strcpy in place");
+                line("c.copy(" + d.s + ", " + literal(x).text() + ", " + std::to_string(x->getLength() + 1u) + "u);");
                 return d;
             }
             if (n == "__builtin_expect")
@@ -1655,7 +1979,7 @@ namespace
                 given.push_back(f->getParamDecl(i)->getType()->isReferenceType() ? Val{lvalue(c->getArg(i)).at.text()} : value(c->getArg(i)));
                 marks.push_back(out.size());
             }
-            for (size_t i = given.size(); fixes.knobs.count("args") == 0u && i-- > 0;)
+            for (size_t i = given.size(); !knob("args") && i-- > 0;)
                 if (!given[i].fixed && marks[i] != out.size() && !plainLoad(c->getArg(static_cast<unsigned>(i))))
                 {
                     const size_t before = out.size();
@@ -1753,7 +2077,9 @@ namespace
         // ---- statements ----
         void effect(const Expr *e) // for its side effects alone
         {
-            e = e->IgnoreParens();
+            e = g_cxx ? bare(e) : e->IgnoreParens();
+            if (const auto *x = dyn_cast<CXXDeleteExpr>(e))
+                return makeDelete(x);
             if (const auto *b = dyn_cast<BinaryOperator>(e))
             {
                 if (b->isAssignmentOp())
@@ -1959,10 +2285,25 @@ namespace
                     if (const auto *d = dyn_cast<DeclRefExpr>(b->getLHS()->IgnoreParens()))
                         if (const auto *v = dyn_cast<VarDecl>(d->getDecl()))
                             assigns(v, b->getRHS());
+            // a number written into memory: known until something else is written or called (writes beside it, from the same pointer, leave it)
+            std::vector<Holds::Cell> cells;
+            if (const auto *b = g_cxx && isa<Expr>(s) ? dyn_cast<BinaryOperator>(bare(llvm::cast<Expr>(s))) : nullptr; b && b->getOpcode() == BO_Assign && !isa<DeclRefExpr>(bare(b->getLHS())) && b->getLHS()->getType()->isIntegralOrEnumerationType())
+            {
+                const uint32_t n = sizeOf(b->getLHS()->getType());
+                if (const Place p = lies(b->getLHS()); !p.base.empty() && !stores(b->getRHS()))
+                {
+                    for (const Holds::Cell &q : now.cells)
+                        if (q.at.base == p.base && (q.at.at + static_cast<int64_t>(q.bytes) <= p.at || p.at + static_cast<int64_t>(n) <= q.at.at))
+                            cells.push_back(q);
+                    if (const Known k = fits(known(b->getRHS()), b->getLHS()->getType()); k.one())
+                        cells.push_back({p, n, k});
+                }
+            }
             const Holds held = now;
             statementIn(s);
             now = held;
             forget(s);
+            now.cells.insert(now.cells.end(), cells.begin(), cells.end());
             for (const auto &[v, k] : set)
                 assigned(v, k.first, k.second);
         }
@@ -1973,14 +2314,24 @@ namespace
             if (const auto *c = dyn_cast<CompoundStmt>(s))
             {
                 const uint32_t top = frameTop;
+                if (g_cxx)
+                    scopes.push_back({{}, stack.size(), inlines.size()});
                 for (const Stmt *x : c->body())
                 {
+                    if (g_cxx && x != c->body_back() && overwritten(x, *std::next(std::find(c->body_begin(), c->body_end(), x))))
+                        continue;
                     statement(x);
                     if (!midOf.empty())
                         if (const auto &at = midOf.back().at; std::find(at.begin(), at.end(), x) != at.end())
                             placed(midOf.back().loop, 7, 8, midOf.back().once, "mided", static_cast<int>(std::find(at.begin(), at.end(), x) - at.begin()));
                 }
                 (void)top;
+                if (g_cxx)
+                {
+                    if (!c->body_empty() && falls(c->body_back()))
+                        leave(scopes.size() - 1u);
+                    scopes.pop_back();
+                }
                 return;
             }
             if (const auto *d = dyn_cast<DeclStmt>(s))
@@ -1996,6 +2347,8 @@ namespace
                 return;
             if (const auto *i = dyn_cast<IfStmt>(s))
             {
+                if (const VarDecl *v = i->getConditionVariable())
+                    declare(v);
                 const string c = condition(i->getCond());
                 if (c == "true" || c == "false")
                 {
@@ -2028,6 +2381,8 @@ namespace
                 }
                 return;
             }
+            if (const auto *w = dyn_cast<WhileStmt>(s); w && w->getConditionVariable())
+                no("a while that declares its condition");
             if (const auto *w = dyn_cast<WhileStmt>(s))
                 return loop(nullptr, w->getCond(), nullptr, w->getBody());
             if (const auto *f = dyn_cast<ForStmt>(s))
@@ -2035,7 +2390,7 @@ namespace
             if (const auto *d = dyn_cast<DoStmt>(s))
             {
                 Expr::EvalResult r;
-                const bool never = d->getCond()->EvaluateAsRValue(r, ctx) && r.Val.isInt() && r.Val.getInt() == 0;
+                const bool never = evaluates(d->getCond(), r, ctx) && r.Val.isInt() && r.Val.getInt() == 0;
                 const int k = never ? -1 : loops++;
                 stack.push_back({"cont" + std::to_string(++labels), false, false});
                 line("for (;;)");
@@ -2072,9 +2427,25 @@ namespace
             if (const auto *w = dyn_cast<SwitchStmt>(s))
             {
                 const QualType t = w->getCond()->getType().getCanonicalType();
-                const Val v = value(w->getCond());
+                if (const VarDecl *x = w->getConditionVariable())
+                    declare(x);
+                Val v = value(w->getCond());
                 stack.push_back({"", false, true});
-                line("switch (" + (g_learn ? "c.sw(" + std::to_string(branches++) + ", " + v.s + ")" : v.s) + ")");
+                if (knob("dispatch" + std::to_string(++switchesMade))) // the recompiler left its table to the dispatcher
+                {
+                    int64_t low = INT64_MAX, high = INT64_MIN;
+                    for (const SwitchCase *x = w->getSwitchCaseList(); x; x = x->getNextSwitchCase())
+                        if (Expr::EvalResult a; isa<CaseStmt>(x) && evaluates(llvm::cast<CaseStmt>(x)->getLHS(), a, ctx) && a.Val.isInt())
+                            low = std::min(low, ival(a.Val.getInt())), high = std::max(high, ival(a.Val.getInt()));
+                    v = keep(v, t);
+                    line("if (static_cast<uint32_t>(" + v.s + ") - " + std::to_string(low) + "u <= " + std::to_string(high - low) + "u)");
+                    line("    km_dispatch(c);");
+                }
+                const int k = branches++;
+                string what = g_learn ? "c.sw(" + std::to_string(k) + ", " + v.s + ")" : v.s;
+                if (g_cxx)
+                    what = between(w, what);
+                line("switch (" + what + ")");
                 (void)t;
                 open();
                 forget(w);
@@ -2113,12 +2484,16 @@ namespace
             }
             if (isa<BreakStmt>(s))
             {
+                if (g_cxx)
+                    leaveLoop(true);
                 jump();
                 line("break;");
                 return;
             }
             if (isa<ContinueStmt>(s))
             {
+                if (g_cxx)
+                    leaveLoop(false);
                 jump();
                 for (size_t i = stack.size(); i-- > 0;)
                     if (!stack[i].isSwitch)
@@ -2134,6 +2509,8 @@ namespace
                     }
                 no("continue outside a loop");
             }
+            if (const auto *r = dyn_cast<ReturnStmt>(s); r && g_cxx)
+                return returned(r);
             if (const auto *r = dyn_cast<ReturnStmt>(s))
             {
                 if (!inlines.empty())
@@ -2167,6 +2544,8 @@ namespace
             }
             if (const auto *g = dyn_cast<GotoStmt>(s))
             {
+                if (g_cxx && std::any_of(scopes.begin(), scopes.end(), [](const Scope &x) { return !x.made.empty(); }))
+                    no("a goto past a destructor");
                 if (seenLabels.count(g->getLabel()))
                     backEdge(loops++, "", 'g');
                 else
@@ -2194,13 +2573,13 @@ namespace
         void caseLabel(const CaseStmt *c)
         {
             Expr::EvalResult r;
-            if (!c->getLHS()->EvaluateAsRValue(r, ctx) || !r.Val.isInt())
+            if (!evaluates(c->getLHS(), r, ctx) || !r.Val.isInt())
                 no("case label");
             const int64_t a = ival(r.Val.getInt());
             int64_t b = a;
             if (c->getRHS())
             {
-                if (!c->getRHS()->EvaluateAsRValue(r, ctx) || !r.Val.isInt())
+                if (!evaluates(c->getRHS(), r, ctx) || !r.Val.isInt())
                     no("case label");
                 b = ival(r.Val.getInt());
             }
@@ -2230,7 +2609,7 @@ namespace
             if (init)
                 statement(init);
             Expr::EvalResult r;
-            const bool forever = !cond || (cond->EvaluateAsRValue(r, ctx) && r.Val.isInt() && r.Val.getInt() != 0);
+            const bool forever = !cond || (evaluates(cond, r, ctx) && r.Val.isInt() && r.Val.getInt() != 0);
             const int k = loops++;
             string once, ended;
             if (!forever && (g_learn || formOf(k, "x") == 4))
@@ -2311,7 +2690,11 @@ namespace
         void declare(const VarDecl *v)
         {
             if (v->isStaticLocal())
+            {
+                if (g_cxx)
+                    return staticOnce(v);
                 no("static local");
+            }
             if (v->hasExternalStorage())
                 return;
             const QualType t = v->getType().getCanonicalType();
@@ -2319,6 +2702,20 @@ namespace
             if (init)
                 if (const auto *c = dyn_cast<ExprWithCleanups>(init))
                     init = c->getSubExpr();
+            if (aggregate(t) && g_cxx)
+            {
+                QualType e = t;
+                while (const auto *a = ctx.getAsArrayType(e))
+                    e = a->getElementType();
+                if (t->isArrayType())
+                    destroys(e->getAsCXXRecordDecl());
+                stackSlot(v, sizeOf(t), alignOf(t));
+                if (v->getInit())
+                    construct(slotAddr(slots[v]), t, v->getInit());
+                if (!t->isArrayType())
+                    lives(e->getAsCXXRecordDecl(), slotAddr(slots[v]));
+                return;
+            }
             if (aggregate(t))
             {
                 stackSlot(v, sizeOf(t), alignOf(t));
@@ -2330,6 +2727,14 @@ namespace
             }
             if (isDouble(t))
                 no("double");
+            if (v->getType()->isReferenceType() && g_cxx)
+            {
+                const Addr a = addressOfValue(v->getInit());
+                const string n = nameOf(v);
+                decl(t, n);
+                line(n + " = " + a.text() + ";");
+                return;
+            }
             if (v->getType()->isReferenceType())
             {
                 const Lv l = lvalue(init);
@@ -2360,10 +2765,13 @@ namespace
         {
             init = init->IgnoreParens();
             t = t.getCanonicalType();
+            if (g_cxx && !isa<InitListExpr>(init) && aggregate(t))
+                return construct(a, t, init);
             if (const auto *l = dyn_cast<InitListExpr>(init))
             {
-                if (l->getNumInits() == 0u || true)
                 {
+                    if (std::vector<uint8_t> bytes(sizeOf(t)); g_cxx && bytes.size() > 8u && bytesOf(l, t, bytes, 0) && std::all_of(bytes.begin(), bytes.end(), [](uint8_t b) { return b == 0u; }))
+                        return clears(a, static_cast<uint32_t>(bytes.size()));
                     if (t->isArrayType())
                     {
                         const auto *at = ctx.getAsConstantArrayType(t);
@@ -2463,8 +2871,11 @@ namespace
                     o.l = asmLvalue(e);
                     o.l.at = keep(o.l.at);
                 }
-                else if (!c.empty() && isdigit(static_cast<unsigned char>(c[0])))
-                    no("asm: a matching constraint");
+                else if (!c.empty() && isdigit(static_cast<unsigned char>(c[0]))) // it comes in the register of that output
+                {
+                    o.value = ops.at(static_cast<size_t>(c[0] - '0')).value;
+                    line(o.value + " = " + value(e).s + ";");
+                }
                 else
                 {
                     const Val v = value(e);
@@ -2560,6 +2971,10 @@ namespace
                 const int64_t n = off.empty() ? 0 : off[0] == '%' ? std::strtoll(strip(operand(off).value).c_str(), nullptr, 0) : std::strtoll(off.c_str(), nullptr, 0);
                 return Addr{br(b), n}.text();
             };
+            if (const size_t at = s.find(':'); at != string::npos && isdigit(static_cast<unsigned char>(s[0])))
+                return;
+            if (g_cxx && op.size() > 2u && (op.substr(op.size() - 2u) == ".s" || op.substr(op.size() - 2u) == ".w" || ((op == "mfc1" || op == "mtc1") && !(a.at(0)[0] == '$' && a.at(1)[0] == '%')) || op.rfind("bc1", 0) == 0 || op == "addiu"))
+                return floats(op, a, operand, s);
             auto isReg = [](const string &x) { return x.size() > 1 && x[0] == '$' && isdigit(static_cast<unsigned char>(x[1])); };
             struct Vf
             {
@@ -2586,7 +3001,7 @@ namespace
                 return line(reg(a.at(0), regs, true) + " = _mm_castps_si128(c.quad(" + memory(a.at(1)) + "));");
             if (op == "sq")
                 return line("c.putQuad(" + memory(a.at(1)) + ", _mm_castsi128_ps(" + reg(a.at(0), regs, false) + "));");
-            if (op == "qmfc2.ni")
+            if (op == "qmfc2.ni" || op == "qmfc2")
             {
                 if (isReg(a.at(0)))
                     return line(reg(a[0], regs, true) + " = _mm_castps_si128(" + vf(vfOf(a.at(1)).n) + ");");
@@ -2595,7 +3010,7 @@ namespace
                     return line(o.value + " = lane(" + vf(vfOf(a.at(1)).n) + ", 0);");
                 return line(o.value + " = static_cast<" + type(o.type) + ">(laneBits(" + vf(vfOf(a.at(1)).n) + "));");
             }
-            if (op == "qmtc2.ni")
+            if (op == "qmtc2.ni" || op == "qmtc2")
                 return line(vf(vfOf(a.at(1)).n, true) + " = hold(_mm_castsi128_ps(" + reg(a.at(0), regs, false) + "));");
             if (op == "mfc1")
             {
@@ -2603,6 +3018,8 @@ namespace
                     return line(reg(a[0], regs, true) + " = _mm_cvtsi32_si128(static_cast<int>(bitsOf(" + operand(a.at(1)).value + ")));");
                 return line(operand(a.at(0)).value + " = static_cast<" + type(operand(a[0]).type) + ">(bitsOf(" + operand(a.at(1)).value + "));");
             }
+            if (op == "mtc1" && isReg(a.at(0)))
+                return line(operand(a.at(1)).value + " = bitsF(static_cast<uint32_t>(_mm_cvtsi128_si32(" + reg(a[0], regs, false) + ")));");
             if (op == "mtc1")
                 return line(operand(a.at(1)).value + " = bitsF(static_cast<uint32_t>(" + operand(a.at(0)).value + "));");
             if (op == "sqrt.s")
@@ -2623,11 +3040,65 @@ namespace
             }
             if (op == "vclipw.xyz")
                 return line("vclip(ctx, " + vf(vfOf(a.at(0)).n) + ", " + vf(vfOf(a.at(1)).n) + ");");
-            if (op == "cfc2.ni" && a.at(1) == "$vi18")
+            if ((op == "cfc2.ni" || op == "cfc2") && a.at(1) == "$vi18")
                 return line(operand(a.at(0)).value + " = static_cast<" + type(operand(a[0]).type) + ">(ctx->vu0_clip_flags & 0xFFFFFFu);");
+            if (op == "vsqrt" && a.size() == 2u)
+            {
+                const Vf x = vfOf(a[1]);
+                usesQ = true;
+                return line("q = vsqrt(ctx, lane(" + vf(x.n) + ", " + str(lane(x.field)) + "));");
+            }
             if (name[0] == 'v')
                 return vector(name.substr(1), field, a, vfOf, s);
             no("asm: " + op);
+        }
+        // The EE's own float instructions, on operands and on $f registers; a branch over the one instruction behind it (fpuCeil)
+        string floatTest, over;
+        template <class F>
+        void floats(const string &op, const std::vector<string> &a, F operand, const string &all)
+        {
+            const auto name = [&](const string &x) -> string {
+                if (x.rfind("$f", 0) == 0)
+                {
+                    const string n = "r" + x.substr(2); // (kept: unique()'s `taken`)
+                    if (usedNames.insert(n).second)
+                        decls.push_back("float " + n + "{}");
+                    return n;
+                }
+                if (x[0] == '$')
+                {
+                    const string n = "r" + std::to_string(100 + std::atoi(x.c_str() + 1));
+                    if (usedNames.insert(n).second)
+                        decls.push_back("__m128i " + n + "{}");
+                    return n;
+                }
+                return operand(x).value;
+            };
+            const auto put = [&](const string &to, const string &v) {
+                line((over.empty() ? "" : "if (!" + br(over) + ") ") + to + " = " + v + ";");
+                over.clear();
+            };
+            if (op == "add.s" || op == "sub.s" || op == "mul.s" || op == "div.s")
+                return put(name(a.at(0)), "f" + op.substr(0, 3) + "(" + name(a.at(1)) + ", " + name(a.at(2)) + ")");
+            if (op == "sqrt.s")
+                return put(name(a.at(0)), "fsqrt(" + name(a.at(1)) + ")");
+            if (op == "abs.s")
+                return put(name(a.at(0)), "fabsF(" + name(a.at(1)) + ")");
+            if (op == "cvt.w.s")
+                return put(name(a.at(0)), "bitsF(static_cast<uint32_t>(toInt(" + name(a.at(1)) + ")))");
+            if (op == "cvt.s.w")
+                return put(name(a.at(0)), "toFloat(static_cast<int32_t>(bitsOf(" + name(a.at(1)) + ")))");
+            if (op == "mfc1" && a.at(0)[0] == '%')
+                return put(name(a[0]), "static_cast<" + type(operand(a[0]).type) + ">(bitsOf(" + name(a.at(1)) + "))");
+            if (op == "mtc1" && a.at(0)[0] == '%')
+                return put(name(a.at(1)), "bitsF(static_cast<uint32_t>(" + name(a[0]) + "))");
+            if (op == "c.eq.s")
+                return (void)(floatTest = "feq(" + name(a.at(0)) + ", " + name(a.at(1)) + ")");
+            if (op == "bc1tl" || op == "bc1t")
+                return (void)(over = floatTest);
+            if (op == "addiu" && a.at(0)[0] == '%' && a.at(1)[0] == '%')
+                return put(name(a[0]), "add(" + name(a[1]) + ", " + a.at(2) + ")");
+            no("asm: " + all);
         }
         static string strip(string s)
         {
@@ -2762,7 +3233,46 @@ namespace
     class Consumer : public ASTConsumer
     {
     public:
-        void HandleTranslationUnit(ASTContext &ctx) override { declarations(ctx, ctx.getTranslationUnitDecl()); }
+        void HandleTranslationUnit(ASTContext &ctx) override
+        {
+            if (g_cxx)
+            {
+                Statics().TraverseDecl(ctx.getTranslationUnitDecl());
+                Definitions(ctx, *this).TraverseDecl(ctx.getTranslationUnitDecl());
+            }
+            else
+                declarations(ctx, ctx.getTranslationUnitDecl());
+        }
+        struct Statics : RecursiveASTVisitor<Statics> // the functions' static variables in their order
+        {
+            bool VisitVarDecl(VarDecl *v)
+            {
+                if (v->isStaticLocal() && !v->getDeclContext()->isDependentContext())
+                    g_statics[v->getNameAsString()].push_back(v);
+                return true;
+            }
+        };
+        struct Definitions : RecursiveASTVisitor<Definitions> // his: methods, what a template or the compiler made of one
+        {
+            ASTContext &ctx;
+            Consumer &to;
+            Definitions(ASTContext &c, Consumer &t) : ctx(c), to(t) {}
+            bool shouldVisitTemplateInstantiations() const { return true; }
+            bool shouldVisitImplicitCode() const { return true; }
+            bool VisitFunctionDecl(FunctionDecl *f)
+            {
+                if (!f->isThisDeclarationADefinition() || f->isDependentContext() || f->isTemplated())
+                    return true;
+                const string name = oldName(ctx, f);
+                uint32_t a = 0;
+                const bool known = cxxAddress(name, a);
+                if (g_names)
+                    g_log << (known ? "NAME " + hex(a) : "NONAME") << " " << name << (f->isInlined() ? " inline" : "") << "\n";
+                else if (known)
+                    to.one(ctx, f, a);
+                return true;
+            }
+        };
         void declarations(ASTContext &ctx, const DeclContext *in)
         {
             for (const Decl *d : in->decls())
@@ -2772,37 +3282,50 @@ namespace
                 const auto *f = dyn_cast<FunctionDecl>(d);
                 if (!f || !f->isThisDeclarationADefinition() || !f->getBody())
                     continue;
-                uint32_t a = 0;
-                if (!addressOf(f->getNameAsString(), a) || !g_facts.count(a) || (!g_only.empty() && (!g_only.count(a) || (!g_only[a].empty() && g_only[a] != g_file))))
-                    continue;
-                if (f->isInlineSpecified() && !g_facts.count(a))
-                    continue;
-                const Facts &facts = g_facts[a];
-                char id[16];
-                std::snprintf(id, sizeof(id), "%06X", a);
-                try
-                {
-                    if (facts.relocated)
-                        no("the room modules' linker writes into its code");
-                    Translator t(ctx, f, facts);
-                    t.run();
-                    std::ofstream(g_out + "/" + id + ".inc") << t.native();
-                    Heap h(ctx, f, facts);
-                    std::ofstream(g_out + "/" + id + ".spec") << h.spec(t.guesses, t.callSites(), t.branches, t.loops, t.jumps, t.cases);
-                    g_log << id << " ok calls " << t.calls << "+" << t.indirectCalls << " of " << facts.jumps.size() << " loops " << t.loops << " of " << facts.backs.size() << " branches " << t.branches
-                          << " " << f->getNameAsString() << "\n";
-                }
-                catch (const Unsupported &u)
-                {
-                    g_log << id << " no " << u.why << " | " << f->getNameAsString() << "\n";
-                }
+                if (uint32_t a = 0; addressOf(f->getNameAsString(), a))
+                    one(ctx, f, a);
+            }
+        }
+        void one(ASTContext &ctx, const FunctionDecl *f, uint32_t a)
+        {
+            if (!g_facts.count(a) || (!g_only.empty() && (!g_only.count(a) || (!g_only[a].empty() && g_only[a] != g_file))))
+                return;
+            const Facts &facts = g_facts[a];
+            char id[16];
+            std::snprintf(id, sizeof(id), "%06X", a);
+            try
+            {
+                if (facts.relocated)
+                    no("the room modules' linker writes into its code");
+                Translator t(ctx, f, facts);
+                t.run();
+                std::ofstream(g_out + "/" + id + ".inc") << t.native();
+                Heap h(ctx, f, facts);
+                std::ofstream(g_out + "/" + id + ".spec") << h.spec(t.guesses, t.callSites(), t.branches, t.loops, t.jumps, t.cases, t.gaps);
+                g_log << id << " ok calls " << t.calls << "+" << t.indirectCalls << " of " << facts.jumps.size() << " loops " << t.loops << " of " << facts.backs.size() << " branches " << t.branches
+                      << " " << f->getNameAsString() << "\n";
+            }
+            catch (const Unsupported &u)
+            {
+                g_log << id << " no " << u.why << " | " << f->getNameAsString() << "\n";
             }
         }
     };
     class Action : public ASTFrontendAction
     {
     public:
-        std::unique_ptr<ASTConsumer> CreateASTConsumer(CompilerInstance &, StringRef) override { return std::make_unique<Consumer>(); }
+        std::unique_ptr<ASTConsumer> CreateASTConsumer(CompilerInstance &ci, StringRef) override
+        {
+            if (g_cxx)
+            {
+                ci.getTarget().BoolWidth = ci.getTarget().BoolAlign = g_wordBool ? 32 : 8;
+                llvm::IntrusiveRefCntPtr<ExternalASTSource> layout(g_layout = new OldLayout(ci.getASTContext()));
+                ci.getASTContext().setExternalSource(layout);
+                ci.getPreprocessor().getBuiltinInfo().initializeBuiltins(ci.getPreprocessor().getIdentifierTable(), ci.getLangOpts()); // clang leaves it out then
+            }
+            g_statics.clear();
+            return std::make_unique<Consumer>();
+        }
     };
 
     void readFacts(const string &path)
@@ -2865,7 +3388,7 @@ int main(int argc, char **argv)
     }
     g_out = argv[4];
     std::filesystem::create_directories(g_out);
-    string log = "log.txt";
+    string log = "log.txt", cxx;
     for (int i = 5; i < argc; ++i)
     {
         const string s = argv[i];
@@ -2873,6 +3396,30 @@ int main(int argc, char **argv)
             g_learn = true;
         else if (s == "--log")
             log = argv[++i];
+        else if (s == "--names") // only what each function of his is called
+            g_names = true;
+        else if (s == "--cxx") // what ntb.py found out about no-thanks-bro's
+        {
+            cxx = std::filesystem::absolute(argv[++i]).string();
+            readStrings(cxx + "/strings/all.txt", g_onlyStrings);
+            {
+                std::ifstream bin(cxx + "/constants.bin", std::ios::binary);
+                std::stringstream all;
+                all << bin.rdbuf();
+                g_constants = all.str();
+                std::memcpy(&g_constantsAt, g_constants.data(), std::min<size_t>(4u, g_constants.size()));
+                g_constants.erase(0, 4);
+            }
+            std::ifstream in(cxx + "/symbols.txt");
+            for (string l; std::getline(in, l);)
+            {
+                std::istringstream x(l);
+                string n, file;
+                uint32_t a = 0;
+                x >> n >> std::hex >> a >> file;
+                (file.empty() ? g_cxxSymbols : g_ofFile[file])[n] = a;
+            }
+        }
         else if (s == "--files")
         {
             std::ifstream in(argv[++i]);
@@ -2915,6 +3462,18 @@ int main(int argc, char **argv)
                     x >> std::dec >> n;
                     (k == "jump" ? f.jumps : f.blocks).insert(n);
                 }
+                else if (k == "turn")
+                {
+                    int n = 0;
+                    x >> std::dec >> n >> k;
+                    f.turns[n] = k[0];
+                }
+                else if (k == "gap")
+                {
+                    int n = 0;
+                    x >> std::dec >> n;
+                    f.gaps.insert(n);
+                }
                 else if (k == "slot")
                 {
                     uint32_t from = 0;
@@ -2939,10 +3498,26 @@ int main(int argc, char **argv)
         std::ifstream in(f);
         std::stringstream text;
         text << in.rdbuf();
-        const bool cxx = f.size() > 2 && f.substr(f.size() - 2) != ".c";
-        std::vector<string> args = {"--target=mipsel-none-elf", "-fsyntax-only", "-w", "-Iinclude", "-Iours", "-include", "km_prelude.h", "-fno-builtin", "-Wno-error=int-conversion", "-Wno-error=implicit-function-declaration", "-Wno-error=incompatible-function-pointer-types", "-x", cxx ? "c++" : "c", cxx ? "-std=gnu++98" : "-std=gnu89"};
+        const bool plus = f.size() > 2 && f.substr(f.size() - 2) != ".c";
+        std::vector<string> args = {"--target=mipsel-none-elf", "-fsyntax-only", "-w"};
+        g_cxx = f.rfind("ntb/", 0) == 0;
+        if (g_cxx)
+        {
+            g_unit = std::filesystem::path(f).stem().string();
+            readClasses(cxx + "/classes/" + g_unit + ".txt");
+            readStrings(cxx + "/strings/" + g_unit + ".txt", g_strings);
+            std::ifstream words(cxx + "/wordbool");
+            g_wordBool = std::find(std::istream_iterator<string>(words), std::istream_iterator<string>(), g_unit) != std::istream_iterator<string>();
+            for (const char *a : {"-nostdinc", "-nostdinc++", "-Intb/shim", "-Intb/include", "-Intb/src", "-Iours", "-include", "km_prelude.h", "-fno-builtin", "-ferror-limit=0", "-fms-extensions", "-fdelayed-template-parsing", "-fms-compatibility", "-fms-compatibility-version=13", "-x", "c++", "-std=gnu++98"})
+                args.push_back(a);
+        }
+        else
+            for (const char *a : {"-Iinclude", "-Iours", "-include", "km_prelude.h", "-fno-builtin", "-Wno-error=int-conversion", "-Wno-error=implicit-function-declaration", "-Wno-error=incompatible-function-pointer-types", "-x", plus ? "c++" : "c", plus ? "-std=gnu++98" : "-std=gnu89"})
+                args.push_back(a);
         if (!tooling::runToolOnCodeWithArgs(std::make_unique<Action>(), text.str(), args, f))
             g_log << "FILE " << f << " errors\n";
     }
+    for (const string &n : OldLayout::notes)
+        g_log << n << "\n";
     return 0;
 }

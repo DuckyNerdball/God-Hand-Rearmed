@@ -13,6 +13,8 @@
     decomp.py ways [<address>...]        the calls and branches the fuzzer didn't reach: a hint (hints.txt) or a reason (ways.txt) proves it
     decomp.py check <address>...         clang's errors in our own C
     decomp.py trace <address> <call>     one fuzz call's calls, original beside native (--fps60 1)
+    decomp.py sources                    how many run from whose C (proven.txt's last column), and where that isn't so
+    decomp.py compare [<address>...]     LP's version and no-thanks-bro's beside each other: widths, and both with the wider ones through the fuzzer
     decomp.py stale                      the proven ones a changed translator writes otherwise now
     decomp.py left                       what isn't proven, by reason
 
@@ -46,13 +48,19 @@ from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 WORK = os.path.join(ROOT, 'build', 'decomp')
+TRANSLATE = os.environ.get('TRANSLATE', os.path.join(WORK, 'translate'))  # another one, to try a change while a long prove runs
 OUT = os.path.join(ROOT, 'src', 'kamite', 'decomp')
 DESK = os.environ.get('DECOMP_DESK')  # a directory: hints.txt and ways.txt of your own beside the repo's, and all that prove writes
 CASE = os.environ.get('CASE', '/home/claude/play/cases/enemyfade60.case')
 CASES = os.path.dirname(CASE)
+sys.path.insert(0, HERE)
 sys.path.insert(0, os.path.join(ROOT, 'tools', 'native'))
 import decomp_watch  # noqa: E402
 import fuzz  # noqa: E402
+import ntb  # noqa: E402
+
+NTB = os.environ.get('NTB', '/work')  # no-thanks-bro's checkout, rebuilt at the pin (the lab kit's ntb_build.sh)
+SOURCE = os.environ.get('SOURCE', '')  # ntb: no-thanks-bro's version of everything he has, LP: LP's (and ours), whatever proven.txt says (compare)
 
 PRELUDE = """#include "kamite/decomp/ours.h"
 #include <vector>
@@ -89,6 +97,10 @@ def converted(text):
 def sources():
     """address: its C, below build/decomp/c. Ours (ours/<address>.c, the desk's first) stands in for the decomp's: a function it has no C for, or
     one with a patch of ours inside."""
+    his = dict(line.split() for line in open(f'{WORK}/ntb/files.txt')) if os.path.exists(f'{WORK}/ntb/files.txt') else {}
+    if SOURCE == 'ntb':
+        return his
+    record = {} if SOURCE == 'LP' else {i: s for i, s in on_record().items() if s == 'ntb'}
     where = dict(line.split() for line in open(f'{WORK}/all.txt'))
     for d, name in ((HERE, 'ours'), (DESK, 'desk_' + os.path.basename(DESK or ''))):
         if not d or not os.path.isdir(f'{d}/ours'):
@@ -102,7 +114,30 @@ def sources():
                     f.write(text)
             if re.match(r'[0-9A-F]{6}\.(c|cc)$', n):
                 where[n[:6]] = f'{name}/{n}'
-    return edited(where)
+    return {**edited(where), **{i: his[i] for i in record if i in his}}
+
+
+def on_record():
+    """proven.txt's last column: whose C a function runs from (LP: LucasPicoli's god-hand-decomp, ntb: no-thanks-bro's decomp, ours)"""
+    return {x.split()[0]: x.split()[3] for x in read_lines('proven.txt') if len(x.split()) > 3}
+
+
+def whose(path):
+    """A source file of sources(): whose it is"""
+    return 'ntb' if path.startswith('ntb/') else 'LP' if path.startswith(('src/', 'edits/')) or '/' not in path else 'ours'
+
+
+def source_counts(args):
+    """How many functions run from whose C, and what the record doesn't say right"""
+    where, record = sources(), on_record()
+    proven = [x.split()[0] for x in read_lines('proven.txt')]
+    for s, n in collections.Counter(record.get(i, '?') for i in proven).most_common():
+        print(f'{n:6d} {s}')
+    his = dict(line.split() for line in open(f'{WORK}/ntb/files.txt'))
+    print(f'{sum(i in his for i in proven):6d} of them no-thanks-bro has too ({sum(i in his and record.get(i) == "ours" for i in proven)} of ours)')
+    for i in proven:
+        if i not in where or whose(where[i]) != record.get(i):
+            print(f'  {i}: on record {record.get(i)}, its file is {where.get(i)}')
 
 
 def body_of(text, name):
@@ -168,6 +203,55 @@ def readable(decomp, out):
         f.write('typedef unsigned long long km_q128 __attribute__((vector_size(16)));\n')
 
 
+def readable_cxx(ntb, out):
+    """no-thanks-bro's C++ as clang can read it: 64-bit longs as above, and what GCC 2.95 takes that clang doesn't"""
+    shutil.rmtree(out, ignore_errors=True)
+    for part in ('src', 'include'):
+        for d, _, names in os.walk(f'{ntb}/{part}'):
+            to = out + d[len(ntb) :]
+            os.makedirs(to, exist_ok=True)
+            for n in names:
+                with open(os.path.join(d, n), errors='surrogateescape') as f:
+                    text = f.read()
+                text = re.sub(r'typedef unsigned int (\w+) __attribute__\(\(mode\(TI\)\)\);', r'typedef km_q128 \1;', text)
+                text = re.sub(r'typedef int (\w+) __attribute__\(\(mode\(TI\)\)\);', r'typedef km_s128 \1;', text)
+                text = re.sub(r'\bstd::', '::', text).replace('<::', '< ::')  # its namespace std is the global one
+                text = re.sub(r'\*\(u128 \*\)(.+) = 0;', r'km_zero16(\1);', text)
+                text = re.sub(r'cSceAtUnit::\w+ \*(\w+) = &(pUnit->\w+);', r'__typeof__(\2) *\1 = &\2;', text)  # a type named in an anonymous union
+                with open(os.path.join(to, n), 'w', errors='surrogateescape') as f:
+                    f.write(converted(text))
+    os.makedirs(f'{out}/shim', exist_ok=True)
+    with open(f'{out}/shim/km_prelude.h', 'w') as f:
+        f.write('typedef unsigned long long km_q128 __attribute__((vector_size(16)));\ntypedef long long km_s128 __attribute__((vector_size(16)));\n')
+        f.write('extern "C" { float sqrtf(float); int memcmp(const void *, const void *, unsigned); int abs(int); void *memcpy(void *, const void *, unsigned); void km_zero16(void *); }\n')
+        f.write('inline int km_abs(int x) { return x < 0 ? -x : x; }\n#define __builtin_abs km_abs\ntemplate <unsigned n> struct km_block { char bytes[n]; };\n')
+        f.write('template <class T, unsigned n> void km_assign(T (&)[n], const T (&)[n]); // cxx.inc, assignValue\n')
+
+
+def arrays_assigned(out, errors):
+    """a = b with arrays: GCC 2.95 copies them one element after the other, in a loop. clang says where they are"""
+    lines = collections.defaultdict(set)
+    for m in re.finditer(r'^(ntb/\S+?):(\d+):\d+: error: array type .* is not assignable$', errors, re.M):
+        lines[m[1]].add(int(m[2]))
+    for name, at in lines.items():
+        with open(f'{out}/{name}', errors='surrogateescape') as f:
+            text = f.read().split('\n')
+        for n in at:
+            text[n - 1] = re.sub(r'^(\s*)(.+?) = (.+);$', r'\1km_assign(\2, \3);', text[n - 1])
+        with open(f'{out}/{name}', 'w', errors='surrogateescape') as f:
+            f.write('\n'.join(text))
+    return sum(map(len, lines.values()))
+
+
+def his_names(out):
+    """Every function's name in his files as his compiler writes it, and clang's errors"""
+    os.makedirs(out, exist_ok=True)
+    for n in ('facts', 'symbols'):
+        open(f'{out}/{n}.txt', 'w').close()
+    cmd = [TRANSLATE, f'{WORK}/c', f'{out}/facts.txt', f'{out}/symbols.txt', out, '--names', '--cxx', f'{WORK}/ntb', '--files', f'{WORK}/ntb/all.txt']
+    return subprocess.run(cmd, capture_output=True, text=True).stderr
+
+
 WORD = re.compile(r'^\s*// 0x([0-9a-f]+): 0x([0-9a-f]+)\s')
 
 
@@ -219,12 +303,17 @@ def facts_of(job):
     return '\n'.join(['F %x %x %s %x %d' % (a, end, name, frame, patched)] + out) + '\n'
 
 
+def pins():
+    """PIN: the commit of each decomp, LP's first"""
+    return {(x.split() + ['LP'])[1]: x.split()[0] for x in open(os.path.join(HERE, 'PIN')) if x.strip()}
+
+
 def prepare(args):
     os.makedirs(WORK, exist_ok=True)
-    pin = open(os.path.join(HERE, 'PIN')).read().split()[0]
-    have = subprocess.run(['git', '-C', args.decomp, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
-    if not have.startswith(pin):
-        print(f'the checkout is at {have[:10]}, the pin is {pin[:10]}: a new pin goes into PIN, then prove what changed')
+    for name, at in (('LP', args.decomp), ('ntb', NTB)):
+        have = subprocess.run(['git', '-C', at, 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
+        if not have or not have.startswith(pins()[name]):
+            print(f'{name}: the checkout is at {have[:10] or "no commit"}, the pin is {pins()[name][:10]}: a new pin goes into PIN, then prove what changed')
     subprocess.run(
         [
             'clang++',
@@ -244,6 +333,15 @@ def prepare(args):
     )
     readable(args.decomp, f'{WORK}/c')
     subprocess.run([sys.executable, f'{HERE}/wide.py', f'{ROOT}/generated', f'{WORK}/wide.txt'], check=True)
+    if os.path.isdir(f'{NTB}/build'):
+        readable_cxx(NTB, f'{WORK}/c/ntb')
+        ntb.read(NTB, f'{WORK}/ntb')
+        with open(f'{WORK}/ntb/all.txt', 'w') as f:
+            f.writelines(f'ntb/src/{n}\n' for n in sorted(os.listdir(f'{WORK}/c/ntb/src')) if n.endswith('.cpp'))
+        for _ in range(2):  # the arrays he assigns; then what is left
+            errors = his_names(f'{WORK}/ntb/names')
+            arrays_assigned(f'{WORK}/c', errors)
+        print('\n'.join(x for x in errors.split('\n') if ': error: ' in x))
     known = functions()
     jobs = []
     for f in sorted(os.listdir(f'{ROOT}/generated')):
@@ -297,7 +395,7 @@ def translate(out, learn, fixes, ids):
         with open(f'{out}/files{k}.txt', 'w') as f:
             f.write('\n'.join(sorted(part)))
         cmd = [
-            os.environ.get('TRANSLATE', f'{WORK}/translate'),
+            TRANSLATE,
             f'{WORK}/c',
             f'{WORK}/facts.txt',
             f'{WORK}/symbols.txt',
@@ -306,6 +404,8 @@ def translate(out, learn, fixes, ids):
             f'{out}/only{k}.txt',
             '--files',
             f'{out}/files{k}.txt',
+            '--cxx',
+            f'{WORK}/ntb',
         ]
         cmd += ['--log', f'log{k}.txt'] + (['--learn'] if learn else []) + (['--fixes', fixes] if os.path.exists(fixes) else [])
         r = subprocess.run(cmd, capture_output=True, text=True)
@@ -321,6 +421,7 @@ def translate(out, learn, fixes, ids):
 def compile_plugin(src, so, learn):
     cmd = (
         (fuzz.gcc(fuzz.flags()) if os.environ.get('FUZZ_GCC') else fuzz.flags())
+        + ['-DKM_DECOMP_FUZZED']
         + (['-DKM_DECOMP_LEARN'] if learn else [])
         + ['-fPIC', '-shared', '-Wl,-Bsymbolic', '-fuse-ld=lld', '-w', src, '-o', so]
     )
@@ -356,12 +457,8 @@ def build(out, ids, learn, per, jobs):
         return [(so, t) for so, t in pool.map(one, range(len(parts))) if so], broken
 
 
-def run(out, plugins, learn, args, calls=0, fps60='0'):
-    """Each plugin in its own GHR; one that dies goes on after the function it died in. The report's text."""
-    if subprocess.run(['pgrep', 'Xvfb'], capture_output=True).returncode:
-        subprocess.Popen(['Xvfb', ':7', '-screen', '0', '1280x720x24'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
-        time.sleep(2)
-
+def feeder(out, args, own=False):
+    """What the fuzzer is given for a function translated in `out`: its .spec, hints.txt, and where the original has 64 bits"""
     hints = collections.defaultdict(list)  # hints.txt: <address> <a line of the spec>: what the C doesn't show
     for x in read_lines('hints.txt'):
         hints[x.split(' ', 1)[0]].append(x.split(' ', 1)[1])
@@ -370,9 +467,42 @@ def run(out, plugins, learn, args, calls=0, fps60='0'):
     def spec_of(i):
         text = open(f'{out}/{i}.spec').read()
         more = list(hints[i]) if i in hints else []
-        more += [f'wide arg {n}' for n in re.findall(r'^arg (\d) ', text, re.M) if (i, f'arg {n}') in wide]
-        more += [f'wide ret {t}' for t in sorted(set(re.findall(r'^site \d+ \S+ (\S+)', text, re.M))) if (t, 'result') in wide]
-        return text.replace('\nend\n', '\n' + ''.join(h + '\n' for h in more) + 'end\n') if more else text
+        his = '\nunset\n' in text  # (heap.inc: C++)
+        if his and not args.own and not own and os.path.exists(f'{WORK}/given/{i}.spec'):
+            text, more = lent(text, open(f'{WORK}/given/{i}.spec').read(), more, open(f'{out}/{i}.inc').read())
+        if his:  # a place on the stack by its address isn't one of his objects: `put` says what a call leaves there
+            stack = {x.split()[1] for x in more if x.startswith('region ') and int(x.split()[4], 16) >= 0x1C50000}
+            more = [x for x in more if not (x.startswith(('region ', 'field ')) and x.split()[1] in stack)]
+            placed = {tuple(x.split()[1:3]) for x in more if x.startswith('put ')}  # instead of the first byte, LP's way to name only the fields
+            more = [x for x in more if not (x.startswith('out ') and tuple(x.split()[1:3]) in placed)]
+        else:
+            more = [x for x in more if not x.startswith('put ')]
+        if his and (own or args.own):  # they number the blocks of the version they were written for
+            more = [x for x in more if x.startswith(('ret ', 'out ', 'arg ', 'put ')) and '@' not in x]
+        # his C++ says what has 64 bits; the rest comes extended, nothing else can be above it (where the two of them differ: compare)
+        long = set(re.findall(r'^long (arg|ret) (\S+)', text, re.M)) if his else None
+        more += [f'wide arg {n}' for n in re.findall(r'^arg (\d) ', text, re.M) if (i, f'arg {n}') in wide and (long is None or ('arg', n) in long)]
+        more += [f'wide ret {t}' for t in sorted(set(re.findall(r'^site \d+ \S+ (\S+)', text, re.M))) if (t, 'result') in wide and (long is None or ('ret', t) in long)]
+        text = text.replace('\nend\n', '\n' + ''.join(h + '\n' for h in more) + 'end\n') if more else text
+        return text
+
+    return spec_of
+
+
+def run(out, plugins, learn, args, calls=0, fps60='0', own=False, specs=None):
+    """Each plugin in its own GHR; one that dies goes on after the function it died in. The report's text."""
+    if subprocess.run(['pgrep', 'Xvfb'], capture_output=True).returncode:
+        subprocess.Popen(['Xvfb', ':7', '-screen', '0', '1280x720x24'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        time.sleep(2)
+
+    made = feeder(out, args, own)
+
+    def spec_of(i):
+        text = made(i) if specs is None else specs[i]
+        if DESK:  # for a look at one of them
+            with open(f'{out}/{i}{".own" if own else ""}.fed', 'w') as f:
+                f.write(text)
+        return text
 
     def one(k):
         so, ids = plugins[k]
@@ -433,21 +563,64 @@ def run(out, plugins, learn, args, calls=0, fps60='0'):
         return ''.join(pool.map(one, range(len(plugins))))
 
 
+def lent(mine, theirs, more, code):
+    """The memory, arguments and callees of another version of the same function: what is known of them there (hints.txt too) holds for this one"""
+    head = [x for x in mine.split('\n') if x.startswith(('fn ', 'site ', 'unset', 'long ', 'gaps ', 'quiet '))]
+    body = [x for x in theirs.split('\n') if x.startswith(('region ', 'field ', 'const ', 'arg ', 'ret ', 'out '))]
+    # an argument or a result of 8 or 16 bits comes extended: whichever of the two says so
+    narrow = {m[1]: m[2] for m in re.finditer(r'^((?:arg|ret) \S+) ([su](?:8|16)) ', mine, re.M)}
+    body = [re.sub(r'^((?:arg|ret) \S+) i ', lambda m: f'{m[1]} {narrow.get(m[1], "i")} ', x) for x in body]
+    # tables that are const here stay as they are
+    at = lambda text: {m[1]: m[2] for m in re.finditer(r'^region (\d+) \d+ \S+ ([0-9A-F]+)', text, re.M) if m[2] != '0'}
+    fixed = {a for n, a in at(mine).items() if re.search(rf'^const {n} ', mine, re.M)}
+    still = {n for n, a in at(theirs).items() if a in fixed}
+    body = ['const' + x[5:] if x.startswith('field ') and x.split()[1] in still else x for x in body]
+    # initialised data (.data to .rodata) this version never names: the picture of a table it has as constants (code: its translation)
+    gone = {n for n, a in at('\n'.join([theirs, *more])).items() if 0x3BBF80 <= int(a, 16) < 0x460BA0 and a not in at(mine).values() and f'0x{a}u' not in code}
+    body, more = ([x for x in l if not (x.startswith(('field ', 'const ')) and x.split()[1] in gone)] for l in (body, more))
+    # what a call fills is as big as the local is here; arguments and callees the other one doesn't know
+    key = re.compile(r'^(?:out \S+ \S+|arg \S+|ret \S+)')
+    have = {m[0] for x in body if (m := key.match(x))}
+    fills = {m[0]: x for x in mine.split('\n') if x.startswith('out ') and (m := key.match(x))}
+    body = [fills.get(m[0], x) if (m := key.match(x)) else x for x in body]
+    body += [re.sub(r' @.*', ' 0..FFFFFFFF', x) for x in mine.split('\n') if (m := key.match(x)) and m[0] not in have]
+    return '\n'.join(head[:1] + body + head[1:] + ['end']) + '\n', more
+
+
+def given(args):
+    """build/decomp/given: what the fuzzer feeds each function LP or we have C for, lent to no-thanks-bro's version of it"""
+    global SOURCE
+    SOURCE = 'LP'
+    log = translate(f'{WORK}/given', False, os.path.join(HERE, 'learned.txt'), sorted(sources()))
+    print(sum(ok for ok, _ in log.values()), 'of', len(log))
+
+
 def results(text):
     """address: (what the fuzzer said, its lines)"""
     return {m[1]: (m[3], m[4]) for m in re.finditer(r'^R ([0-9A-F]{6}) (\S+) (.*)$((?:\n  .*)*)', text, re.M)}
 
 
-def both(first, text):
-    """The second run's report: what isn't reached is what neither run reached"""
+def both(first, text, kept=False):
+    """The second run's report: what isn't reached is what neither run reached. kept: what the first one learned stays, and the second's is added"""
     out = []
+    if kept:
+        solved = {i for i, said in first.items() if ' cycles not explained ' not in said[1]}  # else the second's way
+        learnt = {i: [x for x in said[1].split('\n') if x.startswith('  L ') and (i in solved or x.split()[2] in ('ra', 'slot'))] for i, said in first.items()}
+        key = lambda x: tuple(x.split()[:4])
+        have = {i: {key(x) for x in l} for i, l in learnt.items()}
+        text = '\n'.join(x for x in text.split('\n') if not x.startswith('  L ') or key(x) not in have.get(x.split()[1].zfill(6), ()))
+        text = re.sub(r'^R ([0-9A-F]{6}) .*$', lambda m: '\n'.join([m[0]] + learnt.get(m[1], [])), text, flags=re.M)
     for line in text.split('\n'):
         if m := re.match(r'^R ([0-9A-F]{6}) ', line):
-            before = first[m[1]][1]
-        elif m := re.match(r'^  ([UCV]) (.*)$', line):
+            before, at = first[m[1]][1], m[1]
+            if (x := re.search(r' calls (\d+) ', first[at][0])) and (y := re.search(r' calls (\d+) ', line)) and int(x[1]) > int(y[1]):  # (his own memory: a list of his can go round for ever)
+                line = line.replace(y[0], x[0], 1)
+        elif m := re.match(r'^  ([UCVS]) (.*)$', line):
             old = re.search(rf'^  {m[1]} (.*)$', before, re.M)
             ways = [{k[:-1] + w for k in x.split() for w in ('+-' if k[-1] == '?' else k[-1])} if m[1] == 'U' else set(x.split()) for x in (m[2], old[1] if old else '')]
-            left = sorted(ways[0] & ways[1], key=lambda k: (int(k.rstrip('+-')), k))
+            left = sorted(ways[0] & ways[1], key=lambda k: (int(k.rstrip('+-'), 16 if m[1] == 'S' else 10), k))
+            if m[1] == 'S':  # the original's calls: what either run came to counts
+                out = [re.sub(r' sites \d+/(\d+)', lambda x: f' sites {int(x[1]) - len(left)}/{x[1]}', x) if x.startswith(f'R {at}') else x for x in out]
             if not left:
                 continue
             line = f'  {m[1]} ' + ' '.join(left)
@@ -465,7 +638,8 @@ def unreached(where, i, lines):
         for k in m[1].split():
             at = next(n for n, x in enumerate(code) if x.strip() == f'c.seen({k});')
             deep = len(code[at]) - len(code[at].lstrip())
-            top = next(x for x in reversed(code[:at]) if 'switch (c.sw(' in x and len(x) - len(x.lstrip()) < deep)
+            top = next(x for x in reversed(code[:at]) if x.lstrip().startswith('switch (') and len(x) - len(x.lstrip()) < deep)
+            top = re.sub(r'^( *switch \()c\.gap\(\d+, (.*), \{[^}]*\}\)\)$', r'\1\2)', top)
             out.append(('=', (code[at - 1].strip(' :;') + ' of ' + re.sub(r'^switch \(c\.sw\(\d+, (.*)\)\)$', r'\1', top.strip())).replace(' | ', '|')))
     if m := re.search(r'^  V(.*)$', lines, re.M):
         for k in m[1].split():
@@ -485,12 +659,43 @@ def unreached(where, i, lines):
 
 
 def impossible():
-    """ways.txt: <address> <+, -, = or c> <condition, label or call> | <why it can't>: read by someone, and true of every call the game can make"""
-    out = collections.defaultdict(set)
+    """ways.txt: <address> [ntb] <+, -, = or c> <condition, label or call> | <why it can't>: read by someone, and true of every call the game can make.
+    ntb: in no-thanks-bro's version"""
+    where, out = sources(), collections.defaultdict(set)
     for x in read_lines('ways.txt'):
         a, way, rest = x.split(' ', 2)
+        if (way == 'ntb') != where.get(a, '').startswith('ntb/'):
+            continue
+        if way == 'ntb':
+            way, rest = rest.split(' ', 1)
         out[a].add((way, rest.split(' | ')[0]))
     return out
+
+
+def ways_of(job):
+    """One function for prove_ways: those of its unreached ways that are impossible, as unreached() names them"""
+    where, i, lines = job
+    import ways
+
+    text = open(f'{where}/{i}.inc').read()
+    wanted = []
+    if m := re.search(r'^  C(.*)$', lines, re.M):
+        wanted += [('C', int(k)) for k in m[1].split()]
+    if m := re.search(r'^  V(.*)$', lines, re.M):
+        wanted += [('V', int(k)) for k in m[1].split()]
+    if m := re.search(r'^  U(.*)$', lines, re.M):
+        wanted += [('U', int(k[:-1]), k[-1]) for k in m[1].split() if re.search(rf'c\.(?:br|sw)\({k[:-1]}, ', text)]
+    names = unreached(where, i, lines)  # the same order
+    if len(names) != len(wanted):
+        return i, set()
+    both_ = {(w[0], w[1], x) for w in wanted if w[0] == 'U' and w[2] == '?' for x in '+-'}  # never came there: neither way
+    done, _ = ways.impossible(text, {w for w in wanted if w[-1] != '?'} | both_)
+    return i, {n for w, n in zip(wanted, names) if w in done or (w[-1] == '?' and all((w[0], w[1], x) in done for x in '+-'))}
+
+
+def prove_ways(where, lines, jobs):
+    with ProcessPoolExecutor(jobs) as pool:
+        return {i: l for i, l in pool.map(ways_of, [(where, i, said) for i, said in lines.items()], chunksize=4) if l}
 
 
 def covered(said):
@@ -515,8 +720,9 @@ def text_hash(text):
     return hashlib.sha1(text.encode()).hexdigest()[:12]
 
 
-LEARNED = "# What C can't say about the originals, found out by the fuzzer (decomp.py prove): <address> loop <n> <form> | jump <n> | block <n> | ra <call> <address> |\n# slot <ours> <the original's> | knob <name>\n"
-PROVEN = '# Proven by the fuzzer (decomp.py prove): address, the hash of its translation, calls compared.\n'
+LEARNED = "# What C can't say about the originals, found out by the fuzzer (decomp.py prove): <address> loop <n> <form> | jump <n> | block <n> | turn <condition> <+|-> | ra <call> <address> |\n# slot <ours> <the original's> | knob <name>\n"
+WAYS = '# Branches no call can take one way: <address> [ntb: in his version] <+ never true, - never false, ? never came there> <condition as decomp.py ways prints it> | <why>\n'
+PROVEN = "# Proven by the fuzzer (decomp.py prove): address, the hash of its translation, calls compared, whose C it is (LP, ntb: no-thanks-bro's decomp, ours).\n"
 
 
 def prove(args):
@@ -559,6 +765,15 @@ def prove(args):
     text2 = run(f'{out}/learn', [x for x in more if x[1]], True, args, args.learn_calls * 8)
     second = results(text2)
     text = ''.join(m[0] + '\n' for m in re.finditer(r'^R ([0-9A-F]{6}) .*$(?:\n  .*)*', text, re.M) if m[1] not in second) + both(first, text2)
+    where = sources()
+    his = {i for i in ids if where.get(i, '').startswith('ntb/')}
+    if his and not args.own:  # what the other version's memory doesn't reach, his own may
+        first = results(text)
+        short = {i for i, said in first.items() if said[0].startswith('same') and not covered(said) and i in his and os.path.exists(f'{WORK}/given/{i}.spec')}
+        text3 = run(f'{out}/learn', [(so, x) for so, t in plugins if (x := [i for i in t if i in short])], True, args, args.learn_calls * 2, own=True)
+        good = {i for i, said in results(text3).items() if said[0].startswith('same')}
+        text3 = ''.join(m[0] + '\n' for m in re.finditer(r'^R ([0-9A-F]{6}) .*$(?:\n  .*)*', text3, re.M) if m[1] in good)
+        text = ''.join(m[0] + '\n' for m in re.finditer(r'^R ([0-9A-F]{6}) .*$(?:\n  .*)*', text, re.M) if m[1] not in good) + both(first, text3, True)
     with open(f'{base}/learn.txt', 'w') as f:
         f.write(text)
     found = [line[4:] for line in text.split('\n') if line.startswith('  L ')]
@@ -576,8 +791,8 @@ def prove(args):
     more = [(so, [i for i in t if i in doubt]) for so, t in plugins]
     said.update(results(run(f'{out}/final', [x for x in more if x[1]], False, args, args.learn_calls * 8)))
     tick(f'checked, {len(doubt)} of them twice')
-    where = sources()  # our own C may read the frame rate: at 60 too
-    ours = [(so, [i for i in t if '/' in where[i] and not where[i].startswith('src/')]) for so, t in plugins]
+    # our own C may read the frame rate: at 60 too
+    ours = [(so, [i for i in t if '/' in where[i] and not where[i].startswith(('src/', 'ntb/'))]) for so, t in plugins]
     if any(t for _, t in ours):
         said60 = results(run(f'{out}/final', [x for x in ours if x[1]], False, args, fps60='1'))
         for i in (i for _, t in ours for i in t):
@@ -589,7 +804,21 @@ def prove(args):
 
     def reasoned(i):
         m = re.search(r'calls (\d+) unended \d+ sites (\d+)/(\d+)', first.get(i, ('', ''))[0])
-        return bool(m) and int(m[1]) >= 100 and m[2] == m[3] and all(x in known_ways[i] or ('?', x[1]) in known_ways[i] for x in unreached(f'{out}/learn', i, first[i][1]))
+        if not m or int(m[1]) < 100:
+            return False
+        left = unreached(f'{out}/learn', i, first[i][1])
+        never = sum(x[0] == 'c' for x in left)  # as many calls of the original have to be left as ours that can't be come to
+        return int(m[3]) - int(m[2]) in (0, never) and all(x in known_ways[i] or ('?', x[1]) in known_ways[i] for x in left)
+
+    # what no call went, proved impossible (ways.py)
+    open_ = [i for i in ids if i in his and said.get(i, ('',))[0].startswith('same') and i in first and not covered(first[i]) and not reasoned(i)]
+    if open_:
+        found = prove_ways(f'{out}/learn', {i: first[i][1] for i in open_}, args.jobs)
+        for i, ways_ in found.items():
+            known_ways[i] |= ways_
+        mine_ = [x for p in ([DESK] if DESK else [HERE]) if os.path.exists(f'{p}/ways.txt') for x in open(f'{p}/ways.txt').read().split('\n') if x and x[0] != '#']
+        write_lines('ways.txt', WAYS, mine_ + [f'{i} ntb {w} {t} | proved (ways.py)' for i, l in found.items() for w, t in l])
+        tick(f'ways: {len(open_)} with some left, all impossible in {sum(reasoned(i) for i in open_)}')
 
     status, proven = {}, {x.split()[0]: x for x in read_lines('proven.txt') if x.split()[0] not in ids}
     for i in ids:
@@ -608,7 +837,7 @@ def prove(args):
         else:
             status[i] = 'proven'
             n = re.search(r'calls (\d+)', said[i][0])[1]
-            proven[i] = f'{i} {text_hash(open(f"{out}/final/{i}.inc").read())} {n}'
+            proven[i] = f'{i} {text_hash(open(f"{out}/final/{i}.inc").read())} {n} {whose(where[i])}'
     write_lines('proven.txt', PROVEN, proven.values())
     keep = dict(line.rstrip('\n').split(' ', 1) for line in open(f'{base}/status.txt')) if os.path.exists(f'{base}/status.txt') else {}
     keep.update(status)
@@ -708,13 +937,53 @@ def take(args):
         print(desk, 'by hand:', *(x for x in ('km_more.h', 'ours/km_more_c.h', 'src') if os.path.exists(f'{desk}/{x}')))
 
 
+def compare(args):
+    """LP's (or our) version and no-thanks-bro's, of every function both have: what each says of the widths of arguments, results and fields, and where that
+    differs both once more through the fuzzer, with the wider of the two. Needs `given`, and his version proven in a desk:
+    DECOMP_DESK=<desk> SOURCE=ntb decomp.py prove all. Writes <desk>/compare.txt"""
+    import compare as texts
+
+    LP, ntb_ = f'{WORK}/given', f'{DESK}/prove/final'
+    ids = sorted(x[:-4] for x in os.listdir(ntb_) if x.endswith('.inc') and os.path.exists(f'{LP}/{x}') and (not args.list or x[:-4] in args.list))
+    found = {i: d for i in ids if (d := texts.differences(*(texts.signature(open(f'{w}/{i}.inc').read()) for w in (LP, ntb_))))}
+    feeds, specs = {'LP': feeder(LP, args), 'ntb': feeder(ntb_, args)}, {'LP': {}, 'ntb': {}}
+    for i, d in found.items():
+        wider = {('arg ' if kind[0] == 'a' else 'ret ') + where: '64' in f'{a}{b}' for kind, where, a, b in d if kind in ('argument width', 'callee width', 'argument sign', 'callee sign')}
+        for name, feed in feeds.items() if wider else ():  # each on what it was proven with, but the wide ones drawn wide
+            lines = [re.sub(r'^(\S+ \S+) (?:[su]\d+|i) ', r'\1 i ', x) if ' '.join(x.split()[:2]) in wider else x for x in feed(i).split('\n') if x not in ('', 'end')]
+            specs[name][i] = '\n'.join(lines + [f'wide {k}' for k, w in wider.items() if w]) + '\nend\n'
+    said = {}
+    for name, where in (('LP', LP), ('ntb', ntb_)):
+        out = f'{DESK}/compare/{name}'
+        shutil.rmtree(out, ignore_errors=True)
+        os.makedirs(out)
+        for i in specs[name]:
+            shutil.copy(f'{where}/{i}.inc', out)
+        plugins, broken = build(out, sorted(specs[name]), False, args.per, args.jobs)
+        said[name] = {i: w.split(' calls')[0] + (': ' + m[1] if (m := re.search(r'D call \d+: (.*)', x)) else '') for i, (w, x) in results(run(out, plugins, False, args, specs=specs[name])).items()}
+        said[name].update({i: 'does not compile' for i in broken})
+    kinds = collections.Counter((k, str(a), str(b)) for d in found.values() for k, _, a, b in d)
+    with open(f'{DESK}/compare.txt', 'w') as f:
+        for i, d in found.items():
+            f.write(f'{i} ' + '; '.join(f'{k} {w}: {a} / {b}' for k, w, a, b in d) + '\n')
+            if i in specs['LP']:
+                f.write(f'   with the wider: LP {said["LP"].get(i)} | ntb {said["ntb"].get(i)}\n')
+    for (k, a, b), n in kinds.most_common():
+        print(f'{n:5d} {k}: {a} / {b}')
+    for a in ('same', 'differs'):
+        for b in ('same', 'differs'):
+            print(f'{sum(said["LP"].get(i, "").startswith(a) and said["ntb"].get(i, "").startswith(b) for i in specs["LP"]):5d} with the wider: LP {a}, ntb {b}')
+
+
 def tries(args):
     """tries.txt: the functions a plain prove doesn't cover, each with its own options (after prove all; or only those named)"""
     named = {x.upper().zfill(6) for x in args.list}
-    for line in read_lines('tries.txt'):
-        i, *how = line.split()
-        if named and i not in named:
+    where, lines = sources(), [line.split() for line in read_lines('tries.txt')]
+    own = {i for i, *how in lines if 'ntb' in how}  # no-thanks-bro's version needs something else
+    for i, *how in lines:
+        if (named and i not in named) or ('ntb' in how) != (i in own and where.get(i, '').startswith('ntb/')):
             continue
+        how = [x for x in how if x != 'ntb']
         env = {k: v for k, v in (x.split('=', 1) for x in how if '=' in x)}
         if 'CASE' in env:
             env['CASE'] = os.path.join(CASES, '..', 'set', env['CASE'])
@@ -767,11 +1036,13 @@ def pack(args):
     for f in os.listdir(OUT):
         if re.match(r'code_\w\w\.cpp$', f) and f[5:7] not in parts:
             os.remove(f'{OUT}/{f}')
-    pin = open(os.path.join(HERE, 'PIN')).read().split()[0]
     for p, ids in parts.items():
+        his = any(where[i].startswith('ntb/') for i in ids)
         text = [
-            f"// Written by tools/decomp (decomp.h): the decomp's C at 0x{p}0000 to 0x{p}FFFF, at {pin[:10]}. Not edited by hand.\n",
-            '// god-hand-decomp, its authors\' work, MIT: LICENSE beside this file.\n#include "kamite/decomp/code.h"\n#include "kamite/decomp/functions.h"\n\n',
+            f"// Written by tools/decomp (decomp.h): the decomp's C at 0x{p}0000 to 0x{p}FFFF, at {pins()['LP'][:10]}. Not edited by hand.\n",
+            '// god-hand-decomp, its authors\' work, MIT: LICENSE beside this file.\n'
+            + (f"// What stands under a file ntb/src/...: no-thanks-bro's decomp, at {pins()['ntb'][:10]} (NOTICE beside this file).\n" if his else '')
+            + '#include "kamite/decomp/code.h"\n#include "kamite/decomp/functions.h"\n\n',
             'namespace kamite::decomp\n{\nnamespace\n{\n',
         ]
         rows, last = [], None
@@ -881,17 +1152,18 @@ def show(args):
 
 def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument('what', choices=['prepare', 'take', 'prove', 'tries', 'park', 'pack', 'again', 'unset', 'show', 'ways', 'left', 'stale', 'trace', 'check'])
+    p.add_argument('what', choices=['prepare', 'given', 'sources', 'compare', 'take', 'prove', 'tries', 'park', 'pack', 'again', 'unset', 'show', 'ways', 'left', 'stale', 'trace', 'check'])
     p.add_argument('list', nargs='*')
     p.add_argument('--decomp', default=os.environ.get('DECOMP', os.path.join(ROOT, '..', 'god-hand-decomp')))
     p.add_argument('--calls', type=int, default=1000)
     p.add_argument('--learn-calls', type=int, default=400)
     p.add_argument('--fps60', default='0', help='trace: at 60')
+    p.add_argument('--own', action='store_true', help="SOURCE=ntb: the memory as his own C++ shows it, not the other version's")
     p.add_argument('--seed', type=int, default=1)
     p.add_argument('--per', type=int, default=100, help='functions a plugin')
     p.add_argument('--jobs', type=int, default=os.cpu_count())
     args = p.parse_args()
-    globals()[args.what](args)
+    {'sources': source_counts}.get(args.what, globals().get(args.what))(args)
 
 
 if __name__ == '__main__':

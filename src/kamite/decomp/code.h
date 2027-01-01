@@ -26,12 +26,15 @@ namespace kamite::decomp
     extern uint8_t g_callBytes[8];
     extern bool g_noResult;
 #endif
+#ifdef KM_DECOMP_FUZZED
+    void unsetForTests(uint32_t at, uint32_t bytes); // decomp_fuzz.cpp
+#endif
 #ifdef KM_DECOMP_LEARN
     // A learning build (decomp_fuzz.cpp): which way each branch went, how often each loop came round.
     struct Learn
     {
         uint32_t yes[1024], no[1024];
-        uint32_t passes[256], first[256], ends[256], firstEnd[256], incs[256], firstInc[256], mids[1536], firstMid[1536], jumps[1024], blocks[1024];
+        uint32_t passes[256], first[256], ends[256], firstEnd[256], incs[256], firstInc[256], mids[1536], firstMid[1536], jumps[1024], blocks[1024], thens[1024], elses[1024], gaps[1024];
         uint64_t cases[1024];
         uint32_t seen[4096]; // the switches' labels
     };
@@ -274,6 +277,8 @@ namespace kamite::decomp
             __m128 v;
             if (Ps2IsSpecialAddress(a)) [[unlikely]]
             {
+                if (own != nullptr && a >= kOwn && a < kOwn + 0x1000u)
+                    return std::memcpy(&v, own + (a - kOwn), 16), v;
                 if constexpr (kReal)
                     return settled(), _mm_castsi128_ps(env.runtime->Load128(env.ram, ctx, a));
                 return _mm_setzero_ps();
@@ -286,11 +291,20 @@ namespace kamite::decomp
             a &= ~15u;
             if (Ps2IsSpecialAddress(a)) [[unlikely]]
             {
+                if (own != nullptr && a >= kOwn && a < kOwn + 0x1000u)
+                    return static_cast<void>(std::memcpy(own + (a - kOwn), &v, 16));
                 if constexpr (kReal)
                     settled(), env.runtime->Store128(env.ram, ctx, a, _mm_castps_si128(v));
                 return;
             }
             std::memcpy(env.at(a & PS2_RAM_MASK, 16u), &v, 16);
+        }
+        void copyArray(uint32_t to, uint32_t from, uint32_t bytes, uint32_t rounds) // an array's assignment in C++: a loop over its elements
+        {
+            for (uint32_t i = 0; i < bytes; i += 32u)
+                copy(to + i, from + i, std::min(32u, bytes - i));
+            for (uint32_t i = 0; i < rounds; ++i)
+                loop();
         }
         void copy(uint32_t to, uint32_t from, uint32_t bytes) const // a struct's assignment: gcc's block move, 32 bytes read, then written; over 64 a loop of them
         {
@@ -354,6 +368,39 @@ namespace kamite::decomp
         uint64_t v0() const { return ee::u64(ctx, ee::v0); }
         float f0() const { return ctx->f[0]; }
         void loop() { env.checkpoint(32u); } // a backward branch taken
+#ifdef KM_DECOMP_FUZZED
+        static void unset(uint32_t at, uint32_t bytes) { unsetForTests(at, bytes); }
+#else
+        static void unset(uint32_t, uint32_t) {} // an object of C++ begins: nothing is in it yet
+#endif
+        // a switch's value among its cases (in order): 2 k + 1 the k-th itself, 2 k between it and the one before
+        template <class T>
+        static int gapOf(T v, std::initializer_list<int64_t> cases)
+        {
+            int k = 0;
+            for (const int64_t x : cases)
+            {
+                if (static_cast<int64_t>(v) <= x)
+                    return 2 * k + (static_cast<int64_t>(v) == x);
+                ++k;
+            }
+            return 2 * k;
+        }
+        template <class T>
+        T gap(T v, std::initializer_list<int64_t> cases, std::initializer_list<int> back) // ... and those it leaves by a jump backward for
+        {
+            const int n = gapOf(v, cases);
+            for (const int x : back)
+                if (x == n)
+                    loop();
+            return v;
+        }
+        bool turn(bool c, bool which) // a condition whose branch goes backward when it is that
+        {
+            if (c == which)
+                loop();
+            return c;
+        }
 
         // ---- VU0's registers as the caller left them / as the original leaves them ----
         __m128 vf(int i) const { return ctx->vu0_vf[i]; }
@@ -365,12 +412,19 @@ namespace kamite::decomp
         static bool br(int i, bool c)
         {
             (c ? g_learn.yes : g_learn.no)[i & 1023]++;
+            (c ? g_learn.thens : g_learn.elses)[i & 1023]++; // in this call
             return c;
         }
         template <class T>
         static T sw(int i, T v)
         {
             g_learn.cases[i & 1023] |= uint64_t{1} << (static_cast<uint32_t>(v) & 63u);
+            return v;
+        }
+        template <class T>
+        static T gap(int first, T v, std::initializer_list<int64_t> cases)
+        {
+            ++g_learn.gaps[(first + gapOf(v, cases)) & 1023];
             return v;
         }
         static void seen(int i) { ++g_learn.seen[i & 4095]; }
@@ -429,7 +483,7 @@ namespace kamite::decomp
         }
         uint64_t special(uint32_t a, uint32_t bytes) const
         {
-            if (a >= kOwn && a < kOwn + 0x1000u)
+            if (own != nullptr && a >= kOwn && a < kOwn + 0x1000u)
             {
                 uint64_t v = 0;
                 std::memcpy(&v, own + (a - kOwn), bytes);
@@ -443,7 +497,7 @@ namespace kamite::decomp
         }
         void setSpecial(uint32_t a, uint64_t v, uint32_t bytes) const
         {
-            if (a >= kOwn && a < kOwn + 0x1000u)
+            if (own != nullptr && a >= kOwn && a < kOwn + 0x1000u)
             {
                 std::memcpy(own + (a - kOwn), &v, bytes);
                 return;

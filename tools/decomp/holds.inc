@@ -7,18 +7,18 @@
             int64_t lo = 0, hi = 0;
             bool one() const { return has && lo == hi; }
         };
-        struct Place
-        {
-            string base; // "": not known. "&x": the variable's own address; else what the pointer's value is
-            int64_t at = 0;
-            std::set<const VarDecl *> of; // what it was made from
-            bool memory = false;          // read from memory: until the next store or call
-        };
         struct Holds
         {
             std::map<const VarDecl *, Known> number;
             std::map<const VarDecl *, Place> place;
             std::vector<Place> some; // these were tested: not null
+            struct Cell // memory just written with a number
+            {
+                Place at;
+                uint32_t bytes;
+                Known number;
+            };
+            std::vector<Cell> cells; // (his C++)
         };
         Holds always, now; // of an inline function's parameters that nothing changes; of the rest, here
         std::vector<Holds> switches;
@@ -50,7 +50,7 @@
             if (e->isValueDependent() || !t->isIntegralOrEnumerationType())
                 return {};
             Expr::EvalResult r;
-            if (e->EvaluateAsRValue(r, ctx) && r.Val.isInt() && !r.HasSideEffects)
+            if (evaluates(e, r, ctx) && r.Val.isInt() && !r.HasSideEffects)
                 return range(ival(r.Val.getInt()), ival(r.Val.getInt()));
             if (const auto *m = dyn_cast<MaterializeTemporaryExpr>(e))
                 return known(m->getSubExpr(), sure);
@@ -71,6 +71,11 @@
                 if (c->getCastKind() == CK_LValueToRValue)
                 {
                     const Known k = variable(x);
+                    if (!k.has && g_cxx && !now.cells.empty())
+                        if (const Place p = lies(x); !p.base.empty())
+                            for (const Holds::Cell &q : now.cells)
+                                if (same(q.at, p) && q.bytes == sizeOf(t))
+                                    return q.number;
                     return k.has ? k : ofType(t);
                 }
                 if (c->getCastKind() == CK_NoOp)
@@ -148,7 +153,11 @@
         // Where a pointer (or an integer used as one) leads.
         Place leads(const Expr *e)
         {
-            e = e->IgnoreParens();
+            e = g_cxx ? bare(e) : e->IgnoreParens();
+            if (isa<CXXThisExpr>(e))
+                return selves.empty() ? Place{} : selves.back().place;
+            if (const auto *c = dyn_cast<CastExpr>(e); c && (upward(c) || c->getCastKind() == CK_BaseToDerived))
+                return moved(leads(c->getSubExpr()), upward(c) ? baseOffset(c, true) : -baseOffset(c, false));
             if (const auto *c = dyn_cast<CastExpr>(e))
                 switch (c->getCastKind())
                 {
@@ -207,7 +216,9 @@
         // An lvalue's address.
         Place lies(const Expr *e)
         {
-            e = e->IgnoreParens();
+            e = g_cxx ? bare(e) : e->IgnoreParens();
+            if (const auto *c = dyn_cast<CastExpr>(e); c && (upward(c) || c->getCastKind() == CK_BaseToDerived))
+                return moved(lies(c->getSubExpr()), upward(c) ? baseOffset(c, true) : -baseOffset(c, false));
             if (const auto *d = dyn_cast<DeclRefExpr>(e))
             {
                 const auto *v = dyn_cast<VarDecl>(d->getDecl());
@@ -415,6 +426,8 @@
         void forget(const Stmt *s)
         {
             const bool wrote = stores(s);
+            if (wrote)
+                now.cells.clear();
             const auto stale = [&](const Place &p) {
                 return (p.memory && wrote) || std::any_of(p.of.begin(), p.of.end(), [&](const VarDecl *v) { return changed(s, v); });
             };

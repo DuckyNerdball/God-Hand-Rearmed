@@ -1,5 +1,5 @@
 # Functions a plain `prove` doesn't cover (it says "same, not covered" then): what they need, for `decomp.py tries`. <address> <options, CASE=<a case in the
-# play folder's set/> and KAMITE_ settings>
+# play folder's set/> and KAMITE_ settings>. ntb: for no-thanks-bro's version of it.
 107360 --seed 4 --learn-calls 3000
 109928 --learn-calls 3000
 10B2E8 --seed 7 --learn-calls 3000
@@ -31,3 +31,9 @@
 305908 --seed 7
 306F88 --seed 7
 30FE68 --learn-calls 3000 CASE=options_off.case KAMITE_LIFT_CHAIRS=0
+1E0CA8 ntb --seed 4 --learn-calls 3000
+290A08 ntb --seed 2 --learn-calls 2000
+123938 ntb --seed 1 --learn-calls 2000
+29E8E0 ntb --seed 7
+2E4E70 ntb --seed 7
+30B090 ntb --seed 7

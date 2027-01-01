@@ -3872,3 +3872,7 @@
 3BB178 loop 0 0
 3BB468 loop 0 0
 3BBEC0 loop 0 1
+125F38 knob ntb.dispatch3
+2C70A8 knob ntb.dispatch1
+307388 knob ntb.calls
+3077E8 knob ntb.calls

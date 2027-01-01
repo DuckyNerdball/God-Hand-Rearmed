@@ -6,7 +6,7 @@
         struct Fact
         {
             uint32_t size = 4;
-            bool flt = false, fun = false, sign = false, fields_set = false, nullable = false;
+            bool flt = false, fun = false, sign = false, fields_set = false, nullable = false, small = false; // small: only what is in ints
             int64_t limit = 0, step = 1; // an index into an array of that many; a byte offset in steps of 16
             std::set<std::pair<int, int64_t>> tied; // a pointer compared with another: into the same array, 0 to 8 elements (of that size) in; size 0: its start
             std::set<Point> to; // a pointer: where to
@@ -19,14 +19,17 @@
             uint32_t at = 0; // a global's address
             bool local = false, fixed = false;
             const VarDecl *var = nullptr;
+            QualType type; // a local's
             int depth = 0;
             std::map<std::pair<int64_t, int>, Fact> fields; // (offset, stride)
+            int64_t least = 0; // bytes
         };
         struct CallFact
         {
             QualType type;
             Fact result;
             std::map<int, std::pair<uint32_t, bool>> outs; // argument: bytes, floats
+            std::set<int> reads;                           // ... those the callee has as const (C++): it only looks at them
         };
         static constexpr int64_t kMost = 0x20000; // a region's bytes
         ASTContext &ctx;
@@ -37,6 +40,63 @@
         std::map<const VarDecl *, std::vector<const Expr *>> assigned;
         std::map<const VarDecl *, std::set<int>> steps; // a pointer that walks: by so many bytes
         std::map<const VarDecl *, int> paramOf;
+        // his C++: whose `this` each is, and what objects every inline method is called on; the first arguments that no parameter stands for
+        std::map<const Expr *, const CXXMethodDecl *> thisOf;
+        std::map<const CXXMethodDecl *, std::vector<const Expr *>> objects;
+        std::map<const CXXMethodDecl *, std::set<Point>> places; // a constructor's or destructor's
+        static constexpr int kThis = -1, kValue = -2, kHow = -3;
+        static const Expr *bare(const Expr *e) { return g_cxx ? Translator::bare(e) : e->IgnoreParens(); }
+        bool calleeAt(const FunctionDecl *f, uint32_t &a) const { return g_cxx ? cxxAddress(oldName(ctx, f), a) : addressOf(f->getNameAsString(), a); }
+        int temporary(const Expr *e)
+        {
+            char t[40];
+            std::snprintf(t, sizeof(t), "local %p", static_cast<const void *>(e));
+            const int r = region(t, 0);
+            regions[static_cast<size_t>(r)].local = true;
+            regions[static_cast<size_t>(r)].type = e->getType().getCanonicalType();
+            return r;
+        }
+        // The arguments of a call as its parameters take them: an operator's object, which is no argument of the function, left out.
+        static std::vector<const Expr *> argumentsOf(const CallExpr *c, const Expr *&object)
+        {
+            std::vector<const Expr *> a(c->arg_begin(), c->arg_end());
+            object = nullptr;
+            if (const auto *m = dyn_cast<CXXMemberCallExpr>(c))
+                object = m->getImplicitObjectArgument();
+            else if (isa<CXXOperatorCallExpr>(c) && isa_and_nonnull<CXXMethodDecl>(c->getDirectCallee()) && !a.empty())
+            {
+                object = a[0];
+                a.erase(a.begin());
+            }
+            return a;
+        }
+        const FunctionDecl *bodyOf(const FunctionDecl *f) const // the body gcc puts in place of the call
+        {
+            const FunctionDecl *body = nullptr;
+            uint32_t a = 0;
+            if (!f || !f->hasBody(body) || !(g_cxx ? body->isInlined() : body->isInlineSpecified()))
+                return nullptr;
+            if (!g_cxx && calleeAt(f, a))
+                for (const Jump &j : facts.jumps)
+                    if (j.target == a)
+                        return nullptr;
+            return body; // (his: in place somewhere, called elsewhere; looked into for both)
+        }
+        std::set<Point> ofObject(const Expr *e) { return bare(e)->getType()->isPointerType() ? points(e) : where(e); }
+        std::set<Point> ofThis(const Expr *e)
+        {
+            const auto it = thisOf.find(e);
+            if (it == thisOf.end())
+                return {};
+            const CXXMethodDecl *m = it->second;
+            if (m == fn)
+                return {{region("record " + m->getParent()->getNameAsString(), 0), 0, 0}};
+            std::set<Point> s = places[m];
+            for (const Expr *x : objects[m])
+                for (const Point &p : ofObject(x))
+                    s.insert(p);
+            return s;
+        }
         std::map<const VarDecl *, std::set<Point>> known;
         std::set<const VarDecl *> busy;
         std::map<int, Fact> args;
@@ -103,7 +163,7 @@
             if (deep > 60)
                 return {};
             ++deep;
-            const std::set<Point> r = whereIn(e);
+            const std::set<Point> r = whereIn(bare(e));
             --deep;
             return r;
         }
@@ -115,6 +175,8 @@
                 const auto *v = dyn_cast<VarDecl>(d->getDecl());
                 if (!v)
                     return {};
+                if (const auto p = paramOf.find(v); g_cxx && p != paramOf.end() && (v->getType()->isReferenceType() || Translator::block(v->getType())))
+                    return {{classOf(v->getType()->isReferenceType() ? ctx.getPointerType(v->getType()->getPointeeType()) : ctx.getPointerType(v->getType()), "param " + std::to_string(p->second), 0), 0, 0}};
                 if (v->getType()->isReferenceType())
                 {
                     std::set<Point> s;
@@ -130,10 +192,11 @@
                     const int r = region(t, 0);
                     regions[static_cast<size_t>(r)].local = true;
                     regions[static_cast<size_t>(r)].var = v;
+                    regions[static_cast<size_t>(r)].type = v->getType();
                     return {{r, 0, 0}};
                 }
                 uint32_t a = 0;
-                if (!addressOf(v->getNameAsString(), a))
+                if (!(g_cxx ? !v->isStaticLocal() && cxxAddress(oldName(ctx, v), a) : addressOf(v->getNameAsString(), a)))
                     return {};
                 const int r = region("global " + hex(a), 0, a);
                 QualType t = v->getType();
@@ -144,6 +207,13 @@
             }
             if (const auto *m = dyn_cast<MemberExpr>(e))
             {
+                if (const auto *v = dyn_cast<VarDecl>(m->getMemberDecl()); v && g_cxx)
+                {
+                    uint32_t a = 0;
+                    if (!cxxAddress(oldName(ctx, v), a))
+                        return {};
+                    return {{region("global " + hex(a), 0, a), 0, 0}};
+                }
                 const auto *f = dyn_cast<FieldDecl>(m->getMemberDecl());
                 if (!f)
                     return {};
@@ -159,7 +229,21 @@
                 return where(u->getSubExpr());
             }
             if (const auto *c = dyn_cast<CastExpr>(e))
-                return where(c->getSubExpr());
+                return moveBase(c, where(c->getSubExpr()));
+            if (const auto *m = dyn_cast<MaterializeTemporaryExpr>(e); m && g_cxx)
+            {
+                if (m->getSubExpr()->getType()->isRecordType())
+                    return where(m->getSubExpr());
+                return {{temporary(m), 0, 0}};
+            }
+            if (g_cxx && (isa<CXXConstructExpr>(e) || (isa<CallExpr>(e) && !e->isGLValue())))
+            {
+                if (const auto *k = dyn_cast<CXXConstructExpr>(e); k && k->isElidable() && k->getNumArgs() == 1u)
+                    return where(k->getArg(0));
+                return {{temporary(e), 0, 0}};
+            }
+            if (const auto *c = dyn_cast<CallExpr>(e); c && g_cxx) // a reference
+                return ofCall(c, true);
             if (const auto *c = dyn_cast<ConditionalOperator>(e))
             {
                 std::set<Point> s = where(c->getTrueExpr());
@@ -171,6 +255,45 @@
                 return where(c->getSubExpr());
             return {};
         }
+        std::set<Point> moveBase(const CastExpr *c, std::set<Point> s) // a class's base, or the class round a base
+        {
+            if (!g_cxx || (!Translator::upward(c) && c->getCastKind() != CK_BaseToDerived))
+                return s;
+            const bool up = Translator::upward(c);
+            QualType t = (up ? c->getSubExpr()->getType() : c->getType()).getCanonicalType();
+            if (t->isPointerType() || t->isReferenceType())
+                t = t->getPointeeType();
+            const CXXRecordDecl *d = t->getAsCXXRecordDecl();
+            int64_t n = 0;
+            for (const CXXBaseSpecifier *b : c->path())
+            {
+                const CXXRecordDecl *x = b->getType()->getAsCXXRecordDecl();
+                n += ctx.getASTRecordLayout(d).getBaseClassOffset(x).getQuantity();
+                d = x;
+            }
+            return n ? shift(s, up ? n : -n, 0) : s;
+        }
+        std::set<Point> ofCall(const CallExpr *c, bool lvalue) // what a call gives: a pointer, or a reference
+        {
+            uint32_t a = 0;
+            if (const FunctionDecl *b = inlineOf(c))
+            {
+                std::set<Point> s;
+                for (const Expr *x : returnsOf(b))
+                    for (const Point &p : lvalue || x->isGLValue() ? where(x) : points(x))
+                        s.insert(p);
+                return s;
+            }
+            const QualType t = lvalue ? ctx.getPointerType(c->getType()) : c->getType();
+            if (const FunctionDecl *f = c->getDirectCallee(); f && calleeAt(f, a))
+            {
+                const int r = classOf(t, "result " + hex(a), 1);
+                results[a].type = t.getCanonicalType();
+                results[a].result.to.insert({r, 0, 0});
+                return {{r, 0, 0}};
+            }
+            return {};
+        }
         std::set<Point> moved(const Expr *base, const Expr *index, bool minus)
         {
             QualType t = base->getType().getCanonicalType(), i = index->getType().getCanonicalType();
@@ -180,7 +303,7 @@
             if (t->isPointerType() && !t->getPointeeType()->isVoidType() && !t->getPointeeType()->isFunctionType() && !t->getPointeeType()->isIncompleteType())
                 size = ctx.getTypeSizeInChars(t->getPointeeType()).getQuantity();
             Expr::EvalResult r;
-            if (index->EvaluateAsRValue(r, ctx) && r.Val.isInt())
+            if (evaluates(index, r, ctx) && r.Val.isInt())
                 return shift(points(base), (minus ? -1 : 1) * ival(r.Val.getInt()) * size, 0);
             if (t->isPointerType() || t->isArrayType()) // an index or an offset: small, an offset a multiple of 16
             {
@@ -230,7 +353,7 @@
             if (const auto *b = dyn_cast<BinaryOperator>(e))
             {
                 Expr::EvalResult r;
-                if (b->getRHS()->EvaluateAsRValue(r, ctx) && r.Val.isInt())
+                if (evaluates(b->getRHS(), r, ctx) && r.Val.isInt())
                 {
                     if (b->getOpcode() == BO_Mul)
                         return static_cast<int>(ival(r.Val.getInt()));
@@ -249,7 +372,7 @@
                 --deep;
                 return {};
             }
-            const std::set<Point> r = pointsIn(e->IgnoreParens());
+            const std::set<Point> r = pointsIn(bare(e));
             --deep;
             return r;
         }
@@ -279,7 +402,7 @@
             for (const Point &p : where(lv))
             {
                 Region &r = regions[static_cast<size_t>(p.region)];
-                if (r.local && (r.var->getType()->isRecordType() || r.var->getType()->isArrayType()))
+                if (r.local && (!r.var || r.var->getType()->isRecordType() || r.var->getType()->isArrayType()))
                     continue;
                 if (r.local)
                 {
@@ -297,13 +420,35 @@
         }
         std::set<Point> pointsIn(const Expr *e)
         {
+            if (isa<CXXThisExpr>(e))
+                return ofThis(e);
+            if (const auto *n = dyn_cast<CXXNewExpr>(e))
+            {
+                if (const FunctionDecl *b = bodyOf(n->getOperatorNew()))
+                {
+                    std::set<Point> s;
+                    for (const Expr *x : returnsOf(b))
+                        for (const Point &p : points(x))
+                            s.insert(p);
+                    return s;
+                }
+                uint32_t a = 0;
+                if (!calleeAt(n->getOperatorNew(), a))
+                    return {};
+                const int r = classOf(n->getType(), "result " + hex(a), 1);
+                results[a].type = n->getType().getCanonicalType();
+                results[a].result.to.insert({r, 0, 0});
+                return {{r, 0, 0}};
+            }
+            if (const auto *c = dyn_cast<CastExpr>(e); c && g_cxx && (Translator::upward(c) || c->getCastKind() == CK_BaseToDerived))
+                return moveBase(c, points(c->getSubExpr()));
             if (const auto *c = dyn_cast<CastExpr>(e))
             {
                 if (c->getCastKind() == CK_LValueToRValue)
                 {
-                    const Expr *l = c->getSubExpr()->IgnoreParens();
+                    const Expr *l = bare(c->getSubExpr());
                     if (const auto *d = dyn_cast<DeclRefExpr>(l))
-                        if (const auto *v = dyn_cast<VarDecl>(d->getDecl()); v && v->hasLocalStorage() && !v->getType()->isRecordType())
+                        if (const auto *v = dyn_cast<VarDecl>(d->getDecl()); v && v->hasLocalStorage() && !v->getType()->isRecordType() && !(g_cxx && v->getType()->isReferenceType()))
                             return ofVar(v);
                     return loaded(l, c->getType());
                 }
@@ -339,6 +484,8 @@
                     s.insert(p);
                 return s;
             }
+            if (const auto *c = dyn_cast<CallExpr>(e); c && g_cxx)
+                return ofCall(c, c->isGLValue());
             if (const auto *c = dyn_cast<CallExpr>(e))
             {
                 uint32_t a = 0;
@@ -350,7 +497,7 @@
                             s.insert(p);
                     return s;
                 }
-                if (const FunctionDecl *f = c->getDirectCallee(); f && addressOf(f->getNameAsString(), a))
+                if (const FunctionDecl *f = c->getDirectCallee(); f && calleeAt(f, a))
                 {
                     const int r = classOf(c->getType(), "result " + hex(a), 1);
                     results[a].type = c->getType().getCanonicalType();
@@ -365,9 +512,11 @@
         {
             const FunctionDecl *f = c->getDirectCallee(), *body = nullptr;
             uint32_t a = 0;
+            if (g_cxx)
+                return bodyOf(f);
             if (!f || !f->hasBody(body) || !body->isInlineSpecified())
                 return nullptr;
-            if (addressOf(f->getNameAsString(), a))
+            if (calleeAt(f, a))
                 for (const Jump &j : facts.jumps)
                     if (j.target == a)
                         return nullptr;
@@ -404,12 +553,34 @@
         {
             if (depth > 12)
                 return;
-            e = e->IgnoreParens();
+            e = bare(e);
+            if (const auto *m = dyn_cast<MaterializeTemporaryExpr>(e); m && g_cxx)
+                return origins(m->getSubExpr(), into, seen, depth + 1);
+            if (g_cxx && e->isGLValue() && !isa<CallExpr>(e) && !isa<CastExpr>(e) && !isa<ConditionalOperator>(e))
+            {
+                const auto *d = dyn_cast<DeclRefExpr>(e);
+                const auto *v = d ? dyn_cast<VarDecl>(d->getDecl()) : nullptr;
+                if (v && v->getType()->isReferenceType())
+                {
+                    if (!seen.insert(v).second)
+                        return;
+                    for (const Expr *x : assigned[v])
+                        origins(x, into, seen, depth + 1);
+                }
+                if (!v || !v->hasLocalStorage() || paramOf.count(v))
+                    note(e, e->getType(), &into);
+                return;
+            }
             if (const auto *c = dyn_cast<CastExpr>(e))
             {
+                if (c->getCastKind() == CK_LValueToRValue && g_cxx && (isa<CallExpr>(bare(c->getSubExpr())) || isa<CastExpr>(bare(c->getSubExpr())) || (isa<DeclRefExpr>(bare(c->getSubExpr())) && cast<DeclRefExpr>(bare(c->getSubExpr()))->getDecl()->getType()->isReferenceType())))
+                {
+                    note(c->getSubExpr(), c->getType(), &into);
+                    return origins(c->getSubExpr(), into, seen, depth + 1);
+                }
                 if (c->getCastKind() == CK_LValueToRValue)
                 {
-                    const Expr *l = c->getSubExpr()->IgnoreParens();
+                    const Expr *l = bare(c->getSubExpr());
                     if (const auto *d = dyn_cast<DeclRefExpr>(l))
                         if (const auto *v = dyn_cast<VarDecl>(d->getDecl()); v && v->hasLocalStorage())
                         {
@@ -452,7 +623,7 @@
                         origins(x, into, seen, depth + 1);
                     return;
                 }
-                if (const FunctionDecl *f = c->getDirectCallee(); f && addressOf(f->getNameAsString(), a))
+                if (const FunctionDecl *f = c->getDirectCallee(); f && calleeAt(f, a))
                 {
                     results[a].type = c->getType().getCanonicalType();
                     into.push_back(&results[a].result);
@@ -479,7 +650,7 @@
         void pair(const Expr *x, const Expr *y)
         {
             Expr::EvalResult r;
-            if (x->EvaluateAsRValue(r, ctx) || y->EvaluateAsRValue(r, ctx))
+            if (evaluates(x, r, ctx) || evaluates(y, r, ctx))
                 return;
             for (const Expr *e : {x, y})
                 if (const int64_t by = divided(e); by > 1)
@@ -506,7 +677,7 @@
             x = x->IgnoreParenCasts();
             const auto *b = dyn_cast<BinaryOperator>(x);
             Expr::EvalResult r;
-            if (!b || !b->getRHS()->EvaluateAsRValue(r, ctx) || !r.Val.isInt())
+            if (!b || !evaluates(b->getRHS(), r, ctx) || !r.Val.isInt())
                 return 1;
             const int64_t n = ival(r.Val.getInt());
             return b->getOpcode() == BO_Div && n > 0 && n < 0x10000 ? n : b->getOpcode() == BO_Shr && n > 0 && n < 16 ? int64_t{1} << n : 1;
@@ -516,7 +687,7 @@
             Expr::EvalResult r;
             for (int i = 0; i < 4; ++i) // a constant, or an inline function's parameter that is one
             {
-                if (k->EvaluateAsRValue(r, ctx) && !r.HasSideEffects)
+                if (evaluates(k, r, ctx) && !r.HasSideEffects)
                     break;
                 const auto *d = dyn_cast<DeclRefExpr>(k->IgnoreParenImpCasts());
                 const auto *v = d ? dyn_cast<ParmVarDecl>(d->getDecl()) : nullptr;
@@ -539,7 +710,7 @@
             if (const auto *b = dyn_cast<BinaryOperator>(y))
             {
                 Expr::EvalResult q;
-                if (b->getRHS()->EvaluateAsRValue(q, ctx) && q.Val.isInt())
+                if (evaluates(b->getRHS(), q, ctx) && q.Val.isInt())
                 {
                     if (b->getOpcode() == BO_Sub)
                         add = ival(q.Val.getInt());
@@ -582,7 +753,7 @@
             if (!isa<DeclRefExpr>(l) && isa<DeclRefExpr>(last->IgnoreParenImpCasts()))
                 std::swap(first, last);
             Expr::EvalResult none;
-            if (first->EvaluateAsRValue(none, ctx) || last->EvaluateAsRValue(none, ctx)) // compared with null
+            if (evaluates(first, none, ctx) || evaluates(last, none, ctx)) // compared with null
                 return;
             const QualType t = first->getType()->getPointeeType();
             if (t->isVoidType() || t->isFunctionType() || t->isIncompleteType())
@@ -630,9 +801,9 @@
                 if (b->isEqualityOp())
                 {
                     Expr::EvalResult r;
-                    if (b->getRHS()->EvaluateAsRValue(r, ctx))
+                    if (evaluates(b->getRHS(), r, ctx))
                         return mayBeNull(b->getLHS());
-                    if (b->getLHS()->EvaluateAsRValue(r, ctx))
+                    if (evaluates(b->getLHS(), r, ctx))
                         return mayBeNull(b->getRHS());
                 }
                 if (!b->isAssignmentOp())
@@ -671,7 +842,7 @@
             if (const auto *b = dyn_cast<BinaryOperator>(y); b && (b->getOpcode() == BO_Shr || b->getOpcode() == BO_Shl)) // (x >> 4) & 1
             {
                 Expr::EvalResult r;
-                if (b->getRHS()->EvaluateAsRValue(r, ctx) && r.Val.isInt())
+                if (evaluates(b->getRHS(), r, ctx) && r.Val.isInt())
                 {
                     const int64_t n = ival(r.Val.getInt());
                     if (n >= 0 && n < 64)
@@ -699,6 +870,105 @@
             bool gather;
             Walk(Heap &x, bool g) : h(x), gather(g) {}
             void assign(const VarDecl *v, const Expr *e) { h.assigned[v].push_back(e); }
+            const CXXMethodDecl *in = nullptr; // whose body this is
+            void body(const FunctionDecl *f) // an inline function's, or the function's own
+            {
+                const CXXMethodDecl *const was = in;
+                in = dyn_cast<CXXMethodDecl>(f);
+                if (const auto *k = dyn_cast<CXXConstructorDecl>(f))
+                    for (const CXXCtorInitializer *i : k->inits())
+                        if (i->getInit())
+                        {
+                            TraverseStmt(i->getInit());
+                            if (const auto *x = dyn_cast<CXXConstructExpr>(Translator::bare(i->getInit())))
+                                constructs(x, i->isBaseInitializer() ? h.ctx.getASTRecordLayout(k->getParent()).getBaseClassOffset(i->getBaseClass()->getAsCXXRecordDecl()).getQuantity()
+                                                                     : i->isMemberInitializer() ? static_cast<int64_t>(h.ctx.getFieldOffset(i->getMember()) / 8u) : 0);
+                        }
+                TraverseStmt(f->getBody());
+                in = was;
+            }
+            void constructs(const CXXConstructExpr *x, int64_t at) // a part of the object a constructor makes
+            {
+                const auto *b = dyn_cast_or_null<CXXConstructorDecl>(h.bodyOf(x->getConstructor()));
+                if (!b || !in)
+                    return;
+                std::set<Point> s = in == h.fn ? std::set<Point>{{h.region("record " + in->getParent()->getNameAsString(), 0), 0, 0}} : h.places[in];
+                for (const Point &p : h.shift(s, at, 0))
+                    h.places[b].insert(p);
+            }
+            void calls(const FunctionDecl *f, const std::vector<const Expr *> &args, const Expr *object)
+            {
+                const FunctionDecl *b = h.bodyOf(f);
+                if (!b)
+                    return;
+                if (gather)
+                {
+                    for (unsigned i = 0; i < b->getNumParams() && i < args.size(); ++i)
+                        assign(b->getParamDecl(i), args[i]);
+                    if (const auto *m = dyn_cast<CXXMethodDecl>(b); m && object)
+                        h.objects[m].push_back(object);
+                }
+                if (h.bodies.insert(b).second)
+                    body(b);
+            }
+            bool VisitCXXThisExpr(CXXThisExpr *e)
+            {
+                h.thisOf[e] = in;
+                return true;
+            }
+            bool VisitCXXConstructExpr(CXXConstructExpr *e)
+            {
+                if (!g_cxx)
+                    return true;
+                if (const auto *b = dyn_cast_or_null<CXXConstructorDecl>(h.bodyOf(e->getConstructor())))
+                    h.places[b].insert({h.temporary(e), 0, 0});
+                calls(e->getConstructor(), std::vector<const Expr *>(e->arg_begin(), e->arg_end()), nullptr);
+                return true;
+            }
+            bool VisitCXXNewExpr(CXXNewExpr *e)
+            {
+                std::vector<const Expr *> args{nullptr};
+                for (unsigned i = 0; i < e->getNumPlacementArgs(); ++i)
+                    args.push_back(e->getPlacementArg(i));
+                if (const FunctionDecl *b = h.bodyOf(e->getOperatorNew()); b && gather)
+                    for (unsigned i = 1; i < b->getNumParams() && i < args.size(); ++i)
+                        assign(b->getParamDecl(i), args[i]);
+                const std::set<Point> s = h.points(e);
+                if (const auto *x = e->getConstructExpr())
+                    if (const auto *b = dyn_cast_or_null<CXXConstructorDecl>(h.bodyOf(x->getConstructor())))
+                        h.places[b].insert(s.begin(), s.end());
+                return true;
+            }
+            void table(const Expr *object, const CXXMethodDecl *m) // a virtual call: the class's table, its entry
+            {
+                const int64_t at = g_layout->shape(m->getParent()).table / 8;
+                for (const Point &p : h.ofObject(object))
+                {
+                    if (h.regions[static_cast<size_t>(p.region)].local || at < 0)
+                        continue;
+                    const int vt = h.region("table of " + m->getParent()->getNameAsString(), 1);
+                    if (Fact *f = h.field({p.region, p.offset + at, p.stride}, 4))
+                        f->to.insert({vt, 0, 0});
+                    entry(vt);
+                }
+            }
+            void entry(int vt) // every entry of a table: {delta, 0, function}
+            {
+                Fact *delta = h.field({vt, 0, 8}, 2), *fun = h.field({vt, 4, 8}, 4);
+                delta->ints = {0, 16}, delta->limit = 0, delta->small = true;
+                fun->fun = true;
+                h.regions[static_cast<size_t>(vt)].least = 0x400;
+            }
+            bool VisitCXXDeleteExpr(CXXDeleteExpr *e)
+            {
+                const CXXRecordDecl *r = g_cxx ? e->getDestroyedType()->getAsCXXRecordDecl() : nullptr;
+                if (!r || r->hasTrivialDestructor() || gather)
+                    return true;
+                if (r->getDestructor()->isVirtual())
+                    table(e->getArgument(), r->getDestructor());
+                h.tested(e->getArgument());
+                return true;
+            }
             bool VisitVarDecl(VarDecl *v)
             {
                 if (gather && v->hasInit() && v->hasLocalStorage() && !v->getType()->isRecordType() && !v->getType()->isArrayType())
@@ -730,12 +1000,12 @@
                 if (gather)
                 {
                     Expr::EvalResult q;
-                    if ((b->getOpcode() == BO_AddAssign || b->getOpcode() == BO_SubAssign) && b->getRHS()->EvaluateAsRValue(q, h.ctx) && q.Val.isInt())
+                    if ((b->getOpcode() == BO_AddAssign || b->getOpcode() == BO_SubAssign) && evaluates(b->getRHS(), q, h.ctx) && q.Val.isInt())
                         walks(b->getLHS(), ival(q.Val.getInt()));
                     if (const auto *x = b->getOpcode() == BO_Assign ? dyn_cast<BinaryOperator>(b->getRHS()->IgnoreParenCasts()) : nullptr; x && (x->getOpcode() == BO_Add || x->getOpcode() == BO_Sub))
                     {
                         const auto *to = dyn_cast<DeclRefExpr>(b->getLHS()->IgnoreParenCasts()), *from = dyn_cast<DeclRefExpr>(x->getLHS()->IgnoreParenCasts());
-                        if (to && from && to->getDecl() == from->getDecl() && x->getRHS()->EvaluateAsRValue(q, h.ctx) && q.Val.isInt())
+                        if (to && from && to->getDecl() == from->getDecl() && evaluates(x->getRHS(), q, h.ctx) && q.Val.isInt())
                             walks(x->getLHS(), ival(q.Val.getInt()));
                     }
                     if (b->isAssignmentOp())
@@ -756,7 +1026,7 @@
                 if (k == BO_And)
                 {
                     Expr::EvalResult r;
-                    if (b->getRHS()->EvaluateAsRValue(r, h.ctx) && r.Val.isInt())
+                    if (evaluates(b->getRHS(), r, h.ctx) && r.Val.isInt())
                         h.bits(b->getLHS(), ival(r.Val.getInt()));
                 }
                 if (b->isAssignmentOp()) // what is written is compared after; its fields are drawn too
@@ -808,7 +1078,7 @@
                     if (const auto *k = dyn_cast<CaseStmt>(c))
                     {
                         Expr::EvalResult r;
-                        if (k->getLHS()->EvaluateAsRValue(r, h.ctx) && r.Val.isInt())
+                        if (evaluates(k->getLHS(), r, h.ctx) && r.Val.isInt())
                             for (Fact *f : to)
                                 f->ints.insert(ival(r.Val.getInt()));
                     }
@@ -824,12 +1094,134 @@
                 }
                 return true;
             }
+            bool cxxCallExpr(CallExpr *c)
+            {
+                const FunctionDecl *f = c->getDirectCallee();
+                const Expr *object = nullptr;
+                const std::vector<const Expr *> args = argumentsOf(c, object);
+                if (const auto *b = dyn_cast<BinaryOperator>(c->getCallee()->IgnoreParens()); b && b->isPtrMemOp())
+                {
+                    const Expr *p = Translator::bare(b->getRHS());
+                    while (const auto *k = dyn_cast<CastExpr>(p))
+                        p = Translator::bare(k->getSubExpr());
+                    for (const Point &x : gather ? std::set<Point>{} : h.where(p))
+                        if (!h.regions[static_cast<size_t>(x.region)].local)
+                        {
+                            Fact *delta = h.field({x.region, x.offset, x.stride}, 2), *index = h.field({x.region, x.offset + 2, x.stride}, 2), *fun = h.field({x.region, x.offset + 4, x.stride}, 4);
+                            if (!delta || !index || !fun)
+                                continue;
+                            delta->ints = {0}, delta->small = true;
+                            index->ints = {0xFFFF}, index->small = true;
+                            fun->fun = true;
+                        }
+                    return true;
+                }
+                const auto *m = dyn_cast_or_null<CXXMethodDecl>(f);
+                const bool table_ = m && m->isVirtual() && object && !isa<CXXThisExpr>(Translator::bare(object)) ? true : m && m->isVirtual() && object;
+                if (f && h.bodyOf(f))
+                {
+                    calls(f, args, object);
+                    uint32_t at = 0;
+                    if (!h.calleeAt(f, at) || (!h.facts.tails.count(at) && std::none_of(h.facts.jumps.begin(), h.facts.jumps.end(), [&](const Jump &j) { return j.target == at; })))
+                        return true; // nowhere called in the original
+                }
+                if (gather)
+                    return true;
+                if (table_)
+                    table(object, m);
+                uint32_t a = 0;
+                const bool known = f && h.calleeAt(f, a);
+                if (!f)
+                {
+                    std::vector<Fact *> to;
+                    std::set<const VarDecl *> seen;
+                    const Expr *x = Translator::bare(c->getCallee());
+                    while (true)
+                        if (const auto *k = dyn_cast<CastExpr>(x); k && k->getCastKind() != CK_LValueToRValue)
+                            x = Translator::bare(k->getSubExpr());
+                        else if (const auto *u = dyn_cast<UnaryOperator>(x); u && u->getOpcode() == UO_Deref)
+                            x = Translator::bare(u->getSubExpr());
+                        else
+                            break;
+                    h.origins(x, to, seen);
+                    for (Fact *k : to)
+                        k->fun = true;
+                }
+                if (known)
+                    h.results[a].type = c->isGLValue() ? h.ctx.getPointerType(c->getType()).getCanonicalType() : c->getType().getCanonicalType();
+                int n = 0;
+                const bool memory = f && Translator::inMemory(h.ctx, f->getReturnType());
+                if (memory && known)
+                    fills(a, n, c->getType(), c->getType());
+                n += memory;
+                if (object)
+                {
+                    if (const auto *method = dyn_cast_or_null<CXXMethodDecl>(f); known && method && method->isConst())
+                        h.results[a].reads.insert(n);
+                    passes(a, n++, h.ofObject(object), known);
+                }
+                for (size_t i = 0; i < args.size(); ++i)
+                {
+                    const QualType p = f && i < f->getNumParams() ? f->getParamDecl(static_cast<unsigned>(i))->getType() : args[i]->getType();
+                    if (p->isFloatingType())
+                        continue;
+                    if (known && !p->getPointeeType().isNull() && p->getPointeeType().isConstQualified())
+                        h.results[a].reads.insert(n);
+                    if (p->isReferenceType() || Translator::block(p))
+                        passes(a, n, h.where(args[i]), known);
+                    else if (p->isPointerType())
+                        passes(a, n, h.points(args[i]), known);
+                    ++n;
+                }
+                return true;
+            }
+            static bool onlyFloats(ASTContext &ctx, QualType t)
+            {
+                t = t.getCanonicalType();
+                while (t->isArrayType())
+                    t = ctx.getAsArrayType(t)->getElementType().getCanonicalType();
+                if (const auto *r = t->getAs<RecordType>())
+                {
+                    for (const FieldDecl *f : r->getDecl()->fields())
+                        if (!onlyFloats(ctx, f->getType()))
+                            return false;
+                    return true;
+                }
+                return t->isFloatingType();
+            }
+            void fills(uint32_t a, int i, QualType whole, QualType)
+            {
+                h.results[a].outs[i] = {std::min(static_cast<uint32_t>(h.ctx.getTypeSizeInChars(whole).getQuantity()), 256u), onlyFloats(h.ctx, whole)};
+            }
+            void passes(uint32_t a, int i, const std::set<Point> &to, bool known) // places of the function's own handed to a call: it may fill them
+            {
+                for (const Point &p : to)
+                {
+                    const Region &r = h.regions[static_cast<size_t>(p.region)];
+                    if (!r.local || !known || r.type.isNull())
+                        continue;
+                    int64_t size = h.ctx.getTypeSizeInChars(r.type).getQuantity() - p.offset;
+                    if (p.stride)
+                        size = std::min<int64_t>(size, p.stride);
+                    if (size <= 0)
+                        continue;
+                    const bool flt = onlyFloats(h.ctx, r.type);
+                    auto &o = h.results[a].outs;
+                    const uint32_t bytes = static_cast<uint32_t>(std::min<int64_t>(size, 256));
+                    if (const auto it = o.find(i); it == o.end())
+                        o[i] = {bytes, flt};
+                    else
+                        it->second = {std::min(it->second.first, bytes), it->second.second && flt};
+                }
+            }
             bool VisitCallExpr(CallExpr *c)
             {
+                if (g_cxx)
+                    return cxxCallExpr(c);
                 const FunctionDecl *f = c->getDirectCallee();
                 const FunctionDecl *body = nullptr;
                 uint32_t a = 0;
-                const bool known = f && addressOf(f->getNameAsString(), a);
+                const bool known = f && h.calleeAt(f, a);
                 if (f && f->hasBody(body) && body->isInlineSpecified())
                 {
                     if (gather)
@@ -919,6 +1311,12 @@
             char t[64];
             if (f.fun)
                 return " F F F";
+            if (f.small)
+            {
+                for (const int64_t v : f.ints)
+                    add(hex(static_cast<uint32_t>(v)).substr(2));
+                return s;
+            }
             if (pointers && !f.tied.empty())
             {
                 for (const auto &[r, size] : f.tied)
@@ -987,21 +1385,34 @@
             int i = 0;
             for (const ParmVarDecl *p : f->parameters())
                 paramOf[p] = i++;
+            if (g_cxx)
+            {
+                if (const auto *m = dyn_cast<CXXMethodDecl>(f); m && !m->isStatic())
+                    region("record " + m->getParent()->getNameAsString(), 0);
+                i = 0;
+                for (const ParmVarDecl *p : f->parameters())
+                {
+                    const QualType t = p->getType().getCanonicalType();
+                    if (t->isReferenceType() || Translator::block(t))
+                        classOf(ctx.getPointerType(t->isReferenceType() ? t->getPointeeType() : t), "param " + std::to_string(i), 0);
+                    ++i;
+                }
+            }
             {
                 Walk w(*this, true);
-                w.TraverseStmt(f->getBody());
+                g_cxx ? w.body(f) : (void)w.TraverseStmt(f->getBody());
             }
             for (int pass = 0; pass < 3; ++pass)
             {
                 bodies.clear();
                 Walk w(*this, false);
-                w.TraverseStmt(f->getBody());
+                g_cxx ? w.body(f) : (void)w.TraverseStmt(f->getBody());
             }
         }
         // fn <address> <name> <frame> <result: v i p f> <branches> <loops> <jumps>, and:
         //   region <n> <instances> <bytes> [<address>]; field <region> <offset> <bytes> <stride> values; arg <int or float register> i|f values
         //   site <n> <the return address meant>; ret <callee> i|f values; out <callee> <argument> <bytes> i|f
-        string spec(const std::vector<uint32_t> &ras, const std::vector<uint32_t> &targets, int branches, int loops, int jumps, int cases)
+        string spec(const std::vector<uint32_t> &ras, const std::vector<uint32_t> &targets, int branches, int loops, int jumps, int cases, int gaps)
         {
             std::ostringstream s;
             char id[16];
@@ -1014,7 +1425,7 @@
                 const Region &g = regions[i];
                 if (g.local)
                     continue;
-                int64_t top = 0x40;
+                int64_t top = std::max<int64_t>(0x40, g.least);
                 for (const Region &o : regions)
                     for (const auto &[k, f] : o.fields)
                         for (const auto &[r, size] : f.tied)
@@ -1028,9 +1439,49 @@
                         s << (g.fixed ? "const " : "field ") << i << " " << hex(static_cast<uint64_t>(k.first)).substr(2) << " " << f.size << " " << k.second << values(f, true) << "\n";
             }
             int ni = 0, nf = 0, n = 0, onStack = 0;
+            if (g_cxx)
+            {
+                s << "unset\n";
+                if (gaps)
+                    s << "gaps " << gaps << "\n";
+                for (const char *x : {"fptoui", "__floatdisf", "__fixunssfdi", "__muldi3"})
+                    if (uint32_t a = 0; cxxAddress(x, a) && std::find(targets.begin(), targets.end(), a) != targets.end())
+                        s << "quiet " << hex(a).substr(2) << "\n";
+                for (unsigned i = 0, at = (isa<CXXMethodDecl>(fn) && !llvm::cast<CXXMethodDecl>(fn)->isStatic() ? 1u : 0u) + (Translator::inMemory(ctx, fn->getReturnType()) ? 1u : 0u); i < fn->getNumParams(); ++i)
+                    if (const QualType t = fn->getParamDecl(i)->getType().getCanonicalType(); !t->isFloatingType())
+                    {
+                        if (t->isIntegralOrEnumerationType() && ctx.getTypeSizeInChars(t).getQuantity() == 8)
+                            s << "long arg " << at << "\n";
+                        ++at;
+                    }
+                for (const auto &[a, c] : results)
+                    if (!c.type.isNull() && c.type->isIntegralOrEnumerationType() && ctx.getTypeSizeInChars(c.type).getQuantity() == 8)
+                        s << "long ret " << hex(a).substr(2) << "\n";
+                if (Translator::inMemory(ctx, fn->getReturnType()))
+                    s << "region " << regions.size() << " 3 " << hex((ctx.getTypeSizeInChars(fn->getReturnType()).getQuantity() + 0x1F) & ~0xF).substr(2) << " 0 # the value\narg " << ni++ << " i @" << regions.size() << "\n";
+                if (const auto *m = dyn_cast<CXXMethodDecl>(fn); m && !m->isStatic())
+                {
+                    const int k = region("record " + m->getParent()->getNameAsString(), 0);
+                    s << "arg " << ni++ << " i @" << k << "\n";
+                }
+                if (isa<CXXDestructorDecl>(fn))
+                    s << "arg " << ni++ << " i 0 1 2 3\n";
+            }
             for (const ParmVarDecl *p : fn->parameters())
             {
-                const QualType t = p->getType().getCanonicalType();
+                QualType t = p->getType().getCanonicalType();
+                if (g_cxx && (t->isReferenceType() || Translator::block(t)))
+                {
+                    if (!t->isReferenceType() && ctx.getTypeSizeInChars(t).getQuantity() <= 8 && !Translator::inMemory(ctx, t))
+                    {
+                        s << "arg " << ni++ << " i 0 1 2 0..FFFFFFFF\n", ++n;
+                        continue;
+                    }
+                    t = ctx.getPointerType(t->isReferenceType() ? t->getPointeeType() : t).getCanonicalType();
+                    const int k = classOf(t, "param " + std::to_string(n), 0);
+                    s << "arg " << (ni < 8 ? ni : 100 + onStack++) << " i @" << k << "\n", ++ni, ++n;
+                    continue;
+                }
                 Fact f = args[n];
                 f.flt = t->isFloatingType();
                 if (t->isPointerType() || !ofVar(p).empty())
@@ -1049,7 +1500,7 @@
                     f.to.clear();
                 s << "ret " << hex(a).substr(2) << " " << kindOf(c.type) << values(f, true) << "\n";
                 for (const auto &[i, o] : c.outs)
-                    s << "out " << hex(a).substr(2) << " " << i << " " << o.first << (o.second ? " f" : " i") << "\n";
+                    s << "out " << hex(a).substr(2) << " " << i << " " << o.first << (c.reads.count(i) ? " c" : o.second ? " f" : " i") << "\n";
             }
             for (size_t i = 0; i < ras.size(); ++i)
                 s << "site " << i << " " << hex(ras[i]).substr(2) << " " << hex(targets[i]).substr(2) << "\n";
