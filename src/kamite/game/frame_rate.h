@@ -86,6 +86,13 @@ namespace kamite::game::rate
     // tick or at k = 1). What the tick noted for the updates after it is good for exactly those.
     bool earlierThisFrame(uint32_t at, uint32_t counter);
 
+    // The game's own time, kTicks a second (whole at 30, 60, 90 and 120), by its frame counter: for what eases or lapses over
+    // a span of time and ends up in the game's memory. The PC's clock there gives every machine its own fight. Only the
+    // difference of two says anything, unsigned: huge ("long ago") across a load to an earlier frame, and from kLongAgo.
+    // Game thread.
+    inline constexpr uint32_t kTicks = 360u, kLongAgo = 0x80000000u;
+    uint32_t ticks(const uint8_t *rdram);
+
     // The 30 FPS frame count: kept across rate switches and in save states, so a state thinks on the same frames.
     uint32_t frame30(const uint8_t *rdram);
     uint32_t frame30At(uint32_t counter); // the same from a frame counter a native read through its env

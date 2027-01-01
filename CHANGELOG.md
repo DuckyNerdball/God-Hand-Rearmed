@@ -2,6 +2,10 @@
 
 Newest first, one line per change; the code comments say how.
 
+## January 2, 2027
+
+- Strafing Tiger (and Signal Style Switch's arm swing) moves Gene by the game's time too, instead of the PC's clock.
+
 ## January 1, 2027
 
 - New main menu (still behind its switch): Gene from the map screen runs in the selected row's bar, and for his life once it is chosen; the logo, the rows and their bar in one column, the rays back behind the logo and the splash line beside it.

@@ -3,6 +3,7 @@
 
 #include "kamite/disc_files.h"
 #include "kamite/function_hooks.h"
+#include "kamite/game/frame_rate.h"
 #include "kamite/game_layout.h"
 #include "kamite/log.h"
 #include "kamite/mot_sample.h"
@@ -61,11 +62,15 @@ namespace kamite::strafing_tiger
         // straight ahead (K, Nov 27: his walk, a nudge forward); the two sides cross over this, his sideways speed
         // through 0, from both angles this far out.
         constexpr float kFlipFrom = 67.5f * kHalfTurn / 180.0f;
-        constexpr int64_t kFlipMs = 250;
-        constexpr int64_t kStillMs = 250;      // no blend this long: the next one starts where the stick points
-        constexpr int64_t kLetGoMs = 300;      // the stick let go while his loop still plays: the blend fades out
+        // Spans by the game's own time (rate::ticks): the blend moves him, so the PC's clock has no say in it.
+        using game::rate::kLongAgo;
+        constexpr uint32_t ticksOf(uint32_t ms) { return ms * game::rate::kTicks / 1000u; }
+        constexpr float seconds(uint32_t ticks) { return static_cast<float>(ticks) / static_cast<float>(game::rate::kTicks); }
+        constexpr uint32_t kFlip = ticksOf(250u);
+        constexpr uint32_t kStill = ticksOf(250u);  // no blend this long: the next one starts where the stick points
+        constexpr uint32_t kLetGo = ticksOf(300u);  // the stick let go while his loop still plays: the blend fades out
         constexpr float kLetGoSeconds = 0.12f; // ... at this ease
-        constexpr int64_t kStopMs = 200;       // into standing: from the last blended pose to his own over this (K, Nov
+        constexpr uint32_t kStop = ticksOf(200u);   // into standing: from the last blended pose to his own over this (K, Nov
                                                // 26: stopping from a side-step snapped his elbows into the idle)
 
         using strafe_motions::Side;
@@ -174,7 +179,7 @@ namespace kamite::strafing_tiger
         float g_frontRate[2] = {0.0f, 0.0f};
         std::atomic<bool> g_runStick{false}; // the pad's deflection would run (the game's x^2 + y^2 >= 10000)
         int g_lastRun = -1;      // the tier of the last blend (a switch fades from the pose before it)
-        int64_t g_lastMs = -100000, g_stickMs = -100000; // the last blend; the last one with the stick out
+        uint32_t g_lastAt = kLongAgo, g_stickAt = kLongAgo; // the last blend; the last one with the stick out
         uint32_t g_loads = 0u;
         struct Track // the grid clock at the last addNullSpeed (the side's / back's root delta between two)
         {
@@ -186,17 +191,17 @@ namespace kamite::strafing_tiger
         struct Held // the last blended pose, for the stop's fade into standing
         {
             bool valid = false;
-            int64_t ms = -100000;
+            uint32_t at = kLongAgo;
             float euler[strafe_motions::kBones][3];
             float tr[strafe_motions::kTranslated][3];
         } g_held, g_switched, g_heldPrev, g_switchedPrev; // the last blended pose; the one before a walk <-> run switch;
                                                            // each one's frame before
-        int64_t g_switchMs = -100000;
+        uint32_t g_switchAt = kLongAgo;
         // A switch's offset (K, Nov 27: walk <-> back-pedal stuttered once: the hips and foot targets weren't faded, the
         // feet jumped 0.6 m in a frame): the pose before less the first pose after, on top of the live pose, inertialized
         // (K, Nov 28: out of the back-pedal it still stuttered: the offset's ease-in and the game's start blend held the
         // pose a few frames, the feet stopping dead; Bollo, "Inertialization", GDC 2018): it starts moving at the
-        // pose's speed before the switch (toward the live pose; away from it, at 0) and is gone by kStopMs.
+        // pose's speed before the switch (toward the live pose; away from it, at 0) and is gone by kStop.
         struct Inert // one channel's offset: x0 at the switch, a quintic to 0 by t1 (seconds), never overshooting
         {
             float sign = 1.0f, x0 = 0.0f, v0 = 0.0f, a0 = 0.0f, a = 0.0f, b = 0.0f, c = 0.0f, t1 = 0.0f;
@@ -229,22 +234,22 @@ namespace kamite::strafing_tiger
             float dir[strafe_motions::kTranslated][3]; // each translation's: along this
             Inert tr[strafe_motions::kTranslated];
         } g_offset;
-        int64_t g_flipMs = -100000; // the last switch across (kFlipFrom)
+        uint32_t g_flipAt = kLongAgo; // the last switch across (kFlipFrom)
         struct LastMove // his loop and clock after the last moveMotion (a flip starts the new loop in step with it)
         {
             const Loop *loop = nullptr;
             const strafe_motions::Motion *side = nullptr; // the side motion the last pose drew on it
             float clock = 0.0f;
-            int64_t ms = -100000;
+            uint32_t at = kLongAgo;
             uint32_t loads = 0u;
         } g_lastMove;
         // The drawn angle's state (blendFor): the way left to the stick (+ = toward his left; past half a turn while
         // a spin outruns kTurnRate), the stick's last angle and its turning rate (rad/s, smoothed).
         float g_chase = 0.0f, g_lastStick = 0.0f, g_stickRate = 0.0f, g_rateStick = 0.0f;
         float g_spinTurn = 0.0f; // the drawn angle's turn, leaking over kSpinSeconds (+ = toward his left)
-        int64_t g_rateMs = -100000;
+        uint32_t g_rateAt = kLongAgo;
         // Published for the pad filter (backPedal, the window thread): the drawn angle in the stick's frame (camera),
-        // and when.
+        // and when (the PC's clock: that thread has no other, and what it makes of it is input).
         std::atomic<float> g_offsetYaw{0.0f}; // setSlide: the stick's frame less his facing
         std::atomic<float> g_drawnStick{0.0f};
         std::atomic<int64_t> g_drawnMs{-100000};
@@ -271,7 +276,8 @@ namespace kamite::strafing_tiger
         }
         void wrF(uint8_t *rdram, uint32_t a, float v) { std::memcpy(rdram + (a & PS2_RAM_MASK), &v, sizeof(v)); }
         bool inRam(uint32_t a, uint32_t size = 4u) { return a >= 0x100000u && a + size <= PS2_RDRAM_SIZE; }
-        int64_t nowMs()
+        constexpr int64_t kStillMs = 250; // kStill for the pad filter (backPedal)
+        int64_t nowMs() // the pad filter's (backPedal), never the blend's
         {
             return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
         }
@@ -289,7 +295,7 @@ namespace kamite::strafing_tiger
         bool moving(const uint8_t *rdram, uint32_t obj)
         {
             if (!isPlayer(rdram, obj) || (g_sprint.load(std::memory_order_relaxed) && !g_runStrafe.sprintTurn.load(std::memory_order_relaxed)) ||
-                (!g_slide.load(std::memory_order_relaxed) && nowMs() - g_stickMs >= kLetGoMs))
+                (!g_slide.load(std::memory_order_relaxed) && game::rate::ticks(rdram) - g_stickAt >= kLetGo))
                 return false;
             const uint8_t major = rdram[obj + kMajor], sub = rdram[obj + kSub];
             return major == 0u && sub >= 1u && sub <= 3u;
@@ -655,31 +661,30 @@ namespace kamite::strafing_tiger
                 return false;
             const bool stick = g_slide.load(std::memory_order_relaxed), sprint = g_sprint.load(std::memory_order_relaxed);
             const float angle = g_angle.load(std::memory_order_relaxed);
-            const int64_t now = nowMs();
+            const uint32_t now = game::rate::ticks(rdram);
             const uint32_t loads = ps2x::savestate::loadCount();
-            const float dt = static_cast<float>(now - g_lastMs) / 1000.0f;
-            if (now - g_lastMs > kStillMs || loads != g_loads)
+            const float dt = seconds(now - g_lastAt); // 0 for the same update's further poses
+            if (now - g_lastAt > kStill || loads != g_loads)
             {
                 g_theta = stick && !sprint ? angle : 0.0f, g_presence = stick ? 1.0f : 0.0f; // a sprint eases into the turn
                 g_track.valid = false;
-                g_flipMs = -100000;
-                g_chase = wrapAngle(angle - g_theta), g_lastStick = g_rateStick = angle, g_stickRate = 0.0f, g_rateMs = now;
+                g_flipAt = kLongAgo;
+                g_chase = wrapAngle(angle - g_theta), g_lastStick = g_rateStick = angle, g_stickRate = 0.0f, g_rateAt = now;
                 g_spinTurn = 0.0f;
             }
             else
             {
-                g_spinTurn *= same::exp(-std::fmax(dt, 0.0f) / kSpinSeconds);
+                g_spinTurn *= same::exp(-dt / kSpinSeconds);
                 if (stick)
                 {
                     // the stick's turning rate (once a frame: the pose runs up to three times one); a jump isn't turning
-                    const float rdt = static_cast<float>(now - g_rateMs) / 1000.0f;
-                    if (rdt >= 0.008f)
+                    if (now != g_rateAt)
                     {
-                        const float rs = wrapAngle(angle - g_rateStick);
+                        const float rs = wrapAngle(angle - g_rateStick), rdt = seconds(now - g_rateAt);
                         g_stickRate = std::fabs(rs) > kJumpFrom || rdt > 0.1f
                                           ? 0.0f
                                           : g_stickRate + (rs / rdt - g_stickRate) * (1.0f - same::exp(-rdt / kRateSeconds));
-                        g_rateStick = angle, g_rateMs = now;
+                        g_rateStick = angle, g_rateAt = now;
                     }
                     const float step = wrapAngle(angle - g_lastStick), to = wrapAngle(angle - g_theta);
                     if (std::fabs(step) <= kJumpFrom)
@@ -695,9 +700,9 @@ namespace kamite::strafing_tiger
                     {
                         // across to the other side: the same angle on it, the poses and speeds crossing over (a switch
                         // back before it's done turns back from where it got to)
-                        const float x = std::fmin(static_cast<float>(now - g_flipMs) / static_cast<float>(kFlipMs), 1.0f);
+                        const float x = std::fmin(static_cast<float>(now - g_flipAt) / static_cast<float>(kFlip), 1.0f);
                         g_theta = -g_theta;
-                        g_flipMs = now - static_cast<int64_t>(same::lround((1.0f - x) * static_cast<float>(kFlipMs)));
+                        g_flipAt = now - static_cast<uint32_t>(same::lround((1.0f - x) * static_cast<float>(kFlip)));
                         g_chase = wrapAngle(angle - g_theta);
                     }
                     else if (std::fabs(step) > kSnapFrom) // W -> S: there at once (backPedal judges the stick too)
@@ -705,7 +710,7 @@ namespace kamite::strafing_tiger
                     else
                         g_chase = to;
                     g_lastStick = angle;
-                    const float most = kTurnRate * std::fmax(dt, 0.0f);
+                    const float most = kTurnRate * dt;
                     const float move = std::fmin(std::fmax(g_chase * (1.0f - same::exp(-dt / kEaseSeconds)), -most), most);
                     g_theta = wrapAngle(g_theta + move);
                     g_chase -= move;
@@ -718,21 +723,21 @@ namespace kamite::strafing_tiger
                 const float most = std::fmin(std::fmax(g_runStrafe.turn.load(std::memory_order_relaxed), 0.0f), 60.0f) * kHalfTurn / 180.0f;
                 g_theta = std::fmin(std::fmax(g_theta, -most), most);
                 g_chase = wrapAngle(angle - g_theta);
-                g_flipMs = -100000;
+                g_flipAt = kLongAgo;
                 g_spinTurn = 0.0f; // only his run turned: no spinning
             }
             else if (stick) // the pad filter's split
             {
                 g_drawnStick.store(wrapAngle(g_offsetYaw.load(std::memory_order_relaxed) - g_theta), std::memory_order_relaxed);
-                g_drawnMs.store(now, std::memory_order_relaxed);
+                g_drawnMs.store(nowMs(), std::memory_order_relaxed);
             }
-            g_lastMs = now, g_loads = loads;
+            g_lastAt = now, g_loads = loads;
             if (stick)
-                g_stickMs = now;
+                g_stickAt = now;
             if (b.loop->back)
-                g_flipMs = -100000; // his back-pedal: the angle eases round through straight back
+                g_flipAt = kLongAgo; // his back-pedal: the angle eases round through straight back
             {
-                const float x = std::fmin(std::fmax(static_cast<float>(now - g_flipMs) / static_cast<float>(kFlipMs), 0.0f), 1.0f);
+                const float x = std::fmin(static_cast<float>(now - g_flipAt) / static_cast<float>(kFlip), 1.0f);
                 b.mix = x * x * (3.0f - 2.0f * x);
                 b.cross = 2.0f * b.mix - 1.0f;
             }
@@ -896,13 +901,13 @@ namespace kamite::strafing_tiger
         // Standing again right after a blend: his own pose eased in from the last blended one.
         void stopFade(uint8_t *rdram, uint32_t obj)
         {
-            const int64_t since = nowMs() - g_held.ms;
-            if (!g_held.valid || since >= kStopMs || rdram[obj + kMajor] != 0u || (rdram[obj + kSub] != 0u && rdram[obj + kSub] != 10u))
+            const uint32_t since = game::rate::ticks(rdram) - g_held.at;
+            if (!g_held.valid || since >= kStop || rdram[obj + kMajor] != 0u || (rdram[obj + kSub] != 0u && rdram[obj + kSub] != 10u))
                 return;
             uint32_t part[strafe_motions::kBones], anchor[strafe_motions::kTranslated];
             if (!partsOf(rdram, obj, part, anchor))
                 return;
-            const float x = 1.0f - static_cast<float>(since) / static_cast<float>(kStopMs), f = x * x * (3.0f - 2.0f * x);
+            const float x = 1.0f - static_cast<float>(since) / static_cast<float>(kStop), f = x * x * (3.0f - 2.0f * x);
             for (int i = 0; i < strafe_motions::kBones; ++i)
             {
                 float e[3];
@@ -1044,12 +1049,12 @@ namespace kamite::strafing_tiger
             g_drawnSide = b.sideMotion;
             const float t = rdF(rdram, obj + kClock);
             // Walk <-> run <-> back-pedal: from the pose before (kept before this frame's overwrites it), 200 ms.
-            const int64_t now = nowMs();
+            const uint32_t now = game::rate::ticks(rdram);
             const int state = b.front ? static_cast<int>(b.run) : 2;
-            if (g_lastRun >= 0 && g_lastRun != state && g_held.valid && now - g_held.ms < kStillMs)
-                g_switched = g_held, g_switchedPrev = g_heldPrev, g_switchMs = g_held.ms, g_offset.set = false; // from the pose before's time: this frame shows it a frame on
+            if (g_lastRun >= 0 && g_lastRun != state && g_held.valid && now - g_held.at < kStill)
+                g_switched = g_held, g_switchedPrev = g_heldPrev, g_switchAt = g_held.at, g_offset.set = false; // from the pose before's time: this frame shows it a frame on
             g_lastRun = state;
-            if (g_held.valid && now - g_held.ms >= 8) // a new frame (the pose runs up to three times one)
+            if (g_held.valid && now != g_held.at) // a new frame (the pose runs up to three times one)
                 g_heldPrev = g_held;
             runWhole(g_poseInner, rdram, ctx, runtime); // his pose, root outputs and caches: the game's
             restoreOurs(rdram, obj);
@@ -1312,15 +1317,15 @@ namespace kamite::strafing_tiger
             }
             if (carry.valid)
                 keepCarry(rdram, part, carry);
-            if (now - g_switchMs < kStopMs)
+            if (now - g_switchAt < kStop)
             {
                 auto inv = [](const mot_sample::Quat &q) { return mot_sample::Quat{q.w, -q.x, -q.y, -q.z}; };
                 if (!g_offset.set)
                 {
                     // the speed before: the pose a frame before the switch, as an offset from this first pose after
-                    const float dtPrev = static_cast<float>(g_switched.ms - g_switchedPrev.ms) / 1000.0f;
-                    const bool speed = g_switchedPrev.valid && dtPrev > 0.004f && dtPrev < 0.1f;
-                    const float most = static_cast<float>(kStopMs) / 1000.0f;
+                    const float dtPrev = seconds(g_switched.at - g_switchedPrev.at);
+                    const bool speed = g_switchedPrev.valid && dtPrev > 0.0f && dtPrev < 0.1f;
+                    const float most = seconds(kStop);
                     for (int i = 0; i < strafe_motions::kBones; ++i)
                     {
                         float e[3];
@@ -1366,7 +1371,7 @@ namespace kamite::strafing_tiger
                     }
                     g_offset.set = true;
                 }
-                const float since = static_cast<float>(now - g_switchMs) / 1000.0f;
+                const float since = seconds(now - g_switchAt);
                 for (int i = 0; i < strafe_motions::kBones; ++i)
                 {
                     float e[3];
@@ -1392,7 +1397,7 @@ namespace kamite::strafing_tiger
                 for (int c = 0; c < 3; ++c)
                     g_carryShift[c] = rdF(rdram, anchor[0] + 4u * static_cast<uint32_t>(c)) - carry.at[c];
             g_held.valid = true;
-            g_held.ms = now;
+            g_held.at = now;
         }
 
         // Step 1's slide (his loop not one the motions lock onto, e.g. a start): his delta turned by the stick's angle.
@@ -1436,7 +1441,7 @@ namespace kamite::strafing_tiger
             const strafe_motions::Motion &next = sideFor(*loop, g_theta >= 0.0f ? 0 : 1);
             const float left = rdF(rdram, obj + kBlendLeft);
             if (last.loop && last.side && last.loop->back != loop->back && last.loads == ps2x::savestate::loadCount() &&
-                nowMs() - last.ms < kStillMs && left > 0.0f && left == rdF(rdram, obj + kBlendLen))
+                game::rate::ticks(rdram) - last.at < kStill && left > 0.0f && left == rdF(rdram, obj + kBlendLen))
             {
                 const float was = touchPhase(*last.side, gridClock(*last.loop, last.clock, static_cast<float>(last.side->span)));
                 setClock(rdram, obj, motion, loopClock(*loop, touchFrame(next, was)));
@@ -1446,7 +1451,7 @@ namespace kamite::strafing_tiger
         void noteMove(const uint8_t *rdram, uint32_t obj)
         {
             uint32_t motion = 0u;
-            g_lastMove = LastMove{g_ready ? playing(rdram, obj, motion) : nullptr, g_drawnSide, rdF(rdram, obj + kClock), nowMs(), ps2x::savestate::loadCount()};
+            g_lastMove = LastMove{g_ready ? playing(rdram, obj, motion) : nullptr, g_drawnSide, rdF(rdram, obj + kClock), game::rate::ticks(rdram), ps2x::savestate::loadCount()};
         }
 
         // The object he carries (+0x6A0, its carrier at +0x644) plays its own motion on the frames of his (219 / 300 / 220

@@ -53,6 +53,11 @@ namespace kamite::game::rate
         return g_k < 9u ? kShare[g_k] : 1.0f / static_cast<float>(g_k);
     }
 
+    uint32_t ticks(const uint8_t *rdram)
+    {
+        return counter(rdram) * (kTicks / (30u * g_k));
+    }
+
     float shareTo(uint32_t sub)
     {
         // (n / k) folded at build time, as perUpdate's table (the game thread rounds toward zero at run time)

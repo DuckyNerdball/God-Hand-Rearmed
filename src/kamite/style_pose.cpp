@@ -1,6 +1,7 @@
 #include "kamite/style_pose.h"
 
 #include "kamite/function_hooks.h"
+#include "kamite/game/frame_rate.h"
 #include "kamite/log.h"
 #include "kamite/mot_sample.h"
 #include "ps2_runtime.h"
@@ -9,7 +10,6 @@
 
 #include <algorithm>
 #include <atomic>
-#include <chrono>
 #include <cmath>
 #include <cstring>
 
@@ -31,7 +31,7 @@ namespace kamite::style_pose
         constexpr uint32_t kTurnMotion = 30u;
         constexpr uint32_t kFirstBone = 1u, kLastBone = 16u; // spine, chest, neck, head (1-4: a share), arms (R 5-10, L 11-16)
         constexpr uint32_t kFirstArm = 5u;
-        constexpr int64_t kCancelMs = 100;
+        constexpr float kCancelMs = 100.0f;
 
         PS2Runtime::RecompiledFunction g_inner = nullptr;
         uint8_t *g_ram = nullptr;
@@ -44,12 +44,10 @@ namespace kamite::style_pose
 
         std::atomic<bool> g_request{false};
         bool g_active = false;
-        int64_t g_startMs = 0, g_cancelMs = 0;
+        bool g_cancel = false;
+        uint32_t g_start = 0u, g_cancelAt = 0u; // rate::ticks: the swing is in the bones, and the hit spheres sit on those
 
-        int64_t nowMs()
-        {
-            return std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::steady_clock::now().time_since_epoch()).count();
-        }
+        float msSince(uint32_t now, uint32_t then) { return static_cast<float>(now - then) * (1000.0f / static_cast<float>(game::rate::kTicks)); }
         bool inRam(uint32_t a, uint32_t size) { return a >= 0x100000u && a + size <= PS2_RDRAM_SIZE; }
         uint32_t rd32(uint32_t a)
         {
@@ -92,27 +90,27 @@ namespace kamite::style_pose
             {
                 const uint32_t player = rd32(kPlayer);
                 if (inRam(player, 0x1700u) && isFree(player))
-                    g_active = true, g_startMs = nowMs(), g_cancelMs = 0;
+                    g_active = true, g_start = game::rate::ticks(rdram), g_cancel = false;
             }
             if (!g_active || ctx->pc != kMotionPose || obj != rd32(kPlayer) || !inRam(obj, 0x1700u))
                 return g_inner(rdram, ctx, runtime);
 
-            // The swing's clock and weight (host time: the swing is drawn only).
-            const int64_t now = nowMs();
+            // The swing's clock and weight.
+            const uint32_t now = game::rate::ticks(rdram);
             const float from = kFrom, to = kTo, speed = kSpeed;
             const float lengthMs = (to - from) / 30.0f / speed * 1000.0f;
-            const float t = static_cast<float>(now - g_startMs);
-            if (!isFree(obj) && g_cancelMs == 0)
-                g_cancelMs = now; // he does something else: fade out (the swing never holds him)
+            const float t = msSince(now, g_start);
+            if (!isFree(obj) && !g_cancel)
+                g_cancel = true, g_cancelAt = now; // he does something else: fade out (the swing never holds him)
             float weight = kStrength;
             {
                 // eased (smoothstep) in and out
                 float k = std::clamp(std::min(t / kEaseInMs, (lengthMs - t) / kEaseOutMs), 0.0f, 1.0f);
                 weight *= k * k * (3.0f - 2.0f * k);
             }
-            if (g_cancelMs)
-                weight *= std::clamp(1.0f - static_cast<float>(now - g_cancelMs) / kCancelMs, 0.0f, 1.0f);
-            if (t >= lengthMs || (g_cancelMs && now - g_cancelMs >= kCancelMs))
+            if (g_cancel)
+                weight *= std::clamp(1.0f - msSince(now, g_cancelAt) / kCancelMs, 0.0f, 1.0f);
+            if (t >= lengthMs || (g_cancel && msSince(now, g_cancelAt) >= kCancelMs))
                 g_active = false;
             const uint32_t turn = turnMotion(obj), parts = rd32(obj + 0x278u), count = g_ram[obj + 0x2B4u];
             if (!(weight > 0.001f) || !turn || count <= kLastBone || !inRam(parts, 4u * count))
