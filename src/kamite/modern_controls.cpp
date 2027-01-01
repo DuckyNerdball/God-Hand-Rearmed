@@ -96,7 +96,7 @@ namespace kamite::modern
         constexpr float kTigerBridgeFrom = 45.0f * 3.14159265f / 180.0f;
         constexpr float kSwitchMaxStick = 0.5f; // an R3 press with the right stick further out than this: a flick, no switch
         constexpr float kPitchMin = -1.2f, kPitchMax = 0.9f; // extra pitch, radians (the floor is camera.cpp's: above the ground)
-        constexpr int64_t kQuickTurnFollowMs = 650;            // the camera stays behind Gene this long after one
+        constexpr uint32_t kQuickTurnFollowVblanks = 39u;      // the camera stays behind Gene this long after one (650 ms)
         constexpr int64_t kDoubleTapMs = 300;                  // Hold: a second L1 press within this is the quick turn
         constexpr int64_t kQuickTurnMs = 90;                   // ... and L1 is held this long for the game
         constexpr int64_t kTapMs = 200;                        // Hold to Cam: a shorter L1 press is the quick turn
@@ -546,7 +546,7 @@ namespace kamite::modern
         float g_pitch = 0.0f;
         bool g_tracking = true;      // the free camera is on the original one (eased in, or just reset)
         bool g_following = false;   // a quick turn: easing back behind Gene before it is free again
-        int64_t g_followUntilMs = 0; // ... and staying there at least until then (his turn takes a moment)
+        uint32_t g_followUntil = 0u; // ... and staying there at least until this vblank (his turn takes a moment)
         uint32_t g_recenterSeen = 0;
         int g_mouseState = -1; // the mouse camera as last set (-1 = not yet)
 
@@ -1007,14 +1007,13 @@ namespace kamite::modern
             g_free = false;
             return out;
         }
-        dt = std::fmin(std::fmax(dt, 0.0f), 0.1f);
-        const int64_t now = nowMs();
+        const uint32_t now = g_vblanks.load(std::memory_order_relaxed);
         const uint32_t recenter = g_recenter.load(std::memory_order_relaxed);
         if (recenter != g_recenterSeen)
         {
             g_recenterSeen = recenter;
             g_following = true;
-            g_followUntilMs = now + kQuickTurnFollowMs;
+            g_followUntil = now + kQuickTurnFollowVblanks;
         }
         const bool original = gameHasCamera() || classicByChoice();
         if (g_tracking && !original && !g_following)
@@ -1032,7 +1031,7 @@ namespace kamite::modern
             g_yaw = wrapAngle(g_yaw + wrapAngle(gameYaw - g_yaw) * ease);
             g_pitch += (0.0f - g_pitch) * ease;
             const bool there = std::fabs(wrapAngle(gameYaw - g_yaw)) < 0.01f && std::fabs(g_pitch) < 0.005f;
-            if (there && now >= g_followUntilMs)
+            if (there && static_cast<int32_t>(now - g_followUntil) >= 0)
             {
                 g_following = false;
                 if (original)

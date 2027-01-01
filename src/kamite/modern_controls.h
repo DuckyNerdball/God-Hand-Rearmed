@@ -18,7 +18,8 @@ namespace kamite::modern
     void noteCamera(const uint8_t *rdram, bool battle, bool gameCamera);
 
     // The free camera: false = the original camera (behind Gene). While free, yaw is the camera's direction round
-    // Gene in world radians and pitch the extra pitch to add. Advances the camera by the right stick (dt seconds),
+    // Gene in world radians and pitch the extra pitch to add. Advances the camera by the right stick (dt seconds of
+    // the game's own time, an update's step),
     // and turns Gene toward the left stick's direction (rdram: the player object) while he walks or stands.
     // gameYaw: where the original camera would be this frame, which the free camera eases back to while the original
     // controls are in effect; geneYaw: Gene's own yaw.

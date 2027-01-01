@@ -1493,13 +1493,12 @@ namespace kamite::camera
         return pitch + std::fmax(g_state.freePitch, std::fmin(lowest - pitch, 0.0f));
     }
 
-    // With the Modern controls' free camera: the offset that puts the camera at the free camera's own yaw.
+    // With the Modern controls' free camera: the offset that puts the camera at the free camera's own yaw. It moves by the
+    // game's step (this runs once an update while the player camera has the view), never by the PC's clock: its yaw goes
+    // into the game's camera and Gene's direction, and the same input has to give the same there on every machine.
     float yawOffset(uint8_t *rdram, float offset, float geneYaw)
     {
-        static auto s_last = std::chrono::steady_clock::now();
-        const auto now = std::chrono::steady_clock::now();
-        const float dt = std::chrono::duration<float>(now - s_last).count();
-        s_last = now;
+        const float dt = game::rate::perUpdate() / 30.0f;
         const modern::FreeCamera free = modern::updateCamera(rdram, geneYaw + offset, geneYaw, dt);
         g_state.freePitch = free.free ? free.pitch : 0.0f;
         g_state.freeNow = free.free;
