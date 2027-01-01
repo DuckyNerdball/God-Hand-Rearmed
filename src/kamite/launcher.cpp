@@ -21,6 +21,7 @@
 #include "kamite/presets.h"
 #include "kamite/ses_bank.h"
 #include "kamite/settings_table.h"
+#include "kamite/shuffle_deck.h"
 #include "kamite/version.h"
 #include "ps2_host_gamepads.h"
 #include "ps2_host_cursor.h"
@@ -528,56 +529,12 @@ namespace kamite::launcher
             PlayAudioStream(state.menuSounds[which].stream);
         }
 
-        uint32_t fnv1a(std::string_view text, uint32_t hash = 2166136261u)
-        {
-            for (const unsigned char c : text)
-                hash = (hash ^ c) * 16777619u;
-            return hash;
-        }
-
-        // One pick from a shuffled deck kept in GHR.ini ([Launcher] key = "<list id>:<last>:<rest, ...>", K Nov 10):
-        // every entry comes once, in random order, before any comes back; a new deck never starts with the one just
-        // used; a changed list (another id: a splash line added) starts a new deck.
+        // (shuffle_deck.h)
         int dealFromDeck(State &state, const char *key, int count, uint32_t listId)
         {
-            if (count <= 0)
-                return -1;
-            char id[16];
-            std::snprintf(id, sizeof(id), "%08x", listId);
-            const std::string saved = state.ini.get("Launcher", key, "");
-            int last = -1;
-            std::vector<int> rest;
-            const size_t c1 = saved.find(':'), c2 = c1 == std::string::npos ? c1 : saved.find(':', c1 + 1);
-            if (c2 != std::string::npos && saved.compare(0, c1, id) == 0)
-            {
-                last = std::atoi(saved.substr(c1 + 1, c2 - c1 - 1).c_str());
-                std::string list = saved.substr(c2 + 1);
-                for (size_t at = 0; at < list.size();)
-                {
-                    const size_t comma = std::min(list.find(',', at), list.size());
-                    const std::string item = list.substr(at, comma - at);
-                    const int v = item.empty() ? -1 : std::atoi(item.c_str());
-                    if (v >= 0 && v < count && std::find(rest.begin(), rest.end(), v) == rest.end())
-                        rest.push_back(v);
-                    at = comma + 1;
-                }
-            }
-            if (rest.empty())
-            {
-                for (int i = 0; i < count; ++i)
-                    rest.push_back(i);
-                std::mt19937 random(std::random_device{}() ^ static_cast<unsigned>(std::time(nullptr)));
-                std::shuffle(rest.begin(), rest.end(), random);
-                if (count > 1 && rest.front() == last)
-                    std::swap(rest[0], rest[1]);
-            }
-            const int pick = rest.front();
-            rest.erase(rest.begin());
-            std::string value = std::string(id) + ":" + std::to_string(pick) + ":";
-            for (size_t i = 0; i < rest.size(); ++i)
-                value += (i ? "," : "") + std::to_string(rest[i]);
-            state.ini.set("Launcher", key, value);
-            state.ini.save();
+            const int pick = shuffle_deck::deal(state.ini, key, count, listId);
+            if (pick >= 0)
+                state.ini.save();
             return pick;
         }
 
@@ -588,9 +545,9 @@ namespace kamite::launcher
             if (!state.audio || state.barkStarted || image.empty())
                 return;
             state.barkStarted = true;
-            uint32_t listId = 2166136261u;
+            uint32_t listId = shuffle_deck::kListStart;
             for (int i = 0; i < launcher_bark::count(); ++i)
-                listId = fnv1a(std::string(launcher_bark::name(i)) + "\n", listId);
+                listId = shuffle_deck::listId(std::string(launcher_bark::name(i)) + "\n", listId);
             state.barkLine = dealFromDeck(state, "BarkDeck", launcher_bark::count(), listId);
             const fs::path musicPath = state.hasMusic ? state.musicPath : fs::path();
             state.barkWorker = std::thread([&state, image, musicPath, line = state.barkLine] {
@@ -697,7 +654,7 @@ namespace kamite::launcher
             if (state.snackVoice >= 0 && IsAudioStreamPlaying(state.snackVoices[static_cast<size_t>(state.snackVoice)].stream))
                 return;
             const int count = static_cast<int>(state.snackVoices.size());
-            const int pick = dealFromDeck(state, "SnackDeck", count, fnv1a("se/pl00.afs:0,2,4,6,8,10,12\n"));
+            const int pick = dealFromDeck(state, "SnackDeck", count, shuffle_deck::listId("se/pl00.afs:0,2,4,6,8,10,12\n"));
             if (pick < 0 || pick >= count)
                 return;
             Sound &sound = state.snackVoices[static_cast<size_t>(pick)];
@@ -861,9 +818,9 @@ namespace kamite::launcher
             const fs::path fontPath = folder / "splash.fnt";
             if (lines.empty() || !fs::is_regular_file(fontPath, error))
                 return;
-            uint32_t listId = 2166136261u;
+            uint32_t listId = shuffle_deck::kListStart;
             for (const std::string &l : lines)
-                listId = fnv1a(l + "\n", listId);
+                listId = shuffle_deck::listId(l + "\n", listId);
             state.splash = lines[static_cast<size_t>(dealFromDeck(state, "SplashDeck", static_cast<int>(lines.size()), listId))];
             state.splashFont = LoadFont(utf8(fontPath).c_str());
             if (state.splashFont.texture.id == 0u || state.splashFont.texture.id == GetFontDefault().texture.id)

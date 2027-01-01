@@ -84,6 +84,9 @@ enum
                                  // PNG (path in text) the image is laid along it: u from x2 to y2 (both 0: the whole
                                  // width) along the line, its height across, tinted by fill
     PS2X_UI_SCREEN_FIRE = 5,     // the menus' fire as drawn this present (kamite/render/ui/menu_fire.h): x y, x1 y1, tinted by fill
+    PS2X_UI_SCREEN_TURNED = 6,   // a PNG (path in text), turned: its middle x y, from there x1 y1 to the middle of its right side and x2 y2 to
+                                 // the middle of its lower one, tinted by fill
+    PS2X_UI_SCREEN_FADE = 7,     // filled: x y top left, x1 y1 bottom right, fill at its left end going over to stroke at its right
     PS2X_UI_ALIGN_LEFT = 0, PS2X_UI_ALIGN_CENTRE = 1, PS2X_UI_ALIGN_RIGHT = 2,
     PS2X_UI_ALIGN_AFTER_TEXT = 3, // a rect: x is how far (a fraction of the height) after the right end of the last
                                   // text item drawn it starts. Text: it starts there. An image: it starts there and is

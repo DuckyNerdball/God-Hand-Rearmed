@@ -7,7 +7,7 @@ shade.png                    the dark at the left and the foot of the scene, str
 panel.png                    the dark behind a settings page, 1.24 heights of the window wide
 lit_<row>.png                each row's letters burning: Wendyville (resources/fonts) in fire, white-hot at the head. The canvas is
                              CANVAS_H high with the baseline at BASE and the first letter at LEFT, capitals CAP high.
-A new row: add it to ROWS and run this again. Needs numpy, opencv-python-headless, pillow. (hand.png is K's.)
+A new row: add it to ROWS and run this again. Needs numpy, opencv-python-headless, pillow.
 """
 import sys
 import zlib

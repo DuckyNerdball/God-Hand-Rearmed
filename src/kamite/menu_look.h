@@ -8,8 +8,8 @@
 
 // The look of the menus over the live scene (main_menu; K, Dec 27 and 29, claude/launcher-scene.md): the scene over the whole window, dark
 // at the left and the foot; pale western letters; the selected row a crimson bar cut along a diagonal, which burns in from the left and
-// burns away when it is left, its letters catching fire as the front passes; the whole bar in flames once the row is chosen; K's hand
-// before it unless the mouse, whose pointer it is, was used last. The game thread says what is shown (show); it is drawn and moved on the
+// burns away when it is left, its letters catching fire as the front passes; the whole bar in flames once the row is chosen; the map
+// screen's little Gene running in it (menu_art; K, Jan 1). The game thread says what is shown (show); it is drawn and moved on the
 // window's thread at every present, so it is as smooth as the display whatever the game's own rate.
 namespace kamite::menu_look
 {
@@ -56,8 +56,8 @@ namespace kamite::menu_look
         std::vector<Row> rows;
         int row = 0;
         uint32_t page = 0u;        // a new number: other rows, which come in anew
-        bool mouse = false;        // the mouse's own hand is the pointer
         std::optional<Clock::time_point> chosen; // since when the selected row burns
+        std::string version, update; // in the upper right corner; what is said of a newer one ("": none)
         std::string confirm[2], cancel; // the buttons' pictures; no cancel: no Back
         bool small = false;             // more rows, closer together (the OPTIONS list)
         std::optional<Panel> panel;     // a settings page in place of the rows
@@ -65,6 +65,8 @@ namespace kamite::menu_look
     };
     // How long a chosen row burns before it acts (main_menu's control)
     inline constexpr float kBurnSeconds = 0.50f;
+    // From the title's answer (its plate goes off, its logo leaves) till the rows come in
+    inline constexpr float kTitleSeconds = 0.49f;
 
     // The game thread. show: this is on the screen from now on.
     void show(View view);

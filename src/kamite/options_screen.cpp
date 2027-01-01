@@ -2849,7 +2849,6 @@ namespace kamite::options_screen
             menu_look::View view;
             const HintArt &hints = hintArt();
             view.confirm[0] = hints.confirm[0], view.confirm[1] = hints.confirm[1], view.cancel = hints.cancel;
-            view.mouse = ps2_host_input::menuPointer().shown;
             std::string page = "list";
             const bool ownPage = s.inPage && s.inMapping;
             if (ownPage)

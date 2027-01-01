@@ -692,6 +692,19 @@ namespace
         list->AddLine(a, b, item.fill, thickness);
     }
 
+    void DrawScreenTurned(ImDrawList *list, const Ps2xScreenItem &item, const char *path, float x0, float y0, float w, float h)
+    {
+        if ((item.fill >> 24) == 0u)
+            return;
+        const ImVec2 c(x0 + item.x * w, y0 + item.y * h), u(item.x1 * w, item.y1 * h), v(item.x2 * w, item.y2 * h);
+        ImTextureData *tex = ScreenImageFor(path, 2.0f * std::max(std::hypot(u.x, u.y), std::hypot(v.x, v.y)));
+        if (!tex)
+            return;
+        list->AddImageQuad(tex->GetTexRef(), ImVec2(c.x - u.x - v.x, c.y - u.y - v.y), ImVec2(c.x + u.x - v.x, c.y + u.y - v.y),
+                           ImVec2(c.x + u.x + v.x, c.y + u.y + v.y), ImVec2(c.x - u.x + v.x, c.y - u.y + v.y), ImVec2(0.0f, 0.0f), ImVec2(1.0f, 0.0f),
+                           ImVec2(1.0f, 1.0f), ImVec2(0.0f, 1.0f), item.fill);
+    }
+
     // A layer's list over the picture, under the menu and the OSD. rect: what its fractions are of.
     void DrawScreen(ScreenLayer &layer, const float *rect)
     {
@@ -732,6 +745,11 @@ namespace
             }
             else if (item.kind == PS2X_UI_SCREEN_LINE)
                 DrawScreenLine(list, item, str(item.text), x0, y0, w, h);
+            else if (item.kind == PS2X_UI_SCREEN_TURNED)
+                DrawScreenTurned(list, item, str(item.text), x0, y0, w, h);
+            else if (item.kind == PS2X_UI_SCREEN_FADE)
+                list->AddRectFilledMultiColor(ImVec2(x0 + item.x * w, y0 + item.y * h), ImVec2(x0 + item.x1 * w, y0 + item.y1 * h), item.fill, item.stroke,
+                                              item.stroke, item.fill);
         }
         list->PopClipRect();
     }

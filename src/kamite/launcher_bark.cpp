@@ -46,6 +46,7 @@ namespace kamite::launcher_bark
             {"ev29 6.56", "se/ev/ev29.afs", 0, 314685, 387241, 0.006f, Treatment::Cutscene},
             {"ev32 48.86", "se/ev/ev32.afs", 0, 2345117, 2398080, 0.006f, Treatment::Cutscene},
             {"ev34 13.05", "se/ev/ev34.afs", 0, 626400, 686016, 0.008f, Treatment::Cutscene},
+            // with the whip crack and "now": a start's bark. Last, so that the main menu's title leaves it out (menu_bark.cpp; K, Jan 1)
             {"ev4a 6.60", "se/ev/ev4a.afs", 0, 316800, 408000, 0.080f, Treatment::Cutscene},
         };
 

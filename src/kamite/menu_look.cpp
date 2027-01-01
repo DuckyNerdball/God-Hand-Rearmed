@@ -1,6 +1,7 @@
 // See menu_look.h.
 #include "kamite/menu_look.h"
 
+#include "kamite/menu_art.h"
 #include "kamite/menu_sfx.h"
 #include "kamite/paths.h"
 #include "kamite/render/ui/host_ui.h"
@@ -19,22 +20,25 @@ namespace kamite::menu_look
     {
         // Everything in heights of the window from its left edge (Paper::toX makes them fractions of its width), so it stays put at every
         // shape. A list's rows: the first's baseline, the step to the next, the capitals' height; the selected row's: its letters', its
-        // indent without and with the hand, the hand, the foot of the bar's diagonal end.
+        // indent, which leaves room for Gene; the foot of the bar's diagonal end.
         struct Size
         {
-            float top, step, cap, litCap, indent, handIndent, hand, barFoot;
+            float top, step, cap, litCap, indent, barFoot;
         };
-        constexpr Size kBig{0.400f, 0.0880f, 0.040f, 0.047f, 0.018f, 0.062f, 0.074f, 0.8015f};
-        constexpr Size kSmall{0.350f, 0.0700f, 0.033f, 0.0385f, 0.015f, 0.052f, 0.062f, 0.7350f};
+        constexpr Size kBig{0.400f, 0.0880f, 0.040f, 0.047f, 0.105f, 0.580f};
+        constexpr Size kSmall{0.350f, 0.0700f, 0.033f, 0.0385f, 0.088f, 0.600f};
         constexpr float kBarShare = 0.82f; // a bar's height, of the step: two rows' bars never touch (K, Dec 30)
         constexpr float kLeft = 0.105f, kLast = 0.850f, kLean = 0.575f; // the rows' left end; the last one's baseline at the lowest; the bars' slant
+        // The logo in its corner, in one column with the rows: a bar ends under its right edge (K, Jan 1); how much taller than a bar Gene is
+        constexpr float kLogoX = 0.062f, kLogoY = 0.028f, kLogoW = 0.52f, kGene = 1.22f;
         constexpr float kMargin = 0.05f, kFootLine = 0.905f, kFoot = 0.957f, kFootCap = 0.0225f;
         // A settings page: its right end, the first line's middle, the step, its bar; where a value ends, a slider's bar
         constexpr float kPanelRight = 0.965f, kPanelTop = 0.2235f, kPanelStep = 0.0466f, kPanelBar = kBarShare * kPanelStep, kPanelCap = 0.0215f;
         constexpr float kPanelName = 0.075f, kPanelValue = 0.905f, kPanelMiddle = 0.780f, kSliderLeft = 0.610f, kSliderRight = 0.800f;
         constexpr float kPrevNext = 0.170f, kScrollX = 0.978f;
         constexpr float kIn = 0.30f, kOut = 0.28f, kFire = 0.42f; // seconds: a bar burns in, away; the fire's way along a chosen one
-        constexpr float kEnter = 0.16f, kTitle = 0.50f; // a row comes in; the title's logo goes to its corner
+        constexpr float kEnter = 0.16f, kTitle = 0.50f; // a row comes in; the title's logo goes to its corner,
+        constexpr float kPlate = 0.27f;                 // after its plate has gone off (plate())
         // make_menu_art.py's pixels: the letters' canvas
         constexpr float kArtCap = 96.0f, kArtH = 192.0f, kArtBase = 144.0f, kArtLeft = 48.0f;
         // the rows; the foot (the OPTIONS help's); gold; what can't be picked; the selected line's letters
@@ -90,6 +94,26 @@ namespace kamite::menu_look
                 out.strings += s;
                 out.strings += '\0';
                 return offset;
+            }
+            // turned by so many degrees (its right end down) round its middle
+            void turned(const std::string &file, float x, float y, float width, float tall, float degrees, uint32_t tint) const
+            {
+                const float a = degrees * 0.01745329f, c = std::cos(a), sn = std::sin(a);
+                turned(file, x, y, 0.5f * width * c, 0.5f * width * sn, -0.5f * tall * sn, 0.5f * tall * c, tint);
+            }
+            void turned(const std::string &file, float x, float y, float rightX, float rightY, float downX, float downY, uint32_t tint) const
+            {
+                Ps2xScreenItem &item = add(PS2X_UI_SCREEN_TURNED, tint);
+                item.text = text(file);
+                item.x = x * toX, item.y = y, item.x1 = rightX * toX, item.y1 = rightY, item.x2 = downX * toX, item.y2 = downY;
+            }
+            // a band of light from x0, where it is strongest, to x1
+            void band(float x0, float x1, float y, float tall, uint32_t colour) const
+            {
+                const bool right = x1 >= x0;
+                Ps2xScreenItem &item = add(PS2X_UI_SCREEN_FADE, right ? colour : colour & 0xFFFFFFu);
+                item.stroke = right ? colour & 0xFFFFFFu : colour;
+                item.x = std::min(x0, x1) * toX, item.x1 = std::max(x0, x1) * toX, item.y = y, item.y1 = y + tall;
             }
             Ps2xScreenItem &add(uint32_t kind, uint32_t fill) const
             {
@@ -168,10 +192,9 @@ namespace kamite::menu_look
             };
             View view; // the last one shown
             bool any = false;
-            Clock::time_point page{}, title{}, last{};
+            Clock::time_point page{}, title{};
             float rowsAfter = 0.0f; // the rows wait for the title's logo
             std::array<RowTime, 96> rows;
-            float hand = 0.0f;
             float seed = 0.0f;
             std::optional<Clock::time_point> burns; // the newest bar starts to burn in then: its sound, once
         } g_motion;
@@ -194,7 +217,7 @@ namespace kamite::menu_look
             {
                 const bool fromTitle = m.any && m.view.title && !next.title;
                 m.page = now;
-                m.rowsAfter = fromTitle ? 0.22f : 0.0f;
+                m.rowsAfter = fromTitle ? kTitleSeconds : 0.0f;
                 if (fromTitle)
                     m.title = now;
                 m.rows = {};
@@ -219,20 +242,136 @@ namespace kamite::menu_look
             }
         }
 
-        void title(const Paper &p, const View &view, float wide, float corner, float time)
+        uint32_t light(uint32_t r, uint32_t g, uint32_t b, float alpha)
+        {
+            return faded(0xFF000000u | b << 16 | g << 8 | r, alpha);
+        }
+
+        // The rays behind the logo: round it on the title, from its corner over the scene toward the middle after that (K, Jan 1). Two layers,
+        // each turning its own way in its own flat shape
+        void burst(const Paper &p, float x, float y, float corner, float time)
+        {
+            struct Layer
+            {
+                float length[2], across[2], tilt, alpha[2], turn; // on the title, in the corner
+            };
+            constexpr Layer kLayers[2] = {{{1.90f, 0.95f}, {1.05f, 0.42f}, 28.0f, {0.55f, 0.85f}, 1.2f}, {{1.45f, 0.74f}, {0.80f, 0.34f}, 35.0f, {0.50f, 0.70f}, -2.0f}};
+            static const std::string file = resource("images", "burst.png");
+            const auto between = [corner](const float (&v)[2]) { return v[0] + (v[1] - v[0]) * corner; };
+            for (const Layer &layer : kLayers)
+            {
+                const float tilt = layer.tilt * corner * 0.01745329f, turn = layer.turn * time * 0.01745329f;
+                const float a = 0.5f * between(layer.length), b = 0.5f * between(layer.across), c = std::cos(tilt), sn = std::sin(tilt);
+                const auto side = [&](float along, float across, float &x1, float &y1) { x1 = a * along * c - b * across * sn, y1 = a * along * sn + b * across * c; };
+                float rx, ry, dx, dy;
+                side(std::cos(turn), std::sin(turn), rx, ry);
+                side(-std::sin(turn), std::cos(turn), dx, dy);
+                for (int twice = 0; twice < 2; ++twice) // the picture is faint
+                    p.turned(file, x, y, rx, ry, dx, dy, faded(0xFFFFFFFFu, between(layer.alpha)));
+            }
+        }
+
+        // The REARMED plate going off as the title is answered, t seconds since: the old launcher's Play (K, Nov 10), after the game's own roulette
+        // pick: its letters heat up and bloom, a bar of light shoots out both ways, thins to streaks and is gone at 0.28 s. x y w h: the logo's
+        // canvas. The glow is drawn over the scene, not added to it
+        void plate(const Paper &p, float x, float y, float w, float h, const std::string &size, float wide, float height, float t)
+        {
+            static const std::string body = resource("images", "rearmed.png"), letters = resource("images", "rearmed_text.png"), glowing = resource("images", "rearmed_glow.png");
+            constexpr float kRect[4] = {0.3110f, 0.7152f, 0.6961f, 0.8930f}; // the plate in the canvas (tools/logo/export_launcher_logo.py)
+            const auto over = [t](float a, float b) { return smooth((t - a) / (b - a)); };
+            const float px = x + w * kRect[0], py = y + h * kRect[1], pw = w * (kRect[2] - kRect[0]), ph = h * (kRect[3] - kRect[1]), cx = px + 0.5f * pw, cy = py + 0.5f * ph;
+            const float reach = std::max(cx, wide - cx), glow = over(0.02f, 0.09f), bloom = over(0.03f, 0.10f) * (1.0f - over(0.15f, 0.24f));
+            const float bar = over(0.09f, 0.14f) * (1.0f - over(0.16f, 0.22f)), streak = over(0.15f, 0.20f) * (1.0f - over(0.22f, 0.275f)), live = 1.0f - over(0.24f, 0.28f);
+            const auto layer = [&](const std::string &file, float sx, float sy, uint32_t tint) {
+                if ((tint >> 24) != 0u)
+                    p.image(file, cx + (x - cx) * sx, cy + (y - cy) * sy, w * sx, h * sy, tint, &size);
+            };
+            layer(body, 1.0f, 1.0f, faded(0xFFFFFFFFu, 1.0f - over(0.06f, 0.13f)));
+            for (const float side : {-1.0f, 1.0f})
+            {
+                if (bar > 0.0f)
+                {
+                    const float y0 = py + ph * 0.18f, tall = ph * 0.64f, a = bar * live;
+                    p.band(cx, cx + side * reach * (0.4f + 0.6f * bar), y0, tall, light(255, 226, 90, 0.9f * a));
+                    p.band(cx, cx + side * reach * (0.3f + 0.4f * bar), y0 + tall * 0.1f, tall * 0.8f, light(255, 250, 215, 0.6f * a));
+                }
+                if (streak > 0.0f)
+                {
+                    const float k = streak * live, thick = std::max(1.0f / height, ph / 45.0f);
+                    constexpr float kLines[5][3] = {{0.38f, 0.95f, 3.0f}, {0.5f, 0.7f, 2.0f}, {0.62f, 1.0f, 3.0f}, {0.45f, 0.5f, 2.0f}, {0.56f, 0.85f, 2.0f}};
+                    for (const auto &line : kLines)
+                    {
+                        const float at = py + ph * line[0], half = thick * line[2];
+                        p.band(cx, cx + side * reach * line[1], at - half, 2.0f * half, light(255, 170, 40, k));
+                        p.band(cx, cx + side * reach * line[1], at - 0.4f * half, 0.8f * half, light(255, 245, 190, 0.7f * k));
+                    }
+                }
+            }
+            layer(letters, 1.0f, 1.0f, faded(kGold, (1.0f - glow) * live));
+            if (glow <= 0.0f)
+                return;
+            constexpr struct
+            {
+                float sx, sy, alpha;
+                uint32_t green, blue;
+            } kRings[] = {{1.0f, 1.0f, 0.9f, 120, 20}, {1.06f, 1.35f, 0.65f, 140, 40}, {1.14f, 1.9f, 0.45f, 110, 20}, {1.26f, 2.6f, 0.28f, 90, 10}};
+            for (const auto &ring : kRings)
+                layer(glowing, 1.0f + (ring.sx - 1.0f) * (0.5f + 0.5f * bloom), 1.0f + (ring.sy - 1.0f) * (0.5f + 0.5f * bloom),
+                      light(255, ring.green, ring.blue, ring.alpha * std::max(glow * 0.6f, bloom) * live));
+            const float fh = ph * (0.5f + 0.3f * bloom), fa = 0.55f * bloom * live; // a soft light through their middle
+            for (const float side : {-1.0f, 1.0f})
+            {
+                p.band(cx, cx + side * pw * (0.55f + 0.5f * bloom), cy - 0.5f * fh, fh, light(255, 150, 50, 0.6f * fa));
+                p.band(cx, cx + side * pw * (0.45f + 0.35f * bloom), cy - 0.12f * fh, 0.24f * fh, light(255, 235, 190, fa));
+            }
+            layer(letters, 1.0f, 1.0f, light(255, 200, 90, glow * live));
+            layer(letters, 1.0f, 1.0f, light(255, 240, 200, 0.75f * glow * live)); // the white-hot core
+        }
+
+        // corner: 0 the title, 1 over the rows. answered: seconds since the title was
+        void title(const Paper &p, const View &view, float wide, float height, float corner, float answered, float time)
         {
             // the logo's layers: one canvas (2800 x 1223), REARMED's letters white in the file. In the middle, then in the corner
-            constexpr float kShape = 1223.0f / 2800.0f, kBigW = 0.86f, kBigY = 0.055f, kCornerW = 0.52f, kCornerY = 0.028f;
+            constexpr float kShape = 1223.0f / 2800.0f, kBigW = 0.86f, kBigY = 0.055f;
             const auto between = [corner](float a, float b) { return a + (b - a) * corner; };
             const std::string size = corner < 1.0f ? p.sharp + "title" : p.sharp; // a copy of its own for each size it rests at
-            const float w = between(std::min(kBigW, 0.8f * wide), kCornerW), x = between(0.5f * (wide - std::min(kBigW, 0.8f * wide)), kMargin);
-            const float y = between(kBigY, kCornerY);
-            for (const char *layer : {"kana.png", "logo.png", "rearmed.png"})
-                p.image(resource("images", layer), x, y, w, w * kShape, 0xFFFFFFFFu, &size);
-            p.image(resource("images", "rearmed_text.png"), x, y, w, w * kShape, kGold, &size);
-            if (view.title)
-                p.western("PRESS ANY BUTTON", PS2X_UI_ALIGN_CENTRE, 0.5f * wide, 0.5f + 0.5f * kBig.litCap + 0.02f, kBig.litCap,
-                          faded(kPale, 0.78f + 0.22f * std::cos(2.6f * time)));
+            const float w = between(std::min(kBigW, 0.8f * wide), kLogoW), x = between(0.5f * (wide - std::min(kBigW, 0.8f * wide)), kLogoX);
+            const float y = between(kBigY, kLogoY), h = w * kShape;
+            burst(p, x + 0.5f * w, y + 0.52f * h, corner, time);
+            for (const char *layer : {"kana.png", "logo.png"})
+                p.image(resource("images", layer), x, y, w, h, 0xFFFFFFFFu, &size);
+            if (!view.title && answered < 0.28f)
+                plate(p, x, y, w, h, size, wide, height, answered);
+            else if (const float back = view.title ? 1.0f : smooth((answered - 0.48f) / 0.24f); back > 0.0f)
+            {
+                p.image(resource("images", "rearmed.png"), x, y, w, h, faded(0xFFFFFFFFu, back), &size);
+                p.image(resource("images", "rearmed_text.png"), x, y, w, h, faded(kGold, back), &size);
+            }
+            // the splash line over the wordmark's lower right corner, its size pulsing once a second (the old launcher's)
+            if (const menu_art::Picture &line = menu_art::splash(); !line.file.empty())
+            {
+                const float tall = std::min(0.063f * w, 0.54f * w / line.shape), grow = 1.0f + 0.05f * std::fabs(std::sin(3.14159265f * time));
+                const float middle = std::max(0.90f * w, 0.715f * w + 0.48f * tall * line.shape); // a long one starts behind the plate, not on it
+                p.turned(line.file, x + middle, y + 0.70f * h, grow * tall * line.shape, grow * tall, -16.0f, 0xFFFFFFFFu);
+            }
+            if (!view.title)
+                return;
+            p.western("PRESS ANY BUTTON", PS2X_UI_ALIGN_CENTRE, 0.5f * wide, 0.5f + 0.5f * kBig.litCap + 0.02f, kBig.litCap,
+                      faded(kPale, 0.78f + 0.22f * std::cos(2.6f * time)));
+            constexpr const char *kRights[] = {"God Hand\xE2\x84\xA2 is a trademark of CAPCOM CO., LTD. All rights to the game belong to Capcom.",
+                                               "God Hand: Rearmed is an unofficial fan-made project, not affiliated with or endorsed by Capcom or Clover Studio."};
+            for (int i = 0; i < 2; ++i)
+                p.plain(kRights[i], PS2X_UI_ALIGN_CENTRE, 0.5f * wide, 0.945f + 0.027f * static_cast<float>(i), 0.0145f, wide - 2.0f * kMargin, faded(kCream, 0.75f));
+        }
+
+        // Small in the upper right corner; a newer one out: that one, in gold, over it
+        void version(const Paper &p, const View &view, float wide, float time, float alpha)
+        {
+            const bool newer = !view.update.empty();
+            if (newer)
+                p.label(view.update, PS2X_UI_ALIGN_RIGHT, wide - kMargin, 0.066f, 0.0215f, 0.0f, faded(kGold, alpha * (0.86f + 0.14f * std::cos(2.6f * time))));
+            if (!view.version.empty())
+                p.label(view.version, PS2X_UI_ALIGN_RIGHT, wide - kMargin, newer ? 0.096f : 0.062f, 0.0160f, 0.0f, faded(kCream, 0.70f * alpha));
         }
 
         void foot(const Paper &p, const View &view, float wide, float height, float alpha)
@@ -334,8 +473,7 @@ namespace kamite::menu_look
                     pale *= 1.0f - std::clamp(since / 0.05f, 0.0f, 1.0f);
                 else if (m.rows[i].off)
                     pale *= std::clamp((seconds(*m.rows[i].off, now) - 0.04f) / 0.10f, 0.0f, 1.0f);
-                const float indent = size.indent + m.hand * (size.handIndent - size.indent);
-                const float x = kLeft - 0.05f * (1.0f - enter) + (now_on && row.locked ? indent * smooth(since / 0.1f) : 0.0f);
+                const float x = kLeft - 0.05f * (1.0f - enter) + (now_on && row.locked ? size.indent * smooth(since / 0.1f) : 0.0f);
                 p.western(row.text, PS2X_UI_ALIGN_LEFT, x, base, size.cap, faded(row.locked ? kGrey : kPale, pale));
                 if (!now_on)
                     continue;
@@ -343,7 +481,7 @@ namespace kamite::menu_look
                 {
                     // the burning letters, up to a little behind the bar's front, their edge soft
                     constexpr int kSlices = 8;
-                    const float soft = 0.9f * barH, k = size.litCap / kArtCap, left = kLeft + indent - kArtLeft * k; // k: a pixel of the art
+                    const float soft = 0.9f * barH, k = size.litCap / kArtCap, left = kLeft + size.indent - kArtLeft * k; // k: a pixel of the art
                     const float front = litTo(in, length, barH) - left;
                     const auto part = [&](float from, float to, float alpha) {
                         Ps2xScreenItem &item = p.add(PS2X_UI_SCREEN_IMAGE, faded(0xFFFFFFFFu, alpha));
@@ -363,12 +501,16 @@ namespace kamite::menu_look
                             part(solid + slice * static_cast<float>(s), solid + slice * static_cast<float>(s + 1), 1.0f - (static_cast<float>(s) + 0.5f) / kSlices);
                     }
                 }
-                if (const float hand = m.hand * smooth((since - 0.03f) / 0.12f); hand > 0.0f) // hand.png: 560 x 549, its fingertip at 216
-                {
-                    const float width = size.hand * 560.0f / 549.0f;
-                    p.image(resource("images", "menu/hand.png"), kLeft + size.handIndent - 0.16f * size.hand - width - 0.03f * (1.0f - hand),
-                            base - 0.5f * size.cap - size.hand * 216.0f / 549.0f, width, size.hand, faded(0xFFFFFFFFu, hand));
-                }
+            }
+            // Gene runs in the bar, on its foot, his head over it; from a chosen one's flames, out of its end
+            const float fled = view.chosen ? std::max(seconds(*view.chosen, now), 0.0f) / kFire : 0.0f, step = fled > 0.0f ? 0.45f * menu_art::kRunnerSeconds : menu_art::kRunnerSeconds;
+            if (const menu_art::Picture &gene = menu_art::runner(static_cast<int>(std::fmod(seconds({}, now), 600.0f) / step));
+                !gene.file.empty() && since > 0.0f && fled < 1.0f)
+            {
+                const float tall = kGene * barH / menu_art::kRunnerTall, ran = smooth(since / 0.22f), away = fled * (0.75f + 0.25f * fled) * length;
+                const float right = kLeft + size.indent - 0.012f - 0.07f * (1.0f - ran) + away, foot = middle(chosen) + 0.5f * barH - 0.03f * barH;
+                p.image(gene.file, right - menu_art::kRunnerRight * tall, foot - menu_art::kRunnerSole * tall, gene.shape * tall, tall,
+                        faded(0xFFFFFFFFu, ran * std::clamp((1.0f - fled) / 0.25f, 0.0f, 1.0f)));
             }
         }
 
@@ -490,12 +632,14 @@ namespace kamite::menu_look
             {
                 p.image(resource("images", "menu/shade.png"), 0.0f, 0.0f, wide, 1.0f, 0xFFFFFFFFu);
                 other.title = true;
-                title(p, other, wide, 0.0f, 0.0f);
+                title(p, other, wide, height, 0.0f, 0.0f, 0.0f);
+                other.title = false; // going off, its glow
+                title(p, other, wide, height, 0.0f, 0.10f, 0.0f);
                 foot(p, view, wide, height, 1.0f);
                 p.plain(view.heading, PS2X_UI_ALIGN_LEFT, 0.0f, 0.5f, 0.026f, 0.0f);
             }
             else if (step == 1u)
-                title(p, other, wide, 1.0f, 0.0f);
+                title(p, other, wide, height, 1.0f, 10.0f, 0.0f);
             else if (step - 2u < view.rows.size())
             {
                 Motion m;
@@ -503,10 +647,11 @@ namespace kamite::menu_look
                 m.view.small = view.rows[step - 2u].locked; // main_menu's prepare: which size it is for
                 m.view.row = static_cast<int>(step - 2u);
                 m.view.rows[step - 2u].locked = false;
-                m.hand = 1.0f;
                 m.page = now - std::chrono::seconds(10);
                 m.rows[step - 2u].on = m.page;
                 rows(p, m, wide, height, now);
+                for (int i = 0; step == 2u && i < menu_art::kRunnerFrames; ++i) // the big rows' size first: the small ones' is near it
+                    p.image(menu_art::runner(i).file, 0.0f, 0.0f, 0.11f, 0.11f, 0xFFFFFFFFu);
             }
             else if (step - 2u - view.rows.size() < titles)
             {
@@ -535,7 +680,11 @@ namespace kamite::menu_look
             }
             for (Ps2xScreenItem &item : out.items)
                 if (item.align != PS2X_UI_ALIGN_BEFORE_LAST)
-                    item.x -= 8.0f, item.x1 -= 8.0f;
+                {
+                    item.x -= 8.0f;
+                    if (item.kind != PS2X_UI_SCREEN_TURNED) // its x1 is a side, not a place
+                        item.x1 -= 8.0f;
+                }
             out.moves = true;
         }
 
@@ -554,11 +703,7 @@ namespace kamite::menu_look
             Motion &m = g_motion;
             follow(m, std::move(next), now);
             const View &view = m.view;
-            const float dt = std::clamp(seconds(std::exchange(m.last, now), now), 0.0f, 0.1f);
-            const float hand = std::clamp(m.hand + (view.mouse ? -dt : dt) / 0.12f, 0.0f, 1.0f);
-            out.moves = hand != m.hand;
-            m.hand = hand;
-
+            out.moves = false;
             const Paper p = paper(out, width, height);
             const float wide = width / height, time = std::fmod(seconds({}, now), 600.0f);
             if (view.dark)
@@ -566,7 +711,8 @@ namespace kamite::menu_look
                 p.box(0.0f, 0.0f, wide, 1.0f, 0xD0080606u);
                 return;
             }
-            const float corner = view.title ? 0.0f : smooth(seconds(m.title, now) / kTitle); // long past when there was no title before
+            const float answered = seconds(m.title, now); // long past when there was no title before
+            const float corner = view.title ? 0.0f : smooth((answered - kPlate) / kTitle);
             out.moves = out.moves || corner < 1.0f; // the title's own pulse too
             p.image(resource("images", "menu/shade.png"), 0.0f, 0.0f, wide, 1.0f, faded(0xFFFFFFFFu, corner));
             if (view.panel) // a column of small letters: darker behind it
@@ -580,7 +726,8 @@ namespace kamite::menu_look
             }
             if (corner < 1.0f) // the title: evenly a little darker
                 p.box(0.0f, 0.0f, wide, 1.0f, faded(0x48000000u, 1.0f - corner));
-            title(p, view, wide, corner, time);
+            title(p, view, wide, height, corner, answered, time);
+            version(p, view, wide, time, 1.0f);
             if (view.rows.empty())
                 return;
             const float enter = smooth((seconds(m.page, now) - m.rowsAfter) / 0.2f);

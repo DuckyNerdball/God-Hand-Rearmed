@@ -21,7 +21,13 @@
 #include "kamite/function_hooks.h"
 #include "kamite/game_layout.h"
 #include "kamite/game_options.h"
+#include "kamite/ini_file.h"
+#if KAMITE_HAS_LAUNCHER
+#include "kamite/launcher_update.h"
+#endif
 #include "kamite/log.h"
+#include "kamite/menu_art.h"
+#include "kamite/menu_bark.h"
 #include "kamite/menu_look.h"
 #include "kamite/menu_music.h"
 #include "kamite/options_screen.h"
@@ -37,6 +43,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <chrono>
 #include <cmath>
 #include <cstdio>
@@ -381,6 +388,7 @@ namespace kamite::main_menu
         std::optional<Clock::time_point> g_chosen; // since when the row is chosen: its bar burns, then it acts
         int g_row = 0, g_mainRow = 0;
         uint32_t g_pointerMoves = 0u, g_pointerPresses = 0u, g_presses = 0u;
+        Clock::time_point g_deafUntil{}; // the title was answered: the rows come in
         bool g_continue = false; // the load screen runs by itself, on the newest save
 
         std::string newestText()
@@ -435,6 +443,36 @@ namespace kamite::main_menu
         Clock::time_point g_lastTouch{};
         float idleSeconds() { return std::chrono::duration<float>(Clock::now() - g_lastTouch).count(); }
 
+        // GHR's own version, and the newest when this one is older (launcher_update: GitHub's releases, read once at the start)
+#if KAMITE_HAS_LAUNCHER
+        namespace update = launcher::update;
+        update::Checker &updates()
+        {
+            static auto &checker = *new update::Checker; // its thread may outlive the game
+            return checker;
+        }
+        void startUpdateCheck()
+        {
+            update::cleanup(paths::programDir()); // what a finished update left
+            IniFile ini;
+            ini.load(paths::home() / "GHR.ini");
+            std::string channel = ini.get("Launcher", "Channel", "");
+            std::transform(channel.begin(), channel.end(), channel.begin(), [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+            update::startCheck(updates(), ini.getBool("Launcher", "UpdateTest", false), channel == "tester");
+            updates().worker.detach();
+        }
+        void versionInto(menu_look::View &view)
+        {
+            static const std::string version = update::versionLabel();
+            view.version = version;
+            if (updates().state.load() == static_cast<int>(update::CheckState::Available))
+                view.update = updates().release.tag + " IS OUT";
+        }
+#else
+        void startUpdateCheck() {}
+        void versionInto(menu_look::View &) {}
+#endif
+
         // What is on the screen, drawn on the window's thread (menu_look)
         void show()
         {
@@ -446,7 +484,7 @@ namespace kamite::main_menu
             view.heading = g_heading;
             view.page = g_pageNumber;
             view.row = g_row;
-            view.mouse = ps2_host_input::menuPointer().shown;
+            versionInto(view);
             view.chosen = g_chosen;
             for (const RowText &row : g_rows)
                 view.rows.push_back({row.text, row.lit, row.row == Row::Hard && !hardUnlocked()});
@@ -573,9 +611,15 @@ namespace kamite::main_menu
                 ps2_host_input::setMenuPointer(false);
                 if (any || pressed != 0u)
                 {
-                    sound(rdram, ctx, runtime, kSeOk);
+                    menu_bark::play();
                     setPage(Page::Main);
+                    g_deafUntil = Clock::now() + std::chrono::milliseconds(static_cast<int>(1000.0f * menu_look::kTitleSeconds));
                 }
+                return;
+            }
+            if (Clock::now() < g_deafUntil) // the rows aren't there yet, and the same press may reach the game's pad a frame later
+            {
+                g_pointerMoves = pointer.moves;
                 return;
             }
             const int step = ((repeat & kDown) != 0u ? 1 : 0) - ((repeat & kUp) != 0u ? 1 : 0);
@@ -1046,8 +1090,10 @@ namespace kamite::main_menu
         if (!g_ram)
             return;
         readSaves();
-        const bool music = g_phase == Phase::Menu || g_phase == Phase::Options || g_phase == Phase::LoadFade ||
-                           (g_phase == Phase::Load && (rd<uint32_t>(kFlags584) & 0x40u) == 0u);
+        // The title is quiet: the music comes in once its bark is over (K, Jan 1)
+        const bool music = ((g_phase == Phase::Menu && g_page != Page::Press) || g_phase == Phase::Options || g_phase == Phase::LoadFade ||
+                            (g_phase == Phase::Load && (rd<uint32_t>(kFlags584) & 0x40u) == 0u)) &&
+                           menu_bark::over();
         menu_music::frame(music, music ? 1.5f : 0.6f);
         if (booted)
             return;
@@ -1066,6 +1112,9 @@ namespace kamite::main_menu
             return;
         g_ram = runtime.memory().getRDRAM();
         menu_music::prepare();
+        menu_art::prepare();
+        menu_bark::prepare();
+        startUpdateCheck();
         if (const char *shot = std::getenv("KAMITE_SCENE_CAMERA")) // dev, until F2 > Scene: "eye xyz target xyz fov"
             std::sscanf(shot, "%f %f %f %f %f %f %f", &g_scene.eye[0], &g_scene.eye[1], &g_scene.eye[2], &g_scene.target[0],
                         &g_scene.target[1], &g_scene.target[2], &g_scene.fov);
