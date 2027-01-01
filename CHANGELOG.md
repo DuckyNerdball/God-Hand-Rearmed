@@ -7,6 +7,7 @@ Newest first, one line per change; the code comments say how.
 - New main menu (still behind its switch): Gene from the map screen runs in the selected row's bar, and for his life once it is chosen; the logo, the rows and their bar in one column, the rays back behind the logo and the splash line beside it.
 - New main menu: Press Any Button is quiet, then answers with the start bark and the REARMED plate going off; the music comes in after it. GHR's version in the corner, a newer one in gold over it; the rights notice on the title.
 - The start bark with the whip crack is left out of the new main menu.
+- New main menu, OPTIONS: Window Size (at once), Intro Skipper, Hard-On and a HOTKEYS page under CONTROLS; the pause menu's OPTIONS lies over the frozen game, so a change shows at once.
 
 ## December 31, 2026
 

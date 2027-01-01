@@ -173,6 +173,7 @@ namespace kamite::settings
         }
         // Modifiers.
         constexpr Setting live(Setting s) { return s.live = true, s; }
+        constexpr Setting newMenu(Setting s) { return s.newMenu = true, s; }
         constexpr Setting gameList(Setting s) { return s.gameList = true, s; }
         constexpr Setting gameOnly(Setting s) { return s.gameOnly = true, s; }
         // A second row for one key (its own id), e.g. a sub-option whose text differs by its parent's value.
@@ -324,10 +325,10 @@ namespace kamite::settings
         live(withChoices(custom("DisplayMode", Tab::Display, "Game Window", "Display Mode",
                                 "Window, max window, or borderless fullscreen.\nYou can also use F11, if you're into that."),
                          kDisplayModes, static_cast<int>(std::size(kDisplayModes)), "fullscreen")),
-        greyed(sub(choice(Tab::Display, "Game Window", "Window Size",
-                          "The window's size when it opens (not maximized or fullscreen).", "Video", "WindowSize", "auto",
-                          kWindowSizes),
-                   "DisplayMode", "window")),
+        newMenu(greyed(sub(choice(Tab::Display, "Game Window", "Window Size",
+                                  "The window's size (not maximized or fullscreen).", "Video", "WindowSize", "auto",
+                                  kWindowSizes),
+                           "DisplayMode", "window"))),
         live(onLeave(gameNote(choice(Tab::Display, "Game Window", "Aspect Ratio",
                                      "Screen width from 4:3 to wider than yo momma!", "Video", "AspectRatio", "16:9",
                                      kAspects),
@@ -438,12 +439,13 @@ namespace kamite::settings
         live(toggle(Tab::Gameplay, "Roulette Charrette", "Dry Spinning",
                     "You can open the Roulette even when you don't have balls.\nHINT: You can use the Roulette camera for targeting.",
                     "Game", "RouletteNoOrbs", false)),
-        toggle(Tab::Gameplay, "Skip Poker", "Intro Skipper",
-               "Start at the main menu: no Capcom & Clover logos & no \"Press Start\" screen.", "Game", "SkipIntro",
-               false),
-        toggle(Tab::Gameplay, "Skip Poker", "Hard-On",
-               "Hard can be picked from the start instead of after a clear. Your save is not changed.", "Game",
-               "UnlockHard", false),
+        newMenu(gameNote(toggle(Tab::Gameplay, "Skip Poker", "Intro Skipper",
+                                "Start at the main menu: no Capcom & Clover logos & no \"Press Start\" screen.", "Game",
+                                "SkipIntro", false),
+                         "\nFrom the next start.")),
+        newMenu(toggle(Tab::Gameplay, "Skip Poker", "Hard-On",
+                       "Hard can be picked from the start instead of after a clear. Your save is not changed.", "Game",
+                       "UnlockHard", false)),
         live(note(toggle(Tab::Gameplay, kMisque, "Better Shop & Casino Poses",
                          "Give the shop & casino people better poses.\nNot sure what else you were expecting...",
                          "Game", "NpcPoses", false),

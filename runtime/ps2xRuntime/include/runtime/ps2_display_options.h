@@ -17,6 +17,8 @@ namespace ps2_host_display
     // A plain window (not maximized or fullscreen) takes the display aspect: its height kept (at most 9/10 of the
     // monitor's width), centred on its monitor. Any thread.
     void requestWindowShape();
+    // A plain window takes PS2X_WINDOW_SIZE's size again (the setting changed while playing). Any thread.
+    void requestWindowSize();
     // Main thread, after F11 (or the F2 menu's button) switched the window: the mode it is now in (as requestMode).
     void setModeListener(void (*listener)(int mode));
     // Makes the game window (raylib) if it does not exist yet, sized by PS2X_WINDOW_SIZE, the aspect and the start

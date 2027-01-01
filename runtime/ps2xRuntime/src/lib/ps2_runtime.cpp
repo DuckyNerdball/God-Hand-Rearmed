@@ -96,7 +96,7 @@ namespace ps2_host_display
     }
 
     std::atomic<int> requestedMode{-1};
-    std::atomic<bool> shapeRequested{false};
+    std::atomic<bool> shapeRequested{false}, sizeRequested{false};
     std::atomic<void (*)(int)> modeListener{nullptr};
 
     void requestMode(int mode)
@@ -107,6 +107,11 @@ namespace ps2_host_display
     void requestWindowShape()
     {
         shapeRequested.store(true, std::memory_order_relaxed);
+    }
+
+    void requestWindowSize()
+    {
+        sizeRequested.store(true, std::memory_order_relaxed);
     }
 
     void setModeListener(void (*listener)(int mode))
@@ -1165,6 +1170,41 @@ int ps2_host_display::toggleFullscreen()
     return mode;
 }
 
+// Window size (PS2X_WINDOW_SIZE): "auto" (default) = the internal resolution's height (448 x KAMITE_INTERNAL_RESOLUTION, at most
+// 9/10 of the monitor's) in the display's shape, centered; "<w>x<h>" = that client size, centered; "native" = HOST_WINDOW_WIDTH x HOST_WINDOW_HEIGHT as before.
+static void sizeWindow()
+{
+    const char *value = std::getenv("PS2X_WINDOW_SIZE");
+    const std::string mode = value && *value ? value : "auto";
+    const int monitor = ps2x::host::GetCurrentMonitor();
+    const int monitorWidth = ps2x::host::GetMonitorWidth(monitor), monitorHeight = ps2x::host::GetMonitorHeight(monitor);
+    int width = 0, height = 0;
+    if (mode == "native")
+        width = HOST_WINDOW_WIDTH, height = HOST_WINDOW_HEIGHT;
+    else if (std::sscanf(mode.c_str(), "%dx%d", &width, &height) != 2 || width < 320 || height < 240)
+    {
+        // auto: the internal resolution's height (448 per step of KAMITE_INTERNAL_RESOLUTION), at most 9/10 of the monitor.
+        const float aspect = std::max(0.5f, ps2_host_display::aspect());
+        const char *scaleText = std::getenv("KAMITE_INTERNAL_RESOLUTION");
+        const int scale = std::clamp(scaleText && *scaleText ? std::atoi(scaleText) : 3, 1, 8);
+        height = std::min(448 * scale, monitorHeight * 9 / 10);
+        width = static_cast<int>(static_cast<float>(height) * aspect + 0.5f);
+        if (width > monitorWidth * 9 / 10)
+        {
+            width = monitorWidth * 9 / 10;
+            height = static_cast<int>(static_cast<float>(width) / aspect + 0.5f);
+        }
+    }
+    if (monitorWidth <= 0 || monitorHeight <= 0 || width <= 0 || height <= 0)
+        return;
+    const Vector2 origin = ps2x::host::GetMonitorPosition(monitor);
+    ps2x::host::SetWindowSize(width, height);
+    ps2x::host::SetWindowPosition(static_cast<int>(origin.x) + std::max(0, (monitorWidth - width) / 2),
+                                  static_cast<int>(origin.y) + std::max(0, (monitorHeight - height) / 2));
+    std::cerr << "[window] " << width << "x" << height << " on a " << monitorWidth << "x" << monitorHeight << " monitor (PS2X_WINDOW_SIZE=" << mode
+              << ")" << std::endl;
+}
+
 // requestWindowShape: a plain window takes the display's aspect (the aspect ratio changed while playing).
 static void shapeWindowToAspect()
 {
@@ -1328,45 +1368,14 @@ void ps2_host_display::openHostWindow(const char *title, bool forLauncher)
 #if defined(_WIN32) || (defined(__linux__) && !defined(__ANDROID__))
     ps2xHostKeepDisplayAwake(); // the screen timeout ignores controllers (issue #12)
 #endif
-    // Window size (PS2X_WINDOW_SIZE): "auto" (default) = the internal resolution's height (448 x KAMITE_INTERNAL_RESOLUTION, at most
-    // 9/10 of the monitor's) in the display's shape, centered; "<w>x<h>" = that client size, centered; "native" = HOST_WINDOW_WIDTH x HOST_WINDOW_HEIGHT as before.
     const char *sizeValue = std::getenv("PS2X_WINDOW_SIZE");
     const std::string sizeKey = std::string(sizeValue ? sizeValue : "") + "@" + std::to_string(ps2_host_display::aspect());
     if (!ps2_host_display::startMaximized && !ps2_host_display::startFullscreen && !ps2x::host::IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) &&
         sizeKey != s_appliedSize)
     {
         s_appliedSize = sizeKey;
-        const char *value = sizeValue;
-        const std::string mode = value && *value ? value : "auto";
-        if (mode != "native")
-        {
-            const int monitor = ps2x::host::GetCurrentMonitor();
-            const int monitorWidth = ps2x::host::GetMonitorWidth(monitor), monitorHeight = ps2x::host::GetMonitorHeight(monitor);
-            int width = 0, height = 0;
-            if (std::sscanf(mode.c_str(), "%dx%d", &width, &height) != 2 || width < 320 || height < 240)
-            {
-                // auto: the internal resolution's height (448 per step of KAMITE_INTERNAL_RESOLUTION), at most 9/10 of the monitor.
-                const float aspect = std::max(0.5f, ps2_host_display::aspect());
-                const char *scaleText = std::getenv("KAMITE_INTERNAL_RESOLUTION");
-                const int scale = std::clamp(scaleText && *scaleText ? std::atoi(scaleText) : 3, 1, 8);
-                height = std::min(448 * scale, monitorHeight * 9 / 10);
-                width = static_cast<int>(static_cast<float>(height) * aspect + 0.5f);
-                if (width > monitorWidth * 9 / 10)
-                {
-                    width = monitorWidth * 9 / 10;
-                    height = static_cast<int>(static_cast<float>(width) / aspect + 0.5f);
-                }
-            }
-            if (monitorWidth > 0 && monitorHeight > 0 && width > 0 && height > 0)
-            {
-                const Vector2 origin = ps2x::host::GetMonitorPosition(monitor);
-                ps2x::host::SetWindowSize(width, height);
-                ps2x::host::SetWindowPosition(static_cast<int>(origin.x) + std::max(0, (monitorWidth - width) / 2),
-                                  static_cast<int>(origin.y) + std::max(0, (monitorHeight - height) / 2));
-                std::cerr << "[window] " << width << "x" << height << " on a " << monitorWidth << "x" << monitorHeight
-                          << " monitor (PS2X_WINDOW_SIZE=" << mode << ")" << std::endl;
-            }
-        }
+        if (!sizeValue || std::strcmp(sizeValue, "native") != 0) // the window is made in that size
+            sizeWindow();
     }
     // A window kept from the launcher: its shape is set again only if the settings changed it.
     if (ps2_host_display::startFullscreen != ps2x::host::IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE))
@@ -3576,6 +3585,9 @@ void PS2Runtime::run()
             ps2_host_display::applyMode(mode);
         if (ps2_host_display::shapeRequested.exchange(false, std::memory_order_relaxed))
             shapeWindowToAspect();
+        if (ps2_host_display::sizeRequested.exchange(false, std::memory_order_relaxed) && !ps2x::host::IsWindowState(FLAG_BORDERLESS_WINDOWED_MODE) &&
+            !ps2x::host::IsWindowMaximized())
+            sizeWindow();
 #endif
         ps2_host_input::sample();
         // The port's shortcuts (ps2_hotkeys.h: F keys by default, rebindable from the F2 menu and the launcher).

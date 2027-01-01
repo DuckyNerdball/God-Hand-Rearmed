@@ -402,6 +402,8 @@ namespace kamite::menu_look
             if (!view.cancel.empty())
                 hint("Back", view.cancel, {});
             hint("Confirm", view.confirm[0], view.confirm[1]);
+            if (!view.extra.empty())
+                hint(view.extra.c_str(), view.extraArt, {});
         }
 
         // The bars, in fire: the selected one's last, over those that burn away. middle: a row's y (heights), negative: not shown now
@@ -726,7 +728,13 @@ namespace kamite::menu_look
             }
             if (corner < 1.0f) // the title: evenly a little darker
                 p.box(0.0f, 0.0f, wide, 1.0f, faded(0x48000000u, 1.0f - corner));
-            title(p, view, wide, height, corner, answered, time);
+            if (!view.sign.empty())
+            {
+                constexpr float kTall = 0.150f, kWide = kTall * 2467.0f / 535.0f; // the titles' canvas
+                p.image(view.sign, kLogoX - view.signLeft * kWide, 0.095f, kWide, kTall, 0xFFFFFFFFu);
+            }
+            else
+                title(p, view, wide, height, corner, answered, time);
             version(p, view, wide, time, 1.0f);
             if (view.rows.empty())
                 return;
@@ -771,7 +779,10 @@ namespace kamite::menu_look
             const float confirm = view.confirm[1].empty() ? 0.165f : 0.21f;
             if (back > 0.0f && x > right - back && x < right + 0.02f)
                 return {Kind::Back};
-            return x > right - back - confirm && x < right + 0.02f ? Spot{Kind::Confirm} : Spot{};
+            if (x > right - back - confirm && x < right + 0.02f)
+                return {Kind::Confirm};
+            const float extra = view.extra.empty() ? 0.0f : 0.065f + 0.0135f * static_cast<float>(view.extra.size());
+            return x > right - back - confirm - extra && x <= right - back - confirm ? Spot{Kind::Extra} : Spot{};
         }
         if (view.panel)
         {

@@ -84,7 +84,7 @@ namespace kamite::options_pages
 
     // Numbers in a choice's values (the camera's), and the value as GHR.ini holds it.
     float number(const std::string &text) { return static_cast<float>(std::atof(text.c_str())); }
-    void buildPage(PageData &d, settings::Tab tab, const IniFile &ini, float aspect, bool keyboard)
+    void buildPage(PageData &d, settings::Tab tab, const IniFile &ini, float aspect, bool keyboard, bool newMenu)
     {
         d = PageData{};
         d.name = upper(settings::tabName(tab));
@@ -92,7 +92,7 @@ namespace kamite::options_pages
         for (size_t i = 0; i < settings::kSettingCount; ++i)
         {
             const settings::Setting &s = settings::kSettings[i];
-            if (s.tab != tab || !s.live || s.hidden || (s.wideOnly && aspect < 1.34f) || !settings::parentAllows(ini, s))
+            if (s.tab != tab || !(s.live || (newMenu && s.newMenu)) || s.hidden || (s.wideOnly && aspect < 1.34f) || !settings::parentAllows(ini, s))
                 continue;
             if (s.device >= 0 && s.device != (keyboard ? settings::kKeyboard : settings::kPad))
                 continue; // the other device's (K, Nov 16)
@@ -111,12 +111,17 @@ namespace kamite::options_pages
             {
                 // BUTTON MAPPING first under CONTROLLER, above Menu Controls (K, Nov 22): a row with no value that opens
                 // its own page.
-                options_overlay::PageRow link;
-                link.name = kMappingName;
-                link.help = d.keep(wrapHelp(kMappingHelp, aspect));
-                d.mappingRow = static_cast<int>(d.rows.size());
-                d.rows.push_back(link);
-                d.setting.push_back(nullptr);
+                const auto link = [&](const char *name, const char *help) {
+                    options_overlay::PageRow row;
+                    row.name = name;
+                    row.help = d.keep(wrapHelp(help, aspect));
+                    d.rows.push_back(row);
+                    d.setting.push_back(nullptr);
+                    return static_cast<int>(d.rows.size()) - 1;
+                };
+                d.mappingRow = link(kMappingName, kMappingHelp);
+                if (newMenu)
+                    d.hotkeysRow = link(kHotkeysName, kHotkeysHelp);
             }
             options_overlay::PageRow row;
             row.name = d.keep(upper(s.gameName ? s.gameName : s.name));

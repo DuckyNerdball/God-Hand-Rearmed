@@ -59,6 +59,9 @@ namespace kamite::menu_look
         std::optional<Clock::time_point> chosen; // since when the selected row burns
         std::string version, update; // in the upper right corner; what is said of a newer one ("": none)
         std::string confirm[2], cancel; // the buttons' pictures; no cancel: no Back
+        std::string extra, extraArt;    // a third hint left of them ("": none)
+        std::string sign;               // a picture in the logo's place (the pause menu's OPTIONS: its title); its letters' left end in it
+        float signLeft = 0.0f;
         bool small = false;             // more rows, closer together (the OPTIONS list)
         std::optional<Panel> panel;     // a settings page in place of the rows
         bool dark = false;              // only the scene, darkened: a page of the overlay's own is over it (BUTTON MAPPING)
@@ -91,6 +94,7 @@ namespace kamite::menu_look
             Next,
             Confirm, // the foot's words
             Back,
+            Extra,
         };
         Kind kind = Kind::None;
         int index = -1;

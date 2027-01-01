@@ -84,6 +84,9 @@ namespace kamite::settings
         // Drawn nowhere: a GHR.ini key that other rows read and write ([Game] ControlStyle / HoldMode, under Control
         // Style and Switching; K, Nov 26). Still restored, applied and counted by the presets by its id.
         bool hidden = false;
+        // In game only on OPTIONS as the new main menu has it (over its scene, over the frozen game), until the old launcher, where this
+        // row is, goes (launcher-scene.md, stage 8: then `live`, and this flag away).
+        bool newMenu = false;
     };
     inline constexpr int8_t kPad = 0, kKeyboard = 1;
 

@@ -30,6 +30,7 @@ namespace kamite::options_pages
         options_overlay::Page page;
         std::string name;
         int mappingRow = -1; // CONTROLS: the BUTTON MAPPING row (opens its page; no value)
+        int hotkeysRow = -1; // and HOTKEYS under it (the new main menu's OPTIONS)
 
         const char *keep(std::string value)
         {
@@ -41,7 +42,8 @@ namespace kamite::options_pages
     // The live settings of a tab under their categories' headers (upper case), sub-options only while their parent
     // allows them, the 4:3-only ones left out at 4:3.
     // keyboard: the keyboard & mouse is the device in use (its Control Style shows, not the controller's).
-    void buildPage(PageData &d, settings::Tab tab, const IniFile &ini, float aspect, bool keyboard = false);
+    // newMenu: with the rows only the old launcher had (settings::Setting::newMenu) and HOTKEYS.
+    void buildPage(PageData &d, settings::Tab tab, const IniFile &ini, float aspect, bool keyboard = false, bool newMenu = false);
     // The page's first option / the next one up (step -1) or down (+1), headers skipped; -1 when there is none.
     int firstOption(const PageData &d);
     int nextOption(const PageData &d, int from, int step);
@@ -50,6 +52,9 @@ namespace kamite::options_pages
     // CONTROLS > BUTTON MAPPING: the row's help (in game only: the launcher keeps its own bindings table).
     constexpr const char *kMappingName = "BUTTON MAPPING";
     constexpr const char *kMappingHelp = "Check or rebind controls (except menu bondage).\nFor keyboard & mouse, tap a key or click a button.";
+
+    constexpr const char *kHotkeysName = "HOTKEYS";
+    constexpr const char *kHotkeysHelp = "The port's own keys on the keyboard:\nsave states, fullscreen & the rest.";
 
     // A description as the help box shows it: two lines at most at the text area's width ("..." past that).
     std::string wrapHelp(const char *text, float aspect);

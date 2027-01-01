@@ -39,6 +39,7 @@
 #include "kamite/function_hooks.h"
 #include "kamite/game_layout.h"
 #include "kamite/hd_textures.h"
+#include "kamite/hotkeys.h"
 #include "runtime/ps2_hotkeys.h"
 #include "kamite/game_options.h"
 #include "kamite/hud_layout.h"
@@ -72,6 +73,7 @@
 #include "runtime/gs/gs_settings.h"
 #include "runtime/ps2_audio.h"
 #include "runtime/ps2_game_menu.h"
+#include "runtime/ps2_hotkeys.h"
 #include "runtime/ps2_input_options.h"
 
 // raylib's image functions (CPU only): the wall's JPEG, cropping and resampling. Its ::Image is not hd_textures::Image.
@@ -774,6 +776,11 @@ namespace kamite::options_screen
             bool mouseReset = false;      // the Reset hint clicked this move (BUTTON MAPPING's left face button, the keys' Delete)
             bool mouseBack = false;       // "< BACK" clicked this move (K, Nov 29): out of the screen
             bool keysWaitRelease = false; // a key capture ended: the mouse picks nothing until the left button is up
+            // CONTROLS > HOTKEYS (the scene's panel alone): its line, the action whose key is waited for, what came of the last one
+            bool inHotkeys = false;
+            int hotkey = 0, hotkeyWaits = -1;
+            std::string hotkeyNote;
+            std::chrono::steady_clock::time_point hotkeyDeafUntil; // the key just taken is no menu press as well
             int32_t result = 0;           // over the main menu's scene (self 0): what the game's screen has at kResult
         };
         // How it is left: the game's screen object is told (+0x60); over the scene, frameOverScene
@@ -878,7 +885,7 @@ namespace kamite::options_screen
         void buildPage(PageData &d, settings::Tab tab)
         {
             options_pages::buildPage(d, tab, g_ini, g_aspect,
-                                     ps2_host_input::prompts::lastDevice() == ps2_host_input::prompts::Device::Keys);
+                                     ps2_host_input::prompts::lastDevice() == ps2_host_input::prompts::Device::Keys, g_overScene);
         }
 
         // A changed setting takes effect at once (the game thread; the modules' own setters, as F2 uses them).
@@ -989,6 +996,10 @@ namespace kamite::options_screen
                 ps2_host_display::requestMode(value == "fullscreen" ? 2 : value == "maximized" ? 1 : 0);
             else if (id == "AspectRatio")
                 setAspectLive(value);
+            else if (id == "WindowSize")
+                ps2_host_display::requestWindowSize();
+            else if (id == "UnlockHard")
+                ps2xSetPatchFlag("unlock_hard", on);
             else if (id == "InternalResolution")
                 ps2x::gs::setScale(std::clamp(static_cast<float>(std::atof(value.c_str())), 1.0f, 8.0f));
             // GRAPHICS (claude/graphics-options.md): the renderer's own options, at its next frame.
@@ -1353,13 +1364,14 @@ namespace kamite::options_screen
         }
 
         // RESTORE DEFAULTS: every setting the screen shows back to its shipped default.
+        bool listed(const settings::Setting &s) { return s.live || (s.newMenu && main_menu::wanted()); }
         // A setting RESTORE DEFAULTS would change that rebuilds something (the fade ones), or nullptr.
         const settings::Setting *restoreNeedsFade()
         {
             for (size_t i = 0; i < settings::kSettingCount; ++i)
             {
                 const settings::Setting &s = settings::kSettings[i];
-                if (s.live && s.applyOnLeave && settings::value(g_ini, s) != s.fallback)
+                if (listed(s) && s.applyOnLeave && settings::value(g_ini, s) != s.fallback)
                     return &s;
             }
             return nullptr;
@@ -1371,17 +1383,22 @@ namespace kamite::options_screen
             for (size_t i = 0; i < settings::kSettingCount; ++i)
             {
                 const settings::Setting &s = settings::kSettings[i];
-                if (s.live && *s.key)
+                if (listed(s) && *s.key)
                     g_ini.set(s.section, s.key, s.fallback);
                 else if (s.live && std::strcmp(s.id, "DisplayMode") == 0)
                     settings::writeDisplayMode(g_ini, s.fallback);
             }
             g_ini.save();
             for (size_t i = 0; i < settings::kSettingCount; ++i)
-                if (settings::kSettings[i].live)
+                if (listed(settings::kSettings[i]))
                     apply(settings::kSettings[i]);
             ps2_host_input::controls::requestControllerReset(0); // the button mapping too (K, Nov 13)
             ps2_host_input::controls::requestKeyboardReset(0);   // and the keyboard's (K, Nov 16: its new layout)
+            if (main_menu::wanted()) // HOTKEYS is on the screen
+            {
+                hotkeys::restoreDefaults();
+                g_ini.load(g_iniPath);
+            }
             KM_INFO(Game, "options screen: every setting back to its default");
         }
 
@@ -2283,6 +2300,15 @@ namespace kamite::options_screen
                 sound(rdram, ctx, runtime, kSeOk);
                 return;
             }
+            else if ((pressed & kOk) && s.pageCursor == g_page.hotkeysRow && g_page.hotkeysRow >= 0)
+            {
+                s.inHotkeys = true;
+                s.hotkey = 0;
+                s.hotkeyNote.clear();
+                (void)ps2_host_input::takeMenuDelete();
+                sound(rdram, ctx, runtime, kSeOk);
+                return;
+            }
             else if ((pressed & kOk) && change(g_page, s.pageCursor, 1, true))
                 sound(rdram, ctx, runtime, kSeMove);
             else if ((pressed & kLeft) && splitView() && atLeftEnd(g_page, s.pageCursor))
@@ -2299,6 +2325,85 @@ namespace kamite::options_screen
             if (s.pageCursor >= static_cast<int>(g_page.rows.size()))
                 s.pageCursor = std::max(firstOption(g_page), 0);
             scrollToCursor(s, g_page);
+        }
+
+        // ---- CONTROLS > HOTKEYS: the port's own keys (runtime/ps2_hotkeys.h; F2 > Controls edits the same list) ----------
+        namespace hk = ps2x::hotkeys;
+        std::vector<hk::Action> hotkeyActions()
+        {
+            std::vector<hk::Action> out;
+            for (int i = 0; i < static_cast<int>(hk::Action::Count); ++i)
+                if (hk::available(static_cast<hk::Action>(i))) // a release hides the developers' own
+                    out.push_back(static_cast<hk::Action>(i));
+            return out;
+        }
+        void bindHotkey(Screen &s, hk::Action action, hk::Binding binding, const std::string &gameUse)
+        {
+            if (const hk::Action other = hk::conflict(action, binding); binding.bound() && other != hk::Action::Count && other != action)
+            {
+                s.hotkeyNote = hk::text(binding) + " is already \"" + hk::info(other).label + "\": not changed.";
+                return;
+            }
+            hk::setBinding(action, binding);
+            s.hotkeyNote = gameUse.empty() || binding.shift || binding.ctrl ? std::string() : hk::text(binding) + " is also " + gameUse + " in the game's controls:\nit will do both.";
+            std::string status;
+            if (!hotkeys::save(status))
+                s.hotkeyNote = status;
+            g_ini.load(g_iniPath); // the keys' own saving went past this copy
+        }
+        void hotkeysInput(Screen &s, uint64_t pressed, uint64_t repeat, uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
+        {
+            const std::vector<hk::Action> actions = hotkeyActions();
+            const int count = static_cast<int>(actions.size());
+            const auto now = std::chrono::steady_clock::now();
+            const bool keys = ps2_host_input::prompts::lastDevice() == ps2_host_input::prompts::Device::Keys;
+            if (s.hotkeyWaits >= 0)
+            {
+                int key = 0;
+                bool shift = false, ctrl = false;
+                std::string use;
+                const bool done = ps2x::menu::captured(key, shift, ctrl, use);
+                if (!done && ps2x::menu::capturing() && (keys || (pressed & kCancel) == 0u)) // a controller can only take it back
+                    return;
+                if (!done)
+                    ps2x::menu::cancelKeyCapture();
+                if (done && key != 0)
+                    bindHotkey(s, actions[static_cast<size_t>(std::min(s.hotkeyWaits, count - 1))], hk::Binding{key, shift, ctrl}, use);
+                sound(rdram, ctx, runtime, done && key != 0 ? kSeOk : kSeBack);
+                s.hotkeyWaits = -1;
+                s.hotkeyDeafUntil = now + std::chrono::milliseconds(250);
+                return;
+            }
+            const bool reset = ps2_host_input::takeMenuDelete() || std::exchange(s.mouseReset, false);
+            if (now < s.hotkeyDeafUntil)
+                return;
+            uint16_t pad = 0;
+            std::memcpy(&pad, at(kPadPressed), sizeof(pad));
+            constexpr uint16_t kSquare = ps2x::iop::PadButton::Square;
+            if ((pressed & kCancel) != 0u && (pressed & kOk) == 0u)
+            {
+                s.inHotkeys = false;
+                sound(rdram, ctx, runtime, kSeBack);
+            }
+            else if (pressed & kOk)
+            {
+                s.hotkeyWaits = s.hotkey;
+                s.hotkeyNote.clear();
+                ps2x::menu::beginKeyCapture(true);
+                sound(rdram, ctx, runtime, kSeOk);
+            }
+            else if (reset || (!keys && (pad & static_cast<uint16_t>((kSquare >> 8) | (kSquare << 8))) != 0u))
+            {
+                const hk::Action action = actions[static_cast<size_t>(s.hotkey)];
+                bindHotkey(s, action, hk::info(action).def, {});
+                sound(rdram, ctx, runtime, kSeOk);
+            }
+            else if (const int step = (repeat & kUp) ? -1 : (repeat & kDown) ? 1 : 0; step != 0)
+            {
+                s.hotkey = (s.hotkey + step + count) % count;
+                s.hotkeyNote.clear();
+                sound(rdram, ctx, runtime, kSeMove);
+            }
         }
 
         // A change waiting for the cursor to leave its row is applied once it has (another row, category or the list).
@@ -2729,6 +2834,48 @@ namespace kamite::options_screen
             }
         }
 
+        // ---- over the frozen game: the pause menu's OPTIONS with the new main menu (K, Dec 30) -------------------------
+        // The game's pause holds the world still itself (cSubScr_SubScrOn 0x160020: the stop words) and, once its fade is black, takes it off
+        // the picture (the display words). OPTIONS only puts it back into the picture, without the HUD, and draws the main menu's
+        // panel over it in place of the wall: a change shows at once. The bits go back as it closes, for the pause menu's own picture;
+        // the game sets the words itself as the pause ends (func_001601D8, states 9 and 21).
+        constexpr uint32_t kDisplay = game::GameWork::address(game::GameWork::kFlagsDsp), kWorldBits = 0xFE200000u & ~game::Dsp::kCock;
+        bool g_frozen = false;
+        uint32_t g_worldHidden = 0u, g_frozenFrame = 0u; // the bits taken out; when it was last drawn
+
+        bool frozenView(int kind) { return kind == kPause && main_menu::wanted(); }
+        void enterScene(); // OPTIONS over a scene (below): its start, and what it shows
+        // under: how much of a fade of the game's own lies over the picture (the frozen game's screens change through black)
+        void showOverScene(int kind, Screen &s, float under = 0.0f);
+        void enterFrozen()
+        {
+            enterScene();
+            g_frozen = true;
+            g_worldHidden = 0u;
+            g_frozenFrame = g_frameCount;
+        }
+        void leaveFrozen(bool giveBack)
+        {
+            if (!std::exchange(g_frozen, false))
+                return;
+            if (giveBack)
+                wr32(kDisplay, rd32(kDisplay) | g_worldHidden);
+            g_overScene = false;
+            menu_look::hide();
+            clearOverlay();
+            kamite::host_ui::SetCover(0u, 0.0f, 0.0f);
+        }
+        void drawFrozen(Screen &s)
+        {
+            const uint32_t hidden = rd32(kDisplay) & kWorldBits;
+            if (hidden != 0u)
+                wr32(kDisplay, rd32(kDisplay) & ~hidden);
+            g_worldHidden |= hidden;
+            g_frozenFrame = g_frameCount;
+            hud::claimOwnScreen(); // the picture at its full width, not a menu's 4:3
+            showOverScene(kPause, s, 1.0f - screenFade());
+        }
+
         // Entry 2 (open), wrapped: our list starts at its top.
         template <int N>
         void openHook(uint8_t *rdram, R5900Context *ctx, PS2Runtime *runtime)
@@ -2739,6 +2886,8 @@ namespace kamite::options_screen
             g_titleSwitch = TitleSwitch{};
             if (!g_iniPath.empty() && !g_ini.load(g_iniPath))
                 KM_WARN(Game, "options screen: could not read GHR.ini");
+            if (frozenView(N))
+                enterFrozen();
         }
 
         // The screen goes: what waits is applied now.
@@ -2766,6 +2915,7 @@ namespace kamite::options_screen
         {
             settleChanges();
             clearOverlay();
+            leaveFrozen(true);
             g_screen[N] = Screen{};
             g_original[N][1](rdram, ctx, runtime);
         }
@@ -2782,6 +2932,11 @@ namespace kamite::options_screen
         std::string optionsFile(const std::string &file)
         {
             const std::u8string path = (kamite::paths::resources() / "options" / file).u8string();
+            return std::string(path.begin(), path.end());
+        }
+        std::string keyArt(const std::string &name)
+        {
+            const std::u8string path = prompt_hd::artFile(prompt_hd::Set::Keyboard, name).u8string();
             return std::string(path.begin(), path.end());
         }
         std::string fileWord(std::string text) // "RESTORE DEFAULTS" -> "restore_defaults"
@@ -2815,6 +2970,19 @@ namespace kamite::options_screen
                 panel.note = presets::text(presetOfSlot(panel.cursor)).tagline;
                 return panel;
             }
+            if (s.inHotkeys)
+            {
+                panel.prev = panel.next = "";
+                for (const hk::Action action : hotkeyActions())
+                {
+                    const bool waits = s.hotkeyWaits >= 0 && static_cast<int>(panel.lines.size()) == s.hotkeyWaits;
+                    const hk::Binding binding = hk::binding(action);
+                    panel.lines.push_back({Line::Open, options_pages::upper(hk::info(action).label), waits ? "PRESS A KEY" : binding.bound() ? options_pages::upper(hk::text(binding).c_str()) : "NONE"});
+                }
+                panel.cursor = s.hotkey;
+                panel.first = std::clamp(s.hotkey - menu_look::kPanelLines / 2, 0, std::max(static_cast<int>(panel.lines.size()) - menu_look::kPanelLines, 0));
+                return panel;
+            }
             buildPage(g_page, tabOf(k.actions[s.row]));
             for (const options_overlay::PageRow &row : g_page.rows)
             {
@@ -2843,7 +3011,7 @@ namespace kamite::options_screen
             return s.confirmRow >= 0 ? kRestoreQuestion : s.inPage && s.presetAsking ? "Replace your custom settings?" : nullptr;
         }
 
-        void showOverScene(int kind, Screen &s)
+        void showOverScene(int kind, Screen &s, float under)
         {
             const Kind &k = kKinds[kind];
             menu_look::View view;
@@ -2867,8 +3035,17 @@ namespace kamite::options_screen
             else if (s.inPage)
             {
                 view.panel = scenePanel(kind, s);
-                page = k.text[s.row].name;
-                if (k.actions[s.row] == Action::Presets)
+                page = s.inHotkeys ? "HOTKEYS" : k.text[s.row].name;
+                if (s.inHotkeys)
+                {
+                    view.extra = "Default";
+                    view.extraArt = ps2_host_input::prompts::lastDevice() == ps2_host_input::prompts::Device::Keys ? keyArt("Del")
+                                                                                                                       : button_prompts::menuIconArt(prompt_sheets::Square);
+                    view.help = s.hotkeyWaits >= 0        ? "Press the key, with Shift or Ctrl if you want.\nEsc keeps the old one."
+                                : !s.hotkeyNote.empty() ? s.hotkeyNote
+                                                        : "The port's own keys on the keyboard. Confirm, then press the new one.";
+                }
+                else if (k.actions[s.row] == Action::Presets)
                     view.help = presetFit(view.panel->cursor).band;
                 else if (s.pageCursor >= 0 && s.pageCursor < static_cast<int>(g_page.rows.size()))
                     view.help = g_page.rows[static_cast<size_t>(s.pageCursor)].help;
@@ -2876,6 +3053,8 @@ namespace kamite::options_screen
             else
             {
                 view.small = true;
+                if (kind == kPause) // over the frozen game: the screen's own name in the logo's place
+                    view.sign = optionsFile("title_options.png"), view.signLeft = options_overlay::titleLeft("options");
                 for (int i = 0; i < k.rowCount; ++i)
                     view.rows.push_back({k.text[i].name, "lit_" + fileWord(k.text[i].name) + ".png"});
                 view.row = s.row;
@@ -2906,7 +3085,7 @@ namespace kamite::options_screen
             else if (own)
                 clearOverlay();
             own = ownPage;
-            if (const float now = blackout(); now > 0.0f || black) // a change behind the fade
+            if (const float now = std::max(blackout(), under); now > 0.0f || black) // a change behind the fade
             {
                 kamite::host_ui::SetCover(0u, now, 0.0f);
                 black = now > 0.0f;
@@ -2919,6 +3098,7 @@ namespace kamite::options_screen
         {
             const Kind &k = kKinds[kind];
             const bool presetsPage = s.inPage && k.actions[s.row] == Action::Presets, asking = sceneQuestion(s) != nullptr;
+            const bool hotkeysPage = s.inPage && s.inHotkeys;
             const auto choose = [&](bool yes) {
                 bool &answer = s.confirmRow >= 0 ? s.confirmYes : s.presetYes;
                 if (std::exchange(answer, yes) != yes)
@@ -2944,7 +3124,7 @@ namespace kamite::options_screen
                 return;
             }
             const float height = window[3] - window[1], x = pointer.x / height, y = pointer.y / height;
-            const bool category = s.inPage && !presetsPage && !asking;
+            const bool category = s.inPage && !presetsPage && !hotkeysPage && !asking;
             if (category)
                 buildPage(g_page, tabOf(k.actions[s.row]));
             const int count = static_cast<int>(g_page.rows.size());
@@ -2992,6 +3172,11 @@ namespace kamite::options_screen
             {
                 if (asking)
                     choose(spot.index == 1);
+                else if (hotkeysPage)
+                {
+                    if (s.hotkeyWaits < 0 && std::exchange(s.hotkey, spot.index) != spot.index)
+                        sound(rdram, ctx, runtime, kSeMove);
+                }
                 else if (presetsPage && spot.index != s.presetShown)
                 {
                     s.presetShown = spot.index;
@@ -3010,7 +3195,7 @@ namespace kamite::options_screen
             switch (spot.kind)
             {
             case Spot::Row:
-                if (!category || spot.index == g_page.mappingRow)
+                if (!category || spot.index == g_page.mappingRow || spot.index == g_page.hotkeysRow)
                     pressed |= kOk;
                 break;
             case Spot::Less:
@@ -3032,9 +3217,12 @@ namespace kamite::options_screen
                     s.dragScroll = true;
                 }
                 break;
+            case Spot::Extra:
+                s.mouseReset = hotkeysPage;
+                break;
             case Spot::Prev:
             case Spot::Next:
-                if (s.inPage && !asking)
+                if (s.inPage && !asking && !hotkeysPage)
                 {
                     switchCategory(kind, s, spot.kind == Spot::Prev ? -1 : 1, rdram, ctx, runtime);
                     leavePending(rdram, ctx, runtime);
@@ -3123,6 +3311,8 @@ namespace kamite::options_screen
                 keysInput(s, pressed, repeat, rdram, ctx, runtime);
             else if (s.inPage && s.inMapping)
                 mappingInput(s, pressed, repeat, rdram, ctx, runtime);
+            else if (s.inPage && s.inHotkeys)
+                hotkeysInput(s, pressed, repeat, rdram, ctx, runtime);
             else if (s.inPage)
                 pageInput(kind, s, pressed, repeat, rdram, ctx, runtime);
             else if (pressed & kOk)
@@ -3160,7 +3350,8 @@ namespace kamite::options_screen
         {
             const uint32_t self = GPR_U32(ctx, 4);
             const Kind &k = kKinds[N];
-            patchWall(N, self);
+            if (!frozenView(N))
+                patchWall(N, self);
             if (mode(self) != 0)
             {
                 g_original[N][2](rdram, ctx, runtime);
@@ -3175,6 +3366,8 @@ namespace kamite::options_screen
                 s.backdrop = findBackdrop(self);
             for (int id = 0; id < k.ids; ++id) // the game draws only the backdrop
                 setHidden(idEntry(self, id), true);
+            if (s.backdrop != 0u && frozenView(N))
+                setHidden(s.backdrop, true);
             callGuest(rdram, ctx, runtime, kIdMove, {self + k.page});
             callGuest(rdram, ctx, runtime, kIdMove, {self});
             ctx->pc = ra;
@@ -3192,6 +3385,12 @@ namespace kamite::options_screen
             }
             const uint32_t ra = GPR_U32(ctx, 31);
             Screen &s = screenOf(N, self);
+            if (frozenView(N))
+            {
+                drawFrozen(s);
+                ctx->pc = ra;
+                return;
+            }
             if (s.backdrop == 0u)
                 s.backdrop = findBackdrop(self);
             hud::claimOwnScreen();
@@ -3206,6 +3405,14 @@ namespace kamite::options_screen
             if (!runtime.hasFunction(address) || !(original = runtime.lookupFunction(address)))
                 return false;
             return FunctionHooks::instance().replace(address, name, implementation, ReplacementStatus::Native, "the OPTIONS screen of God Hand: Rearmed");
+        }
+
+        void enterScene()
+        {
+            g_overScene = true;
+            g_scenePage.clear();
+            const ps2_host_input::MenuPointer pointer = ps2_host_input::menuPointer();
+            g_sceneMoves = pointer.moves, g_scenePresses = pointer.presses;
         }
 
         // ---- the pause menu (cSubScrMenu, vtable 0x41F6C8; claude/subscreen-vtables.md) -------------------------------
@@ -3657,7 +3864,7 @@ namespace kamite::options_screen
                                       utf8(kamite::paths::resources() / "options" / "scroll_thumb.png"));
         options_overlay::setSliderFill(utf8(kamite::paths::resources() / "options" / "slider_fill.png"));
         // The titles' letters (their glow left out): where the L1 / R1 hints go beside them.
-        for (const char *name : {"presets", "controls", "display", "graphics", "interface", "gameplay", "sound"})
+        for (const char *name : {"options", "presets", "controls", "display", "graphics", "interface", "gameplay", "sound"})
         {
             const std::string path = utf8(kamite::paths::resources() / "options" / (std::string("title_") + name + ".png"));
             ::Image title = LoadImage(path.c_str());
@@ -3679,12 +3886,9 @@ namespace kamite::options_screen
 
     void openOverScene()
     {
-        g_overScene = true;
         g_screen[kTitle] = Screen{};
         g_titleSwitch = TitleSwitch{};
-        g_scenePage.clear();
-        const ps2_host_input::MenuPointer pointer = ps2_host_input::menuPointer();
-        g_sceneMoves = pointer.moves, g_scenePresses = pointer.presses;
+        enterScene();
         if (!g_iniPath.empty() && !g_ini.load(g_iniPath))
             KM_WARN(Game, "options screen: could not read GHR.ini");
     }
@@ -3752,6 +3956,8 @@ namespace kamite::options_screen
             clearOverlay(); // the screen that sent them has gone
             g_lineHintsShown = false;
         }
+        if (g_frozen && g_frameCount - g_frozenFrame >= 30u)
+            leaveFrozen(false); // a save state was loaded over it: that one's own display words hold
         pickupRecordBack(); // the voice preview's line back to the game's pickup sound
         if (ps2x::hotkeys::take(ps2x::hotkeys::Action::ToggleTextures))
         {

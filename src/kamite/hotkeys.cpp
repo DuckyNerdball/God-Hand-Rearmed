@@ -81,6 +81,14 @@ namespace kamite::hotkeys
         return saved;
     }
 
+    void restoreDefaults()
+    {
+        for (int i = 0; i < kCount; ++i)
+            if (rt::available(action(i)))
+                rt::setBinding(action(i), rt::info(action(i)).def);
+        save(g_status);
+    }
+
     void drawSection(const Ps2xUi *ui)
     {
         if (!ui->collapsing_header("Hotkeys", 0))

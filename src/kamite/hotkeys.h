@@ -11,6 +11,8 @@ namespace kamite::hotkeys
     // the F2 Controls tab's Hotkeys section and the launcher edit them, and saving writes them back.
     void install(const std::filesystem::path &iniPath);
     bool save(std::string &status);
+    // Every key back to its default, and saved.
+    void restoreDefaults();
 
     // The F2 menu's "Hotkeys" section (GS thread).
     void drawSection(const Ps2xUi *ui);

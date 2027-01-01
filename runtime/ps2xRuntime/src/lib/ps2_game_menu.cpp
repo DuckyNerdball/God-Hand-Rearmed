@@ -37,6 +37,7 @@ namespace ps2x::menu
                                                    // (on by default, K, Oct 27: the menu is a dev tool used mid-fight)
         std::atomic<bool> g_keepPlayingChanged{false};
         std::atomic<int> g_captureState{0}; // 0 idle, 1 capturing, 2 captured (g_captured*)
+        std::atomic<bool> g_captureAlone{false}; // for a page outside this menu (beginKeyCapture)
         std::atomic<bool> g_captureFresh{false}; // a capture just began: wait for the activating key to go up
         std::atomic<int> g_capturedKey{0};
         std::atomic<bool> g_capturedShift{false}, g_capturedCtrl{false};
@@ -224,14 +225,14 @@ namespace ps2x::menu
     {
         if (!enabled() || !ps2x::host::sdl())
             return;
-        const bool capturing = isOpen() && g_captureState.load(std::memory_order_relaxed) == 1;
+        const bool alone = g_captureAlone.load(std::memory_order_relaxed), capturing = (isOpen() || alone) && g_captureState.load(std::memory_order_relaxed) == 1;
         if (!capturing && ps2x::hotkeys::pressed(ps2x::hotkeys::Action::Menu))
             setOpen(!isOpen());
         else if (g_closedByWindow.exchange(false, std::memory_order_relaxed) && isOpen())
             setOpen(false);
         if (g_keepPlayingChanged.exchange(false, std::memory_order_relaxed))
             applyInputOwner(isOpen());
-        if (capturing && isOpen())
+        if (capturing)
         {
             // The Enter / Space that pressed the button must go up first, or it would be the key captured.
             static bool s_waitRelease = true;
@@ -263,7 +264,7 @@ namespace ps2x::menu
                 g_captureState.store(2, std::memory_order_release);
             }
         }
-        else if (!isOpen())
+        else if (!isOpen() && !alone)
             g_captureState.store(0, std::memory_order_relaxed);
         if (isOpen())
         {
@@ -293,14 +294,16 @@ namespace ps2x::menu
         g_noticeTime = std::chrono::steady_clock::now();
     }
 
-    void beginKeyCapture()
+    void beginKeyCapture(bool withoutMenu)
     {
+        g_captureAlone.store(withoutMenu, std::memory_order_relaxed);
         g_captureFresh.store(true, std::memory_order_relaxed);
         g_captureState.store(1, std::memory_order_relaxed);
     }
 
     void cancelKeyCapture()
     {
+        g_captureAlone.store(false, std::memory_order_relaxed);
         g_captureState.store(0, std::memory_order_relaxed);
     }
 
@@ -320,6 +323,7 @@ namespace ps2x::menu
             std::lock_guard<std::mutex> lock(g_captureMutex);
             gameUse = key ? g_capturedUse : std::string();
         }
+        g_captureAlone.store(false, std::memory_order_relaxed);
         g_captureState.store(0, std::memory_order_relaxed);
         return true;
     }
